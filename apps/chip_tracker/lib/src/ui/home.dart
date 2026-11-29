@@ -733,18 +733,28 @@ class _HomePageState extends State<HomePage> {
                       child: Text('${hex(i, 2)} ${c.song.instruments[i].name}'),
                     ),
                 ],
-                child: Row(
-                  children: [
-                    Icon(Icons.piano, size: compact ? 16 : 18),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        instName,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: compact ? 12 : 14),
+                // Tight toolbars (and wider fonts) may leave less room than
+                // the icon needs: clip rather than overflow.
+                child: ClipRect(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Icon(Icons.piano, size: compact ? 16 : 18),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Flexible(
+                        flex: 8,
+                        child: Text(
+                          instName,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: compact ? 12 : 14),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

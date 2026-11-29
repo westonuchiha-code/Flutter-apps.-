@@ -239,80 +239,86 @@ class _Header extends StatelessWidget {
     );
     return Container(
       color: GridColors.header,
-      child: Row(
-        children: [
-          SizedBox(
-            width: m.rowNumW,
-            child: first > 0
-                ? InkWell(
-                    onTap: () => onScroll(-1),
-                    child: const Icon(
-                      Icons.chevron_left,
-                      size: 18,
-                      color: GridColors.rowNumBar,
-                    ),
-                  )
-                : null,
-          ),
-          for (var i = first; i < first + visible && i < channels.length; i++)
+      // The columns are sized to the grid below; on a narrower screen (or
+      // with wider fonts) the last one is clipped, as the grid is.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        child: Row(
+          children: [
             SizedBox(
-              width: m.channelW,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _ScopePainter(
-                        c.scopes != null && i < c.scopes!.length
-                            ? c.scopes![i]
-                            : null,
-                        c.isMuted(i),
+              width: m.rowNumW,
+              child: first > 0
+                  ? InkWell(
+                      onTap: () => onScroll(-1),
+                      child: const Icon(
+                        Icons.chevron_left,
+                        size: 18,
+                        color: GridColors.rowNumBar,
                       ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      const SizedBox(width: 3),
-                      Expanded(
-                        child: Text(
-                          channels[i].name,
-                          style: small.copyWith(
-                            color: c.isMuted(i)
-                                ? GridColors.muted
-                                : (i == c.ch ? GridColors.cursor : null),
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                    )
+                  : null,
+            ),
+            for (var i = first; i < first + visible && i < channels.length; i++)
+              SizedBox(
+                width: m.channelW,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _ScopePainter(
+                          c.scopes != null && i < c.scopes!.length
+                              ? c.scopes![i]
+                              : null,
+                          c.isMuted(i),
                         ),
                       ),
-                      _Toggle(
-                        label: 'M',
-                        on: c.muted.contains(i) && c.solo == null,
-                        tooltip: 'Mute ${channels[i].name}',
-                        onTap: () => c.toggleMute(i),
-                        size: compact ? 20 : 24,
-                      ),
-                      _Toggle(
-                        label: 'S',
-                        on: c.solo == i,
-                        tooltip: 'Solo ${channels[i].name}',
-                        onTap: () => c.toggleSolo(i),
-                        size: compact ? 20 : 24,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                  ),
-                ],
+                    ),
+                    Row(
+                      children: [
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            channels[i].name,
+                            style: small.copyWith(
+                              color: c.isMuted(i)
+                                  ? GridColors.muted
+                                  : (i == c.ch ? GridColors.cursor : null),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        _Toggle(
+                          label: 'M',
+                          on: c.muted.contains(i) && c.solo == null,
+                          tooltip: 'Mute ${channels[i].name}',
+                          onTap: () => c.toggleMute(i),
+                          size: compact ? 20 : 24,
+                        ),
+                        _Toggle(
+                          label: 'S',
+                          on: c.solo == i,
+                          tooltip: 'Solo ${channels[i].name}',
+                          onTap: () => c.toggleSolo(i),
+                          size: compact ? 20 : 24,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          if (first + visible < channels.length)
-            InkWell(
-              onTap: () => onScroll(1),
-              child: const Icon(
-                Icons.chevron_right,
-                size: 18,
-                color: GridColors.rowNumBar,
+            if (first + visible < channels.length)
+              InkWell(
+                onTap: () => onScroll(1),
+                child: const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: GridColors.rowNumBar,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

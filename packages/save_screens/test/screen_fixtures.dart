@@ -42,6 +42,12 @@ void makeCards(String root) {
     vmu = VmuWriter.importSave(vmu, dci(n, 3, VmuWriter.data)).data;
   }
   put(p.join(cards, 'RetroArch', 'system', 'dc', 'vmu_save_A1.bin'), vmu);
+  // Cards without dates in them take the file's time: the same for every
+  // card, so the save order never depends on a write crossing a second.
+  final when = DateTime(2026, 1, 1, 12);
+  for (final f in Directory(cards).listSync(recursive: true)) {
+    if (f is File) f.setLastModifiedSync(when);
+  }
 }
 
 /// Copies every file of [from] into [to] (real samples: never written to).
