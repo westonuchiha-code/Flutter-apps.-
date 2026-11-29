@@ -47,6 +47,43 @@ final icons = <String, Art>{
       c.plot(12, 6, 0xFFE04A4A);
     },
   ),
+  'comic_maker': (
+    0xFFE85D3A,
+    (c) {
+      // A comic page: a speech balloon, a moon at night, a little hero.
+      grid(
+        c,
+        2,
+        2,
+        const [
+          'kkkkkkkkkkkk',
+          'kwwwbknyynnk',
+          'kwwwbknnyynk',
+          'kbwbbknnyynk',
+          'kbbbbknyynnk',
+          'kkkkkkkkkkkk',
+          'kssssssssssk',
+          'ksssssrrsssk',
+          'kssssseesssk',
+          'kggggguugggk',
+          'kggggguugggk',
+          'kkkkkkkkkkkk',
+        ],
+        const {
+          'k': k,
+          'w': w,
+          'b': 0xFF6EB4E8,
+          'y': 0xFFFFD23F,
+          'n': 0xFF1D2340,
+          'r': 0xFFE04A4A,
+          's': 0xFFB6DEF6,
+          'e': 0xFFF2C29B,
+          'g': 0xFF5DAE5A,
+          'u': 0xFF3A7BD5,
+        },
+      );
+    },
+  ),
   'controller_lab': (
     0xFF1E4664,
     (c) {

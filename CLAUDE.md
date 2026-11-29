@@ -236,6 +236,9 @@ apps/        # one folder per Flutter application
              #   texture_capture  - photo -> game texture: perspective corners, even lighting,
              #                      seamless tiling, photo checks, PS1/N64/PS2/GameCube/Dreamcast
              #                      formats (CLUT, S3TC, VQ) with their memory limits
+             #   comic_maker      - Pixel Comic Maker: pages of panels (11 layouts, draggable gutters),
+             #                      Locker sprites/pictures/tile maps, balloons/captions/SFX in pixel
+             #                      fonts, palette lock, video_kit finishes; .cbz/PNG/GIF the XMB reads
 packages/    # shared Dart/Flutter packages
              #   app_shell     - shared app foundation (theme, settings, crash-safe
              #                   storage, error log, about page, export/share,

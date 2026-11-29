@@ -107,6 +107,18 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
     half-square triangles, four-patch, stripes) picked per patch, palette from
     the photo or Pixel Forge, seams and stitches. Bare-minimum prototype
     (photomosaic mode left out).
+- ✅ **Pixel Comic Maker** (`apps/comic_maker`, added 2026-11-29). Pixel art
+  comics: pages of panels (11 layouts, draggable gutters, gutter/border
+  width and colour, page sizes from comic page to strip), Locker sprites
+  (frames, flip, whole-number zoom, stacking), backgrounds (colour, Locker
+  picture or tile map), speech/thought balloons with aimable tails,
+  captions and sound effects in OFL pixel fonts, palette lock (built-in or
+  Locker palettes, dithering) and video_kit finishes on the panel art.
+  Saves projects to the Locker (kind `comic`) plus autosave; exports PNG
+  pages, `.cbz` books (zero-padded PNGs + ComicInfo.xml, checked against a
+  gutter panel finder like the XMB reader's) and GIFs of pages or panels.
+  Gaps: no halftone or CRT finish (video_kit has neither); no free
+  rotation.
 
 ## Phase 3 · 3D
 
