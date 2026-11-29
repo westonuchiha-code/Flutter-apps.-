@@ -12,6 +12,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'fake_sdl.dart';
 import 'helpers.dart';
@@ -186,7 +187,7 @@ void main() {
       sdl.added.single,
       endsWith(
         ',USB Gamepad,a:b1,b:b2,x:b0,y:b3,dpup:h0.1,dpdown:h0.4,'
-        'dpleft:h0.8,dpright:h0.2,platform:Linux,',
+        'dpleft:h0.8,dpright:h0.2,platform:${sdlPlatform()},',
       ),
     );
     await tester.tap(find.text('Back to the test'));
@@ -234,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Write gamecontrollerdb.txt'));
     await tester.pump();
-    final path = '${docs.path}/Controller Lab/gamecontrollerdb.txt';
+    final path = p.join(docs.path, 'Controller Lab', 'gamecontrollerdb.txt');
     expect(find.text('Wrote 1 to $path'), findsOneWidget);
     expect(File(path).readAsStringSync(), contains('USB Gamepad,a:b1'));
     await tester.ensureVisible(find.text('Write .cfg files'));
