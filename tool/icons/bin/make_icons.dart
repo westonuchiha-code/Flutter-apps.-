@@ -47,6 +47,33 @@ final icons = <String, Art>{
       c.plot(12, 6, 0xFFE04A4A);
     },
   ),
+  'chip_tracker': (
+    0xFF1E8C78,
+    (c) {
+      // A tracker screen: three channel columns of notes scrolling past a
+      // highlighted play row.
+      c.rect(2, 2, 13, 13, k, filled: true);
+      c.rect(2, 7, 13, 8, 0xFF5A2E46, filled: true);
+      const cols = [0xFFE8ECF4, 0xFF7FC8FF, 0xFFFFB45A];
+      for (var row = 3; row <= 12; row += 2) {
+        final on = row == 7;
+        for (var ch = 0; ch < 3; ch++) {
+          final x = 3 + ch * 4;
+          final hit = (row + ch * 3) % 4 != 1;
+          if (!hit && !on) {
+            c.plot(x, row, 0xFF3A4052);
+            continue;
+          }
+          c.line(x, row, x + 1, row, on ? w : cols[ch]);
+          c.plot(x + 2, row, on ? 0xFFFFE680 : 0xFF8EE08A);
+        }
+      }
+      c.line(3, 7, 12, 7, w);
+      for (var ch = 0; ch < 3; ch++) {
+        c.plot(5 + ch * 4, 7, 0xFFFFE680);
+      }
+    },
+  ),
   'comic_maker': (
     0xFFE85D3A,
     (c) {

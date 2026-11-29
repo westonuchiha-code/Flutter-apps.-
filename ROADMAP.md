@@ -119,6 +119,21 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
   gutter panel finder like the XMB reader's) and GIFs of pages or panels.
   Gaps: no halftone or CRT finish (video_kit has neither); no free
   rotation.
+- ✅ **Chip Tracker** (`apps/chip_tracker`, added 2026-11-29). A tracker
+  for the real channels of every chip_synth machine (Game Boy, NES, SID, AY,
+  SMS, TIA, WSG, Genesis, VRC6, SCC, PC Engine, POKEY, OPL2, Paula, SNES;
+  new chips appear by themselves): pattern grid with follow-play, order
+  list and loop point, FamiTracker-style effects run at the machine's frame
+  rate (NTSC/PAL), register-quantized pitch, hardware mixing through
+  `chip.machine()`. Instruments with volume/arp/pitch/duty envelopes,
+  Waveform Painter waves on wave channels, Locker WAVs on Amiga/SNES.
+  Keyboard piano, touch pad, controller (pad_input), undo/redo, copy/paste,
+  transpose, mute/solo. Songs (`chip_song`) and instruments
+  (`chip_instrument`) in the Locker plus autosave; WAV/MP3 export to
+  Recordings. Three instrumental demo songs. Gaps: no per-channel
+  waveform scopes (the hardware mixer renders the channels together; the
+  header shows each channel's volume instead); one effect column per
+  channel; no GB/NES hardware sweep or DPCM channel.
 
 ## Phase 3 · 3D
 
