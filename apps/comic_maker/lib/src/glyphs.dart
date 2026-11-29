@@ -93,9 +93,28 @@ List<String> wrapText(String text, GlyphFont font, int scale, int maxWidth) {
   return (w * scale, lines.length * font.lineHeight * scale);
 }
 
+/// Width of [line] in font pixels when drawn bold: every letter is one
+/// pixel wider and one pixel further along, so letters set one pixel apart
+/// (most pixel fonts) never run together.
+int boldWidth(GlyphFont font, String line) {
+  final n = line.runes.length;
+  return n == 0 ? 0 : font.measure(line) + n;
+}
+
+/// Size of wrapped [lines] drawn bold, in page pixels.
+(int, int) boldBlockSize(List<String> lines, GlyphFont font, int scale) {
+  var w = 0;
+  for (final l in lines) {
+    final m = boldWidth(font, l);
+    if (m > w) w = m;
+  }
+  return (w * scale, lines.length * font.lineHeight * scale);
+}
+
 /// Calls [plot] for every ink pixel of [lines] laid out centred inside a
 /// block whose top-left is ([x0], [y0]) and width [blockW] (page pixels).
-/// [bold] thickens strokes by one font pixel.
+/// [bold] thickens strokes by one font pixel (and spaces letters one
+/// pixel further apart, see [boldWidth]).
 void forEachInkPixel(
   List<String> lines,
   GlyphFont font,
@@ -108,7 +127,7 @@ void forEachInkPixel(
 }) {
   for (var li = 0; li < lines.length; li++) {
     final line = lines[li];
-    final lw = font.measure(line) * scale + (bold ? scale : 0);
+    final lw = (bold ? boldWidth(font, line) : font.measure(line)) * scale;
     var pen = x0 + (blockW - lw) ~/ 2;
     final top = y0 + li * font.lineHeight * scale;
     for (final r in line.runes) {
@@ -128,7 +147,7 @@ void forEachInkPixel(
           }
         }
       }
-      pen += font.advanceOf(r) * scale;
+      pen += (font.advanceOf(r) + (bold ? 1 : 0)) * scale;
     }
   }
 }

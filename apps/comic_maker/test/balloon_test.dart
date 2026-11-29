@@ -69,7 +69,7 @@ void main() {
           s.scale,
           s.textBox.x,
           s.textBox.y,
-          s.textBox.w + (sfx ? s.scale : 0),
+          s.textBox.w,
           (x, y) {
             expect(s.fillAt(x, y), isTrue, reason: 'ink at $x,$y outside');
           },
@@ -100,6 +100,32 @@ void main() {
         }
       });
     }
+
+    test('bold sound effect letters stay apart', () {
+      // Letters one pixel apart (like the pixel fonts' "!!") used to run
+      // into one block once each was drawn a pixel wider.
+      final f = GlyphFont(id: 'bar', lineHeight: 8, spaceAdvance: 3);
+      f.glyphs[0x21] = Glyph(1, 6, 2, Uint8List(6)..fillRange(0, 6, 1));
+      final l = Lettering(kind: LetterKind.sfx, text: '!!', cx: 20, cy: 20);
+      final s = shapeBalloon(l, f);
+      final cols = <int>{};
+      forEachInkPixel(
+        s.lines,
+        f,
+        1,
+        s.textBox.x,
+        s.textBox.y,
+        s.textBox.w,
+        (x, y) => cols.add(x),
+        bold: true,
+      );
+      final xs = cols.toList()..sort();
+      expect(xs.length, 4);
+      expect(xs[2] - xs[1], 2, reason: 'a gap between the letters');
+      for (final x in xs) {
+        expect(s.fillAt(x, s.textBox.y), isTrue);
+      }
+    });
 
     test('no tail when the spot is inside the balloon', () {
       final l = Lettering(

@@ -54,7 +54,9 @@ final _cornerReach = math.pow(2, 1 / _power).toDouble();
 BalloonShape shapeBalloon(Lettering l, GlyphFont font) {
   final s = l.size;
   final lines = wrapText(l.text, font, s, l.wrap);
-  final (tw, th) = textBlockSize(lines, font, s);
+  final (tw, th) = l.kind == LetterKind.sfx
+      ? boldBlockSize(lines, font, s)
+      : textBlockSize(lines, font, s);
   final tx0 = l.cx - tw ~/ 2, ty0 = l.cy - th ~/ 2;
   final textBox = IRect(tx0, ty0, tw, th);
 
@@ -287,9 +289,9 @@ BalloonShape _sfx(Lettering l, GlyphFont font, List<String> lines, IRect text) {
   final s = l.size;
   final ow = math.max(1, (s + 1) ~/ 2);
   final bx = text.x - ow - 1, by = text.y - ow - 1;
-  final bw = text.w + s + 2 * ow + 2, bh = text.h + 2 * ow + 2;
+  final bw = text.w + 2 * ow + 2, bh = text.h + 2 * ow + 2;
   final fill = Uint8List(bw * bh), edge = Uint8List(bw * bh);
-  forEachInkPixel(lines, font, s, text.x, text.y, text.w + s, (x, y) {
+  forEachInkPixel(lines, font, s, text.x, text.y, text.w, (x, y) {
     final ix = x - bx, iy = y - by;
     if (ix >= 0 && iy >= 0 && ix < bw && iy < bh) fill[iy * bw + ix] = 1;
   }, bold: true);
