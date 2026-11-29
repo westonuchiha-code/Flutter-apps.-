@@ -293,8 +293,13 @@ packages/    # shared Dart/Flutter packages
              #   chip_synth    - pure-Dart synth engines: retro chips + polyphonic analog,
              #                   band-limited morphing wavetables (Wavetable; set
              #                   PolySynth.wavetable to play drawn waves), speech chips
-             #                   (SpeechSynth, textToSpeech)
-             #                   (used by optical_theremin, touch_synth, waveform_painter)
+             #                   (SpeechSynth, textToSpeech); chips: GB, NES (+VRC6), SID, AY,
+             #                   SN76489, TIA, WSG, YM2612, SCC, PC Engine, POKEY, OPL2 (+rhythm),
+             #                   Amiga Paula, SNES S-DSP (BRR encode, Gaussian, echo); each
+             #                   ChipInfo lists its channels; chip.machine(sr) plays them all
+             #                   through the hardware mixer + filter (never clips)
+             #                   (used by optical_theremin, touch_synth, waveform_painter,
+             #                   chip_tracker)
 tool/        # developer scripts (setup_linux_dev.sh, new_app.sh, icons/ = every app's pixel icon)
              #   album/ = "Twelve-Bit Science", an instrumental boom bap album rendered by our own code
              #   (synthesized loops/drums/scratches; the chip-voice raps were dropped, owner's call;

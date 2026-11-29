@@ -50,6 +50,19 @@ class LowPass {
   }
 }
 
+/// First-order (single resistor + capacitor) low-pass, for machines whose
+/// output filter is one RC stage (e.g. the Amiga 500's fixed filter).
+class OnePoleLowPass {
+  OnePoleLowPass(double cutoffHz, double sampleRate)
+    : _a = math.exp(
+        -2 * math.pi * math.min(cutoffHz, sampleRate * 0.49) / sampleRate,
+      );
+  final double _a;
+  double _y = 0;
+
+  double process(double x) => _y = x + _a * (_y - x);
+}
+
 /// Steps through a table of levels; the table is one waveform period.
 /// [tick] advances one sub-sample.
 class TableOsc {
