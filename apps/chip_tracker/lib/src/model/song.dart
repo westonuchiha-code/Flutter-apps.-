@@ -360,7 +360,21 @@ class CustomWave {
 
 /// A sample (from a Locker WAV) for sample-playing chips: 8-bit, mono.
 class SampleData {
-  SampleData(this.name, this.pcm, this.rate, {this.root = 60, this.loop = -1});
+  SampleData(
+    this.name,
+    this.pcm,
+    this.rate, {
+    this.root = 60,
+    this.loop = -1,
+    this.adsr1 = defaultAdsr1,
+    this.adsr2 = defaultAdsr2,
+    this.echo = false,
+  });
+
+  /// The S-DSP's envelope registers for a sample nobody set them for: fast
+  /// attack, a short decay to 7/8 and no sustain fade.
+  static const defaultAdsr1 = 0xAE, defaultAdsr2 = 0xC0;
+
   final String name;
   final Int8List pcm;
   final int rate;
@@ -371,23 +385,67 @@ class SampleData {
   /// Loop start in samples (-1 = one shot).
   final int loop;
 
+  /// S-DSP only: the voice's ADSR registers (ADSR1: enable bit, decay rate
+  /// 0-7 in bits 4-6, attack rate 0-15; ADSR2: sustain level 0-7 in bits
+  /// 5-7, sustain rate 0-31) and whether the voice feeds the echo (EON).
+  final int adsr1, adsr2;
+  final bool echo;
+
+  int get attackRate => adsr1 & 0x0F;
+  int get decayRate => (adsr1 >> 4) & 7;
+  int get sustainLevel => adsr2 >> 5;
+  int get sustainRate => adsr2 & 0x1F;
+
+  SampleData copyWith({
+    int? root,
+    int? loop,
+    int? attackRate,
+    int? decayRate,
+    int? sustainLevel,
+    int? sustainRate,
+    bool? echo,
+  }) => SampleData(
+    name,
+    pcm,
+    rate,
+    root: root ?? this.root,
+    loop: loop ?? this.loop,
+    adsr1:
+        0x80 |
+        ((decayRate ?? this.decayRate).clamp(0, 7) << 4) |
+        (attackRate ?? this.attackRate).clamp(0, 15),
+    adsr2:
+        ((sustainLevel ?? this.sustainLevel).clamp(0, 7) << 5) |
+        (sustainRate ?? this.sustainRate).clamp(0, 31),
+    echo: echo ?? this.echo,
+  );
+
   Map<String, Object?> toJson() => {
     'name': name,
     'rate': rate,
     'root': root,
     'loop': loop,
+    if (adsr1 != defaultAdsr1 || adsr2 != defaultAdsr2) 'adsr': [adsr1, adsr2],
+    if (echo) 'echo': true,
     'pcm': base64Encode(pcm.buffer.asUint8List(pcm.offsetInBytes, pcm.length)),
   };
 
   static SampleData? fromJson(Object? j) {
     if (j is! Map || j['pcm'] is! String) return null;
     final bytes = base64Decode(j['pcm'] as String);
+    final adsr = j['adsr'];
+    int reg(int i, int d) => adsr is List && adsr.length > i && adsr[i] is num
+        ? (adsr[i] as num).toInt() & 0xFF
+        : d;
     return SampleData(
       j['name'] as String? ?? 'Sample',
       Int8List.fromList(bytes.map((b) => b > 127 ? b - 256 : b).toList()),
       (j['rate'] as num?)?.toInt() ?? 16000,
       root: (j['root'] as num?)?.toInt() ?? 60,
       loop: (j['loop'] as num?)?.toInt() ?? -1,
+      adsr1: reg(0, defaultAdsr1) | 0x80,
+      adsr2: reg(1, defaultAdsr2),
+      echo: j['echo'] == true,
     );
   }
 }
@@ -479,7 +537,12 @@ class Instrument {
 enum Region {
   native('Machine'),
   ntsc('NTSC 60 Hz'),
-  pal('PAL 50 Hz');
+  pal('PAL 50 Hz'),
+
+  /// A timer interrupt at [Song.timerHz] instead of the video frame (as
+  /// SNES, AdLib, Amiga CIA, Genesis and PC Engine drivers could run), so
+  /// songs for different machines can share one exact tempo.
+  timer('Timer');
 
   const Region(this.label);
   final String label;
@@ -494,6 +557,7 @@ class Song {
     this.author = '',
     required this.machine,
     this.region = Region.native,
+    this.timerHz = 60,
     this.speed = 6,
     this.tempo = 150,
     this.rows = 64,
@@ -518,6 +582,11 @@ class Song {
   /// chip_synth catalog id (e.g. 'gb').
   String machine;
   Region region;
+
+  /// Driver rate with [Region.timer] (Hz).
+  double timerHz;
+
+  static const minTimerHz = 10.0, maxTimerHz = 300.0;
 
   /// Frames per row at the start.
   int speed;
@@ -547,6 +616,7 @@ class Song {
     author: author,
     machine: machine,
     region: region,
+    timerHz: timerHz,
     speed: speed,
     tempo: tempo,
     rows: rows,
@@ -567,6 +637,7 @@ class Song {
     'author': author,
     'machine': machine,
     'region': region.name,
+    if (region == Region.timer) 'timerHz': timerHz,
     'speed': speed,
     'tempo': tempo,
     'rows': rows,
@@ -604,6 +675,10 @@ class Song {
       author: j['author'] as String? ?? '',
       machine: machine,
       region: Region.byName(j['region']),
+      timerHz: ((j['timerHz'] as num?)?.toDouble() ?? 60.0).clamp(
+        minTimerHz,
+        maxTimerHz,
+      ),
       speed: i('speed', 6, 1, 31),
       tempo: i('tempo', 150, 32, 255),
       rows: i('rows', 64, 1, 256),

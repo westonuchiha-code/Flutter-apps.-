@@ -48,13 +48,14 @@ class Machine {
   String get id => info.id;
   String get name => info.name;
 
-  /// Frames per second for [region].
-  double fps(Region region) {
+  /// Frames per second for [region] ([timerHz] for [Region.timer]).
+  double fps(Region region, [double timerHz = 60]) {
     final f = info.fps;
     return switch (region) {
       Region.native => f,
       Region.ntsc => f > 55 ? f : 59.94,
       Region.pal => f < 55 ? f : 50.0,
+      Region.timer => timerHz.clamp(Song.minTimerHz, Song.maxTimerHz),
     };
   }
 

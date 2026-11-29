@@ -218,6 +218,93 @@ void main() {
     expect(e.frames, inInclusiveRange(59, 60));
   });
 
+  test('a timer-driven song runs at its timer rate on any machine', () {
+    for (final id in ['snes', 'sid', 'opl2', 'paula', 'fm']) {
+      final s = songWith([(0, 0, 'C-4 00 . ...')], machine: id)
+        ..region = Region.timer
+        ..timerHz = 60;
+      expect((TrackerEngine(44100)..setSong(s)).fps, 60, reason: id);
+      // Ten rows of six frames = exactly one second on every machine.
+      expect(songSeconds(s), closeTo(16 * 6 / 60, 1e-9), reason: id);
+    }
+    final s = songWith([(0, 0, 'C-4 00 . ...')])
+      ..region = Region.timer
+      ..timerHz = 72.5;
+    final back = Song.fromJson(s.toJson(), channelsFor);
+    expect(back.region, Region.timer);
+    expect(back.timerHz, 72.5);
+  });
+
+  test('a new note on a held one keys the chip again (FM, Paula)', () {
+    // Two notes back to back with no gap: the second must restart the
+    // FM envelopes, so its attack is heard again.
+    double attackEnergy(String cells2) {
+      final s = songWith(
+        [(0, 0, 'C-3 00 F ...'), (0, 8, cells2)],
+        machine: 'fm',
+        instruments: [Instrument(name: 'B', patch: 'epiano')],
+      );
+      final e = started(s);
+      final buf = Float32List(44100 * 2);
+      e.render(buf, 44100);
+      // Energy just after row 8 (8 rows x 6 frames at 59.92 Hz).
+      final start = (8 * 6 / 59.92 * 44100).round();
+      var sum = 0.0;
+      for (var i = start; i < start + 2000; i++) {
+        sum += buf[i * 2] * buf[i * 2];
+      }
+      return sum;
+    }
+
+    final retriggered = attackEnergy('C-3 00 F ...');
+    final held = attackEnergy('... .. . ...');
+    expect(retriggered, greaterThan(held * 1.2));
+  });
+
+  test('S-DSP samples keep their ADSR and echo registers', () {
+    final pcm = Int8List.fromList([
+      for (var i = 0; i < 640; i++) (math.sin(i * math.pi / 16) * 100).round(),
+    ]);
+    final d = SampleData('Pad', pcm, 32000, root: 69, loop: 0).copyWith(
+      attackRate: 6,
+      decayRate: 1,
+      sustainLevel: 5,
+      sustainRate: 3,
+      echo: true,
+    );
+    expect(d.adsr1, 0x80 | 0x10 | 6);
+    expect(d.adsr2, (5 << 5) | 3);
+    final back = SampleData.fromJson(d.toJson())!;
+    expect([back.adsr1, back.adsr2, back.echo], [d.adsr1, d.adsr2, true]);
+    final plain = SampleData.fromJson(SampleData('P', pcm, 32000).toJson())!;
+    expect([plain.adsr1, plain.adsr2, plain.echo], [0xAE, 0xC0, false]);
+    // With echo on, the note keeps sounding after it is cut (the echo).
+    double tail(bool echo) {
+      final s = songWith(
+        [(0, 0, 'A-4 00 F ...'), (0, 4, '--- .. . ...')],
+        machine: 'snes',
+        instruments: [
+          Instrument(
+            name: 'Pad',
+            patch: 'lead',
+            sample: d.copyWith(echo: echo),
+          ),
+        ],
+      );
+      final e = started(s);
+      final buf = Float32List(44100 * 2);
+      e.render(buf, 44100);
+      final from = (4 * 6 / 60.10 * 44100).round() + 2000;
+      var sum = 0.0;
+      for (var i = from; i < from + 4000; i++) {
+        sum += buf[i * 2] * buf[i * 2];
+      }
+      return sum;
+    }
+
+    expect(tail(true), greaterThan(tail(false) * 10 + 1e-6));
+  });
+
   test('every catalog chip (but speech) is a machine with channels', () {
     final all = machines;
     expect(all.map((m) => m.id), containsAll(['gb', 'nes', 'sid', 'ay']));

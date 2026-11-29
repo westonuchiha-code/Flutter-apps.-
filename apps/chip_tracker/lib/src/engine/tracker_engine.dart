@@ -23,6 +23,9 @@ class _Chan {
   final int index;
 
   bool active = false;
+
+  /// A new note was triggered: key the chip off and on again this frame.
+  bool retrigger = false;
   int note = 60;
   int inst = 0;
 
@@ -122,7 +125,7 @@ class TrackerEngine {
     final newMachine = _song == null || _song!.machine != s.machine;
     _song = s;
     _machine = machineById(s.machine);
-    _fps = _machine.fps(s.region);
+    _fps = _machine.fps(s.region, s.timerHz);
     if (newMachine || _ch.length != _machine.channels.length) {
       _hw = _machine.info.machine(sampleRate);
       _ch = [
@@ -249,6 +252,9 @@ class TrackerEngine {
             sample.rate,
             sample.root,
             sample.loop,
+            sample.adsr1,
+            sample.adsr2,
+            sample.echo,
           )
         : null;
     if (key == c.applied) return;
@@ -296,6 +302,7 @@ class TrackerEngine {
       ..pitch16 = note * 16.0
       ..portaTarget = null
       ..active = true
+      ..retrigger = true
       ..arpStep = 0
       ..vibPhase = 0
       ..cutIn = -1;
@@ -471,7 +478,15 @@ class TrackerEngine {
       ..hz = hz.toDouble();
     // Muting turns the channel's volume register down, like a driver would.
     final out = muted.contains(c.index) ? 0 : level;
-    _hw.latch(c.index, c.hz, out / 15, _machine.timbre(c.patch, shape));
+    final timbre = _machine.timbre(c.patch, shape);
+    if (c.retrigger && out > 0) {
+      // Key off, then on, in the same frame (as a driver restarts a note):
+      // chips with their own envelopes or sample playback (FM, S-DSP,
+      // Paula...) start the new note even when the last one still sounds.
+      _hw.latch(c.index, c.hz, 0, timbre);
+    }
+    if (out > 0) c.retrigger = false;
+    _hw.latch(c.index, c.hz, out / 15, timbre);
     final scc = c.sccWave, huc = c.hucWave;
     if (scc != null || huc != null) {
       final v = (_hw as ChipMixer).voices[c.index];

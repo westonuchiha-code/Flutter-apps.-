@@ -698,6 +698,7 @@ class TrackerController extends ChangeNotifier {
     int? speed,
     int? tempo,
     Region? region,
+    double? timerHz,
     int? loopTo,
     int? highlight,
     int? highlightBar,
@@ -709,6 +710,9 @@ class TrackerController extends ChangeNotifier {
       if (speed != null) s.speed = speed.clamp(1, 31);
       if (tempo != null) s.tempo = tempo.clamp(32, 255);
       if (region != null) s.region = region;
+      if (timerHz != null) {
+        s.timerHz = timerHz.clamp(Song.minTimerHz, Song.maxTimerHz);
+      }
       if (loopTo != null) s.loopTo = loopTo.clamp(0, s.order.length - 1);
       if (highlight != null) s.highlight = highlight.clamp(1, 64);
       if (highlightBar != null) s.highlightBar = highlightBar.clamp(1, 256);
@@ -718,7 +722,7 @@ class TrackerController extends ChangeNotifier {
 
   /// Beats per minute shown for the song (a beat = [Song.highlight] rows).
   double get bpm {
-    final fps = machine.fps(_song.region);
+    final fps = machine.fps(_song.region, _song.timerHz);
     final framesPerRow = _song.speed * Song.baseTempo / _song.tempo;
     return fps * 60 / (framesPerRow * _song.highlight);
   }

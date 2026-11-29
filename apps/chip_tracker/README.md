@@ -21,6 +21,11 @@ catalog; speech chips are left out).
   clips; a song's master level (1 = the machine's own) can be raised, and
   the demo songs are tested to stay clear of clipping.
 - Muting a channel turns its volume register down, like a driver would.
+- A new note keys the channel off and on again in the same frame, so FM,
+  S-DSP and Paula restart it even over a note that still sounds.
+- Timing: the machine's frame rate, NTSC, PAL, or a timer interrupt at any
+  rate (10-300 Hz, as SNES, AdLib, Amiga CIA, Genesis and PC Engine
+  drivers could run), so songs for different chips share one exact tempo.
 
 ## Editing
 
@@ -36,7 +41,9 @@ catalog; speech chips are left out).
   them or type `15 12 | 10 8 / 4 0`: `|` loop, `/` release), Waveform
   Painter waves from the Asset Locker on wave channels (stored the chip's
   way: 4-bit Game Boy / WSG, 8-bit SCC, 5-bit PC Engine), Locker WAVs on
-  Amiga (8-bit Paula) and SNES (BRR-encoded) channels.
+  Amiga (8-bit Paula) and SNES (BRR-encoded) channels; SNES samples keep
+  their ADSR registers (attack, decay, sustain level and rate) and whether
+  they feed the S-DSP echo.
 - Keyboard: Z–M / Q–P rows as a piano, `1` release, `\` cut, F1/F2 or
   numpad / * octave, arrows / Tab / PgUp / PgDn, Shift+arrows select,
   Ctrl+C/X/V, Ctrl+Up/Down transpose (+Shift octave), Ctrl+Z/Y, Space
@@ -55,6 +62,9 @@ catalog; speech chips are left out).
   thread, and share.
 - Three instrumental demo songs: "Pocket Sunrise" (Game Boy), "Castle
   Stairs" (NES), "Datasette Dreams" (C64).
+- `samples/polygon_skies/`: the album "Polygon Skies", one song per chip
+  per track, written and mixed by `tool/polygon_skies/`
+  (`flutter test tool/polygon_skies/make_polygon_skies_test.dart`, OUT=dir).
 
 ## Layouts
 

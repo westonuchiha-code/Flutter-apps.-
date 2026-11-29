@@ -104,6 +104,9 @@ SnesInstrument snesInstrument(SampleData s) {
       }(),
   ];
   return SnesInstrument(
+    adsr1: s.adsr1,
+    adsr2: s.adsr2,
+    echo: s.echo,
     sample: BrrSample.encode(
       pcm,
       loopStart: s.loop < 0 ? null : (s.loop * rate / s.rate).floor(),

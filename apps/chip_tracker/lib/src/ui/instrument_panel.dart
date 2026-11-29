@@ -248,16 +248,48 @@ class InstrumentPanel extends StatelessWidget {
                   min: minNote,
                   max: maxNote,
                   format: noteName,
-                  onChanged: (v) => change(
-                    (i) => i.sample = SampleData(
-                      i.sample!.name,
-                      i.sample!.pcm,
-                      i.sample!.rate,
-                      root: v,
-                      loop: i.sample!.loop,
-                    ),
-                  ),
+                  onChanged: (v) =>
+                      change((i) => i.sample = i.sample!.copyWith(root: v)),
                 ),
+              if (inst.sample != null && m.id == 'snes') ...[
+                for (final (label, max, value, set)
+                    in <
+                      (String, int, int, SampleData Function(SampleData, int))
+                    >[
+                      (
+                        'Attack rate',
+                        15,
+                        inst.sample!.attackRate,
+                        (d, v) => d.copyWith(attackRate: v),
+                      ),
+                      (
+                        'Decay rate',
+                        7,
+                        inst.sample!.decayRate,
+                        (d, v) => d.copyWith(decayRate: v),
+                      ),
+                      (
+                        'Sustain level',
+                        7,
+                        inst.sample!.sustainLevel,
+                        (d, v) => d.copyWith(sustainLevel: v),
+                      ),
+                      (
+                        'Sustain rate',
+                        31,
+                        inst.sample!.sustainRate,
+                        (d, v) => d.copyWith(sustainRate: v),
+                      ),
+                    ])
+                  NumberStepper(
+                    label: label,
+                    value: value,
+                    min: 0,
+                    max: max,
+                    onChanged: (v) =>
+                        change((i) => i.sample = set(i.sample!, v)),
+                  ),
+              ],
               Wrap(
                 spacing: 6,
                 children: [
@@ -271,15 +303,17 @@ class InstrumentPanel extends StatelessWidget {
                       label: const Text('Loop'),
                       selected: inst.sample!.loop >= 0,
                       onSelected: (on) => change(
-                        (i) => i.sample = SampleData(
-                          i.sample!.name,
-                          i.sample!.pcm,
-                          i.sample!.rate,
-                          root: i.sample!.root,
-                          loop: on ? 0 : -1,
-                        ),
+                        (i) => i.sample = i.sample!.copyWith(loop: on ? 0 : -1),
                       ),
                     ),
+                    if (m.id == 'snes')
+                      FilterChip(
+                        label: const Text('Echo'),
+                        selected: inst.sample!.echo,
+                        onSelected: (on) => change(
+                          (i) => i.sample = i.sample!.copyWith(echo: on),
+                        ),
+                      ),
                     TextButton(
                       onPressed: () => change((i) => i.sample = null),
                       child: const Text('Remove'),

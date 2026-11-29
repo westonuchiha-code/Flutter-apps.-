@@ -138,19 +138,27 @@ class SongPanel extends StatelessWidget {
                 for (final r in Region.values)
                   ButtonSegment(
                     value: r,
-                    label: Text(
-                      r == Region.native
-                          ? '${m.fps(r).toStringAsFixed(2)} Hz'
-                          : r == Region.ntsc
-                          ? 'NTSC'
-                          : 'PAL',
-                    ),
+                    label: Text(switch (r) {
+                      Region.native => '${m.fps(r).toStringAsFixed(2)} Hz',
+                      Region.ntsc => 'NTSC',
+                      Region.pal => 'PAL',
+                      Region.timer => 'Timer',
+                    }),
                   ),
               ],
               selected: {s.region},
               showSelectedIcon: false,
               onSelectionChanged: (v) => c.setSongValues(region: v.first),
             ),
+            if (s.region == Region.timer)
+              NumberStepper(
+                label: 'Timer rate (Hz)',
+                value: s.timerHz.round(),
+                min: Song.minTimerHz.toInt(),
+                max: Song.maxTimerHz.toInt(),
+                bigStep: 10,
+                onChanged: (v) => c.setSongValues(timerHz: v.toDouble()),
+              ),
             const SizedBox(height: 8),
             NumberStepper(
               label: 'Speed (frames/row)',
