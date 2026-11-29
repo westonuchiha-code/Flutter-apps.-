@@ -38,6 +38,8 @@ class SaveManagerHome extends StatefulWidget {
     this.makeConfig,
     this.runner,
     this.showHints,
+    this.onCardsChanged,
+    this.refresh,
   });
 
   /// More folders to read, one per line or split by `;`.
@@ -73,6 +75,13 @@ class SaveManagerHome extends StatefulWidget {
   final BackgroundRunner? runner;
   final bool? showHints;
 
+  /// A copy, move, delete... changed cards (the XMB syncs them right away).
+  final VoidCallback? onCardsChanged;
+
+  /// Cards may have changed outside the screen (a sync brought or deleted
+  /// some): each notification reads them again.
+  final Listenable? refresh;
+
   @override
   State<SaveManagerHome> createState() => _SaveManagerHomeState();
 }
@@ -94,8 +103,11 @@ class _SaveManagerHomeState extends State<SaveManagerHome>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.refresh?.addListener(_refreshed);
     unawaited(_checkAccess());
   }
+
+  void _refreshed() => _c?.refresh();
 
   @override
   void didUpdateWidget(SaveManagerHome old) {
@@ -107,6 +119,10 @@ class _SaveManagerHomeState extends State<SaveManagerHome>
         c.refresh();
       }
     }
+    if (old.refresh != widget.refresh) {
+      old.refresh?.removeListener(_refreshed);
+      widget.refresh?.addListener(_refreshed);
+    }
     if (old.extraFolders != widget.extraFolders && _access == true) {
       unawaited(_build());
     }
@@ -115,6 +131,7 @@ class _SaveManagerHomeState extends State<SaveManagerHome>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.refresh?.removeListener(_refreshed);
     _c?.dispose();
     super.dispose();
   }
@@ -184,6 +201,7 @@ class _SaveManagerHomeState extends State<SaveManagerHome>
       config,
       runner: widget.runner,
       check: _check,
+      onCardsChanged: widget.onCardsChanged,
       onSound: (cue) {
         if (cue == 'confirm' || cue == 'move') widget.onTick?.call();
       },

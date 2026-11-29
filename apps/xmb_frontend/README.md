@@ -77,19 +77,43 @@ RetroArch settings, `controller.dart` token, state and conflicts).
   Next step, if wanted: the menu reaches that provider itself (a one-time
   folder pick of Dolphin's user folder, then copy before/after a GameCube
   game).
-- When it syncs (owner's decision: saves on the phone are only replaced
-  when a game is opened, because an emulator left in the background could
-  write its old copy back over the PC's):
-  - **Full sync** (sends and takes): right before a game starts (waits for a
-    sync already running, 12 s at most in all; once it gives up and the
-    emulator starts, `stopTakes` lets nothing more be replaced), Sync Now,
-    and right after signing in (or, if storage access wasn't allowed yet,
-    when the player comes back with it allowed).
-  - **Send-only** (`CrossSaveController.sendOnly()`: uploads this device's
-    changes, writes nothing here; newer saves wait, conflicts are still
-    listed): when the menu starts, after a game, on resume every 10 min, and
-    after picking a side of a conflict.
+- When it syncs (PROTOCOL.md, owner's rule of 2026-11-29: "wherever I open
+  it, it syncs, and my edits are there"; this replaced the old "saves here
+  are only replaced when a game opens" rule): full two-way syncs, all
+  through cross_save's `AutoSync` and `CrossSaveController.request()` (never
+  two at once; a request during a sync gets one more right after it):
+  - when the menu opens and whenever it comes back to the front;
+  - when the Save Manager opens and closes, and right after each copy,
+    move, delete... there (`SaveManagerHome.onCardsChanged`; the screen
+    reads its cards again when a sync brought or deleted some, `refresh`);
+    when Pokéville opens (waits 8 s at most) and closes;
+  - right before a game (waits for a sync already running, 12 s at most in
+    all; once it gives up and the emulator starts, `stopTakes` lets nothing
+    more be replaced or deleted) and when the menu is back after it;
+  - when the menu goes to the background (`onHide`), except while a game
+    started from it is open (Android can't see the emulator: from the
+    launch until the menu is back nothing syncs by itself). Writes are temp
+    files swapped in, so being stopped mid-sync loses nothing.
+  - Sync Now and signing in; picking a side of a conflict sends it
+    (`sendOnly()`, still there for that).
   - Settings > Cross Save > When It Syncs says this in plain words.
+- Deletes sync (PROTOCOL.md's delete rows, as the PC's CrossSave.gd): a
+  file deleted on one side while the other still has exactly what was last
+  synced goes there too (ours backed up to `Backups/` first, emptied
+  folders pruned up to the mapped folder, S forgotten); a change always
+  beats a delete. Per mapped folder, all deletes are held (nothing deleted,
+  the summary says so) when the folder here or in the repo is missing or
+  holds none of its files, or when more than half of its known files and
+  more than 12 would go at once.
+- Every folder is two-way (no download-only copies since 2026-11-29): one
+  map per PC folder (`saves/pcsx2/memcards` → `Saves/PCSX2/memcards`,
+  `saves/rpcs3/{savedata,trophy,usb/SAVEDATA}` → `Saves/RPCS3/...`,
+  `saves/rmg/Game`, `saves/xenia/content`, `saves/switch/user`,
+  `saves/downloaded` → `Saves/downloaded`,
+  `saves/retroarch-system/dc` → `BIOS/dc`, RetroArch's system folder:
+  Flycast's `vmu_save_*.bin` + `dc_nvmem.bin` only, never the BIOS), plus a
+  catch-all `saves` map for folders the PC adds later. The Save Manager
+  reads all of `Saves/` and `BIOS/dc` and can change every card there.
 - **Start game from the Save Manager app**: it sends an explicit intent to
   `MainActivity` with `start_game_system` (save_kit's console), `_title`,
   `_serial`, `_file`; the menu (cold: the launching intent, warm:

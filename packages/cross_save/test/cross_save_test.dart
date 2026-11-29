@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:app_shell/app_shell.dart';
+import 'package:cross_save/src/auto_sync.dart';
 import 'package:cross_save/src/controller.dart';
 import 'package:cross_save/src/cross_save.dart';
 import 'package:cross_save/src/setup.dart';
@@ -42,7 +44,9 @@ class FakeRepo implements SaveRepo {
   @override
   Future<String> putTree(String base, Map<String, String> files) async {
     final id = 't${++_n}';
-    trees[id] = {...trees[base]!, ...files};
+    final t = {...trees[base]!};
+    files.forEach((k, v) => v.isEmpty ? t.remove(k) : t[k] = v);
+    trees[id] = t;
     return id;
   }
 
@@ -73,6 +77,14 @@ class FakeRepo implements SaveRepo {
     commits[c] = (t, branch, 'pc: $path');
     branch = c;
   }
+
+  /// Another device deletes [path] directly.
+  void removeAs(String path) {
+    final t = 't${++_n}', c = 'c${++_n}';
+    trees[t] = {...current}..remove(path);
+    commits[c] = (t, branch, 'pc: deleted $path');
+    branch = c;
+  }
 }
 
 void main() {
@@ -93,7 +105,13 @@ void main() {
     expect(decide('l', 's', 's'), 'send');
     expect(decide('l', 'r', 's'), 'conflict');
     expect(decide('l', 'r', ''), 'conflict'); // first sync: nothing lost
-    expect(decide('', 'r', 's'), 'take'); // deleted here: comes back
+    expect(decide('', 'r', 's'), 'take'); // deleted here, changed there
+    // The delete rows (2026-11-29): only when the other side is still S.
+    expect(decide('', 's', 's'), 'drop_repo');
+    expect(decide('s', '', 's'), 'drop_local');
+    expect(decide('l', '', 's'), 'send'); // changed here, deleted there
+    expect(decide('', 'r', ''), 'take'); // no S: just new
+    expect(decide('l', '', ''), 'send');
   });
 
   test('never-synced names and git blob hashes', () {
@@ -306,16 +324,24 @@ void main() {
     }
     expect(f.maps.map((m) => m.repo), [
       'saves/retroarch',
+      'saves/retroarch-system/dc',
       'saves/duckstation/memcards',
       'saves/ppsspp/SAVEDATA',
       'saves/dolphin/GC',
       'saves/dolphin/Wii/title',
+      'saves/rmg/Game',
+      'saves/pcsx2/memcards',
+      'saves/rpcs3/savedata',
+      'saves/rpcs3/trophy',
+      'saves/rpcs3/usb/SAVEDATA',
+      'saves/xenia/content',
+      'saves/switch/user',
+      'saves/downloaded',
       'pokeville',
-      'saves', // the rest of saves/: download-only copies
+      'saves', // the rest of saves/ (a folder the PC adds later)
     ]);
-    expect(f.maps.last.downloadOnly, isTrue);
-    expect(f.maps.where((m) => m.downloadOnly).length, 1);
     expect(Directory(f.pcsx2Cards).existsSync(), isTrue);
+    expect(Directory(f.downloaded).existsSync(), isTrue);
     expect(Directory(f.rpcs3Saves).existsSync(), isTrue);
     // RetroArch's own lines stay; ours are set (and not doubled).
     File(f.raConfig).writeAsStringSync(
@@ -780,9 +806,9 @@ void main() {
     expect(r.conflicts.length, 1);
   });
 
-  // ---- download-only copies (the PC's PS2/PS3/N64/Switch saves) -----------
+  // ---- the PC's other folders: two-way since 2026-11-29 --------------------
 
-  Future<SyncReport> copies(
+  Future<SyncReport> all(
     SaveRepo repo,
     XmbFolders f,
     Map<String, String> st, {
@@ -796,132 +822,536 @@ void main() {
     takes: takes,
   );
 
-  test('the PC\'s other saves arrive as copies, under Saves/', () async {
+  test('the PC\'s other saves arrive under Saves/ and go back', () async {
     final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
     final repo = FakeRepo()
       ..pushAs('saves/pcsx2/memcards/Mcd001.ps2', 'ps2 card')
       ..pushAs('saves/rpcs3/savedata/BLUS30968/PARAM.SFO', 'sfo')
       ..pushAs('saves/rpcs3/savedata/BLUS30968/E_SLOT_1', 'slot')
+      ..pushAs('saves/rpcs3/usb/SAVEDATA/BLES0001/PARAM.SFO', 'usb')
       ..pushAs('saves/rmg/Game/Zelda-1234.eep', 'n64')
       ..pushAs('saves/switch/user/0100ABC/main', 'switch')
+      ..pushAs('saves/downloaded/Saturn/Policenauts.sav', 'saturn')
+      ..pushAs('saves/retroarch-system/dc/vmu_save_A1.bin', 'vmu')
       ..pushAs('saves/retroarch/Gambatte/Red.srm', 'red');
     final st = <String, String>{};
-    final r = await copies(repo, f, st);
+    final r = await all(repo, f, st);
     expect(r.ok, isTrue, reason: r.error);
     String read(List<String> parts) =>
-        File(p.joinAll([f.root, 'Saves', ...parts])).readAsStringSync();
-    expect(read(['PCSX2', 'memcards', 'Mcd001.ps2']), 'ps2 card');
+        File(p.joinAll([f.root, ...parts])).readAsStringSync();
+    expect(read(['Saves', 'PCSX2', 'memcards', 'Mcd001.ps2']), 'ps2 card');
     expect(File(p.join(f.pcsx2Cards, 'Mcd001.ps2')).existsSync(), isTrue);
-    expect(read(['RPCS3', 'savedata', 'BLUS30968', 'PARAM.SFO']), 'sfo');
-    expect(read(['RPCS3', 'savedata', 'BLUS30968', 'E_SLOT_1']), 'slot');
-    expect(read(['RMG', 'Game', 'Zelda-1234.eep']), 'n64');
-    expect(read(['Switch', 'user', '0100ABC', 'main']), 'switch');
-    // The two-way maps are as they were: RetroArch's comes down once.
-    expect(read(['RetroArch', 'Gambatte', 'Red.srm']), 'red');
+    expect(
+      read(['Saves', 'RPCS3', 'savedata', 'BLUS30968', 'E_SLOT_1']),
+      'slot',
+    );
+    expect(
+      read(['Saves', 'RPCS3', 'usb', 'SAVEDATA', 'BLES0001', 'PARAM.SFO']),
+      'usb',
+    );
+    expect(read(['Saves', 'RMG', 'Game', 'Zelda-1234.eep']), 'n64');
+    expect(read(['Saves', 'Switch', 'user', '0100ABC', 'main']), 'switch');
+    expect(
+      read(['Saves', 'downloaded', 'Saturn', 'Policenauts.sav']),
+      'saturn',
+    );
+    // RetroArch's system folder is the menu's BIOS folder.
+    expect(read(['BIOS', 'dc', 'vmu_save_A1.bin']), 'vmu');
     expect(r.took.where((t) => t.endsWith('Red.srm')).length, 1);
+
+    // A card changed, a card copied and a PS3 save moved here all go out.
+    File(p.join(f.pcsx2Cards, 'Mcd001.ps2')).writeAsStringSync('edited');
+    File(p.join(f.pcsx2Cards, 'Copy.ps2')).writeAsStringSync('copied');
+    File(p.join(f.rpcs3Saves, 'NEW00000', 'PARAM.SFO'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('new ps3');
+    File(p.join(f.downloaded, 'PS1', 'Imported.mcr'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('ps1');
+    File(p.join(f.dcSystem, 'vmu_save_B1.bin')).writeAsStringSync('vmu b');
+    // Never saves: the Dreamcast BIOS and PPSSPP's settings.
+    File(p.join(f.dcSystem, 'dc_boot.bin')).writeAsStringSync('bios');
+    File(p.join(f.ppssppStick, 'PSP', 'SYSTEM', 'ppsspp.ini'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('settings');
+    final back = await all(repo, f, st);
+    expect(back.ok, isTrue, reason: back.error);
+    expect(back.sent.toSet(), {
+      'Mcd001.ps2',
+      'Copy.ps2',
+      'NEW00000/PARAM.SFO',
+      'PS1/Imported.mcr',
+      'vmu_save_B1.bin',
+    });
+    String repoText(String k) =>
+        String.fromCharCodes(repo.blobs[repo.current[k]]!);
+    expect(repoText('saves/pcsx2/memcards/Mcd001.ps2'), 'edited');
+    expect(repoText('saves/pcsx2/memcards/Copy.ps2'), 'copied');
+    expect(repo.current.keys.where((k) => k.contains('dc_boot')), isEmpty);
+    expect(repo.current.keys.where((k) => k.contains('ppsspp.ini')), isEmpty);
+    expect(repo.current.keys.where((k) => k.contains('PSP/')), isEmpty);
     // A folder the repo gets later comes down too, without a new map.
     repo.pushAs('saves/xenia/content/0000/save.bin', 'x360');
     repo.pushAs('saves/newemu/cards/a.card', 'new');
-    final again = await copies(repo, f, st);
-    expect(again.took.toSet(), {
-      'xenia/content/0000/save.bin',
-      'newemu/cards/a.card',
-    });
-    expect(read(['Xenia', 'content', '0000', 'save.bin']), 'x360');
-    expect(read(['newemu', 'cards', 'a.card']), 'new');
-    expect((await copies(repo, f, st)).took, isEmpty);
+    final again = await all(repo, f, st);
+    expect(again.took.toSet(), {'0000/save.bin', 'newemu/cards/a.card'});
+    expect(read(['Saves', 'Xenia', 'content', '0000', 'save.bin']), 'x360');
+    expect(read(['Saves', 'newemu', 'cards', 'a.card']), 'new');
+    final quiet = await all(repo, f, st);
+    expect(quiet.took.isEmpty && quiet.sent.isEmpty, isTrue);
   });
 
-  test('copies are never sent: local edits and new files stay here', () async {
-    final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
-    final repo = FakeRepo()
-      ..pushAs('saves/pcsx2/memcards/Mcd001.ps2', 'pc card');
-    final st = <String, String>{};
-    await copies(repo, f, st);
-    final card = File(p.join(f.pcsx2Cards, 'Mcd001.ps2'));
-    final made = File(p.join(f.pcsx2Cards, 'Mine.ps2'))
-      ..writeAsStringSync('made here');
-    final ps3 = File(p.join(f.rpcs3Saves, 'NEW00000', 'PARAM.SFO'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('new ps3');
-    card.writeAsStringSync('changed here');
-    final before = repo.branch;
-    final r = await copies(repo, f, st, takes: false);
-    expect(r.sent, isEmpty);
-    expect(r.conflicts, isEmpty);
-    expect(repo.branch, before); // no commit at all
-    expect(made.readAsStringSync(), 'made here');
-    expect(ps3.readAsStringSync(), 'new ps3');
-    expect(card.readAsStringSync(), 'changed here'); // send-only: no take
-    expect(r.waiting, ['pcsx2/memcards/Mcd001.ps2']);
-    final full = await copies(repo, f, st);
-    expect(full.sent, isEmpty);
-    expect(full.conflicts, isEmpty);
-    expect(repo.branch, before);
-    expect(made.readAsStringSync(), 'made here'); // only here: left alone
-  });
+  test(
+    'changed on both sides in a PC folder: a conflict, not overwritten',
+    () async {
+      final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
+      final repo = FakeRepo()
+        ..pushAs('saves/rpcs3/savedata/BLUS30968/E_SLOT_1', 'pc v1');
+      final st = <String, String>{};
+      await all(repo, f, st);
+      final slot = File(p.join(f.rpcs3Saves, 'BLUS30968', 'E_SLOT_1'));
+      slot.writeAsStringSync('phone edit');
+      repo.pushAs('saves/rpcs3/savedata/BLUS30968/E_SLOT_1', 'pc v2');
+      final r = await all(repo, f, st);
+      expect(r.conflicts.single.key, 'saves/rpcs3/savedata/BLUS30968/E_SLOT_1');
+      expect(slot.readAsStringSync(), 'phone edit');
+      expect(r.sent, isEmpty);
+    },
+  );
 
-  test('a changed copy is backed up and the PC\'s put back', () async {
-    final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
-    final repo = FakeRepo()
-      ..pushAs('saves/rpcs3/savedata/BLUS30968/E_SLOT_1', 'pc v1');
-    final st = <String, String>{};
-    await copies(repo, f, st);
-    final slot = File(p.join(f.rpcs3Saves, 'BLUS30968', 'E_SLOT_1'));
-    slot.writeAsStringSync('phone edit');
-    final r = await copies(repo, f, st);
-    expect(r.took, ['rpcs3/savedata/BLUS30968/E_SLOT_1']);
-    expect(r.conflicts, isEmpty);
-    expect(slot.readAsStringSync(), 'pc v1');
-    final backups = [
-      for (final e in Directory(f.backups).listSync(recursive: true))
-        if (e is File) e,
-    ];
-    expect(backups.single.readAsStringSync(), 'phone edit');
-    expect(backups.single.path, endsWith('E_SLOT_1'));
-    // Changed on both sides (or never synced before): still the PC's.
-    slot.writeAsStringSync('phone again');
-    repo.pushAs('saves/rpcs3/savedata/BLUS30968/E_SLOT_1', 'pc v2');
-    final both = await copies(repo, f, st);
-    expect(both.conflicts, isEmpty);
-    expect(both.sent, isEmpty);
-    expect(slot.readAsStringSync(), 'pc v2');
-    final fresh = <String, String>{};
-    slot.writeAsStringSync('before any sync');
-    expect((await copies(repo, f, fresh)).conflicts, isEmpty);
-    expect(slot.readAsStringSync(), 'pc v2');
-  });
-
-  test('send-only writes nothing for copies, even new ones', () async {
-    final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
-    final repo = FakeRepo()
-      ..pushAs('saves/pcsx2/memcards/Mcd001.ps2', 'pc card')
-      ..pushAs('saves/switch/user/01/main', 'sw');
-    final before = disk();
-    final r = await copies(repo, f, {}, takes: false);
-    expect(disk(), before);
-    expect(r.waiting.toSet(), {
-      'pcsx2/memcards/Mcd001.ps2',
-      'switch/user/01/main',
-    });
-  });
-
-  test('the copies map leaves the two-way folders to their own maps', () {
+  test('the catch-all map leaves the other folders to their own maps', () {
     final f = XmbFolders(p.join(root.path, 'XMB Frontend'));
     final m = f.maps.last;
-    expect(m.takes('retroarch/Gambatte/Red.srm'), isFalse);
-    expect(m.takes('RetroArch/Gambatte/Red.state'), isFalse);
-    expect(m.takes('dolphin/GC/USA/Card A/x.gci'), isFalse);
-    expect(m.takes('dolphin/Wii/title/00000001/x'), isFalse);
-    expect(m.takes('ppsspp/SAVEDATA/ULUS/DATA.BIN'), isFalse);
-    expect(m.takes('pcsx2/memcards/Mcd001.ps2'), isTrue);
-    expect(m.takes('rpcs3/trophy/NPWR0/TROPUSR.DAT'), isTrue);
+    expect(m.repo, 'saves');
+    for (final rel in [
+      'retroarch/Gambatte/Red.srm',
+      'dolphin/GC/USA/Card A/x.gci',
+      'ppsspp/SAVEDATA/ULUS/DATA.BIN',
+      'pcsx2/memcards/Mcd001.ps2',
+      'rpcs3/trophy/NPWR0/TROPUSR.DAT',
+      'rpcs3/usb/SAVEDATA/X/PARAM.SFO',
+      'downloaded/PS1/a.mcr',
+      'retroarch-system/dc/vmu_save_A1.bin',
+    ]) {
+      expect(m.takes(rel), isFalse, reason: rel);
+    }
+    expect(m.takes('newemu/cards/a.card'), isTrue);
+    expect(m.repoRel('PCSX2/memcards/x.ps2'), 'pcsx2/memcards/x.ps2');
     expect(
-      m.localPath('pcsx2/memcards/Mcd001.ps2'),
-      p.join(f.root, 'Saves', 'PCSX2', 'memcards', 'Mcd001.ps2'),
+      m.localPath('xenia/content/x'),
+      p.join(f.root, 'Saves', 'Xenia', 'content', 'x'),
     );
-    expect(m.limitedTo({'a'}).downloadOnly, isTrue);
+    final dc = f.maps.singleWhere((m) => m.repo == 'saves/retroarch-system/dc');
+    expect(dc.takes('vmu_save_A1.bin'), isTrue);
+    expect(dc.takes('VMU_SAVE_D1.BIN'), isTrue);
+    expect(dc.takes('dc_nvmem.bin'), isTrue);
+    expect(dc.takes('dc_boot.bin'), isFalse);
+    expect(dc.takes('dc_flash.bin'), isFalse);
+    expect(dc.limitedTo({'x'}).namePrefixes, dc.namePrefixes);
   });
+
+  // ---- deletes (PROTOCOL.md's delete rows; the PC's CrossSave.gd) ----------
+
+  File put(String dir, String rel, String text) =>
+      File(p.joinAll([dir, ...rel.split('/')]))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+
+  List<String> backupTexts(String name) => [
+    if (Directory(p.join(root.path, name)).existsSync())
+      for (final e in Directory(
+        p.join(root.path, name),
+      ).listSync(recursive: true))
+        if (e is File) e.readAsStringSync(),
+  ];
+
+  test('deleted on one device: deleted on the other, backed up', () async {
+    final repo = FakeRepo();
+    final a = p.join(root.path, 'a'), b = p.join(root.path, 'b');
+    final stA = <String, String>{}, stB = <String, String>{};
+    put(a, 'Gambatte/Red.srm', 'red');
+    put(a, 'Gambatte/Blue.srm', 'blue');
+    await one(repo, a, stA);
+    expect((await one(repo, b, stB, backups: 'b-bk')).took.length, 2);
+    // A deletes Red: it goes from the repo (history keeps it), S forgotten.
+    File(p.join(a, 'Gambatte', 'Red.srm')).deleteSync();
+    final r1 = await one(repo, a, stA);
+    expect(r1.ok, isTrue, reason: r1.error);
+    expect(r1.removed, ['Gambatte/Red.srm']);
+    expect(r1.sent, isEmpty);
+    expect(
+      repo.current.containsKey('saves/retroarch/Gambatte/Red.srm'),
+      isFalse,
+    );
+    expect(
+      repo.current.containsKey('saves/retroarch/Gambatte/Blue.srm'),
+      isTrue,
+    );
+    expect(repo.lastMessage, 'phone: deleted 1 file');
+    expect(stA.containsKey('saves/retroarch/Gambatte/Red.srm'), isFalse);
+    expect(r1.summary, contains('1 deleted to match'));
+    // B still has exactly what was synced: its copy goes, backed up first.
+    final r2 = await one(repo, b, stB, backups: 'b-bk');
+    expect(r2.dropped, ['Gambatte/Red.srm']);
+    expect(File(p.join(b, 'Gambatte', 'Red.srm')).existsSync(), isFalse);
+    expect(File(p.join(b, 'Gambatte', 'Blue.srm')).existsSync(), isTrue);
+    expect(backupTexts('b-bk'), ['red']);
+    expect(stB.containsKey('saves/retroarch/Gambatte/Red.srm'), isFalse);
+    expect(syncReportLines(r2).first, contains('deleted here too'));
+    // Nothing left to do on either side.
+    for (final (dir, st) in [(a, stA), (b, stB)]) {
+      final q = await one(repo, dir, st, backups: 'q');
+      expect(q.took.isEmpty && q.sent.isEmpty && q.deleted == 0, isTrue);
+    }
+  });
+
+  test('a change beats a delete, both ways', () async {
+    final repo = FakeRepo();
+    final a = p.join(root.path, 'a'), b = p.join(root.path, 'b');
+    final stA = <String, String>{}, stB = <String, String>{};
+    put(a, 'Gambatte/Red.srm', 'red v1');
+    put(a, 'Gambatte/Blue.srm', 'blue v1');
+    put(a, 'Gambatte/Gold.srm', 'gold');
+    await one(repo, a, stA);
+    await one(repo, b, stB, backups: 'b-bk');
+    // A deletes Red, but B played it and sent it first: Red comes back.
+    File(p.join(a, 'Gambatte', 'Red.srm')).deleteSync();
+    put(b, 'Gambatte/Red.srm', 'red v2 from b');
+    await one(repo, b, stB, backups: 'b-bk');
+    final r1 = await one(repo, a, stA);
+    expect(r1.removed, isEmpty);
+    expect(r1.took, ['Gambatte/Red.srm']);
+    expect(
+      File(p.join(a, 'Gambatte', 'Red.srm')).readAsStringSync(),
+      'red v2 from b',
+    );
+    // B deletes Blue, but A played it meanwhile: A's goes back to the repo.
+    File(p.join(b, 'Gambatte', 'Blue.srm')).deleteSync();
+    expect((await one(repo, b, stB, backups: 'b-bk')).removed, [
+      'Gambatte/Blue.srm',
+    ]);
+    put(a, 'Gambatte/Blue.srm', 'blue v2 from a');
+    final r2 = await one(repo, a, stA);
+    expect(r2.dropped, isEmpty);
+    expect(r2.sent, ['Gambatte/Blue.srm']);
+    expect(
+      repo.blobs[repo.current['saves/retroarch/Gambatte/Blue.srm']],
+      'blue v2 from a'.codeUnits,
+    );
+    // ...and B, which deleted it, gets it back (no S any more: just new).
+    expect((await one(repo, b, stB, backups: 'b-bk')).took, [
+      'Gambatte/Blue.srm',
+    ]);
+  });
+
+  test('a delete forgets S: the same name later is just new', () async {
+    final repo = FakeRepo();
+    final a = p.join(root.path, 'a');
+    final st = <String, String>{};
+    put(a, 'Gambatte/Red.srm', 'red');
+    put(a, 'Gambatte/Blue.srm', 'blue');
+    await one(repo, a, st);
+    repo.removeAs('saves/retroarch/Gambatte/Red.srm');
+    expect((await one(repo, a, st)).dropped, ['Gambatte/Red.srm']);
+    // A new Red here: sent, not a conflict and not deleted again.
+    put(a, 'Gambatte/Red.srm', 'a new red');
+    final r = await one(repo, a, st);
+    expect(r.sent, ['Gambatte/Red.srm']);
+    expect(r.conflicts, isEmpty);
+    // Deleted here again, then a new one in the repo: taken, not deleted.
+    File(p.join(a, 'Gambatte', 'Red.srm')).deleteSync();
+    expect((await one(repo, a, st)).removed, ['Gambatte/Red.srm']);
+    repo.pushAs('saves/retroarch/Gambatte/Red.srm', 'pc red');
+    final t = await one(repo, a, st);
+    expect(t.took, ['Gambatte/Red.srm']);
+    expect(t.removed, isEmpty);
+  });
+
+  test('folders a delete leaves empty go, up to the mapped folder', () async {
+    final repo = FakeRepo();
+    final dir = p.join(root.path, 'ps3');
+    final st = <String, String>{};
+    Future<SyncReport> ps3() => crossSync(
+      repo: repo,
+      maps: [SyncMap('saves/rpcs3/savedata', dir)],
+      state: st,
+      device: 'phone',
+      backups: p.join(root.path, 'bk'),
+    );
+    put(dir, 'BLUS30968/PARAM.SFO', 'sfo');
+    put(dir, 'BLUS30968/DATA/E_SLOT_1', 'slot');
+    put(dir, 'BLES00001/PARAM.SFO', 'other');
+    await ps3();
+    repo
+      ..removeAs('saves/rpcs3/savedata/BLUS30968/PARAM.SFO')
+      ..removeAs('saves/rpcs3/savedata/BLUS30968/DATA/E_SLOT_1');
+    final r = await ps3();
+    expect(r.dropped.toSet(), {
+      'BLUS30968/PARAM.SFO',
+      'BLUS30968/DATA/E_SLOT_1',
+    });
+    expect(Directory(p.join(dir, 'BLUS30968')).existsSync(), isFalse);
+    expect(File(p.join(dir, 'BLES00001', 'PARAM.SFO')).existsSync(), isTrue);
+    expect(Directory(dir).existsSync(), isTrue);
+    // A whole save deleted here goes from the repo the same way.
+    Directory(p.join(dir, 'BLES00001')).deleteSync(recursive: true);
+    put(dir, 'KEEP0000/PARAM.SFO', 'keep');
+    final r2 = await ps3();
+    expect(r2.removed, ['BLES00001/PARAM.SFO']);
+    expect(r2.sent, ['KEEP0000/PARAM.SFO']);
+    expect(repo.lastMessage, 'phone: PARAM (deleted 1 file)');
+  });
+
+  test('deletes are held when a folder looks missing', () async {
+    final repo = FakeRepo();
+    final a = p.join(root.path, 'a');
+    final st = <String, String>{};
+    put(a, 'Gambatte/Red.srm', 'red');
+    put(a, 'Gambatte/Blue.srm', 'blue');
+    await one(repo, a, st);
+    final was = {...st};
+    // The whole folder is gone here (a card out, a folder moved).
+    Directory(a).renameSync(p.join(root.path, 'moved'));
+    final r = await one(repo, a, st);
+    expect(r.removed, isEmpty);
+    expect(r.held, 2);
+    expect(r.heldFolders, ['saves/retroarch']);
+    expect(r.summary, contains('2 deletes held'));
+    expect(syncReportLines(r).join(' '), contains('saves/retroarch'));
+    expect(repo.current.length, 2);
+    expect(st, was); // S kept: nothing happened
+    // Made again empty (the menu makes its folders by itself): still held.
+    Directory(a).createSync(recursive: true);
+    expect((await one(repo, a, st)).held, 2);
+    expect(repo.current.length, 2);
+    // Back where it was: nothing to do.
+    Directory(a).deleteSync();
+    Directory(p.join(root.path, 'moved')).renameSync(a);
+    final back = await one(repo, a, st);
+    expect(back.held + back.deleted + back.sent.length + back.took.length, 0);
+    // The repo's folder gone (every file deleted elsewhere): ours stay,
+    // and aren't sent back either.
+    repo
+      ..removeAs('saves/retroarch/Gambatte/Red.srm')
+      ..removeAs('saves/retroarch/Gambatte/Blue.srm');
+    final gone = await one(repo, a, st);
+    expect(gone.held, 2);
+    expect(gone.dropped, isEmpty);
+    expect(gone.sent, isEmpty);
+    expect(File(p.join(a, 'Gambatte', 'Red.srm')).existsSync(), isTrue);
+  });
+
+  test('deletes are held when more than half and more than 12 go', () async {
+    Future<(SyncReport, FakeRepo)> run(int files, int deleted) async {
+      final repo = FakeRepo();
+      final a = p.join(root.path, 'n$files-$deleted');
+      final st = <String, String>{};
+      for (var i = 0; i < files; i++) {
+        put(a, 'Gambatte/Game $i.srm', 'save $i');
+      }
+      await one(repo, a, st);
+      for (var i = 0; i < deleted; i++) {
+        File(p.join(a, 'Gambatte', 'Game $i.srm')).deleteSync();
+      }
+      return (await one(repo, a, st), repo);
+    }
+
+    final (big, bigRepo) = await run(30, 16); // 16 > 12 and 16 > 15
+    expect(big.held, 16);
+    expect(big.removed, isEmpty);
+    expect(bigRepo.current.length, 30);
+    final (some, someRepo) = await run(30, 13); // 13 > 12 but not > 15
+    expect(some.held, 0);
+    expect(some.removed.length, 13);
+    expect(someRepo.current.length, 17);
+    final (few, _) = await run(20, 12); // more than half, but only 12
+    expect(few.held, 0);
+    expect(few.removed.length, 12);
+    // The same from the repo's side: 16 of 30 deleted elsewhere.
+    final repo = FakeRepo();
+    final b = p.join(root.path, 'b');
+    final st = <String, String>{};
+    for (var i = 0; i < 30; i++) {
+      put(b, 'Gambatte/Game $i.srm', 'save $i');
+    }
+    await one(repo, b, st);
+    for (var i = 0; i < 16; i++) {
+      repo.removeAs('saves/retroarch/Gambatte/Game $i.srm');
+    }
+    final r = await one(repo, b, st);
+    expect(r.held, 16);
+    expect(r.dropped, isEmpty);
+    expect(Directory(p.join(b, 'Gambatte')).listSync().length, 30);
+  });
+
+  test('a hold covers one folder: the others still delete', () async {
+    final repo = FakeRepo();
+    final ra = p.join(root.path, 'ra'), duck = p.join(root.path, 'duck');
+    final st = <String, String>{};
+    final maps = [
+      SyncMap('saves/retroarch', ra, exts: const ['srm']),
+      SyncMap('saves/duckstation/memcards', duck, exts: const ['mcd']),
+    ];
+    Future<SyncReport> go() => crossSync(
+      repo: repo,
+      maps: maps,
+      state: st,
+      device: 'phone',
+      backups: p.join(root.path, 'bk'),
+    );
+    put(ra, 'Gambatte/Red.srm', 'red');
+    put(duck, 'A_1.mcd', 'a');
+    put(duck, 'B_1.mcd', 'b');
+    await go();
+    Directory(ra).deleteSync(recursive: true); // missing: held
+    File(p.join(duck, 'A_1.mcd')).deleteSync(); // the player: deleted
+    final r = await go();
+    expect(r.held, 1);
+    expect(r.heldFolders, ['saves/retroarch']);
+    expect(r.removed, ['A_1.mcd']);
+    expect(repo.current.keys.toSet(), {
+      'saves/retroarch/Gambatte/Red.srm',
+      'saves/duckstation/memcards/B_1.mcd',
+    });
+  });
+
+  test('send-only and stopTakes never delete here', () async {
+    final repo = _HookRepo();
+    final a = p.join(root.path, 'a');
+    final st = <String, String>{};
+    put(a, 'Gambatte/Red.srm', 'red');
+    put(a, 'Gambatte/Blue.srm', 'blue');
+    put(a, 'Gambatte/Gold.srm', 'gold');
+    await one(repo, a, st);
+    repo.removeAs('saves/retroarch/Gambatte/Red.srm');
+    File(p.join(a, 'Gambatte', 'Blue.srm')).deleteSync();
+    final before = disk();
+    final r = await one(repo, a, st, takes: false);
+    expect(disk(), before);
+    expect(r.waiting, ['Gambatte/Red.srm']);
+    expect(r.removed, ['Gambatte/Blue.srm']); // a delete here still goes out
+    expect(st.containsKey('saves/retroarch/Gambatte/Red.srm'), isTrue);
+    final stop = await one(repo, a, st, stopTakes: () => true);
+    expect(stop.waiting, ['Gambatte/Red.srm']);
+    expect(File(p.join(a, 'Gambatte', 'Red.srm')).existsSync(), isTrue);
+    expect(backupTexts('bk'), isEmpty);
+    expect((await one(repo, a, st)).dropped, ['Gambatte/Red.srm']);
+  });
+
+  test('a push race redoes the deletes on the new tree', () async {
+    final repo = FakeRepo();
+    final a = p.join(root.path, 'a');
+    final st = <String, String>{};
+    put(a, 'Gambatte/Red.srm', 'red');
+    put(a, 'Gambatte/Blue.srm', 'blue');
+    await one(repo, a, st);
+    File(p.join(a, 'Gambatte', 'Red.srm')).deleteSync();
+    // The PC changes Red meanwhile: the change wins on the second pass.
+    repo.racer = () =>
+        repo.pushAs('saves/retroarch/Gambatte/Red.srm', 'pc red');
+    final r = await one(repo, a, st);
+    expect(r.ok, isTrue, reason: r.error);
+    expect(r.removed, isEmpty);
+    expect(r.took, ['Gambatte/Red.srm']);
+    expect(File(p.join(a, 'Gambatte', 'Red.srm')).readAsStringSync(), 'pc red');
+  });
+
+  // ---- when it syncs ---------------------------------------------------------
+
+  test('controller: requests never overlap and share the next sync', () async {
+    final storage = AppStorage(Directory(p.join(root.path, 'app')));
+    final repo = _GateRepo();
+    final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
+    final cs = CrossSaveController(storage, makeRepo: (_) => repo)
+      ..folders = f
+      ..token = 't';
+    expect(await CrossSaveController(storage).request(), isNull); // no token
+    final g1 = Completer<void>(), g2 = Completer<void>();
+    repo.gates.addAll([g1, g2]);
+    final first = cs.request();
+    expect(cs.busy, isTrue);
+    // A copy, a move and a delete in the Save Manager while it runs...
+    final more = [cs.request(), cs.request(), cs.request()];
+    expect(identical(more[0], more[1]) && identical(more[1], more[2]), isTrue);
+    expect(repo.heads, 1);
+    g1.complete();
+    expect((await first)!.sent, isEmpty);
+    while (repo.heads < 2) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    put(f.pcsx2Cards, 'Moved.ps2', 'moved while syncing');
+    g2.complete();
+    final next = (await more.first)!;
+    expect(next.sent, ['Moved.ps2']); // ...go out in the one after it
+    expect(cs.started, 2);
+    expect(repo.heads, 2);
+    expect(cs.busy, isFalse);
+  });
+
+  test('AutoSync: every moment syncs, never while a game is open', () async {
+    final storage = AppStorage(Directory(p.join(root.path, 'app')));
+    final repo = _GateRepo();
+    final f = XmbFolders(p.join(root.path, 'XMB Frontend'))..create();
+    final cs = CrossSaveController(storage, makeRepo: (_) => repo)
+      ..folders = f
+      ..token = 't';
+    final reports = <SyncReport>[];
+    final auto = AutoSync(
+      cs,
+      onReport: reports.add,
+      gameWait: const Duration(milliseconds: 300),
+    );
+    await auto.opened();
+    await auto.screenOpened();
+    await auto.changed();
+    await auto.screenClosed();
+    await auto.background();
+    expect(cs.started, 5);
+    expect(reports.length, 5);
+    // Before a game: the newest saves arrive.
+    repo.pushAs('saves/retroarch/Gambatte/Red.srm', 'pc red');
+    expect((await auto.beforeGame())!.took, ['Gambatte/Red.srm']);
+    expect(auto.gameOpen, isTrue);
+    // The emulator is in front: going to the background syncs nothing.
+    expect(await auto.background(), isNull);
+    expect(cs.started, 6);
+    // Back from the game: what it saved goes out.
+    put(f.raSaves, 'Gambatte/Red.srm', 'played on the phone');
+    expect((await auto.afterGame())!.sent, ['Gambatte/Red.srm']);
+    expect(auto.gameOpen, isFalse);
+    expect((await auto.background()), isNotNull);
+    // No connection before a game: it gives up in time, then replaces
+    // nothing more under the game.
+    repo.pushAs('saves/retroarch/Gambatte/Blue.srm', 'pc blue');
+    final gate = Completer<void>();
+    repo.gates.add(gate);
+    final watch = Stopwatch()..start();
+    expect(await auto.beforeGame(), isNull);
+    expect(watch.elapsedMilliseconds, lessThan(2000));
+    gate.complete();
+    await cs.whenIdle();
+    expect(
+      File(p.join(f.raSaves, 'Gambatte', 'Blue.srm')).existsSync(),
+      isFalse,
+    );
+    expect(cs.lastSummary, contains('1 newer save waiting'));
+    auto.gameNotStarted();
+    expect((await auto.opened())!.took, ['Gambatte/Blue.srm']);
+  });
+}
+
+/// A [FakeRepo] that holds the next syncs at their first call, one
+/// [gates] entry each.
+class _GateRepo extends FakeRepo {
+  final gates = <Completer<void>>[];
+  int heads = 0;
+
+  @override
+  Future<({String commit, String tree})> head() async {
+    heads++;
+    if (gates.isNotEmpty) await gates.removeAt(0).future;
+    return super.head();
+  }
 }
 
 /// A [FakeRepo] whose downloads can be cut short or run code meanwhile.

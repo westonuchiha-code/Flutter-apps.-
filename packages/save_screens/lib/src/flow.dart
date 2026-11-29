@@ -1312,7 +1312,7 @@ class MemoryCardFlow {
       if (c.system != system || (from != null && c.key() == from.key())) {
         continue;
       }
-      // a PC copy is kept as it is: nothing lands on it
+      // a card in a folder kept as it is: nothing lands on it
       if (c.readOnly) continue;
       if (c.system != 'PS2' || !c.isFolder) targets.add(c);
     }

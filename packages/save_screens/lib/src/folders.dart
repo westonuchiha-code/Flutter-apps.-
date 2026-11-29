@@ -106,9 +106,13 @@ abstract final class CardFolders {
         String data(String pkg, String rest) =>
             p.join(s, 'Android', 'data', pkg, 'files', rest);
         out.addAll([
-          // the XMB Frontend's own folders (Cross-Save brings the PC's
-          // saves here, and the XMB points the emulators at them)
+          // the XMB Frontend's own folders (Cross-Save keeps every save
+          // there in step with the PC, both ways, and the XMB points the
+          // emulators at them): Saves (with the PC's PS2 cards, PS3 saves
+          // and its downloaded cards in Saves/downloaded) and RetroArch's
+          // system/dc (Flycast's VMUs; RetroArch's system folder is BIOS)
           p.join(s, 'XMB Frontend', 'Saves'),
+          p.join(s, 'XMB Frontend', 'BIOS', 'dc'),
           p.join(s, 'RetroArch', 'saves'),
           p.join(s, 'RetroArch', 'system', 'dc'),
           data('com.retroarch', 'saves'),
@@ -125,37 +129,6 @@ abstract final class CardFolders {
         ]);
     }
     out.add(downloads(at));
-    return out;
-  }
-
-  /// The XMB Frontend's own `Saves` folders (Android), where its emulators
-  /// keep the saves Cross-Save syncs both ways.
-  static const xmbTwoWay = ['RetroArch', 'DuckStation', 'PPSSPP', 'Dolphin'];
-
-  /// Folders of read-only copies ([SaveManagerConfig.readOnlyDirs]): on
-  /// Android, everything Cross-Save brings down as a copy of the PC's
-  /// (`XMB Frontend/Saves/PCSX2`, `RPCS3`, `RMG`, `Switch`, `Xenia` and
-  /// any other folder there besides [xmbTwoWay]; see cross_save's
-  /// XmbFolders.copyNames). Nothing elsewhere.
-  static List<String> pcCopies(String platform, Places at) {
-    if (platform != 'android') return const [];
-    final saves = p.join(at.storage, 'XMB Frontend', 'Saves');
-    final two = {for (final n in xmbTwoWay) n.toLowerCase()};
-    final out = <String>[
-      for (final n in const ['PCSX2', 'RPCS3', 'RMG', 'Switch', 'Xenia'])
-        p.join(saves, n),
-    ];
-    try {
-      for (final e in Directory(saves).listSync(followLinks: false)) {
-        final n = p.basename(e.path).toLowerCase();
-        if (e is Directory &&
-            !n.startsWith('.') &&
-            !two.contains(n) &&
-            !out.any((o) => p.basename(o).toLowerCase() == n)) {
-          out.add(e.path);
-        }
-      }
-    } catch (_) {} // not there yet (or not readable): the known ones
     return out;
   }
 

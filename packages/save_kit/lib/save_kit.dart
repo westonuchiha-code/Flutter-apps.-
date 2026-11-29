@@ -14,6 +14,7 @@ export 'src/formats/ps2.dart';
 export 'src/formats/ps2_icon.dart';
 export 'src/formats/ps3.dart';
 export 'src/formats/saturn.dart';
+export 'src/guard.dart';
 export 'src/looks.dart';
 export 'src/model.dart';
 export 'src/pictures.dart';

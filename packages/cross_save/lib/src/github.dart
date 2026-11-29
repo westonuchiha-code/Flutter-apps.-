@@ -104,8 +104,14 @@ class GitHubRepo implements SaveRepo {
     final j = await _call('POST', '/git/trees', {
       'base_tree': base,
       'tree': [
+        // sha null deletes the path (SaveRepo.putTree's '').
         for (final e in files.entries)
-          {'path': e.key, 'mode': '100644', 'type': 'blob', 'sha': e.value},
+          {
+            'path': e.key,
+            'mode': '100644',
+            'type': 'blob',
+            'sha': e.value.isEmpty ? null : e.value,
+          },
       ],
     }) as Map;
     return '${j['sha']}';

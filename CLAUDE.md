@@ -276,7 +276,9 @@ packages/    # shared Dart/Flutter packages
              #   save_screens  - the save manager's screens (controller, dialogs flow, art incl. PS2
              #                   3D icons, wide/Retroid/phone layouts), shared by save_manager + XMB
              #   cross_save    - Cross-Save sync (the private repo's PROTOCOL.md): phone folder layout
-             #                   (XmbFolders), sync + conflicts, GitHub token; XMB + Pokéville app
+             #                   (XmbFolders, every folder two-way), sync + conflicts + deletes (held
+             #                   when a folder looks missing / too much goes), AutoSync (open, saves
+             #                   screens, before/after games, background), GitHub token; XMB + Pokéville
              #   pokeville     - the PC's Pokémon Box ("Pokéville"): box.json store (PC's exact format,
              #                   atomic, refuses if a sync changed it), screens (wide/Retroid/phone),
              #                   PokeAPI sprites cached, OFL pixel fonts; part B: Games list, Gen 1-3

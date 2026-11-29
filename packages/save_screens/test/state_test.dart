@@ -241,6 +241,30 @@ void main() {
     expect(st.selecting(), isFalse);
   });
 
+  test("downloaded and TEST cards are the owner's own: listed with theirs", () {
+    MemoryCard card(String name, String path) => MemoryCard()
+      ..system = 'PS1'
+      ..name = name
+      ..path = path;
+    final cards = [
+      card('Memory Card 1', '/storage/Downloaded Saves/PS1/a.mcd'),
+      card('TEST card', '/cards/TEST card.mcd'),
+      card('Saved', '/XMB Frontend/Saves/downloaded/PS1/b.mcd'),
+      card('Mine', '/cards/mine.mcd'),
+      card('PC', '/Documents/Memory Card Test Saves/c.mcd'),
+    ];
+    final st = MemoryCardState()..setData(cards, savesOf(cards));
+    // as found: nothing pushed to the end for being downloaded or "TEST"
+    expect(st.column().map((c) => c.name), [
+      'Memory Card 1',
+      'TEST card',
+      'Saved',
+      'Mine',
+      'PC',
+    ]);
+    expect(cards[1].isTest(), isTrue, reason: 'the TEST badge stays');
+  });
+
   test('Move card carries it and keeps the order of every tab', () {
     final cards = [...fakeCards('PS2'), ...fakeCards('PS1')];
     final st = MemoryCardState()..setData(cards, savesOf(cards));

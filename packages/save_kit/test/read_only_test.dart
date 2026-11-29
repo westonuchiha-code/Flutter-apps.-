@@ -1,6 +1,7 @@
-// The phone's copies of the PC's PS2 cards and PS3 saves (Cross-Save brings
-// them down; no emulator here uses them): read, export, back up and copy
-// from, never changed.
+// CardSafety.readOnly: folders a host keeps as they are (read, export, back
+// up and copy from, never changed). The XMB no longer uses it for the PC's
+// saves (Cross-Save is two-way everywhere since 2026-11-29), but the gate
+// itself stays tested.
 import 'dart:io';
 import 'dart:typed_data';
 

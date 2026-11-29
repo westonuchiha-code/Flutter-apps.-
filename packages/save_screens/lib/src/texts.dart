@@ -126,7 +126,7 @@ abstract final class Texts {
     } else if (!CardSlots.systems.contains(c.system) || c.isFolder) {
       where = 'Its emulator picks it per game';
     }
-    if (c.readOnly) where = pcCopyNote;
+    if (c.readOnly) where = readOnlyNote;
     final at = CardLooks.paletteIndex(c.color, c.finish);
     var colour = c.color != 0 ? CardLooks.palette[at].$1 : "Console's own";
     if (c.color != 0 && at == 0) {
@@ -147,16 +147,16 @@ abstract final class Texts {
   }
 
   /// A read-only card's "In the console" line.
-  static const pcCopyNote = "No: a copy of your PC's, kept as it is";
+  static const readOnlyNote = 'No: kept as it is here';
 
   /// The tag a read-only card wears on its page.
-  static const pcCopyTag = 'PC COPY';
+  static const readOnlyTag = 'KEPT AS IT IS';
 
   /// Under a card's name on its page: "Dreamcast memory card - IN ...".
   static String cardTag(MemoryCard c) {
     var tag = '${CardSystems.info[c.system]?['name'] ?? c.system} memory card';
     if (c.inSlot.isNotEmpty) tag += '  -  ${c.inSlot}';
-    if (c.readOnly) tag += '  -  $pcCopyTag';
+    if (c.readOnly) tag += '  -  $readOnlyTag';
     return tag;
   }
 

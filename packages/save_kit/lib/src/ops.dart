@@ -22,6 +22,7 @@ import 'formats/ps1.dart';
 import 'formats/ps2.dart';
 import 'formats/ps3.dart';
 import 'formats/saturn.dart';
+import 'guard.dart';
 import 'model.dart';
 import 'prefs.dart';
 import 'slots.dart';
@@ -551,7 +552,7 @@ class CardOps {
   }
 
   OpResult newCard(MemoryCard like) {
-    // a new card goes beside it: not among the PC's copies
+    // a new card goes beside it: not into a folder kept as it is
     if (_locked(like.path)) return _no(CardSafety.readOnlyNotice);
     if (like.system == 'PS3') {
       // a PS3 copies saves to a USB stick: RPCS3's own is dev_usb000
@@ -1173,7 +1174,9 @@ class CardOps {
       if (!cut.ok) return cut.error;
       d = cut.data;
     }
-    return _commit(from, d, what);
+    // The last save gone: its blocks are cleared (it was backed up first),
+    // so the card isn't left holding data CardGuard can't account for.
+    return _commit(from, CardGuard.clearEmpty(from.card.system, d), what);
   }
 
   String _keepSaves(LiveCard from, List<String> ids, String what) {

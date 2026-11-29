@@ -11,9 +11,12 @@ Pokéville standalone (`packages/pokeville`): the PC's Pokémon Box.
 
 ## When it syncs (Android)
 
-- **Opening Pokéville** (start, and coming back to it): a full sync. Saves
-  from other devices arrive and replace the ones here (backed up first).
-- **Leaving it** (paused): send-only. What changed here goes to the repo;
-  nothing on the device is replaced, so a game started next never has a
-  save swapped under it.
-- **Sync now** (and signing in): a full sync.
+Always a full two-way sync (cross_save's `AutoSync`; never two at once),
+deletes included (PROTOCOL.md's delete rows: backed up first, held when a
+folder looks missing or too much would go at once):
+
+- **Opening Pokéville** (start, and coming back to it).
+- **Closing it** (B out of Pokéville) and **going to the background**
+  (`hidden`): what changed here is on the PC right away. Writes are temp
+  files swapped in, so Android stopping the app mid-sync loses nothing.
+- **Sync now** (and signing in).

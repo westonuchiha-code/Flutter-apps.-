@@ -323,17 +323,17 @@ class MemoryCardState {
       index >= 0 && index < saves.length ? saves[index] : null;
 
   /// The left column: every card of this tab's console, empty ones too,
-  /// yours before the downloaded ones, then as you've put them in order.
+  /// the ones in the console first, then the rest as you've put them in
+  /// order. Downloaded cards (Downloaded Saves, the PC's Memory Card Test
+  /// Saves, Cross-Save's saves/downloaded) are the owner's own and sit with
+  /// the others, as do cards named "TEST ..." (their badge is only a label).
   List<MemoryCard> column() {
     final inConsole = <MemoryCard>[];
     final yours = <MemoryCard>[];
-    final others = <MemoryCard>[];
     for (final c in cards) {
       if (filter == 0 || c.system == filters[filter]) {
         if (c.slotOrder > 0) {
           inConsole.add(c);
-        } else if (c.isTest() || MemoryCards.isDownload(c)) {
-          others.add(c);
         } else {
           yours.add(c);
         }
@@ -345,9 +345,7 @@ class MemoryCardState {
           ? CardSystems.rank(a.system).compareTo(CardSystems.rank(b.system))
           : a.slotOrder.compareTo(b.slotOrder),
     );
-    inConsole
-      ..addAll(yours)
-      ..addAll(others);
+    inConsole.addAll(yours);
     // Cards you've put in order come in that order; a new one goes after.
     final place = <MemoryCard, int>{
       for (var i = 0; i < inConsole.length; i++) inConsole[i]: i,

@@ -113,6 +113,27 @@ class CrossSaveController extends ChangeNotifier {
   /// Done when no sync is running (at once if none is).
   Future<void> whenIdle() => _running?.future ?? Future.value();
 
+  /// The sync [request] queued behind the running one (null: none).
+  Future<SyncReport?>? _next;
+
+  /// How many syncs have started (for tests and the menu's status).
+  int started = 0;
+
+  /// A full sync now, or, if one is running, one more right after it:
+  /// never two at once, and every request made meanwhile shares that one
+  /// (so a change made during a sync still goes out). Null when not set up.
+  Future<SyncReport?> request() {
+    if (!ready) return Future.value();
+    if (!busy) return sync();
+    return _next ??= () async {
+      while (busy) {
+        await whenIdle();
+      }
+      _next = null;
+      return sync();
+    }();
+  }
+
   /// One sync. Null when not set up or already running.
   ///
   /// [takes] false: send-only ([crossSync]): this device's changes go to
@@ -125,6 +146,7 @@ class CrossSaveController extends ChangeNotifier {
     final f = folders;
     if (token.isEmpty || f == null || busy) return null;
     busy = true;
+    started++;
     final running = _running = Completer<void>();
     notifyListeners();
     try {

@@ -24,19 +24,23 @@ import 'xmb.dart';
 
 /// Cross Save › When It Syncs, in plain words.
 const crossSaveWhenLines = [
-  'Right before a game starts, the menu gets your newest saves from your '
-      'other devices (12 seconds at most), then starts the emulator.',
-  'That is the only time it replaces a save on this device by itself, '
-      'because an emulator left open in the background could otherwise '
-      'write its old copy over the new one later.',
-  'When the menu opens, when you come back to it and after a game, it '
-      'only sends what this device saved. Newer saves wait for the next game.',
-  'Sync Now (and signing in) does both: sends and gets. Close any emulator '
-      'still open in the background first.',
-  'PS2 cards and PS3 saves (and the other PC saves no emulator here uses: '
-      'N64, Switch) come down as copies, to look at and back up in the '
-      'Save Manager. They are kept as the PC has them: change them on the '
-      'PC, never sent from here.',
+  'It syncs by itself, both ways, with nothing to press: when the menu '
+      'opens or comes back to the front, when the Save Manager or Pokéville '
+      'opens and closes (and right after each copy, move or delete there), '
+      'before and after a game, and when the menu goes to the background.',
+  'Right before a game starts it gets your newest saves (12 seconds at '
+      'most), then starts the emulator. While the game is open nothing '
+      'syncs; when you come back, what it saved goes out.',
+  'Every save is two-way, the PC\'s PS2 cards, PS3 saves, N64, Switch and '
+      'downloaded cards too: what you change, move or delete here is there '
+      'on the PC, and the other way round.',
+  'A save deleted on one device is deleted on the other only if that one '
+      'still has exactly what was last synced (a change wins), and it is '
+      'backed up first. If a folder looks missing, or most of it would go '
+      'at once, nothing is deleted and the menu tells you.',
+  'Anything replaced is backed up first (Backups). A save changed on both '
+      'sides is never overwritten: pick one in Changed on Both Sides.',
+  'Close emulators properly (not just Home) before using the Save Manager.',
 ];
 
 /// The menu: Settings and Game for now (more categories come with the
@@ -76,7 +80,12 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    _life = AppLifecycleListener(onResume: _resumed);
+    _life = AppLifecycleListener(
+      onResume: _resumed,
+      // Going to the background: what changed goes out (skipped while a
+      // game started from here is open).
+      onHide: () => unawaited(_auto?.background()),
+    );
     _s.addListener(_changed);
     // After the first frame: start-up reads inherited services (storage).
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_start()));
@@ -84,10 +93,18 @@ class _HomePageState extends State<HomePage> {
 
   CrossSaveController? _cs;
 
+  /// When the menu syncs by itself (cross_save's AutoSync).
+  AutoSync? _auto;
+
+  /// Bumped when a sync brought or deleted saves: the Save Manager reads
+  /// its cards again.
+  final _savesChanged = ValueNotifier<int>(0);
+
   @override
   void dispose() {
     _life?.dispose();
     _saveTimer?.cancel();
+    _savesChanged.dispose();
     _s.removeListener(_changed);
     super.dispose();
   }
@@ -102,6 +119,7 @@ class _HomePageState extends State<HomePage> {
     cs.addListener(_bump);
     cs.addListener(_shareToken);
     _cs = cs;
+    _auto = AutoSync(cs, onReport: (rep) => unawaited(_report(rep)));
     _shareToken();
     // Not awaited: the menu must never wait on the system for this.
     unawaited(_applyScreen().catchError((_) {}));
@@ -117,9 +135,8 @@ class _HomePageState extends State<HomePage> {
       await _scan(quiet: _s.games.isNotEmpty);
     }
     _bump();
-    // Send-only: a save on this device is only replaced right before a game
-    // starts (an emulator left in the background may still have it open).
-    unawaited(_sync(quiet: true, takes: false));
+    // The menu opened: a full sync, both ways.
+    unawaited(_auto?.opened());
     // Start game from the Save Manager app: one that came with the start,
     // and any that comes while the menu runs.
     _a.listenForStartRequests(() => unawaited(_startFromSaveManager()));
@@ -180,16 +197,9 @@ class _HomePageState extends State<HomePage> {
     unawaited(_a.setSharedToken(t).catchError((_) {}));
   }
 
-  /// A cross save now (if set up); says what moved ([say]: as a toast).
-  /// [takes] false: send-only, nothing on this device is replaced (see
-  /// [CrossSaveController.sync]); a full sync happens only right before a
-  /// game starts, from Sync Now and right after signing in.
-  Future<SyncReport?> _sync({
-    bool quiet = false,
-    bool say = true,
-    bool takes = true,
-    bool Function()? stopTakes,
-  }) async {
+  /// A cross save now (if set up; right after the one running, if any);
+  /// says what moved ([say]: as a toast). Sync Now and signing in.
+  Future<SyncReport?> _sync({bool quiet = false, bool say = true}) async {
     final cs = _cs;
     if (cs == null || cs.token.isEmpty) return null;
     if (cs.folders == null) {
@@ -200,17 +210,30 @@ class _HomePageState extends State<HomePage> {
       }
       return null;
     }
-    final rep = await cs.sync(takes: takes, stopTakes: stopTakes);
+    final rep = await cs.request();
     if (rep == null) return null;
-    if (rep.took.isNotEmpty) await _scan(quiet: true);
+    await _report(rep, say: say, quiet: quiet);
+    return rep;
+  }
+
+  /// What a sync did: new games' saves, the Save Manager's cards again, a
+  /// toast ([quiet]: only when something happened).
+  Future<void> _report(
+    SyncReport rep, {
+    bool say = true,
+    bool quiet = true,
+  }) async {
+    if (rep.took.isNotEmpty || rep.dropped.isNotEmpty) {
+      _savesChanged.value++;
+      if (mounted) await _scan(quiet: true);
+    }
     final line = rep.summary;
-    if (!say) return rep;
+    if (!say || !mounted) return;
     if (line.isNotEmpty) {
       _xmb.currentState?.toast(line);
     } else if (!quiet) {
       _xmb.currentState?.toast('Cross save: everything is up to date');
     }
-    return rep;
   }
 
   /// Applies the Screen setting ('auto' locks nothing).
@@ -261,14 +284,14 @@ class _HomePageState extends State<HomePage> {
       await _afterSignIn();
       return;
     }
-    // Back from a game: send what it saved. Otherwise now and then. Only
-    // sends: the emulator may still be open in the background with its
-    // saves, so nothing here is replaced (that waits for the next game).
-    final last = _cs?.last;
-    if (fromGame ||
-        last == null ||
-        DateTime.now().difference(last) > const Duration(minutes: 10)) {
-      await _sync(quiet: true, takes: false);
+    // Back from a game: what it saved goes out, the rest comes in. Back
+    // from anywhere else: the menu opened again, a full sync too.
+    final auto = _auto;
+    if (auto == null) return;
+    if (fromGame || auto.gameOpen) {
+      await auto.afterGame();
+    } else {
+      await auto.opened();
     }
   }
 
@@ -351,23 +374,15 @@ class _HomePageState extends State<HomePage> {
       );
       return;
     }
-    // Pull first, so the game loads the newest save. This is the one
-    // automatic sync that replaces saves here: the emulator isn't running
-    // yet. It waits for a sync already running, then gives up after 12 s
-    // in all; from then on it replaces nothing more (a save mid-swap still
-    // finishes or is left as it was), so nothing changes under the game.
+    // Pull first, so the game loads the newest save: it waits for a sync
+    // already running, then gives up after 12 s in all; from then on it
+    // replaces nothing more, and nothing syncs by itself until the menu is
+    // back (the emulator has the saves).
     final cs = _cs;
     if (cs != null && cs.ready) {
       _xmb.currentState?.toast('Getting your newest saves…');
-      var started = false;
-      try {
-        await () async {
-          await cs.whenIdle();
-          await _sync(quiet: true, stopTakes: () => started);
-        }().timeout(const Duration(seconds: 12));
-      } catch (_) {}
-      started = true;
     }
+    await _auto?.beforeGame();
     final err = await _a.launch(
       launchSpec(
         g,
@@ -376,6 +391,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     if (err != null) {
+      _auto?.gameNotStarted();
       _xmb.currentState?.showPanel(
         XPanel(
           title: 'Could not start ${g.title}',
@@ -760,6 +776,17 @@ class _HomePageState extends State<HomePage> {
     final cache = p.join(storage.directory.path, 'pokemon sprites');
     final nav = Navigator.of(context);
     late final MaterialPageRoute<void> route;
+    // Opening and closing Pokéville syncs (moves in and out of the games'
+    // saves go to the PC right away). It opens on what arrived, waiting 8 s
+    // at most (its store refuses a change if a later sync changed it).
+    final opening = _auto?.screenOpened();
+    if (opening != null && (_cs?.ready ?? false)) {
+      _xmb.currentState?.toast('Getting your newest saves…');
+      try {
+        await opening.timeout(const Duration(seconds: 8));
+      } catch (_) {}
+    }
+    if (!mounted) return;
     route = MaterialPageRoute<void>(
       builder: (_) => poke.PokevilleHome(
         f.pokeville,
@@ -772,6 +799,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     await nav.push(route);
+    unawaited(_auto?.screenClosed());
     if (mounted) setState(() => _revision++);
   }
 
@@ -792,11 +820,16 @@ class _HomePageState extends State<HomePage> {
     };
     final nav = Navigator.of(context);
     late final MaterialPageRoute<void> route;
+    // Opening syncs (the cards are read again when it brings any), each
+    // copy, move or delete goes out right after it, and so does closing.
+    unawaited(_auto?.screenOpened());
     await nav.push(
       route = MaterialPageRoute<void>(
         builder: (context) => saves.SaveManagerHome(
           games: games,
           played: played,
+          refresh: _savesChanged,
+          onCardsChanged: () => unawaited(_auto?.changed()),
           onTick: Shell.of(context).tick,
           onLeave: () => leaveRoute(nav, route),
           onGame: (id) {
@@ -808,6 +841,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    unawaited(_auto?.screenClosed());
     if (mounted) setState(() => _revision++);
   }
 
@@ -1237,7 +1271,7 @@ class _HomePageState extends State<HomePage> {
       if (cs.token.isNotEmpty)
         XItem(
           title: 'When It Syncs',
-          subtitle: 'Saves here are only replaced when a game starts',
+          subtitle: 'By itself, both ways: open, close, games, background',
           icon: Icons.schedule,
           onPress: () => _xmb.currentState?.showPanel(
             XPanel(title: 'When It Syncs', lines: crossSaveWhenLines),
@@ -1328,7 +1362,7 @@ class _HomePageState extends State<HomePage> {
     // A conflict found by a send-only sync has no copy here yet.
     final other = c.copy.isEmpty
         ? 'The other copy is still in the repo: it comes down if you pick '
-              'it (or beside this one when a game starts).'
+              'it (or beside this one at the next sync).'
         : 'The other copy (from the repo) is beside it: ${p.basename(c.copy)}.';
     return XItem(
       title: name,

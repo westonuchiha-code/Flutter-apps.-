@@ -1,6 +1,7 @@
 /// The only way bytes reach a card file (ported from the PC's CardStore.gd
 /// and CardSafety.gd). Every change goes: allowed? -> emulator closed? ->
-/// unchanged since we read it? -> backup written and read back -> new card
+/// unchanged since we read it? -> no data the reader can't account for
+/// (CardGuard)? -> backup written and read back -> new card
 /// written beside it and checked -> swapped -> read back. A failure at any
 /// step leaves the card as it was and says why ('' = it worked).
 library;
@@ -14,6 +15,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import 'bytes.dart';
+import 'guard.dart';
 
 /// The one gate every card write goes through. Closed unless told
 /// otherwise: a test or a tool can only ever change copies inside
@@ -29,17 +31,18 @@ class CardSafety {
   final bool isApp;
   final List<String> testRoots;
 
-  /// Folders of copies another device owns (the phone's copies of the PC's
-  /// PS2 cards and PS3 saves, kept by Cross-Save): they can be read,
-  /// exported, backed up and copied from, never changed.
+  /// Folders a host wants kept as they are: they can be read, exported,
+  /// backed up and copied from, never changed. (The XMB Frontend used it
+  /// for the phone's copies of the PC's saves until Cross-Save went two-way
+  /// everywhere, 2026-11-29; no host passes any now.)
   final List<String> readOnly;
 
   static const refused =
       'This can only change test copies, not your memory cards';
 
   static const readOnlyNotice =
-      "This is a copy of your PC's saves, kept for safekeeping: change it "
-      'on the PC';
+      'This folder is kept as it is here: it can be looked at, exported, '
+      'backed up and copied from, not changed';
 
   /// '' = may write.
   String refusal(String path) {
@@ -124,6 +127,9 @@ class CardStore {
       return 'That card changed since it was read. Try again';
     }
     if (Bytes.same(bytes, expected)) return '';
+    // A card holding data its saves don't explain is never changed.
+    no = CardGuard.fileRefusal(path, expected, bytes);
+    if (no.isNotEmpty) return no;
     no = backUp(path, expected, what);
     if (no.isNotEmpty) return no;
     return _swap(path, expected, bytes);
@@ -168,6 +174,8 @@ class CardStore {
         !Bytes.same(f.readAsBytesSync(), expected)) {
       return 'That save changed since it was read. Try again';
     }
+    no = CardGuard.fileRefusal(path, expected, null);
+    if (no.isNotEmpty) return no;
     no = backUp(path, expected, what);
     if (no.isNotEmpty) return no;
     try {

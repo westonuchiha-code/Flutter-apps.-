@@ -303,12 +303,14 @@ class SaveManagerController extends ChangeNotifier {
   /// a background isolate; tests can pass a synchronous one); [onSound]
   /// hears the PC's sound cues (confirm, error, back, panel_open, move).
   /// [check] (Android) asks whether the emulators are closed before a job
-  /// that changes a card.
+  /// that changes a card. [onCardsChanged] hears each job that changed
+  /// cards (a copy, move, delete...), e.g. to sync them right away.
   SaveManagerController(
     this.config, {
     BackgroundRunner? runner,
     this.onSound,
     this.check,
+    this.onCardsChanged,
   }) : _runner = runner ?? _defaultRunner,
        utcOffset = config.utcOffset ?? Texts.localOffset();
 
@@ -320,6 +322,9 @@ class SaveManagerController extends ChangeNotifier {
 
   /// The sound cues.
   final void Function(String cue)? onSound;
+
+  /// A job that writes cards finished and changed them.
+  final VoidCallback? onCardsChanged;
 
   /// Android: asks whether the emulators are closed (null = the system is
   /// asked instead).
@@ -888,6 +893,7 @@ class SaveManagerController extends ChangeNotifier {
       if (result.ok) state.clearSelection();
       if (isOpen) _sound(result.ok ? 'confirm' : 'error');
       refresh(); // what's on the cards may be different now
+      if (result.ok && writes.contains(job.verb)) onCardsChanged?.call();
     }
     notifyListeners();
   }

@@ -160,8 +160,13 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
     1. ✅ XMB menu, game library (PC folder rules), launching RetroArch /
        PPSSPP / DuckStation / Dolphin, pins, history, play time.
     2. ✅ Cross saves through the private `Cross-Save` GitHub repo, following
-       its PROTOCOL.md (GitHub API, git blob hashes; pull before a game, push
-       after; conflicts keep both and the player picks; backups first).
+       its PROTOCOL.md (GitHub API, git blob hashes; conflicts keep both and
+       the player picks; backups first). 2026-11-29 (owner's rule, as the
+       PC): deletes sync (with the PC's safety holds), every folder two-way
+       (no download-only copies; the Save Manager changes the PC's cards
+       too), and it syncs by itself on open, Save Manager / Pokéville open
+       and close (and after each change), before and after games, and on
+       going to the background.
     3. ✅ Comic reader: CBZ/ZIP/EPUB, CBT, PDF (pdfrx), CBR (RAR 4, junrar)
        and CB7 (Commons Compress) unpacked page by page, image folders;
        ported from the PC (natural page order, ComicInfo manga, panels from

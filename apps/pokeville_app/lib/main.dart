@@ -50,10 +50,11 @@ const _channel = MethodChannel('pokeville/android');
 
 /// When this app syncs by itself, in plain words.
 const pokevilleSyncMoments = [
-  'It syncs by itself: when you open Pokéville (or come back to it), saves '
-      'from your other devices arrive and replace the ones here.',
-  'When you leave it, it only sends what changed here; nothing on this '
-      'device is replaced then.',
+  'It syncs by itself, both ways: when you open Pokéville (or come back to '
+      'it), when you close it and when it goes to the background.',
+  'What you change or delete here reaches your other devices, and theirs '
+      'arrive here. Anything replaced or deleted is backed up first; a file '
+      'changed on both sides is never overwritten.',
 ];
 
 void main() {
@@ -132,6 +133,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _access = true;
   CrossSaveController? _sync;
 
+  /// When it syncs by itself (cross_save's AutoSync).
+  AutoSync? _auto;
+
   /// The token came from the XMB Frontend (one sign-in for both apps).
   bool _viaXmb = false;
   int _generation = 0; // a new one re-reads Pokéville (after a sync)
@@ -159,15 +163,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && _sync != null) {
       unawaited(_opened(_sync!));
     }
-    // Changes made here go to the PC when the app is left. Send-only: a
-    // game may be started next, so nothing here is replaced now.
-    if (state == AppLifecycleState.paused) unawaited(_sync?.sendOnly());
+    // Going to the background (or being closed): a full sync too, so what
+    // changed here is on the PC right away. Safe if Android then stops the
+    // app: every write is a temp file swapped in.
+    if (state == AppLifecycleState.hidden) unawaited(_auto?.background());
   }
 
   /// Back in Pokéville: the XMB's sign-in, then a full sync.
   Future<void> _opened(CrossSaveController sync) async {
     final synced = await _useXmbSignIn(sync);
     if (!synced && sync.token.isNotEmpty) await _syncNow();
+  }
+
+  /// Leaving Pokéville: what changed goes out (the app going to the
+  /// background then shares this sync), then it closes.
+  Future<void> _leave() async {
+    unawaited(_auto?.screenClosed());
+    await SystemNavigator.pop();
+  }
+
+  /// A sync brought or deleted something: read Pokéville again.
+  void _synced(SyncReport rep) {
+    if (!mounted) return;
+    if (rep.took.isNotEmpty || rep.dropped.isNotEmpty) {
+      setState(() => _generation++);
+    }
   }
 
   Future<void> _start() async {
@@ -203,6 +223,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _folder = at.folder;
       _xmb = at.xmb;
       _sync = sync;
+      _auto = sync == null ? null : AutoSync(sync, onReport: _synced);
     });
     if (sync != null && sync.token.isNotEmpty) await _syncNow();
   }
@@ -224,12 +245,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   /// A full sync (Pokéville was opened): saves from other devices arrive.
-  /// Waits for one still running (the send when the app was left).
+  /// Right after one still running (the one when the app was left).
   Future<void> _syncNow() async {
-    await _sync?.whenIdle();
-    final rep = await _sync?.sync();
-    if (!mounted || rep == null) return;
-    setState(() => _generation++);
+    await _auto?.opened();
   }
 
   Future<void> _openSync() async {
@@ -292,7 +310,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               games: PokeGames(
                 gameSaveRoots(_xmb, services.settings.get(saveFoldersSetting)),
               ),
-              onLeave: () => unawaited(SystemNavigator.pop()),
+              onLeave: () => unawaited(_leave()),
             ),
           ),
           Positioned(
@@ -360,8 +378,7 @@ class _SyncPageState extends State<SyncPage> {
     messenger.showSnackBar(
       const SnackBar(content: Text('Signed in. Getting your saves…')),
     );
-    await c.whenIdle();
-    final rep = await c.sync();
+    final rep = await c.request();
     if (rep == null) return;
     messenger.showSnackBar(
       SnackBar(
@@ -443,15 +460,17 @@ class _SyncPageState extends State<SyncPage> {
                                 '(${TimeOfDay.fromDateTime(c.last!).format(context)})',
                     ),
                     enabled: c.token.isNotEmpty && !c.busy,
-                    onTap: () => unawaited(c.sync()),
+                    onTap: () => unawaited(c.request()),
                   ),
                   const ListTile(
                     leading: Icon(Icons.schedule),
                     title: Text('When it syncs'),
                     subtitle: Text(
-                      'Opening Pokéville gets your newest saves from your '
-                      'other devices. Leaving it only sends what changed '
-                      'here. Close the game emulator before opening '
+                      'By itself, both ways: opening Pokéville (or coming '
+                      'back to it), closing it and leaving it in the '
+                      'background. Changes and deletes reach your other '
+                      'devices; anything replaced or deleted is backed up '
+                      'first. Close the game emulator before opening '
                       'Pokéville.',
                     ),
                   ),

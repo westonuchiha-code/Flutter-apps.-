@@ -39,17 +39,32 @@ class XmbFolders {
   String get backups => p.join(root, 'Backups');
   String get raConfig => p.join(root, 'RetroArch', 'retroarch.cfg');
 
-  /// Every other folder under the repo's `saves/` (the PC's PS2 cards,
-  /// PS3 saves, N64 and Switch saves, and whatever comes next) is kept here
-  /// as a copy under `Saves/`: download-only (the PC owns them; no emulator
-  /// here uses them) and read-only in the Save Manager. Their first folder
-  /// gets the emulator's name ([copyNames]); others keep the repo's.
+  /// The PC's other saves (PS2 cards, PS3 saves, N64, Switch, Xbox 360,
+  /// downloaded cards...) are kept under `Saves/` too, two-way like the
+  /// rest (the owner's rule since 2026-11-29: a card copied or moved here
+  /// reaches the PC). Each repo folder's first part gets the emulator's
+  /// name ([copyNames]); others keep the repo's.
   String get saves => p.join(root, 'Saves');
   String get pcsx2Cards => p.join(saves, 'PCSX2', 'memcards');
   String get rpcs3Saves => p.join(saves, 'RPCS3', 'savedata');
+  String get rpcs3Trophies => p.join(saves, 'RPCS3', 'trophy');
 
-  /// Repo folder under `saves/` → this device's folder name under `Saves/`
-  /// (save_screens' CardFolders.pcCopies keeps the copies' ones read-only).
+  /// RPCS3's virtual USB stick (`dev_usb000/PS3/SAVEDATA` on the PC).
+  String get rpcs3Usb => p.join(saves, 'RPCS3', 'usb', 'SAVEDATA');
+  String get rmgSaves => p.join(saves, 'RMG', 'Game');
+  String get xeniaContent => p.join(saves, 'Xenia', 'content');
+  String get switchSaves => p.join(saves, 'Switch', 'user');
+
+  /// Saves from the internet and imported cards (the PC's Save Manager's
+  /// Downloaded Saves, `saves/downloaded`): no emulator owns them. The
+  /// name is the repo's, as earlier builds kept them.
+  String get downloaded => p.join(saves, 'downloaded');
+
+  /// Flycast's shared VMUs and dc_nvmem.bin: RetroArch keeps them in its
+  /// system folder's `dc`, which the menu points at [bios].
+  String get dcSystem => p.join(bios, 'dc');
+
+  /// Repo folder under `saves/` → this device's folder name under `Saves/`.
   static const copyNames = {
     'retroarch': 'RetroArch',
     'duckstation': 'DuckStation',
@@ -62,30 +77,43 @@ class XmbFolders {
     'xenia': 'Xenia',
   };
 
-  /// The repo's folders this device syncs (PROTOCOL.md's layout): the
-  /// two-way ones, then the rest of `saves/` as download-only copies.
+  /// The repo's folders this device syncs (PROTOCOL.md's layout), all both
+  /// ways: one map per folder the PC maps (so a delete hold covers one
+  /// folder, as on the PC), then the rest of `saves/` (a folder the PC adds
+  /// later arrives without a new build).
   List<SyncMap> get maps => [
-    ..._twoWay,
+    ..._folders,
     SyncMap(
       'saves',
       saves,
-      downloadOnly: true,
       excludes: [
-        for (final m in _twoWay)
+        for (final m in _folders)
           if (m.repo.startsWith('saves/')) m.repo.substring('saves/'.length),
       ],
       renames: copyNames,
+      // What is in Saves/RetroArch, Saves/PPSSPP... locally belongs to the
+      // maps above (PPSSPP's settings are not saves).
+      repoOnly: [
+        for (final m in _folders)
+          if (m.repo.startsWith('saves/')) m.repo.split('/')[1],
+      ],
     ),
   ];
 
-  /// What this device plays, both ways.
-  List<SyncMap> get _twoWay => [
+  List<SyncMap> get _folders => [
     SyncMap(
       'saves/retroarch',
       raSaves,
       exts: const [
         'srm', 'rtc', 'sav', 'mcd', 'mcr', 'eep', 'fla', 'sra', 'mpk', 'bin', //
       ],
+    ),
+    // Flycast's VMUs, not the Dreamcast BIOS beside them.
+    SyncMap(
+      'saves/retroarch-system/dc',
+      dcSystem,
+      exts: const ['bin'],
+      namePrefixes: const ['vmu_save_', 'dc_nvmem'],
     ),
     SyncMap('saves/duckstation/memcards', duckCards, exts: const ['mcd']),
     SyncMap('saves/ppsspp/SAVEDATA', pspSaves),
@@ -98,6 +126,18 @@ class XmbFolders {
       dolphinWii,
       skipDirs: const ['00000001', 'content'],
     ),
+    SyncMap(
+      'saves/rmg/Game',
+      rmgSaves,
+      exts: const ['eep', 'sra', 'fla', 'mpk'],
+    ),
+    SyncMap('saves/pcsx2/memcards', pcsx2Cards, exts: const ['ps2']),
+    SyncMap('saves/rpcs3/savedata', rpcs3Saves),
+    SyncMap('saves/rpcs3/trophy', rpcs3Trophies),
+    SyncMap('saves/rpcs3/usb/SAVEDATA', rpcs3Usb),
+    SyncMap('saves/xenia/content', xeniaContent),
+    SyncMap('saves/switch/user', switchSaves),
+    SyncMap('saves/downloaded', downloaded),
     SyncMap('pokeville', pokeville, skipDirs: const ['sent', 'save backups']),
   ];
 
@@ -112,6 +152,7 @@ class XmbFolders {
       dolphinWii,
       pcsx2Cards,
       rpcs3Saves,
+      downloaded,
       pokeville,
       comics,
       backups,

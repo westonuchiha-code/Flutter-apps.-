@@ -86,6 +86,49 @@ void main() {
     expect(sounds, contains('confirm'));
   });
 
+  test('a job that changed cards is heard (the XMB syncs it)', () async {
+    var heard = 0;
+    final cfg = c.config;
+    final c2 = SaveManagerController(
+      cfg,
+      runner: runNow,
+      onCardsChanged: () => heard++,
+    );
+    addTearDown(c2.dispose);
+    c2.open();
+    await c2.settled();
+    c2.state.selectListButton(0); // COPY
+    c2.confirm();
+    c2.confirm();
+    await c2.settled();
+    expect(c2.notice, startsWith('Copied'));
+    expect(heard, 1);
+    c2.toggleFavorite(); // this app's own file, not a card
+    await c2.settled();
+    expect(heard, 1);
+  });
+
+  test(
+    "a card with data the reader can't account for is never changed",
+    () async {
+      // b.mcd reads empty, but a block the directory never used holds data
+      final path = p.join(temp.path, 'cards', 'b.mcd');
+      final d = Ps1Writer.blank()..fillRange(3 * 8192, 3 * 8192 + 64, 0x5A);
+      put(path, d);
+      c.open();
+      await c.settled();
+      final b = c.state.column().singleWhere((k) => k.path == path);
+      expect(b.saves, isEmpty);
+      c.state.selectListButton(0); // COPY a save from a.mcd...
+      c.confirm();
+      expect(c.flow.kind, FlowKind.copy);
+      c.confirm(); // ...onto b.mcd, the only other card
+      await c.settled();
+      expect(c.notice, CardGuard.notice);
+      expect(File(path).readAsBytesSync(), d);
+    },
+  );
+
   test('B all the way out closes', () async {
     c.open();
     await c.settled();
