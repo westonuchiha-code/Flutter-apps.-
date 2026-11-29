@@ -174,7 +174,7 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
        brought in as `apps/crt_tv` (Android, Windows, Linux) ✅, made to work
        on Android (All files access, `XMB Frontend/TV` folder with a guide,
        Retroid buttons as the controller, My Files folder names) ✅, first
-       Android build and a try on the Retroid ⬜, the XMB's TV item ⬜.
+       Android build and a try on the Retroid ⬜, the XMB's TV item (Video › CRT TV: opens it, or its download) ✅.
 
 ## Proposed · real controllers on the PC (owner's idea, 2026-11-28)
 
