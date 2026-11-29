@@ -54,6 +54,14 @@ class Chord {
       '6' => [0, 4, 7, 9],
       'm7b5' => [0, 3, 6, 10],
       'add9' => [0, 4, 7, 14],
+      'm9' => [0, 3, 7, 10, 14],
+      'm11' => [0, 3, 7, 10, 14, 17],
+      'maj9' => [0, 4, 7, 11, 14],
+      '9' => [0, 4, 7, 10, 14],
+      '13' => [0, 4, 7, 10, 14, 21],
+      '13sus' => [0, 5, 7, 10, 14, 21],
+      '7b9' => [0, 4, 7, 10, 13],
+      '7#9' => [0, 4, 7, 10, 15],
       _ => throw FormatException('chord quality $q'),
     };
     final bass = parts.length > 1 ? _pitchClass(parts[1]) : root;
@@ -69,6 +77,34 @@ class Chord {
 
   Chord transposed(int semis) =>
       Chord(symbol, (root + semis) % 12, intervals, (bass + semis) % 12);
+
+  /// A jazz pianist's rootless voicing of [n] notes (the bass has the
+  /// root): third (or the sus fourth), seventh (or sixth), the ninth
+  /// (natural, flat or sharp), then the thirteenth, eleventh and fifth.
+  List<int> rootless(int n) {
+    final iv = intervals.toSet();
+    final order = [
+      for (final group in const [
+        [4, 3, 5],
+        [10, 11, 9, 6],
+        [14, 13, 15],
+        [21],
+        [17],
+        [7],
+        [0],
+      ])
+        for (final i in group)
+          if (iv.contains(i)) i,
+    ];
+    final seen = <int>{};
+    final out = <int>[];
+    for (final i in order) {
+      final pc = (root + i) % 12;
+      if (seen.add(pc)) out.add(pc);
+      if (out.length == n) break;
+    }
+    return out;
+  }
 
   /// Pitch classes in order of importance for a voicing of [n] notes
   /// (the fifth is dropped first, then the root).
@@ -159,8 +195,15 @@ Chord chordAt(List<ChordSpan> chords, int row) {
 
 /// Voice-led voicing: [n] notes in [lo]..[hi] covering the chord, as close
 /// as possible to [prev] (no clusters low down).
-List<int> voice(Chord c, int n, int lo, int hi, List<int>? prev) {
-  final pcs = c.forVoices(n);
+List<int> voice(
+  Chord c,
+  int n,
+  int lo,
+  int hi,
+  List<int>? prev, {
+  bool rootless = false,
+}) {
+  final pcs = rootless ? c.rootless(n) : c.forVoices(n);
   final options = [
     for (final pc in pcs)
       [
@@ -243,11 +286,19 @@ Set<int> majorScale(String key) {
 
 /// Cells of one chip part on an absolute row timeline.
 class Part {
-  Part(this.name, this.machine) : channels = channelsFor(machine);
+  Part(this.name, this.machine, {this.speed = 6, this.swing = 50})
+    : channels = channelsFor(machine);
 
   final String name;
   final String machine;
   final int channels;
+
+  /// Frames per row and swing (percent) the song plays at.
+  final int speed, swing;
+
+  /// Frames row [row] lasts (swing lengthens the even rows).
+  int framesOf(int row) =>
+      (speed * 2 * (row.isEven ? swing : 100 - swing) / 100).round();
   final instruments = <Instrument>[];
   final _cells = <(int, int), Cell>{};
   final fx = <EffectSpec>[];
@@ -302,8 +353,9 @@ class Part {
     if (end.isNotEmpty && !hasNote(ch, stop)) {
       put(ch, stop, note: end == '=' ? noteOff : noteCut);
     }
-    if (gap && len > 1 && at(ch, stop - 1).fx.isEmpty) {
-      put(ch, stop - 1, fx: 'S', param: 5);
+    // (A one-row note gets its cut on its own row.)
+    if (gap && at(ch, stop - 1).fx.isEmpty) {
+      put(ch, stop - 1, fx: 'S', param: framesOf(stop - 1) - 1);
     }
   }
 
@@ -349,7 +401,6 @@ class Part {
     required String title,
     required int totalRows,
     required int loopToRow,
-    int speed = 6,
     double timerHz = 60,
     double master = 1,
   }) {
@@ -380,6 +431,7 @@ class Part {
       timerHz: timerHz,
       speed: speed,
       tempo: Song.baseTempo,
+      swing: swing,
       rows: patternRows,
       highlight: 4,
       highlightBar: 16,

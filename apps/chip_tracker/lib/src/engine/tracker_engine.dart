@@ -508,11 +508,20 @@ class TrackerEngine {
     frames++;
     _frameInRow++;
     _rowClock += tempo / Song.baseTempo;
-    if (_rowClock >= speed - 1e-9) {
-      _rowClock -= speed;
+    final len = rowFrames(row);
+    if (_rowClock >= len - 1e-9) {
+      _rowClock -= len;
       _frameInRow = 0;
       _nextRow();
     }
+  }
+
+  /// Frames row [r] lasts at tempo 150: [speed], or with swing the even
+  /// row of each pair longer and the odd one shorter by the same amount.
+  double rowFrames(int r) {
+    final sw = _song?.swing ?? Song.minSwing;
+    if (sw == Song.minSwing) return speed.toDouble();
+    return speed * 2 * (r.isEven ? sw : 100 - sw) / 100;
   }
 
   ChannelView channel(int i) {

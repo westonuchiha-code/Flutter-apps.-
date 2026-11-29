@@ -175,6 +175,13 @@ class SongPanel extends StatelessWidget {
               bigStep: 10,
               onChanged: (v) => c.setSongValues(tempo: v),
             ),
+            NumberStepper(
+              label: 'Swing (%)',
+              value: s.swing,
+              min: Song.minSwing,
+              max: Song.maxSwing,
+              onChanged: (v) => c.setSongValues(swing: v),
+            ),
             Text(
               '≈ ${c.bpm.toStringAsFixed(0)} BPM at ${s.highlight} rows a beat',
               style: theme.textTheme.bodySmall,

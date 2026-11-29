@@ -32,6 +32,7 @@ class Stem {
     this.chorus = false,
     this.width = 0,
     this.highPass = 0,
+    this.lowPass = const [],
   });
 
   final String name;
@@ -60,6 +61,68 @@ class Stem {
 
   /// High-pass (Hz) to keep rumble out of the low end; 0 = none.
   final double highPass;
+
+  /// An automated low-pass: (seconds, cutoff Hz) points, the cutoff glided
+  /// between them on a log scale (a sampler's filter knob). Empty = none.
+  final List<(double, double)> lowPass;
+}
+
+/// The shared effects and the master bus.
+class MixSettings {
+  const MixSettings({
+    this.reverbSize = 0.82,
+    this.reverbDamp = 0.45,
+    this.echoMs = 300,
+    this.echoFeedback = 0.33,
+    this.echoDamp = 0.55,
+    this.masterEq = (1, -1, 0.5),
+    this.masterMidHz = 450,
+    this.tapeDrive = 0,
+    this.tapeTone = 12000,
+  });
+
+  final double reverbSize, reverbDamp;
+  final double echoMs, echoFeedback, echoDamp;
+
+  /// Master low shelf / mid ([masterMidHz]) / high shelf in dB.
+  final (double, double, double) masterEq;
+  final double masterMidHz;
+
+  /// Tape saturation on the master before the glue compressor (dB of
+  /// drive; 0 = none) and its top-end roll-off.
+  final double tapeDrive, tapeTone;
+}
+
+/// The cutoff at [t] seconds along [points].
+double cutoffAt(List<(double, double)> points, double t) {
+  if (t <= points.first.$1) return points.first.$2;
+  for (var i = 0; i + 1 < points.length; i++) {
+    final (t0, f0) = points[i];
+    final (t1, f1) = points[i + 1];
+    if (t < t1) {
+      final u = (t - t0) / (t1 - t0);
+      return math.exp(math.log(f0) + (math.log(f1) - math.log(f0)) * u);
+    }
+  }
+  return points.last.$2;
+}
+
+void _sweep(List<(double, double)> points, Float32List st) {
+  var spec = EffectSpec(
+    EffectKind.filter,
+    values: {'mode': 0, 'cutoff': cutoffAt(points, 0), 'resonance': 0.1},
+  );
+  final fx = Effect.create(spec, sr.toDouble());
+  const chunk = 256;
+  final frames = st.length ~/ 2;
+  for (var f = 0; f < frames; f += chunk) {
+    final n = math.min(chunk, frames - f);
+    final hz = cutoffAt(points, f / sr);
+    if (hz >= 19000) continue; // wide open: leave it alone
+    spec = spec.withValue('cutoff', hz);
+    fx.set(spec);
+    fx.process(Float32List.sublistView(st, f * 2, (f + n) * 2), n);
+  }
 }
 
 /// Song length in samples (rows x speed frames at the timer rate).
@@ -214,6 +277,7 @@ MixResult mix(
   List<(Stem, Float32List)> stems, {
   required double targetLufs,
   required double ceilingDb,
+  MixSettings settings = const MixSettings(),
 }) {
   final report = StringBuffer();
   final n = stems.map((s) => s.$2.length ~/ 2).reduce(math.max);
@@ -241,6 +305,7 @@ MixResult mix(
         'resonance': 0,
       }, x);
     }
+    if (stem.lowPass.isNotEmpty) _sweep(stem.lowPass, x);
     final (lo, mid, hi) = stem.eq;
     if (lo != 0 || mid != 0 || hi != 0) {
       _run(EffectKind.eq, {'low': lo, 'mid': mid, 'high': hi}, x);
@@ -270,19 +335,23 @@ MixResult mix(
       '${jumps.isEmpty ? '' : ' (${jumps.take(4).map((t) => t.toStringAsFixed(2)).join(', ')} s)'}',
     );
   }
-  // Reverb return: a large bright hall, its low end trimmed (no mud).
+  // Reverb return, its low end trimmed (no mud).
   final dry = Float32List.fromList(verbSend);
-  _run(EffectKind.reverb, {'size': 0.82, 'damp': 0.45, 'mix': 1}, verbSend);
+  _run(EffectKind.reverb, {
+    'size': settings.reverbSize,
+    'damp': settings.reverbDamp,
+    'mix': 1,
+  }, verbSend);
   for (var i = 0; i < verbSend.length; i++) {
     verbSend[i] -= dry[i] * 0.5; // the effect's dry share at mix 1
   }
   _run(EffectKind.eq, {'low': -9, 'mid': -1, 'high': 1}, verbSend);
-  // Echo return: dotted eighth (300 ms at 150 BPM), ping-pong, darkened.
+  // Echo return: ping-pong, darkened.
   final echoDry = Float32List.fromList(echoSend);
   _run(EffectKind.echo, {
-    'time': 300,
-    'feedback': 0.33,
-    'damp': 0.55,
+    'time': settings.echoMs,
+    'feedback': settings.echoFeedback,
+    'damp': settings.echoDamp,
     'pingpong': 1,
     'mix': 1,
   }, echoSend);
@@ -293,8 +362,36 @@ MixResult mix(
     bus[i] += verbSend[i] * 0.9 + echoSend[i] * 0.8;
   }
 
-  // Master: tone, glue, then the limiter, driven to the loudness target.
-  _run(EffectKind.eq, {'low': 1, 'mid': -1, 'midFreq': 450, 'high': 0.5}, bus);
+  // Master: tone, tape, glue, then the limiter, driven to the loudness
+  // target.
+  final (mlo, mmid, mhi) = settings.masterEq;
+  _run(EffectKind.eq, {
+    'low': mlo,
+    'mid': mmid,
+    'midFreq': settings.masterMidHz,
+    'high': mhi,
+  }, bus);
+  if (settings.tapeDrive > 0) {
+    // Driven into the tape at the bus's own level: scale up to where the
+    // curve bends, saturate, and back down (unity for quiet signals).
+    var pk = 1e-9;
+    for (final v in bus) {
+      pk = math.max(pk, v.abs());
+    }
+    final into = 0.7 / pk;
+    for (var i = 0; i < bus.length; i++) {
+      bus[i] *= into;
+    }
+    _run(EffectKind.drive, {
+      'drive': settings.tapeDrive,
+      'tone': settings.tapeTone,
+      'level': -settings.tapeDrive,
+      'mix': 1,
+    }, bus);
+    for (var i = 0; i < bus.length; i++) {
+      bus[i] /= into;
+    }
+  }
   _run(EffectKind.compressor, {
     'threshold': -16,
     'ratio': 2,

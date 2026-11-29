@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -122,6 +123,35 @@ void main() {
     }
     // speed 2 at tempo 150 (0x96): 2 frames per row.
     expect(n, 8);
+  });
+
+  test('swing makes even rows longer and odd rows shorter, in pairs', () {
+    final s = songWith([], speed: 10)..swing = 60;
+    final back = Song.fromJson(jsonDecode(jsonEncode(s.toJson())), channelsFor);
+    expect(back.swing, 60);
+    expect(Song.fromJson(songWith([]).toJson(), channelsFor).swing, 50);
+    final e = started(back);
+    final lengths = <int>[];
+    var frames = 0, row = 0;
+    while (lengths.length < 6) {
+      e.stepFrame();
+      frames++;
+      if (e.row != row) {
+        lengths.add(frames);
+        frames = 0;
+        row = e.row;
+      }
+    }
+    // 60 % of a 20-frame pair: 12 frames, then 8.
+    expect(lengths, [12, 8, 12, 8, 12, 8]);
+    // Straight (50 %): every row lasts the speed.
+    final st = started(songWith([], speed: 10));
+    var n = 0;
+    while (st.row < 4) {
+      st.stepFrame();
+      n++;
+    }
+    expect(n, 40);
   });
 
   test('Bxx jumps and Dxx breaks to the next order', () {

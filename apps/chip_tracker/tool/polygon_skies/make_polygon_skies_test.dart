@@ -27,7 +27,6 @@ import 'package:mp3_kit/src/check_decoder.dart' show decodeOwnMp3, snr;
 
 import 'grassland_glide.dart' as t03;
 import 'kit/mix.dart';
-import 'kit/notation.dart';
 import 'kit/samples.dart';
 
 const album = 'Polygon Skies';
@@ -37,11 +36,9 @@ const targetLufs = -14.0;
 /// Part names in titles and file names.
 const _labels = {
   'drums': ('Drums', 'drums'),
-  'fm': ('Bass & Brass', 'bass_brass'),
-  'keys': ('Keys', 'keys'),
-  'lead': ('Lead', 'lead'),
-  'waves': ('Waves', 'waves'),
-  'orchestra': ('Orchestra', 'orchestra'),
+  'chops': ('Chops & Scratches', 'chops'),
+  'keys': ('Rhodes', 'rhodes'),
+  'band': ('Band', 'band'),
 };
 
 /// Chip names for file names.
@@ -59,8 +56,10 @@ void main() {
     final out = Directory(Platform.environment['OUT'] ?? 'build/polygon_skies')
       ..createSync(recursive: true);
     const slug = '03_grassland_glide';
-    final songsDir = Directory('samples/polygon_skies/$slug')
-      ..createSync(recursive: true);
+    final songsDir = Directory('samples/polygon_skies/$slug');
+    // The part songs are rewritten from scratch (an old version's parts go).
+    if (songsDir.existsSync()) songsDir.deleteSync(recursive: true);
+    songsDir.createSync(recursive: true);
 
     // 1. The part songs, as the app saves them.
     final songs = <String, Song>{};
@@ -93,12 +92,25 @@ void main() {
     }
     final lengths = songs.values.map(songSamples).toSet();
     expect(lengths.length, 1, reason: 'parts must line up: $lengths');
-    final snesSamples = [
-      for (final i in songs['orchestra']!.instruments) ?i.sample,
-    ];
+    for (final s in songs.values) {
+      expect(s.swing, t03.swing);
+      expect(s.speed, t03.speed);
+    }
+    // What each machine's sample memory holds.
+    final snesSamples = {
+      for (final s in songs.values)
+        if (s.machine == 'snes')
+          for (final i in s.instruments) ?i.sample,
+    };
     final brr = brrBytes(snesSamples);
     print('S-DSP sound RAM: ${brr ~/ 1024} KB of samples + 8 KB echo buffer');
     expect(brr + 8192, lessThan(64 * 1024 - 8192));
+    for (final s in songs.values) {
+      if (s.machine != 'paula') continue;
+      final bytes = paulaBytes([for (final i in s.instruments) ?i.sample]);
+      print('${s.name}: ${bytes ~/ 1024} KB of Amiga chip RAM');
+      expect(bytes, lessThan(512 * 1024));
+    }
 
     // 2. Record the stems (cached between runs).
     final cache = Directory('${out.path}/cache');
@@ -118,7 +130,12 @@ void main() {
     );
 
     // 3. Mix and master.
-    final res = mix(stems, targetLufs: targetLufs, ceilingDb: ceilingDb);
+    final res = mix(
+      stems,
+      targetLufs: targetLufs,
+      ceilingDb: ceilingDb,
+      settings: t03.mixSettings,
+    );
     var peak = 0.0;
     for (final v in res.out) {
       peak = math.max(peak, v.abs());
@@ -141,10 +158,10 @@ void main() {
       master[(end - 1 - i) * 2 + 1] *= g;
     }
 
-    const secondsPerBar = rowsPerBar * 6 / 60;
     final report =
-        '${t03.title}\n${res.report}\n'
-        '${analyse(master, t03.sections, secondsPerBar)}';
+        '${t03.title}: ${t03.tempoBpm.round()} BPM, swing ${t03.swing} %\n'
+        '${res.report}\n'
+        '${analyse(master, t03.sections, t03.secondsPerBar)}';
     print(report);
     File('${out.path}/$slug.txt').writeAsStringSync(report);
 

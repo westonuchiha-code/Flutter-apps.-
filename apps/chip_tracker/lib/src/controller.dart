@@ -697,6 +697,7 @@ class TrackerController extends ChangeNotifier {
     String? author,
     int? speed,
     int? tempo,
+    int? swing,
     Region? region,
     double? timerHz,
     int? loopTo,
@@ -709,6 +710,7 @@ class TrackerController extends ChangeNotifier {
       if (author != null) s.author = author;
       if (speed != null) s.speed = speed.clamp(1, 31);
       if (tempo != null) s.tempo = tempo.clamp(32, 255);
+      if (swing != null) s.swing = swing.clamp(Song.minSwing, Song.maxSwing);
       if (region != null) s.region = region;
       if (timerHz != null) {
         s.timerHz = timerHz.clamp(Song.minTimerHz, Song.maxTimerHz);

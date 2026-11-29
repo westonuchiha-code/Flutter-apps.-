@@ -560,6 +560,7 @@ class Song {
     this.timerHz = 60,
     this.speed = 6,
     this.tempo = 150,
+    this.swing = 50,
     this.rows = 64,
     this.highlight = 4,
     this.highlightBar = 16,
@@ -594,6 +595,13 @@ class Song {
   /// 150 = rows last exactly [speed] frames; higher plays faster.
   int tempo;
 
+  /// Swing in percent (50 = straight, up to [maxSwing]): each pair of
+  /// rows keeps its length, the even row taking [swing] % of it and the odd
+  /// row the rest (an MPC / SP-1200 style 16th-note swing at 4 rows a beat).
+  int swing;
+
+  static const minSwing = 50, maxSwing = 75;
+
   /// Rows of new patterns.
   int rows;
   int highlight, highlightBar;
@@ -619,6 +627,7 @@ class Song {
     timerHz: timerHz,
     speed: speed,
     tempo: tempo,
+    swing: swing,
     rows: rows,
     highlight: highlight,
     highlightBar: highlightBar,
@@ -640,6 +649,7 @@ class Song {
     if (region == Region.timer) 'timerHz': timerHz,
     'speed': speed,
     'tempo': tempo,
+    if (swing != minSwing) 'swing': swing,
     'rows': rows,
     'highlight': [highlight, highlightBar],
     'order': order,
@@ -681,6 +691,7 @@ class Song {
       ),
       speed: i('speed', 6, 1, 31),
       tempo: i('tempo', 150, 32, 255),
+      swing: i('swing', minSwing, minSwing, maxSwing),
       rows: i('rows', 64, 1, 256),
       highlight: hl is List && hl.isNotEmpty ? (hl[0] as num).toInt() : 4,
       highlightBar: hl is List && hl.length > 1 ? (hl[1] as num).toInt() : 16,
