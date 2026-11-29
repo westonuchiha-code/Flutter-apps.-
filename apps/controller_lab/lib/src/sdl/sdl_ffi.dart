@@ -162,6 +162,11 @@ class FfiSdl implements SdlApi {
             Int16 Function(_JsPtr, Int32),
             int Function(_JsPtr, int)
           >('SDL_GetGamepadAxis'),
+      _addMapping = lib
+          .lookupFunction<
+            Int32 Function(Pointer<Utf8>),
+            int Function(Pointer<Utf8>)
+          >('SDL_AddGamepadMapping'),
       _gpLabel = lib
           .lookupFunction<
             Int32 Function(_JsPtr, Int32),
@@ -246,6 +251,7 @@ class FfiSdl implements SdlApi {
   final Pointer<Utf8> Function(_JsPtr) _gpMapping;
   final bool Function(_JsPtr, int) _gpHasButton, _gpHasAxis, _gpButton;
   final int Function(_JsPtr, int) _gpAxis, _gpLabel;
+  final int Function(Pointer<Utf8>) _addMapping;
 
   final Map<int, _JsPtr> _joysticks = {};
   final Map<int, _JsPtr> _gamepads = {};
@@ -445,6 +451,10 @@ class FfiSdl implements SdlApi {
     final js = _joysticks[id];
     return js != null && _jsRumble(js, low, high, ms);
   }
+
+  @override
+  int addMapping(String mapping) =>
+      using((arena) => _addMapping(mapping.toNativeUtf8(allocator: arena)));
 
   @override
   void quit() {

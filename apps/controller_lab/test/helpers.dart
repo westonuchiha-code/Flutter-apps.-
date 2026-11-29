@@ -18,6 +18,7 @@ Future<void> loadFonts() async {
         '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf',
       ],
     ),
+    ('monospace', ['/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf']),
     (
       'MaterialIcons',
       [

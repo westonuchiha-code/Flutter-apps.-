@@ -8,7 +8,7 @@ every button on a drawing of the real controller.
 Platforms: **Windows** and **Linux** read controllers through **SDL3**;
 **Android** (phone, Retroid) reads Android's own input devices.
 
-## Part 1 (this version): detect + live test
+## Part 1: detect + live test
 
 - **The list**: every controller, live as they're plugged in or paired: name,
   wired / wireless, battery, what SDL calls it (`SDL_GAMEPAD_TYPE_…`), whether
@@ -35,6 +35,84 @@ Platforms: **Windows** and **Linux** read controllers through **SDL3**;
   printed: on Nintendo pads that's the right button). On the test page the
   buttons are the test, so **hold B for a second** (○ on PlayStation pads) or
   press Esc to go back.
+
+## Part 2 (this version): mapping wizard, saved mappings, exports
+
+### Mapping wizard (Windows / Linux, through SDL)
+
+On a controller's test page, tap **Map buttons** (the tune icon next to
+Test / Raw / Info).
+
+1. Pick what kind of controller it is (the likely one is first): a modern pad,
+   Wii U Pro / Switch Pro, PlayStation, N64, GameCube, Super Nintendo,
+   Genesis / Mega Drive 6-button or Saturn.
+2. It asks for each button by that console's own name ("Press C ↑", "Pull Z
+   all the way", "Push the control stick up"). Wii U Pro, modern and
+   PlayStation pads get the drawing with the button to press lit; the retro
+   kinds get the name and where it is. **Skip** what the pad hasn't got,
+   **Back** to redo the last one. It reads the raw joystick: buttons, hat
+   directions, and axes by movement (half an axis for a button or a d-pad on
+   axes; full range for a trigger resting at one end; a stick's direction,
+   flipped with `~` when it reads backwards). Each press has to be let go
+   before the next counts; the same control can't be used twice.
+3. **Save and use**: the SDL mapping string (`guid,name,a:b1,…,platform:Windows,`)
+   is saved and given to SDL at once (`SDL_AddGamepadMapping`), so the test
+   page shows the controller mapped straight away.
+
+Android has no SDL GUIDs, so the wizard is only offered on Windows and Linux
+(the mappings are for the PC programs anyway).
+
+### The tables (console button → SDL gamepad field)
+
+SDL's `a/b/x/y` are positions: `a` bottom, `b` right, `x` left, `y` top.
+Modern and Nintendo pads are by position. The retro pads follow what their
+USB versions (8BitDo M30, Retro-bit, Mayflash adapters) report and what
+RetroArch's cores expect from the RetroPad, so a mapped odd pad behaves like
+those. `-righty:` = a button that pushes the right stick up.
+
+| Kind | Mapping |
+|------|---------|
+| Modern | bottom `a`, right `b`, left `x`, top `y`, d-pad `dpup/dpdown/dpleft/dpright`, LB/L1 `leftshoulder`, RB/R1 `rightshoulder`, LT/L2 `lefttrigger`, RT/R2 `righttrigger`, Back/Select `back`, Start `start`, Guide `guide`, sticks `leftx/lefty` + `leftstick`, `rightx/righty` + `rightstick` |
+| Wii U Pro / Switch Pro | A `b`, B `a`, X `y`, Y `x`, d-pad, L `leftshoulder`, R `rightshoulder`, ZL `lefttrigger`, ZR `righttrigger`, − `back`, + `start`, HOME `guide`, sticks + clicks, Capture `misc1` |
+| PlayStation | ✕ `a`, ○ `b`, □ `x`, △ `y`, d-pad, L1/R1 shoulders, L2/R2 triggers, Select `back`, Start `start`, PS `guide`, sticks, L3/R3 |
+| N64 | A `a`, B `x`, C↑ `-righty`, C↓ `+righty`, C← `-rightx`, C→ `+rightx`, d-pad, Z `lefttrigger`, L `leftshoulder`, R `rightshoulder`, Start `start`, control stick `leftx/lefty` |
+| GameCube | A `a`, B `x`, X `b`, Y `y`, d-pad, Z `rightshoulder`, L `lefttrigger`, R `righttrigger`, Start `start`, control stick `leftx/lefty`, C stick `rightx/righty` |
+| Super Nintendo | B `a`, A `b`, Y `x`, X `y`, d-pad, L/R shoulders, Select `back`, Start `start` |
+| Genesis 6-button | A `a`, B `b`, C `rightshoulder`, X `x`, Y `y`, Z `leftshoulder`, d-pad, Start `start`, Mode `back` |
+| Saturn | A `a`, B `b`, C `rightshoulder`, X `x`, Y `y`, Z `leftshoulder`, d-pad, L `lefttrigger`, R `righttrigger`, Start `start`, 3D pad stick `leftx/lefty` |
+
+(The code's copy is `PadKind.steps` in `lib/src/mapping/kinds.dart`; a test
+checks it.)
+
+### Saved mappings
+
+Kept in `gamecontrollerdb.txt` in the app's data folder (under `%APPDATA%`
+on Windows; the Saved mappings page shows the exact path), in SDL's own format with a `# controller-lab kind=… sdl_known=…`
+comment above each line. Loaded and given to SDL at every start. The bookmark
+icon on the list opens them: copy or delete (SDL keeps a deleted one until the
+app restarts). Saving again for the same controller replaces its mapping.
+
+### Exports (Saved mappings → Exports)
+
+- **PC XMB** (Godot 4.7 / SDL3): writes `Documents\Controller Lab\gamecontrollerdb.txt`.
+  The PC XMB should, at start, read it and call
+  `Input.add_joy_mapping(line, true)` for every line that isn't empty or a `#`
+  comment; the page has the note and the GDScript to copy.
+- **RetroArch**: one autoconfig `.cfg` per controller for the **sdl2**
+  controller driver (`input_driver = "sdl2"`, `input_device`,
+  `input_vendor_id`/`input_product_id` in decimal, `input_b_btn` … with the
+  console names as labels). Pads SDL already knew (the Wii U Pro) get SDL's
+  gamepad numbers (A 0 … d-pad 11-14, triggers `+4`/`+5`), because RetroArch's
+  sdl2 driver reads those as gamepads; others get the raw buttons/hats/axes
+  the wizard heard. Folder: remembered; default RetroArch's `autoconfig\sdl2`
+  under `%APPDATA%\RetroArch`, `C:\RetroArch-Win64` or `C:\RetroArch` if one
+  exists, else `Documents\Controller Lab\RetroArch autoconfig sdl2`.
+- **PCSX2 / DuckStation**: pick their data folder (pre-filled with
+  `Documents\PCSX2` / `Documents\DuckStation` when they exist) and copy:
+  PCSX2's `game_controller_db.txt`, DuckStation's `gamecontrollerdb.txt`. Your
+  lines are merged in (other lines kept, the old file saved as `.bak`).
+
+Each button says exactly which file it wrote.
 
 ## Wii U Pro Controller on the PC
 
@@ -84,6 +162,10 @@ program, so they're drawn but not tested.
   axes, battery), and forwards controller key presses and stick/trigger motion
   over `controller_lab/input` + `controller_lab/events`. Android doesn't say
   whether a pad is wired or Bluetooth.
+- **Mapping** (`lib/src/mapping`): pure Dart: the kind tables, the wizard
+  (fed the raw `PadState`), mapping strings, the store and the export
+  formats. The tests drive it with the fake SDL, which also applies added
+  mappings to its raw controls like SDL does.
 - **Model** (`lib/src/model`): pure Dart, driven by tests through a fake SDL
   (`test/fake_sdl.dart`). A drawing is a `ControllerLayout` (its parts and a
   painter); new controllers are a new layout added to `layouts` in
@@ -101,11 +183,11 @@ program, so they're drawn but not tested.
 
 ## Roadmap
 
-1. **Detect + live test** (this version), Wii U Pro drawn.
+1. **Detect + live test**, Wii U Pro drawn.
 2. More drawn controllers: DualShock 3, DualSense, Xbox 360, N64, Saturn
    standard + 3D pad, Genesis 3/6-button, PS1/PS2 (incl. odd pads), GameCube,
    Wii Remote + Nunchuk / Classic, Dreamcast, arcade sticks.
-3. Mapping with each console's own button names; retro pads set up for their
-   own console, modern pads for every console.
+3. Mapping with each console's own button names (this version: wizard, saved
+   mappings, exports to the PC XMB, RetroArch, PCSX2, DuckStation).
 4. Per-program profiles (RetroArch, PCSX2, RPCS3, DuckStation, Dolphin, the
    PC XMB), and the PC XMB picking the held controller's profile.

@@ -4,6 +4,13 @@ import '../layouts/layout.dart';
 import '../model/controls.dart';
 import '../model/session.dart';
 
+/// Mapping strings and code: a fixed-width font on every platform.
+TextStyle monoStyle(double size) => TextStyle(
+  fontFamily: 'monospace',
+  fontFamilyFallback: const ['Consolas', 'Courier New', 'DejaVu Sans Mono'],
+  fontSize: size,
+);
+
 /// Colours for the drawings, from the theme.
 PadPalette padPalette(BuildContext context, {String variant = ''}) {
   final theme = Theme.of(context);

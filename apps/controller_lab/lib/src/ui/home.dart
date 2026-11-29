@@ -7,6 +7,7 @@ import '../model/controls.dart';
 import '../model/lab.dart';
 import '../model/session.dart';
 import '../sdl/sdl_backend.dart';
+import 'mappings_page.dart';
 import 'test_view.dart';
 
 /// Wide enough for the list and the test side by side.
@@ -36,8 +37,7 @@ class ControllerLabHome extends StatefulWidget {
   State<ControllerLabHome> createState() => ControllerLabHomeState();
 }
 
-class ControllerLabHomeState extends State<ControllerLabHome>
-    with SingleTickerProviderStateMixin {
+class ControllerLabHomeState extends State<ControllerLabHome> {
   Ticker? _ticker;
   int? selected;
 
@@ -52,7 +52,11 @@ class ControllerLabHomeState extends State<ControllerLabHome>
     lab.start();
     lab.addPressListener(_onPress);
     if (widget.autoTick) {
-      _ticker = createTicker((_) => lab.tick())..start();
+      // A plain Ticker, not the State's: that one is muted while another
+      // page (the phone's test page, the wizard) covers this one, and the
+      // controllers must still be read then.
+      _ticker = Ticker((_) => lab.tick(), debugLabel: 'controller lab')
+        ..start();
     }
   }
 
@@ -121,7 +125,19 @@ class ControllerLabHomeState extends State<ControllerLabHome>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title), actions: widget.actions),
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          IconButton(
+            tooltip: 'Saved mappings and exports',
+            icon: const Icon(Icons.bookmarks_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => MappingsPage(lab: lab)),
+            ),
+          ),
+          ...widget.actions,
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, c) {
           final wide = c.maxWidth >= wideLayout;

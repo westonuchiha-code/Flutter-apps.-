@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import '../layouts/layout.dart';
 import '../layouts/raw.dart';
+import '../mapping/mapping.dart';
+import '../mapping/store.dart';
 import 'backend.dart';
 import 'controls.dart';
 import 'guess.dart';
@@ -67,7 +69,54 @@ class ControllerLab extends ChangeNotifier {
         backend = fb(startProblem)..start();
       }
     }
+    _applyMappings();
     tick();
+  }
+
+  /// The owner's saved mappings (gamecontrollerdb.txt in the app's data
+  /// folder), given to SDL at start.
+  MappingStore? mappings;
+
+  /// Loads [store] and gives SDL every mapping in it for this platform.
+  void attachMappings(MappingStore store) {
+    mappings = store..load();
+    if (started) _applyMappings();
+    notifyListeners();
+  }
+
+  void _applyMappings() {
+    final s = mappings;
+    if (s == null || !backend.canMap) return;
+    for (final m in s.forPlatform(sdlPlatform())) {
+      backend.addMapping(m.mapping.line);
+    }
+  }
+
+  /// Whether [info] has a mapping of the owner's in [mappings].
+  SavedMapping? savedFor(ControllerInfo info) {
+    for (final m in mappings?.items ?? const <SavedMapping>[]) {
+      if (m.guid == info.guid.toLowerCase() &&
+          (m.platform.isEmpty || m.platform == sdlPlatform())) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  /// Saves [m] and gives it to SDL now, so the test page shows it at
+  /// once. False if SDL refused it.
+  bool saveMapping(SavedMapping m) {
+    mappings?.put(m);
+    final ok = backend.addMapping(m.mapping.line) >= 0;
+    tick();
+    notifyListeners();
+    return ok;
+  }
+
+  /// Forgets [m] (SDL keeps it until the app restarts).
+  void deleteMapping(SavedMapping m) {
+    mappings?.remove(m);
+    notifyListeners();
   }
 
   /// [listener] hears every button press (not release) of every pad.

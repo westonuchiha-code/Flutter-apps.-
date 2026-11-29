@@ -27,5 +27,12 @@ abstract class PadBackend {
   bool rumble(int id, {double low = 0.6, double high = 0.6, int ms = 400}) =>
       false;
 
+  /// It can take SDL gamepad mappings ([addMapping]).
+  bool get canMap => false;
+
+  /// Gives SDL [mapping] (a gamecontrollerdb line) for this run: 1 added,
+  /// 0 replaced an older one, -1 refused or not possible here.
+  int addMapping(String mapping) => -1;
+
   void dispose();
 }

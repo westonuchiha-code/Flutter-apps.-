@@ -8,7 +8,11 @@ import 'package:app_shell/app_shell.dart';
 import 'package:controller_lab/main.dart';
 import 'package:controller_lab/src/model/controls.dart';
 import 'package:controller_lab/src/model/lab.dart';
+import 'package:controller_lab/src/mapping/kinds.dart';
+import 'package:controller_lab/src/mapping/mapping.dart';
+import 'package:controller_lab/src/mapping/store.dart';
 import 'package:controller_lab/src/sdl/sdl_backend.dart';
+import 'package:controller_lab/src/ui/exports_page.dart';
 import 'package:controller_lab/src/ui/test_view.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +34,8 @@ Future<void> shot(
   String body = 'white',
   void Function(FakeSdl sdl, ControllerLab lab)? press,
   ControllerLab Function(FakeSdl sdl)? makeLab,
+  Future<void> Function(WidgetTester tester, FakeSdl sdl, ControllerLab lab)?
+  then,
 }) async {
   tester.view.physicalSize = physical;
   tester.view.devicePixelRatio = dpr;
@@ -65,6 +71,10 @@ Future<void> shot(
   press?.call(sdl, lab);
   lab.tick();
   await tester.pumpAndSettle();
+  if (then != null) {
+    await then(tester, sdl, lab);
+    await tester.pumpAndSettle();
+  }
   final b = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(const Key('shot')),
   );
@@ -256,6 +266,172 @@ void main() {
         fallback: (r) => SdlBackend(sdl),
       ),
       open: '',
+    );
+  });
+
+  // ---- the mapping wizard and the exports ----
+  const sizes = {
+    'desktop': (Size(1920, 1080), 1.0),
+    'retroid': (Size(1240, 1080), 2.75),
+    'phone': (Size(1170, 2532), 3.0),
+  };
+
+  /// Opens the wizard on the open pad, picks [kind], presses [presses]
+  /// raw buttons (one per step).
+  Future<void> Function(WidgetTester, FakeSdl, ControllerLab) wizard(
+    String kind, {
+    int presses = 0,
+    bool finish = false,
+  }) => (tester, sdl, lab) async {
+    await tester.tap(find.byTooltip('Map buttons'));
+    await tester.pumpAndSettle();
+    if (kind.isEmpty) return;
+    await tester.tap(find.textContaining(kind).first);
+    await tester.pumpAndSettle();
+    final pad = sdl.pads[1]!;
+    for (var i = 0; i < presses; i++) {
+      pad.rawButtons[i] = true;
+      lab.tick();
+      pad.rawButtons[i] = false;
+      lab.tick();
+    }
+    await tester.pump();
+    if (finish) {
+      while (find.text('Skip').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text('Skip'));
+        await tester.tap(find.text('Skip'));
+        await tester.pump();
+      }
+    }
+  };
+
+  for (final MapEntry(key: where, value: (px, dpr)) in sizes.entries) {
+    testWidgets('wizard, Wii U Pro, $where', (tester) async {
+      await shot(
+        tester,
+        'wizard_wiiu_$where',
+        px,
+        dpr,
+        wiiU(),
+        then: wizard('Wii U Pro / Switch Pro', presses: 1),
+      );
+    });
+
+    testWidgets('wizard, N64 adapter (no drawing), $where', (tester) async {
+      await shot(
+        tester,
+        'wizard_n64_$where',
+        px,
+        dpr,
+        FakeSdl()..plug(
+          FakePad(
+            id: 1,
+            name: 'Mayflash N64 Controller Adapter',
+            vendor: 0x0079,
+            product: 0x0006,
+            mapped: false,
+            buttons: 12,
+            axes: 4,
+            hats: 1,
+          ),
+        ),
+        open: 'Mayflash N64 Controller Adapter',
+        then: wizard('Nintendo 64', presses: 3),
+      );
+    });
+
+    testWidgets('exports, $where', (tester) async {
+      final docs = Directory.systemTemp.createTempSync('cl_shot_docs');
+      addTearDown(() => docs.deleteSync(recursive: true));
+      final old = documentsDirectory;
+      documentsDirectory = () async => docs;
+      addTearDown(() => documentsDirectory = old);
+      await shot(
+        tester,
+        'exports_$where',
+        px,
+        dpr,
+        wiiU(),
+        open: '',
+        then: (tester, sdl, lab) async {
+          lab.mappings!
+            ..put(
+              SavedMapping(
+                GamepadMapping.parse(
+                  '${sdl.pads[1]!.guid},Nintendo Wii U Pro Controller,'
+                  'b:b0,a:b1,y:b2,x:b3,dpup:b11,lefttrigger:a4,'
+                  'platform:Linux,',
+                )!,
+                kind: PadKind.nintendo,
+                sdlKnown: true,
+              ),
+            )
+            ..put(
+              SavedMapping(
+                GamepadMapping.parse(
+                  '03000000790000000600000000000000,Mayflash N64 Controller '
+                  'Adapter,a:b0,x:b1,platform:Linux,',
+                )!,
+                kind: PadKind.n64,
+              ),
+            );
+          await tester.tap(find.byTooltip('Saved mappings and exports'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Exports'));
+          await tester.pumpAndSettle();
+          await tester.runAsync(() async {});
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Write gamecontrollerdb.txt'));
+          await tester.pump();
+        },
+      );
+    });
+  }
+
+  testWidgets('wizard: pick the kind, phone', (tester) async {
+    await shot(
+      tester,
+      'wizard_kinds_phone',
+      const Size(1170, 2532),
+      3,
+      wiiU(),
+      then: wizard(''),
+    );
+  });
+
+  testWidgets('wizard: done, Retroid', (tester) async {
+    await shot(
+      tester,
+      'wizard_done_retroid',
+      const Size(1240, 1080),
+      2.75,
+      wiiU(),
+      then: wizard('Wii U Pro / Switch Pro', presses: 4, finish: true),
+    );
+  });
+
+  testWidgets('saved mappings, phone', (tester) async {
+    await shot(
+      tester,
+      'mappings_phone',
+      const Size(1170, 2532),
+      3,
+      wiiU(),
+      then: (tester, sdl, lab) async {
+        await wizard('Wii U Pro / Switch Pro', presses: 4, finish: true)(
+          tester,
+          sdl,
+          lab,
+        );
+        await tester.tap(find.text('Save and use'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Back to the test'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Close'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Saved mappings and exports'));
+        await tester.pumpAndSettle();
+      },
     );
   });
 }

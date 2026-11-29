@@ -173,6 +173,19 @@ class SdlBackend extends PadBackend {
   }
 
   @override
+  bool get canMap => _started;
+
+  @override
+  int addMapping(String mapping) {
+    final sdl = api;
+    if (!_started || sdl == null) return -1;
+    final r = sdl.addMapping(mapping);
+    // SDL tells open pads with a remap event; re-read them in any case.
+    _listDirty = true;
+    return r;
+  }
+
+  @override
   void dispose() {
     final sdl = api;
     if (_started && sdl != null) {

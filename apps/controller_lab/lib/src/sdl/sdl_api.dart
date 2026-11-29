@@ -38,6 +38,9 @@ abstract interface class SdlApi {
   /// `SDL_RumbleJoystick` (0..65535 strengths).
   bool rumble(int id, int low, int high, int ms);
 
+  /// `SDL_AddGamepadMapping`: 1 added, 0 updated, -1 error.
+  int addMapping(String mapping);
+
   /// Closes everything and `SDL_Quit()`.
   void quit();
 }

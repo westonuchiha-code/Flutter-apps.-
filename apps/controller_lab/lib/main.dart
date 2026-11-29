@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:app_shell/app_shell.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 
+import 'src/mapping/store.dart';
 import 'src/model/lab.dart';
 import 'src/platform.dart';
 import 'src/sdl/sdl_backend.dart';
@@ -44,7 +48,7 @@ const sdlEnhancedSetting = BoolSetting(
 const appConfig = AppShellConfig(
   id: 'controller_lab',
   name: 'Controller Lab',
-  version: '0.1.0',
+  version: '0.2.0',
   description:
       'Detects your controllers, shows how SDL (and so RetroArch, PCSX2, '
       'RPCS3 and the PC XMB) sees them, and tests every button on a '
@@ -83,6 +87,18 @@ class _HomePageState extends State<HomePage> {
             enhancedReports: settings.get(sdlEnhancedSetting),
           ),
         );
+    if (_lab!.mappings == null) {
+      _lab!.attachMappings(
+        MappingStore(
+          File(
+            p.join(
+              Shell.of(context).storage.directory.path,
+              MappingStore.fileName,
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   @override

@@ -9,6 +9,7 @@ import '../model/lab.dart';
 import '../model/session.dart';
 import 'info_view.dart';
 import 'pad_canvas.dart';
+import 'wizard_page.dart';
 
 /// Ticks [ControllerLab.backButton] must be held to leave (about 1 s).
 const holdToLeave = 60;
@@ -68,7 +69,8 @@ class _TestViewState extends State<TestView> {
   }
 
   void _onFrame() {
-    if (_left) return;
+    // The wizard (or another page) is on top: the buttons are for it.
+    if (_left || ModalRoute.of(context)?.isCurrent == false) return;
     if ((widget.lab.backHeld[widget.deviceId] ?? 0) >= holdToLeave) {
       _left = true;
       widget.onClose();
@@ -131,8 +133,25 @@ class _TestViewState extends State<TestView> {
     );
   }
 
+  void _openWizard(PadDevice d) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => WizardPage(
+        lab: widget.lab,
+        deviceId: d.info.id,
+        bodyColour: widget.bodyColour,
+      ),
+    ),
+  );
+
   Widget _content(BuildContext context, PadDevice d) {
     final theme = Theme.of(context);
+    final mapButton = widget.lab.backend.canMap && d.info.guid.isNotEmpty
+        ? IconButton(
+            tooltip: 'Map buttons',
+            onPressed: () => _openWizard(d),
+            icon: const Icon(Icons.tune),
+          )
+        : null;
     final t = d.info.gamepadType;
     final backName =
         t == GamepadType.ps3 || t == GamepadType.ps4 || t == GamepadType.ps5
@@ -177,6 +196,7 @@ class _TestViewState extends State<TestView> {
                         ],
                       ),
                     ),
+                    ?mapButton,
                     IconButton(
                       tooltip: 'Close',
                       onPressed: widget.onClose,
@@ -244,6 +264,7 @@ class _TestViewState extends State<TestView> {
                   selected: {tab},
                   onSelectionChanged: (s) => setState(() => tab = s.first),
                 ),
+                ?mapButton,
                 IconButton(
                   tooltip: 'Close',
                   onPressed: widget.onClose,

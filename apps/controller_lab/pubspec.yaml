@@ -39,6 +39,8 @@ dependencies:
     path: ../../packages/app_shell
   ffi: ^2.2.0
   path: ^1.9.1
+  path_provider: ^2.1.6
+  file_selector: ^1.1.0
   pad_input:
     path: ../../packages/pad_input
 
