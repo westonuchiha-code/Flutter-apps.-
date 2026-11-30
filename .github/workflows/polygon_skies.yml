@@ -33,6 +33,8 @@ jobs:
           flutter-version: "3.50.1"
           channel: stable
           cache: true
+      - name: Linux audio headers (flutter_recorder's build hook needs them)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev
       - name: Render
         working-directory: apps/chip_tracker
         env:
