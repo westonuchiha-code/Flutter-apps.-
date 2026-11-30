@@ -58,6 +58,23 @@ final track = HardTrack(
     'furnace': ('Organ & Brass', 'organ'),
     'guitar': ('Guitars', 'guitars'),
   },
+  // The music video (Puppet Stage's "Lava Works" style, id foundry).
+  videoSections: const {
+    'Intro': 'intro',
+    'A': 'verse',
+    'B furnace': 'hook',
+    'Break': 'break',
+    "A'": 'verse',
+    'Outro': 'outro',
+  },
+  videoWeights: const {
+    'drums': 3,
+    'chops': 1.5,
+    'dj': 1.5,
+    'works': 2,
+    'furnace': 1.5,
+    'guitar': 1,
+  },
 );
 
 Part _part(String name, String machine) =>

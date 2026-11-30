@@ -113,4 +113,63 @@ void main() {
     final px = Uint32List(16)..fillRange(0, 16, 0xFF808080);
     expect(applyLook(px, 4, 4, FilmLook.presets['Cosmic']!, 10), isNot(px));
   });
+
+  test('Lava Works: grinding hook, quick break, DJ share, power-down', () {
+    final style = styleById('foundry');
+    expect(style.id, 'foundry');
+    // A song shaped like the track: intro, verse, hook, break, verse, outro.
+    final map = SongMap(
+      bpm: 92,
+      bars: [
+        for (var i = 0; i < 8; i++) const BarInfo('intro', energy: 0.3),
+        for (var i = 0; i < 16; i++) BarInfo('verse', energy: 0.7, dj: i.isOdd),
+        for (var i = 0; i < 8; i++)
+          const BarInfo('hook', energy: 0.9, dj: true),
+        for (var i = 0; i < 8; i++)
+          const BarInfo('break', energy: 0.7, dj: true),
+        for (var i = 0; i < 16; i++) const BarInfo('verse', energy: 0.8),
+        for (var i = 0; i < 8; i++) const BarInfo('outro', energy: 0.3),
+      ],
+    );
+    final m = Director(map, style, seed: 5).direct();
+    double bars(Shot s) => s.time / map.barSeconds;
+    List<Shot> within(num a, num b) => [
+      for (final s in m.shots)
+        if (bars(s) >= a - 1e-6 && bars(s) < b - 1e-6) s,
+    ];
+    // The hook cuts every bar at 15 pictures a second, the break twice a
+    // bar, and the intro cuts rarely.
+    expect(within(24, 32), hasLength(8));
+    expect(within(24, 32).every((s) => s.look?.hold == 1), isTrue);
+    expect(within(32, 40), hasLength(16));
+    expect(within(0, 8).length, lessThanOrEqualTo(4));
+    // The outro drains: each shot darker and flatter than the one before.
+    final outro = within(56, 64);
+    expect(outro, hasLength(8));
+    for (var i = 1; i < outro.length; i++) {
+      expect(
+        outro[i].look!.exposure,
+        lessThan(outro[i - 1].look!.exposure),
+        reason: 'outro shot $i',
+      );
+      expect(
+        outro[i].look!.saturation,
+        lessThan(outro[i - 1].look!.saturation),
+      );
+    }
+    // Not every DJ bar is filmed on the DJ (the guitars and the workers get
+    // the furnace), but the DJ is on the turntables on the break.
+    final dj = m.actors.firstWhere((a) => a.name == 'DJ at the anvil');
+    final onDj = within(32, 40).where((s) {
+      final d = math.sqrt(math.pow(s.x - dj.x, 2) + math.pow(s.z - dj.z, 2));
+      return s.place == 0 && d < 4.5;
+    });
+    expect(onDj.length, greaterThanOrEqualTo(6));
+    expect(style.places.length, 3);
+    // Other styles never power down.
+    expect(
+      styles.where((s) => s.id != 'foundry').every((s) => !s.powerDown),
+      isTrue,
+    );
+  });
 }

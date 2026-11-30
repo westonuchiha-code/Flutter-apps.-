@@ -68,6 +68,8 @@ class MvStyle {
     this.dances = const [],
     this.roam = 0.3,
     this.spins = 0,
+    this.powerDown = false,
+    this.djShare = 1,
   });
 
   final String id, name, inspiredBy, about;
@@ -106,6 +108,13 @@ class MvStyle {
 
   /// Chance per bar of a spin (scaled by the bar's energy).
   final double spins;
+
+  /// The outro is a power-down: shot by shot the light drains (exposure and
+  /// colour fall, the flicker rises).
+  final bool powerDown;
+
+  /// How often a bar the DJ cuts is filmed on the DJ (1: always).
+  final double djShare;
 }
 
 Look _lk(
@@ -134,6 +143,22 @@ Look _robot(int glow, int body) => Look(
 );
 
 const _all = 'all';
+
+/// A volcano: lava in the lows, red-brown slopes, black rock, ash on top.
+final _volcano = presets['alps']!.$2.copyWith(
+  preset: 'volcano',
+  height: 0.85,
+  roughness: 0.6,
+  ridges: 0.7,
+  erosion: 0.3,
+  seaLevel: 0,
+  sand: 0xFFFF6A1A,
+  grass: 0xFF5A2010,
+  rock: 0xFF241410,
+  snow: 0xFF5A4038,
+  clouds: 0.7,
+  haze: 0.5,
+);
 
 final styles = <MvStyle>[
   // ---- Dead Prez: street, red/black/green, fists up. ----
@@ -765,6 +790,212 @@ final styles = <MvStyle>[
     },
     drift: 0.8,
     drifts: {'spin': 2, 'orbit': 2, 'crane': 1},
+  ),
+  // ---- Professor Polyangle, "Lava Works": a 1998 3D platformer's lava level. ----
+  MvStyle(
+    id: 'foundry',
+    dances: ['stomp', 'headbang', 'fistPump', 'robot'],
+    roam: 0.35,
+    spins: 0.05,
+    powerDown: true,
+    djShare: 0.5,
+    name: 'Lava Works',
+    inspiredBy: "a 1998 3D platformer's lava level",
+    about:
+        'A foundry inside a volcano: workers, robots and a DJ at the anvils, glowing lava, '
+        'red and orange light; grinding shots on the furnace, quick cuts and the DJ on the break, '
+        'a power-down at the end.',
+    places: [
+      const Place(
+        set: StageSet.rooftop,
+        name: 'The works',
+        mood: Mood(
+          sky: 0xFF4A1408,
+          horizon: 0xFFB04012,
+          ambient: 0xFF6A3A2C,
+          sun: 0xFFA05028,
+          sunDir: [-0.35, -1, -0.55],
+          fog: 0xFF3A1008,
+          fogNear: 9,
+          fogFar: 32,
+          lamps: [
+            // The lava channels either side, the furnace mouth behind, and
+            // a warm light on the faces.
+            (x: -3.6, y: 0.5, z: 0.5, color: 0xFFFF6A14, range: 8, power: 2.2),
+            (x: 3.6, y: 0.5, z: 0.5, color: 0xFFFF4A10, range: 8, power: 2.2),
+            (x: 0, y: 2.4, z: -3.6, color: 0xFFFFB060, range: 9, power: 2.0),
+            (x: 0, y: 2.2, z: 3.2, color: 0xFFFFC898, range: 9, power: 1.5),
+          ],
+        ),
+      ),
+      Place(
+        land: _volcano.copyWith(seed: 11, time: 19),
+        name: 'Lava field',
+        mood: const Mood(
+          sky: 0xFF2A0A04,
+          horizon: 0xFFFF6A18,
+          ambient: 0xFF8A5A48,
+          sun: 0xFFFFA060,
+          sunDir: [-0.7, -0.3, -0.5],
+          fog: 0xFF701E0A,
+          fogNear: 20,
+          fogFar: 120,
+          lamps: [
+            (x: 0, y: 2.2, z: 3, color: 0xFFFFC890, range: 8, power: 2.2),
+            (x: 0, y: 2.2, z: -3, color: 0xFFFFA060, range: 8, power: 1.6),
+          ],
+        ),
+      ),
+      Place(
+        land: _volcano.copyWith(seed: 4, time: 17.5, height: 0.95),
+        name: 'The crater',
+        mood: const Mood(
+          sky: 0xFF3A0E06,
+          horizon: 0xFFFF7A20,
+          ambient: 0xFF8A5A48,
+          sun: 0xFFFFA060,
+          sunDir: [0.6, -0.3, -0.5],
+          fog: 0xFF701E0A,
+          fogNear: 20,
+          fogFar: 120,
+          lamps: [
+            (x: 0, y: 2.2, z: 3, color: 0xFFFFC890, range: 8, power: 2.2),
+            (x: 0, y: 2.2, z: -3, color: 0xFFFFA060, range: 8, power: 1.6),
+          ],
+        ),
+      ),
+    ],
+    formation: 'scatter',
+    cast: [
+      Member(
+        'lead',
+        Kind.bigMan,
+        _lk(0xFFE06A1A, 0xFF2A2A34, 0xFFE0C020, skin: 0xFF8A5A3C),
+        name: 'Foreman',
+        extras: {Extra.hat, Extra.beard},
+      ),
+      Member(
+        'lead',
+        Kind.robot,
+        _robot(0xFFFF7A20, 0xFF9A5A3A),
+        name: 'Smelter',
+      ),
+      Member(
+        'crew',
+        Kind.woman,
+        _lk(0xFFE0A020, 0xFF3A3A44, 0xFFE0C020, skin: 0xFF7A5038),
+        extras: {Extra.hat, Extra.glasses},
+      ),
+      Member(
+        'crew',
+        Kind.man,
+        _lk(0xFFC84A1A, 0xFF2A2A34, 0xFF3A3A44, skin: 0xFFC09070),
+        extras: {Extra.cap, Extra.jacket},
+      ),
+      Member('crew', Kind.robot, _robot(0xFFFFD040, 0xFF8A8A92)),
+      Member('crew', Kind.robot, _robot(0xFFFF3020, 0xFF5A5A62)),
+      Member(
+        'crew',
+        Kind.teen,
+        _lk(0xFFE0E0E0, 0xFF4A3A2A, 0xFFE0C020, skin: 0xFF6A4430),
+        extras: {Extra.hat},
+      ),
+      Member(
+        'crew',
+        Kind.oldMan,
+        _lk(0xFF8A5A3A, 0xFF2A2A34, 0xFF2A2A2A, skin: 0xFF9A7A5A),
+        extras: {Extra.glasses, Extra.beard},
+      ),
+      Member(
+        'dj',
+        Kind.man,
+        _lk(0xFF2A2A34, 0xFF3A3A44, 0xFFFF7A20, skin: 0xFFB07850),
+        name: 'DJ at the anvil',
+        extras: {Extra.cap, Extra.glasses},
+      ),
+      Member(
+        'feature',
+        Kind.robot,
+        _robot(0xFFFF9A30, 0xFF7A4A3A),
+        place: 1,
+        name: 'Crucible bot',
+      ),
+      Member(
+        'feature',
+        Kind.man,
+        _lk(0xFFE06A1A, 0xFF2A2A34, 0xFFE0C020, skin: 0xFF8A5A3C),
+        place: 1,
+        name: 'Lava walker',
+        extras: {Extra.hat},
+      ),
+      Member(
+        'feature',
+        Kind.bigMan,
+        _lk(0xFFE06A1A, 0xFF2A2A34, 0xFFE0C020, skin: 0xFF8A5A3C),
+        place: 2,
+        name: 'Foreman (rim)',
+        extras: {Extra.hat, Extra.beard},
+      ),
+    ],
+    props: [
+      (prop: Prop.turntables, place: 0, x: 0, z: -2.0, facing: 0, scale: 1),
+      (prop: Prop.speakers, place: 0, x: -2.8, z: -2.8, facing: 15, scale: 1.4),
+      (prop: Prop.speakers, place: 0, x: 2.8, z: -2.8, facing: -15, scale: 1.4),
+      (prop: Prop.box, place: 0, x: 1.6, z: -1.4, facing: 20, scale: 1),
+      (prop: Prop.box, place: 0, x: -1.7, z: -1.3, facing: -15, scale: 1),
+      (prop: Prop.box, place: 0, x: -2.4, z: 0.9, facing: 35, scale: 1),
+      (prop: Prop.box, place: 0, x: 2.5, z: -0.4, facing: -25, scale: 1),
+      (prop: Prop.rock, place: 1, x: 2.4, z: -2, facing: 30, scale: 2),
+      (prop: Prop.rock, place: 1, x: -2.8, z: -1.2, facing: -20, scale: 1.6),
+    ],
+    moves: {
+      'lead': {
+        'intro': ['stance', 'nod', 'think'],
+        'verse': ['stomp', 'fistPump', 'punch', 'headbang'],
+        'hook': ['headbang', 'stomp', 'punch', 'jump'],
+        'break': ['stance', 'shake', 'robot'],
+        'outro': ['sway', 'think', 'kneel', 'sit'],
+      },
+      'crew': {
+        'intro': ['bounce', 'nod', 'punch'],
+        'verse': ['punch', 'stomp', 'bounce', 'clap'],
+        'hook': ['headbang', 'stomp', 'punch', 'jump'],
+        'break': ['shake', 'jump', 'robot', 'cheer'],
+        'outro': ['sway', 'kneel', 'sit', 'lie'],
+      },
+      'dj': {
+        'outro': ['nod', 'sway'],
+        _all: ['scratch', 'headbang', 'bounce'],
+      },
+      'feature': {
+        'outro': ['kneel', 'sit', 'lie'],
+        _all: ['stomp', 'robot', 'headbang', 'point'],
+      },
+    },
+    looks: {
+      'intro': ['Furnace'],
+      'verse': ['Furnace'],
+      'hook': ['Furnace Grind'],
+      'break': ['Furnace', 'Fisheye'],
+      'outro': ['Furnace'],
+    },
+    cutBars: {'intro': 2, 'verse': 2, 'hook': 1, 'break': 0.5, 'outro': 1},
+    shots: {
+      'intro': {'wide': 3, 'insert': 2, 'medium': 2, 'land': 1},
+      'verse': {'medium': 3, 'wide': 2, 'low': 1, 'close': 1, 'land': 1},
+      'hook': {
+        'low': 3,
+        'close': 2,
+        'medium': 2,
+        'wide': 1,
+        'profile': 1,
+        'overhead': 1,
+      },
+      'break': {'close': 3, 'medium': 3, 'profile': 2, 'low': 1, 'insert': 1},
+      'outro': {'wide': 4, 'medium': 1, 'overhead': 1},
+    },
+    drift: 0.75,
+    drifts: {'push': 3, 'orbit': 1, 'crane': 1},
   ),
 ];
 

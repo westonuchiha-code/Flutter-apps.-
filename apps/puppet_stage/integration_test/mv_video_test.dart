@@ -4,6 +4,9 @@
 //     --dart-define=STYLE=cipher --dart-define=MAP=<songmap.json>
 //     --dart-define=WAV=<song.wav> --dart-define=FROM_BAR=28
 //     --dart-define=TO_BAR=39 --dart-define=OUT=<folder>
+// Without FROM_BAR / TO_BAR (0) it renders the whole song (or the map's own
+// "take" bars, if it has them): .github/workflows/polygon_skies.yml does so
+// for Lava Works (STYLE=foundry).
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -70,5 +73,5 @@ void main() {
       print('wrote ${file?.path} ${file?.lengthSync()}');
       expect(file?.path.endsWith('.mp4'), isTrue);
     });
-  }, timeout: const Timeout(Duration(hours: 1)));
+  }, timeout: const Timeout(Duration(hours: 6)));
 }

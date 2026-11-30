@@ -378,7 +378,8 @@ class Director {
         if (info.vocal) {
           final leads = pool.where((p) => p.$1.role == 'lead');
           if (leads.isNotEmpty) pool = leads;
-        } else if (info.dj) {
+        } else if (info.dj &&
+            (style.djShare >= 1 || _r.nextDouble() < style.djShare)) {
           final djs = people.where((p) => p.$1.role == 'dj');
           if (djs.isNotEmpty) pool = djs;
         } else if (_r.nextDouble() < 0.25) {
@@ -427,6 +428,26 @@ class Director {
           FilmLook.none;
       if (kind == 'low') {
         look = look.copyWith(fisheye: math.max(look.fisheye, 0.75));
+      }
+      if (style.powerDown && info.section == 'outro') {
+        // The light drains shot by shot: how far through the outro?
+        var first = b.floor();
+        while (first > 0 && map.bars[first - 1].section == 'outro') {
+          first--;
+        }
+        var last = b.floor();
+        while (last + 1 < map.bars.length &&
+            map.bars[last + 1].section == 'outro') {
+          last++;
+        }
+        final p = ((b - first) / math.max(1, last + 1 - first)).clamp(0.0, 1.0);
+        look = look.copyWith(
+          contrast: (look.contrast + 0.35 * p).clamp(0.0, 1.0),
+          exposure: (look.exposure - 0.7 * p).clamp(-1.0, 1.0),
+          saturation: (look.saturation - 0.9 * p).clamp(-1.0, 1.0),
+          flicker: math.max(look.flicker, 0.3 + 0.7 * p),
+          hold: math.max(look.hold, (p * 3).floor()),
+        );
       }
       movie.shots.add(
         Shot(

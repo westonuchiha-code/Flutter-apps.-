@@ -210,7 +210,10 @@ apps/        # one folder per Flutter application
              #                      person templates; tool/liquid_logic.dart = a music video;
              #                      lib/src/mv = music video pipeline (song map, 6 styles,
              #                      director, dark-shot check; "Auto music video…" in the app,
-             #                      tool/mv_test.dart sheets, mv.yml → mv-takes-latest MP4s)
+             #                      tool/mv_test.dart sheets (SHEETS=0-8,8-24 = one per range),
+             #                      mv.yml → mv-takes-latest MP4s; 7th style "foundry" = Lava
+             #                      Works, the full-length video of Polygon Phishing track 9:
+             #                      polygon_skies.yml → Lava-Works-music-video.mp4)
              #   xmb_frontend     - PS3-style game menu for Android (Retroid / phone): the PC
              #                      XMB Frontend's companion; starts RetroArch / PPSSPP /
              #                      DuckStation / Dolphin; cross saves, comics, Memory Card row
@@ -312,6 +315,10 @@ tool/        # developer scripts (setup_linux_dev.sh, new_app.sh, icons/ = every
              #   band.dart = a song per music video style (boom bap, prog-metal, alt-rock, funk);
              #   CI (album.yml) publishes it as album-latest (MP3 + WAV) with a 30 s Liquid Logic
              #   music video, made as MP4 by Puppet Stage on Windows
+             #   (Polygon Phishing's tracks live in apps/chip_tracker/tool/polygon_skies; the hard
+             #   runner writes an exact <slug>.songmap.json beside each track's WAV that has
+             #   videoSections - Lava Works - and checks its timing; the video is rendered by the
+             #   polygon_skies.yml music-video job after publish)
 ROADMAP.md   # agreed app ideas and build order - keep it updated
 ```
 

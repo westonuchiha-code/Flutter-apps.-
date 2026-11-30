@@ -4,8 +4,10 @@
 //     --dart-define=MAP=<song.songmap.json> --dart-define=WAV=<song.wav>
 //     --dart-define=FROM_BAR=28 --dart-define=TO_BAR=39 --dart-define=OUT=dir
 //     [--dart-define=SEED=1] [--dart-define=VIDEO=true]
+//     [--dart-define=SHEETS=0-8,8-24,24-32]
 // Writes the movie JSON and a contact sheet of the shots in the range
 // (with the darkness check applied), or an AVI preview with VIDEO=true.
+// SHEETS makes one sheet per bar range instead (<style>_sheet_<from>-<to>.png).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -49,6 +51,7 @@ void main() {
   const toBar = int.fromEnvironment('TO_BAR');
   const seed = int.fromEnvironment('SEED', defaultValue: 1);
   const video = bool.fromEnvironment('VIDEO');
+  const sheets = String.fromEnvironment('SHEETS');
 
   test('music video', () async {
     Int16List? music;
@@ -78,30 +81,45 @@ void main() {
     final to = toBar > 0 ? map.timeOf(toBar) : movie.duration;
     if (!video) {
       const w = 320, h = 180, cols = 4;
-      final picks = [
-        for (var i = 0; i < movie.shots.length; i++)
-          if (movie.shots[i].time >= from - 0.01 && movie.shots[i].time < to) i,
-      ];
-      final rows = (picks.length / cols).ceil();
-      final sheet = Uint32List(w * cols * h * rows);
-      for (var k = 0; k < picks.length; k++) {
-        final i = picks[k];
-        final next = i + 1 < movie.shots.length
-            ? movie.shots[i + 1].time
-            : movie.duration;
-        final t = movie.shots[i].time + (next - movie.shots[i].time) * 0.6;
-        final px = await renderAt(s, t, w, h, frame: k);
-        final ox = (k % cols) * w, oy = (k ~/ cols) * h;
-        for (var y = 0; y < h; y++) {
-          sheet.setRange(
-            (oy + y) * w * cols + ox,
-            (oy + y) * w * cols + ox + w,
-            px,
-            y * w,
-          );
+      Future<void> sheet(double from, double to, String path) async {
+        final picks = [
+          for (var i = 0; i < movie.shots.length; i++)
+            if (movie.shots[i].time >= from - 0.01 && movie.shots[i].time < to)
+              i,
+        ];
+        final rows = (picks.length / cols).ceil();
+        final sheet = Uint32List(w * cols * h * rows);
+        for (var k = 0; k < picks.length; k++) {
+          final i = picks[k];
+          final next = i + 1 < movie.shots.length
+              ? movie.shots[i + 1].time
+              : movie.duration;
+          final t = movie.shots[i].time + (next - movie.shots[i].time) * 0.6;
+          final px = await renderAt(s, t, w, h, frame: k);
+          final ox = (k % cols) * w, oy = (k ~/ cols) * h;
+          for (var y = 0; y < h; y++) {
+            sheet.setRange(
+              (oy + y) * w * cols + ox,
+              (oy + y) * w * cols + ox + w,
+              px,
+              y * w,
+            );
+          }
         }
+        await _png(sheet, w * cols, h * rows, path);
       }
-      await _png(sheet, w * cols, h * rows, '$out/${style.id}_sheet.png');
+
+      if (sheets.isEmpty) {
+        await sheet(from, to, '$out/${style.id}_sheet.png');
+      }
+      for (final r in sheets.split(',').where((r) => r.isNotEmpty)) {
+        final ab = r.split('-');
+        await sheet(
+          map.timeOf(int.parse(ab[0])),
+          map.timeOf(int.parse(ab[1])),
+          '$out/${style.id}_sheet_$r.png',
+        );
+      }
       return;
     }
     final file = await exportMovie(

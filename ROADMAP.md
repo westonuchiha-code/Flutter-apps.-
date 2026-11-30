@@ -166,7 +166,10 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
     Prez, Hieroglyphics, People Under the Stairs, Tool, Cake and
     Parliament, a director that cuts on the bar) with a song per style from
     `tool/album` (instrumental album "Twelve-Bit Science", own MP3 encoder
-    `packages/mp3_kit`).
+    `packages/mp3_kit`). A seventh style, "Lava Works" (`foundry`: a 1998
+    platformer's lava level, a foundry in a volcano), directs the full-length
+    video of Polygon Phishing track 9 from the track's own exact song map
+    (`polygon_skies.yml`).
 
 ## Phase 4 · XMB Frontend for Android
 

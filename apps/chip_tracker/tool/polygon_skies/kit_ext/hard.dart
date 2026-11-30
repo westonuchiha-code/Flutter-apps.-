@@ -54,6 +54,8 @@ class HardTrack {
     required this.mixSettings,
     required this.sections,
     required this.labels,
+    this.videoSections = const {},
+    this.videoWeights = const {},
   });
 
   final String title, slug;
@@ -69,6 +71,15 @@ class HardTrack {
   /// Part name -> (title label, file label).
   final Map<String, (String, String)> labels;
 
+  /// Section name (in [sections]) -> the music video's section (intro,
+  /// verse, hook, break, outro). A track that has them gets a
+  /// `<slug>.songmap.json` for Puppet Stage's music video pipeline.
+  final Map<String, String> videoSections;
+
+  /// How much each part's note density counts towards a bar's energy
+  /// (parts not listed: 1).
+  final Map<String, double> videoWeights;
+
   int get speed => hardSpeed;
 
   /// The driver's timer: 4 rows a beat at [speed] frames a row.
@@ -77,6 +88,10 @@ class HardTrack {
   int get totalRows => endBar * rowsPerBar;
   int get loopRow => loopBar * rowsPerBar;
 }
+
+/// Seconds from the start of the song to the start of row [row].
+double rowStart(int row, double bpm, int swing) =>
+    rowSeconds(0, row, bpm, swing);
 
 double timerFor(double bpm) => bpm * hardSpeed * 4 / 60;
 
@@ -1342,4 +1357,250 @@ class Guitars {
       chord(barRow(bar) + row, root, len, palm: !o);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// The music video's song map (Puppet Stage lib/src/mv/song_map.dart)
+// ---------------------------------------------------------------------------
+
+/// Note-ons of [p] in each bar (all channels).
+List<int> notesPerBar(Part p, int bars) {
+  final out = List<int>.filled(bars, 0);
+  for (var b = 0; b < bars; b++) {
+    for (var ch = 0; ch < p.channels; ch++) {
+      for (var r = b * rowsPerBar; r < (b + 1) * rowsPerBar; r++) {
+        if (p.at(ch, r).note >= 0) out[b]++;
+      }
+    }
+  }
+  return out;
+}
+
+/// How late (ms) each hit of channel [ch] of [p] starts in [audio] (the
+/// channel on its own, stereo), as the median over the hits that stand
+/// alone: the first millisecond within -25..+45 ms of the row's time where
+/// the level reaches a quarter of that window's peak (hits that start on
+/// another sound's tail are left out). Even and odd rows
+/// are reported apart (swing moves the odd rows).
+({double even, double odd, int evenN, int oddN}) hitLag(
+  Part p,
+  HardTrack t,
+  int ch,
+  Float32List audio, {
+  int swing = -1,
+}) {
+  final sw = swing < 0 ? t.swing : swing;
+  final ms = sr ~/ 1000;
+  // (44 samples a bin: a bin is 0.9977 ms.)
+  final bin = ms * 1000 / sr;
+  final n = audio.length ~/ 2 ~/ ms;
+  final env = Float32List(n);
+  for (var i = 0; i < n; i++) {
+    var m = 0.0;
+    for (var k = 0; k < ms; k++) {
+      final j = (i * ms + k) * 2;
+      m = math.max(m, math.max(audio[j].abs(), audio[j + 1].abs()));
+    }
+    env[i] = m;
+  }
+  final even = <double>[], odd = <double>[];
+  var previous = -1.0;
+  for (var r = 0; r < t.endBar * rowsPerBar; r++) {
+    final c = p.at(ch, r);
+    if (c.note < 0) continue;
+    final at =
+        (rowStart(r, t.bpm, sw) + (c.fx == 'G' ? c.param : 0) / t.timerHz) *
+        1000;
+    final alone = previous < 0 || at - previous > 250;
+    previous = at;
+    if (!alone) continue;
+    final here = at / bin;
+    final from = (here - 25).round(), to = (here + 45).round();
+    if (from < 1 || to >= n) continue;
+    var peak = 0.0;
+    for (var i = from; i <= to; i++) {
+      peak = math.max(peak, env[i]);
+    }
+    // (A hit that starts on another sound's tail has no clear start.)
+    if (peak < 0.01 || env[from] >= peak * 0.1) continue;
+    for (var i = from; i <= to; i++) {
+      if (env[i] >= peak * 0.25) {
+        (r.isEven ? even : odd).add((i - here) * bin);
+        break;
+      }
+    }
+  }
+  double median(List<double> l) {
+    if (l.isEmpty) return double.nan;
+    final x = [...l]..sort();
+    return x[x.length ~/ 2];
+  }
+
+  return (
+    even: median(even),
+    odd: median(odd),
+    evenN: even.length,
+    oddN: odd.length,
+  );
+}
+
+/// Where the first loud sample of [a] and [b] (the master against a stem)
+/// sit relative to each other: the lag (ms, -40..40) with the best match of
+/// their 1 ms levels.
+int bestLagBetween(Float32List a, Float32List b) {
+  final ms = sr ~/ 1000;
+  List<double> level(Float32List x) => [
+    for (var i = 0; i + ms <= x.length ~/ 2; i += ms)
+      () {
+        var m = 0.0;
+        for (var k = 0; k < ms; k++) {
+          m = math.max(m, (x[(i + k) * 2].abs() + x[(i + k) * 2 + 1].abs()));
+        }
+        return m;
+      }(),
+  ];
+  final la = level(a), lb = level(b);
+  final n = math.min(la.length, lb.length) - 50;
+  var best = 0;
+  var bestScore = -1.0;
+  for (var lag = -40; lag <= 40; lag++) {
+    var s = 0.0;
+    for (var i = 50; i < n; i++) {
+      s += la[i] * lb[i + lag];
+    }
+    if (s > bestScore) {
+      bestScore = s;
+      best = lag;
+    }
+  }
+  return best;
+}
+
+/// The song map of [t] for the music video: [bpm], where bar 1 starts in
+/// [master] (0: nothing is added before the first row; the timing check
+/// below proves it), and for each bar the video section (from the track's
+/// own [HardTrack.sections]), the energy (half how many notes its parts
+/// play, half how loud the master is) and whether the DJ cuts (the DJ part
+/// plays three notes or more in the bar). Returns the JSON and a report.
+({Map<String, Object?> json, String report}) songMapFor(
+  HardTrack t,
+  Map<String, Part> parts,
+  Float32List master, {
+  Map<int, Float32List>? drumChannels,
+}) {
+  final bars = t.endBar;
+  // Section of each bar.
+  final names = List<String>.filled(bars, '');
+  final video = List<String>.filled(bars, 'verse');
+  for (final (name, from, to) in t.sections) {
+    for (var b = from; b < to && b < bars; b++) {
+      names[b] = name;
+      video[b] = t.videoSections[name] ?? 'verse';
+    }
+  }
+  // Note density, per part normalised by its busiest bars.
+  final density = List<double>.filled(bars, 0);
+  var weights = 0.0;
+  for (final e in parts.entries) {
+    final n = notesPerBar(e.value, bars);
+    final sorted = [...n]..sort();
+    final top = math.max(1, sorted[(bars * 0.9).floor().clamp(0, bars - 1)]);
+    final w = t.videoWeights[e.key] ?? 1.0;
+    weights += w;
+    for (var b = 0; b < bars; b++) {
+      density[b] += w * math.min(1.0, n[b] / top);
+    }
+  }
+  for (var b = 0; b < bars; b++) {
+    density[b] /= math.max(weights, 1e-9);
+  }
+  // Loudness of each bar (RMS dB), 0..1 between the quietest and loudest.
+  final barFrames = 240 / t.bpm * sr;
+  final loud = List<double>.filled(bars, 0);
+  for (var b = 0; b < bars; b++) {
+    final a = (b * barFrames).round();
+    final z = math.min(master.length ~/ 2, ((b + 1) * barFrames).round());
+    var e = 1e-12;
+    for (var i = a; i < z; i++) {
+      e +=
+          (master[i * 2] * master[i * 2] +
+              master[i * 2 + 1] * master[i * 2 + 1]) /
+          2;
+    }
+    loud[b] = z > a ? 10 * math.log(e / (z - a)) / math.ln10 : -90;
+  }
+  final lo = loud.reduce(math.min), hi = loud.reduce(math.max);
+  final dj = parts['dj'] == null ? null : notesPerBar(parts['dj']!, bars);
+  final energy = <double>[
+    for (var b = 0; b < bars; b++)
+      0.1 +
+          0.9 *
+              (0.5 * density[b] +
+                  0.5 * (hi - lo < 1e-6 ? 0.5 : (loud[b] - lo) / (hi - lo))),
+  ];
+  final json = <String, Object?>{
+    'kind': 'song_map',
+    'title': t.title,
+    'bpm': t.bpm,
+    'swing': t.swing,
+    'offset': 0,
+    'bars': [
+      for (var b = 0; b < bars; b++)
+        {
+          's': video[b],
+          'e': double.parse(energy[b].toStringAsFixed(2)),
+          if (dj != null && dj[b] >= 3) 'dj': true,
+        },
+    ],
+  };
+  // Timing. The drum channels on their own (before the mix) against the
+  // notes: each hit must start on its row (swing and G delays included),
+  // the odd rows as well as the even ones, and a straight grid must fit
+  // worse; then the master against the drums (the mix adds no delay).
+  final report = StringBuffer('Song map: ${t.bpm} BPM, $bars bars, ');
+  report.writeln('${(bars * 240 / t.bpm).toStringAsFixed(2)} s');
+  final drums = parts['drums'];
+  if (drums != null && drumChannels != null) {
+    var worst = 0.0;
+    var straightWorst = 0.0;
+    final sum = Float32List(master.length);
+    for (final e in drumChannels.entries) {
+      final lag = hitLag(drums, t, e.key, e.value);
+      final flat = hitLag(drums, t, e.key, e.value, swing: 50);
+      report.writeln(
+        'Timing, drum channel ${e.key}: hits start '
+        '${lag.even.toStringAsFixed(0)} ms (${lag.evenN} on even rows) / '
+        '${lag.odd.toStringAsFixed(0)} ms (${lag.oddN} on odd rows) after '
+        'their rows on the ${t.swing} % swing grid; on a straight grid '
+        '${flat.even.toStringAsFixed(0)} / ${flat.odd.toStringAsFixed(0)} ms',
+      );
+      for (final v in [lag.even, lag.odd]) {
+        if (!v.isNaN) worst = math.max(worst, v.abs());
+      }
+      for (final v in [flat.even, flat.odd]) {
+        if (!v.isNaN) straightWorst = math.max(straightWorst, v.abs());
+      }
+      for (var i = 0; i < sum.length && i < e.value.length; i++) {
+        sum[i] += e.value[i];
+      }
+    }
+    final mixLag = bestLagBetween(sum, master);
+    report.writeln(
+      'Timing: the drums are within ${worst.toStringAsFixed(0)} ms of their '
+      'rows (straight grid: ${straightWorst.toStringAsFixed(0)} ms); the '
+      'master is $mixLag ms after the drums',
+    );
+    json['timingWorstMs'] = worst;
+    json['timingStraightMs'] = straightWorst;
+    json['timingMixLagMs'] = mixLag;
+  }
+  for (final (name, from, to) in t.sections) {
+    final e = energy.sublist(from, math.min(to, bars));
+    report.writeln(
+      '  ${name.padRight(10)} bars $from-${to - 1} -> '
+      '${t.videoSections[name] ?? 'verse'}, energy '
+      '${e.map((x) => x.toStringAsFixed(2)).join(' ')}',
+    );
+  }
+  return (json: json, report: report.toString());
 }

@@ -166,8 +166,36 @@ void build(HardTrack t) {
       '${analyse(master, t.sections, t.secondsPerBar)}';
   print(report);
 
-  // 4. WAV and MP3.
+  // 4. WAV (with the music video's song map, if the track has one) and MP3.
   File('${out.path}/$slug.wav').writeAsBytesSync(encodeWavStereo16(master, sr));
+  var mapReport = '';
+  if (t.videoSections.isNotEmpty) {
+    // The drum channels on their own (the stems of the drums part).
+    final drumChannels = <int, Float32List>{
+      for (final (s, audio) in stems)
+        if (s.part == 'drums')
+          for (final ch in s.channels) ch: audio,
+    };
+    final map = songMapFor(
+      t,
+      {for (final p in parts) p.name: p},
+      master,
+      drumChannels: drumChannels,
+    );
+    print(map.report);
+    mapReport = map.report;
+    File('${out.path}/$slug.songmap.json')
+        .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(map.json));
+    // Bar 1 starts at 0 s: every drum hit must start within a frame
+    // (16 ms) of its row, the mix must not move it, and the swing must fit
+    // better than a straight beat.
+    final worst = map.json['timingWorstMs'] as double?;
+    if (worst != null) {
+      expect(worst, lessThanOrEqualTo(16));
+      expect(map.json['timingMixLagMs'] as int, inInclusiveRange(-5, 5));
+      expect(worst, lessThan(map.json['timingStraightMs'] as double));
+    }
+  }
   final pcm = Int16List(master.length);
   for (var i = 0; i < master.length; i++) {
     pcm[i] = (master[i] * 32767).round().clamp(-32768, 32767);
@@ -195,7 +223,7 @@ void build(HardTrack t) {
       '${db(mp3Peak / 32768).toStringAsFixed(2)} dBFS, '
       'SNR ${snr(pcm, back, 2).toStringAsFixed(1)} dB';
   print(check);
-  File('${out.path}/$slug.txt').writeAsStringSync('$report$check\n');
+  File('${out.path}/$slug.txt').writeAsStringSync('$report$check\n$mapReport');
   expect(mp3Peak, lessThan(32767));
 }
 

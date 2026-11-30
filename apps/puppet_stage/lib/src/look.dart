@@ -118,6 +118,25 @@ class FilmLook {
       hueSpin: 0.5,
       fisheye: 0.35,
     ),
+    // A 1998 lava level: vivid, hard light, flickering fire.
+    'Furnace': FilmLook(
+      saturation: 0.3,
+      contrast: 0.3,
+      grain: 0.2,
+      flicker: 0.45,
+      vignette: 0.5,
+      exposure: 0.15,
+    ),
+    // The same at 15 pictures a second: heavy, grinding.
+    'Furnace Grind': FilmLook(
+      saturation: 0.4,
+      contrast: 0.4,
+      grain: 0.3,
+      flicker: 0.6,
+      vignette: 0.55,
+      exposure: 0.15,
+      hold: 1,
+    ),
     'Stop Motion': FilmLook(contrast: 0.3, grain: 0.3, flicker: 0.4, hold: 2),
   };
 
