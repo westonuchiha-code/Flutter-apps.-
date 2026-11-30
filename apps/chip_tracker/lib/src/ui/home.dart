@@ -5,6 +5,10 @@ import 'dart:async';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:audio_kit/audio_kit.dart';
+
+import 'dart:io' show Platform;
+
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
@@ -16,6 +20,7 @@ import '../keys.dart';
 import '../library.dart';
 import '../model/machines.dart';
 import '../model/song.dart';
+import '../song_files.dart';
 import 'edit_pad.dart';
 import 'instrument_panel.dart';
 import 'pattern_view.dart';
@@ -50,6 +55,9 @@ class _HomePageState extends State<HomePage> {
   TrackerController? _c;
   late TrackerOutput _output;
   AssetInfo? _savedAs;
+
+  /// The open song came from a file or example, not the Locker.
+  bool _fromFile = false;
   Pane _pane = Pane.pattern;
   Pane _side = Pane.song;
   Timer? _autosave;
@@ -183,6 +191,7 @@ class _HomePageState extends State<HomePage> {
       if (n == null || n.trim().isEmpty) return;
       c.setSongValues(name: n.trim());
       _savedAs = await _lib.saveSong(c.song);
+      _fromFile = false;
     } else {
       _savedAs = await _lib.saveSong(c.song, over: _savedAs);
     }
@@ -219,7 +228,85 @@ class _HomePageState extends State<HomePage> {
     if (info == null) return;
     _c!.load(await _lib.loadSong(info));
     _savedAs = info;
+    _fromFile = false;
     _snack('Opened "${info.name}"');
+  });
+
+  /// Opens a `.chip_song` from anywhere on the device.
+  Future<void> _openFile() async {
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: [
+          // Android's picker can't filter by an unknown extension.
+          if (!Platform.isAndroid)
+            const XTypeGroup(
+              label: 'Chip Tracker songs',
+              extensions: ['chip_song', 'json'],
+            ),
+        ],
+      );
+      if (file == null || !mounted) return;
+      _adopt(songFromBytes(await file.readAsBytes()), file.name);
+    } on FormatException catch (e) {
+      _snack("Can't open that file: ${e.message}");
+    } catch (e) {
+      _snack("Can't open that file: $e");
+    }
+  }
+
+  Future<void> _openExample() async {
+    try {
+      final list = await listExamples();
+      if (!mounted) return;
+      final pick = await showDialog<ExampleSong>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('Open example'),
+          children: [
+            for (final e in list)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, e),
+                child: ListTile(
+                  title: Text(e.title),
+                  subtitle: Text('${e.album} · ${e.track}'),
+                ),
+              ),
+          ],
+        ),
+      );
+      if (pick == null) return;
+      _adopt(await loadExample(pick), pick.title);
+    } on FormatException catch (e) {
+      _snack("Can't open that song: ${e.message}");
+    } catch (e) {
+      _snack("Can't open that song: $e");
+    }
+  }
+
+  void _adopt(Song s, String source) {
+    _c!.load(s);
+    _savedAs = null;
+    _fromFile = true;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Opened "${s.name}"'),
+          action: SnackBarAction(
+            label: 'Import into Locker',
+            onPressed: () => unawaited(_import()),
+          ),
+        ),
+      );
+  }
+
+  /// Saves the song opened from a file into the Asset Locker.
+  Future<void> _import() => _guard(() async {
+    if (!await _locker()) return;
+    final c = _c!;
+    _savedAs = await _lib.saveSong(c.song);
+    _fromFile = false;
+    _snack('Imported "${c.song.name}" into the Asset Locker');
   });
 
   Future<void> _newSong() async {
@@ -244,11 +331,13 @@ class _HomePageState extends State<HomePage> {
     if (id == null) return;
     _c!.load(machineById(id).newSong());
     _savedAs = null;
+    _fromFile = false;
   }
 
   void _demo(Song Function() build) {
     _c!.load(build());
     _savedAs = null;
+    _fromFile = false;
     _snack('Loaded "${_c!.song.name}"');
   }
 
@@ -603,6 +692,12 @@ class _HomePageState extends State<HomePage> {
           unawaited(_newSong());
         case 'open':
           unawaited(_open());
+        case 'openfile':
+          unawaited(_openFile());
+        case 'example':
+          unawaited(_openExample());
+        case 'import':
+          unawaited(_import());
         case 'save':
           unawaited(_save());
         case 'saveas':
@@ -636,6 +731,10 @@ class _HomePageState extends State<HomePage> {
     itemBuilder: (context) => [
       const PopupMenuItem(value: 'new', child: Text('New song…')),
       const PopupMenuItem(value: 'open', child: Text('Open from Locker…')),
+      const PopupMenuItem(value: 'openfile', child: Text('Open song file…')),
+      const PopupMenuItem(value: 'example', child: Text('Open example…')),
+      if (_fromFile)
+        const PopupMenuItem(value: 'import', child: Text('Import into Locker')),
       const PopupMenuItem(value: 'save', child: Text('Save (Ctrl+S)')),
       const PopupMenuItem(value: 'saveas', child: Text('Save as new…')),
       const PopupMenuDivider(),

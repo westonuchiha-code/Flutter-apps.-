@@ -58,6 +58,12 @@ catalog; speech chips are left out).
 
 - Songs: Asset Locker, Other, kind `chip_song` (JSON); instruments: Presets,
   kind `chip_instrument`. The open song is autosaved.
+- Song menu: "Open song file…" opens a `.chip_song` from anywhere (invalid
+  files give an error and leave the song alone; "Import into Locker" then
+  copies it into the Asset Locker). "Open example…" lists the bundled
+  Polygon Skies songs: every part of all 12 tracks, bundled straight from
+  `samples/polygon_skies/` (8 MB of JSON, about 4.5 MB in the app).
+  Opening replaces the song like New does.
 - Export WAV or MP3 (`packages/mp3_kit`) to Recordings, rendered off the UI
   thread, and share.
 - Three instrumental demo songs: "Pocket Sunrise" (Game Boy), "Castle

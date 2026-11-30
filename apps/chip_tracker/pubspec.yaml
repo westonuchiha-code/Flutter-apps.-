@@ -49,6 +49,7 @@ dependencies:
     path: ../../packages/pad_input
   flutter_soloud: 5.3.2 # pinned: experimental real-time stream API
   path: ^1.9.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,21 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Polygon Skies, track 03 (the whole album is 8 MB; examples keep it small).
+  assets:
+    - samples/polygon_skies/01_title_screen/
+    - samples/polygon_skies/02_hub_world/
+    - samples/polygon_skies/03_grassland_glide/
+    - samples/polygon_skies/04_coral_cove/
+    - samples/polygon_skies/05_clockwork_canyon/
+    - samples/polygon_skies/06_snowcap_summit/
+    - samples/polygon_skies/07_haunted_hollow/
+    - samples/polygon_skies/08_boss_battle/
+    - samples/polygon_skies/09_lava_works/
+    - samples/polygon_skies/10_starlight_speedway/
+    - samples/polygon_skies/11_final_ascent/
+    - samples/polygon_skies/12_credits_roll/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
