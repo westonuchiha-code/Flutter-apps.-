@@ -35,7 +35,8 @@ import 'kit/samples.dart';
 import 'kit_ext/hard.dart';
 import 'lava_works.dart' as t09;
 
-const album = 'Polygon Skies';
+const album = 'Polygon Phishing';
+const artist = 'Professor Polyangle';
 // (A little under the main runner's -1.2: MP3 decoding overshoots by up to
 // 0.3 dB, and the MP3s should stay under -1 dBFS too.)
 const ceilingDb = -1.4;
@@ -176,6 +177,7 @@ void build(HardTrack t) {
     kbps: 320,
     tags: Mp3Tags(
       title: t.title,
+      artist: artist,
       album: album,
       track: '${t.number}',
       year: '2026',

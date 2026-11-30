@@ -35,7 +35,8 @@ import 'kit/samples.dart';
 import 'kit_ext/mellow.dart';
 import 'title_screen.dart' as t01;
 
-const album = 'Polygon Skies';
+const album = 'Polygon Phishing';
+const artist = 'Professor Polyangle';
 const ceilingDb = -1.2;
 const targetLufs = -14.0;
 
@@ -191,6 +192,7 @@ void _make(TrackDef t) {
     kbps: 320,
     tags: Mp3Tags(
       title: t.title,
+      artist: artist,
       album: album,
       track: '${t.number}',
       year: '2026',

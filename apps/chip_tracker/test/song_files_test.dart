@@ -50,7 +50,7 @@ void main() {
     final list = await listExamples();
     // every part of all 12 tracks
     expect(list.length, greaterThan(40));
-    expect(list.first.album, 'Polygon Skies');
+    expect(list.first.album, 'Polygon Phishing');
     expect(list.map((e) => e.track).toSet(), contains('Grassland Glide'));
     final s = await loadExample(list.first);
     expect(s.patterns, isNotEmpty);

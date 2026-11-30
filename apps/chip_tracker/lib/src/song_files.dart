@@ -57,7 +57,7 @@ Future<List<ExampleSong>> listExamples([AssetBundle? bundle]) async {
     out.add(
       ExampleSong(
         a,
-        'Polygon Skies',
+        'Polygon Phishing',
         _pretty(track),
         _pretty(file.replaceFirst(RegExp(r'^\d+_'), '')),
       ),

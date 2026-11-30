@@ -425,7 +425,7 @@ class Part {
     }
     return Song(
       name: title,
-      author: 'Polygon Skies',
+      author: 'Professor Polyangle',
       machine: machine,
       region: Region.timer,
       timerHz: timerHz,

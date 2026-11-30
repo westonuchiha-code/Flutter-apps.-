@@ -1,8 +1,8 @@
-name: Polygon Skies
+name: Polygon Phishing
 
-# Renders "Polygon Skies" (apps/chip_tracker/tool/polygon_skies: every part a
+# Renders "Polygon Phishing" by Professor Polyangle (apps/chip_tracker/tool/polygon_skies: every part a
 # Chip Tracker song, mixed by our own code) and publishes it as the
-# polygon-skies-latest pre-release: 12 instrumental tracks as MP3 (one by one
+# polygon-phishing-latest pre-release: 12 instrumental tracks as MP3 (one by one
 # and zipped) and WAV (zipped).
 on:
   push:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: polygon-skies-${{ github.ref }}
+  group: polygon-phishing-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -67,19 +67,21 @@ jobs:
           cd out
           ls -l
           test "$(ls *.mp3 | wc -l)" -eq 12
-          mkdir -p "../pack/mp3/Polygon Skies" "../pack/wav/Polygon Skies"
-          cp *.mp3 "../pack/mp3/Polygon Skies/"
-          cp *.wav "../pack/wav/Polygon Skies/"
-          (cd ../pack/mp3 && zip -qr ../../Polygon-Skies-MP3.zip "Polygon Skies")
-          (cd ../pack/wav && zip -qr ../../Polygon-Skies-WAV.zip "Polygon Skies")
-      - name: Replace the polygon-skies-latest pre-release
+          mkdir -p "../pack/mp3/Polygon Phishing" "../pack/wav/Polygon Phishing"
+          cp *.mp3 "../pack/mp3/Polygon Phishing/"
+          cp *.wav "../pack/wav/Polygon Phishing/"
+          (cd ../pack/mp3 && zip -qr ../../Polygon-Phishing-MP3.zip "Polygon Phishing")
+          (cd ../pack/wav && zip -qr ../../Polygon-Phishing-WAV.zip "Polygon Phishing")
+      - name: Replace the polygon-phishing-latest pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # the album's old name
           gh release delete polygon-skies-latest --cleanup-tag --yes || true
-          gh release create polygon-skies-latest Polygon-Skies-MP3.zip out/*.mp3 \
-            Polygon-Skies-WAV.zip \
+          gh release delete polygon-phishing-latest --cleanup-tag --yes || true
+          gh release create polygon-phishing-latest Polygon-Phishing-MP3.zip out/*.mp3 \
+            Polygon-Phishing-WAV.zip \
             --target "$GITHUB_SHA" --prerelease \
-            --title "Polygon Skies (latest render)" \
-            --notes "The soundtrack to an imaginary 1998 3D platformer, played on old sound chips (SNES, Genesis, Amiga, C64, AdLib, SCC, POKEY, VRC6) in a jazz hop style. Rendered by apps/chip_tracker/tool/polygon_skies from ${GITHUB_SHA::7}: 12 instrumental tracks as MP3 (320 kbps, one by one and zipped) and WAV (zipped). Every part is a Chip Tracker song in apps/chip_tracker/samples/polygon_skies."
+            --title "Polygon Phishing - Professor Polyangle (latest render)" \
+            --notes "Professor Polyangle: the soundtrack to an imaginary 1998 3D platformer, played on old sound chips (SNES, Genesis, Amiga, C64, AdLib, SCC, POKEY, VRC6) in a jazz hop style. Rendered by apps/chip_tracker/tool/polygon_skies from ${GITHUB_SHA::7}: 12 instrumental tracks as MP3 (320 kbps, one by one and zipped) and WAV (zipped). Every part is a Chip Tracker song in apps/chip_tracker/samples/polygon_skies."

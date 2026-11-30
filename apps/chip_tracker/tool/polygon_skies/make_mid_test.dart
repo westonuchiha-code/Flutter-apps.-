@@ -33,7 +33,8 @@ import 'kit_ext/mid.dart';
 import 'snowcap_summit.dart' as t06;
 import 'starlight_speedway.dart' as t10;
 
-const album = 'Polygon Skies';
+const album = 'Polygon Phishing';
+const artist = 'Professor Polyangle';
 const ceilingDb = -1.2;
 const targetLufs = -14.0;
 
@@ -192,6 +193,7 @@ void _make(TrackDef t) {
     kbps: 320,
     tags: Mp3Tags(
       title: t.title,
+      artist: artist,
       album: album,
       track: '${t.number}',
       year: '2026',

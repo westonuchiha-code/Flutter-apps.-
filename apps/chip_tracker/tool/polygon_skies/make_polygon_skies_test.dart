@@ -29,7 +29,8 @@ import 'grassland_glide.dart' as t03;
 import 'kit/mix.dart';
 import 'kit/samples.dart';
 
-const album = 'Polygon Skies';
+const album = 'Polygon Phishing';
+const artist = 'Professor Polyangle';
 const ceilingDb = -1.2;
 const targetLufs = -14.0;
 
@@ -177,6 +178,7 @@ void main() {
       kbps: 320,
       tags: Mp3Tags(
         title: t03.title,
+        artist: artist,
         album: album,
         track: '${t03.trackNumber}',
         year: '2026',
