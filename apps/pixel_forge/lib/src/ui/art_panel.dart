@@ -10,14 +10,6 @@ class ArtPanel extends StatelessWidget {
 
   final Editor e;
 
-  static px.ArtTool _tool(Tool t) => switch (t) {
-    Tool.echo => px.ArtTool.echo,
-    Tool.hatch => px.ArtTool.hatch,
-    Tool.crayon => px.ArtTool.crayon,
-    Tool.stamp => px.ArtTool.stamp,
-    _ => px.ArtTool.brush,
-  };
-
   @override
   Widget build(BuildContext context) {
     final t = e.tool;
@@ -58,13 +50,19 @@ class ArtPanel extends StatelessWidget {
         ),
       ),
       px.ArtNote() => _Full(Text(c.text, style: text.bodySmall)),
+      px.ArtSwatches() => _Full(
+        _Swatches(c: c, onPick: (v) => e.setArt((_) => c.pick(v))),
+      ),
     };
 
     final tiles = <Widget>[
-      for (final c in e.art.controls(_tool(t))) tile(c),
-      if (t == Tool.hatch) _fillButton(Icons.select_all, 'Hatch the selection'),
-      if (t == Tool.crayon)
-        _fillButton(Icons.select_all, 'Crayon the selection'),
+      for (final c in e.art.controls(
+        t.artTool ?? px.ArtTool.echo,
+        palette: e.palette.colors,
+      ))
+        tile(c),
+      if (t.artTool?.fillsArea ?? false)
+        _fillButton(Icons.select_all, 'Fill the selection'),
     ];
 
     return LayoutBuilder(
@@ -149,6 +147,60 @@ class _SliderRow extends StatelessWidget {
               textAlign: TextAlign.end,
               style: text.bodySmall,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A row of palette swatches (the picked ones are ringed).
+class _Swatches extends StatelessWidget {
+  const _Swatches({required this.c, required this.onPick});
+
+  final px.ArtSwatches c;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final picked = c.selected();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(c.label, style: text.labelLarge),
+          if (c.note != null) Text(c.note!, style: text.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              for (final col in c.colors)
+                Semantics(
+                  button: true,
+                  selected: picked.contains(col),
+                  label: px.hexOf(col),
+                  child: GestureDetector(
+                    onTap: () => onPick(col),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: Color(col),
+                        border: Border.all(
+                          color: picked.contains(col)
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                          width: picked.contains(col) ? 3 : 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

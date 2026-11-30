@@ -558,7 +558,7 @@ class Inspector extends StatelessWidget {
       else ...[
         Section(t.label),
         ArtControls(
-          controls: e.art.controls(t.art),
+          controls: e.art.controls(t.art, palette: e.paletteColors),
           onChange: (set) => e.setPaint(set),
         ),
       ],

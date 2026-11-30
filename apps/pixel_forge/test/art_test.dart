@@ -31,7 +31,17 @@ int painted(Editor e) => e.cel.where((v) => v != 0).length;
 void main() {
   const line = [(4, 16), (14, 8), (26, 20), (42, 10)];
 
-  for (final t in [Tool.brush, Tool.hatch, Tool.crayon]) {
+  for (final t in [
+    Tool.brush,
+    Tool.hatch,
+    Tool.crayon,
+    Tool.splatter,
+    Tool.drips,
+    Tool.wash,
+    Tool.scribble,
+    Tool.knife,
+    Tool.puffy,
+  ]) {
     test('${t.label}: draws, is one undo step, and redo restores it', () {
       final e = make()..setTool(t);
       e.art.areaSize = 8;
@@ -114,8 +124,8 @@ void main() {
     e.undo();
   });
 
-  test('hatch and crayon "fill selection" is one undo step', () {
-    for (final t in [Tool.hatch, Tool.crayon]) {
+  test('hatch, crayon, wash and scribble "fill selection": one undo step', () {
+    for (final t in [Tool.hatch, Tool.crayon, Tool.wash, Tool.scribble]) {
       final e = make()
         ..setTool(Tool.select)
         ..strokeStart(2, 2)
@@ -193,7 +203,7 @@ void main() {
   });
 
   test('every art tool survives points outside the sprite', () {
-    for (final t in [Tool.brush, Tool.hatch, Tool.crayon, Tool.stamp]) {
+    for (final t in Tool.values.where((t) => t.artTool != null)) {
       final e = make()..setTool(t);
       drag(e, [(-10, -10), (20, 10), (100, 80)]);
     }
@@ -227,10 +237,16 @@ void main() {
     await tester.drag(find.byType(Slider).first, const Offset(300, 0));
     await tester.pump();
     expect(e.art.width, 24);
-    for (final k in [Tool.hatch, Tool.crayon, Tool.stamp, Tool.echo]) {
+    for (final k in Tool.values.where((t) => t.isArt && t != Tool.brush)) {
       e.setTool(k);
       await tester.pump();
-      expect(find.byType(Slider), findsWidgets);
+      expect(
+        find.byType(Slider).evaluate().isNotEmpty ||
+            find.byType(ChoiceChip).evaluate().isNotEmpty,
+        isTrue,
+        reason: k.label,
+      );
+      expect(tester.takeException(), isNull, reason: k.label);
     }
   });
 }

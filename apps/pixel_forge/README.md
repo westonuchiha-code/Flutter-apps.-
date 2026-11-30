@@ -48,10 +48,28 @@ undo/redo as one step per stroke. Keys: P K H C S.
 - **Doodle stamps** (S): star, circled X, triangle, squiggle, loops, dots,
   dashes, zigzag, crown; whole-pixel size, turned 0/90/180/270 (or random),
   a looseness slider, optional echo. Drag to place, release to stamp.
+- Second round (from the newer paintings; keys Q D W Z N F):
+  - **Splatter** (Q): blob with tendrils, drops and fine specks; size,
+    specks, current colour or a random mix of 2-4 palette colours you tick.
+  - **Drips** (D): tap = a little pool with drips; drag along the underside
+    of a stroke to hang drips (count, length, width, rounded bead). The
+    Brush also has a **Drips** switch.
+  - **Watercolour wash** (W): blotchy wash over a drag or "Fill the
+    selection": ragged edges, darker pooled rim, blooms, mottled two-tone
+    from the colour's darker/lighter palette neighbours (ordered or noise
+    dither); "Paper only" or over colour (dark ink shows through).
+  - **Ink scribble** (Z): thin pen lines back and forth or in loops over an
+    area (direction, density); "Only on coloured pixels" shades a shape.
+  - **Palette knife** (N): flat slab with scraped streaks (the colour below
+    shows) and a ragged end.
+  - **Puffy paint** (F): raised loopy line, highlight on top, shadow below.
+  - **Second echo** for Brush and stamps (own offset and colour); new
+    stamps: C spiral, X, dotted line, freckles.
 - Settings: a side panel on wide windows; the Settings button opens a
   sheet on phones. On a short landscape screen (Retroid Pocket Classic,
   a phone on its side) the tools go down the left in two columns and the
   colours on the right so the canvas keeps the height.
 - Screenshots: `tool/art_shot_test.dart --dart-define=OUT=<folder>`
   (desktop 1920x1080, Retroid 450x390 dp, phone 390x844) paints a sample
-  face with the new tools.
+  face with the new tools; `tool/brush2_shot_test.dart` paints the 96x96
+  piece in `tool/brush2_piece.dart` with the second round at the same sizes.

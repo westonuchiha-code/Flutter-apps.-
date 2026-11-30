@@ -16,7 +16,19 @@ Pure-Dart pixel art core (no Flutter) shared by the visual apps.
   `echoExisting`, `hatchArea` (`HatchStyle`), `crayonArea` (`CrayonStyle`),
   `dragArea`, `stampDoodle` (`DoodleKind`: star, circled X, triangle,
   squiggle, loops, dots, dashes, zigzag, crown; whole-pixel scale, quarter
-  turns). Ported from the album cover tool's brush helpers.
+  turns; also C spiral, X, dotted line, freckles). Ported from the album
+  cover tool's brush helpers. Brush strokes and stamps take up to **two echo
+  lines** (`echo2`), and brush strokes optional **drips** (`dripCoverage`).
+- More brush art (`paint_art.dart`, the second round from the owner's newer
+  paintings): `splatter` (blob + tendrils + drops + fine specks, one colour
+  or a random mix), `dripsFrom`, `washArea` (`WashStyle`: ragged watercolour
+  wash with pooled rims, blooms, two-tone mottling from palette neighbours,
+  `paintTones`), `scribbleArea` (`ScribbleStyle`: pen scribble shading),
+  `knifeStroke` (`KnifeStyle`: palette-knife slab, streaks, ragged end) and
+  `puffyStroke` (`PuffyStyle`: raised loopy paint, highlight + shadow).
+  `ArtSettings.stroke(..., palette:, snap:)` runs all of them (snap = a
+  palette lock) and `controls(tool, palette:)` describes the panel
+  (sliders, switches, chips, `ArtSwatches` colour pickers).
 - `PixelPatch`: copy/flip/rotate/stamp selections. `Rect`.
 - `spriteToPng`, `decodePicture` (via `package:image`).
 - `medianCut` / `paletteFromPixels` (palettes from pictures),

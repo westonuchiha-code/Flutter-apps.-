@@ -39,7 +39,13 @@ enum PaintTool {
   echo('Echo', ArtTool.echo),
   hatch('Hatch', ArtTool.hatch),
   crayon('Crayon', ArtTool.crayon),
-  stamp('Stamp', ArtTool.stamp);
+  stamp('Stamp', ArtTool.stamp),
+  splatter('Splatter', ArtTool.splatter),
+  drips('Drips', ArtTool.drips),
+  wash('Wash', ArtTool.wash),
+  scribble('Scribble', ArtTool.scribble),
+  knife('Knife', ArtTool.knife),
+  puffy('Puffy', ArtTool.puffy);
 
   const PaintTool(this.label, this.art);
   final String label;
@@ -105,6 +111,11 @@ class Editor extends ChangeNotifier {
     change();
     notifyListeners();
   }
+
+  /// The locked palette's colours (empty when there is no lock).
+  List<int> get paletteColors => [
+    for (final c in comic.palette?.colors ?? const <int>[]) c | 0xFF000000,
+  ];
 
   /// A colour as it will be painted: snapped to the palette lock.
   int paintInk(int c) {
@@ -235,7 +246,22 @@ class Editor extends ChangeNotifier {
       case PaintTool.hatch:
       case PaintTool.crayon:
       case PaintTool.stamp:
-        art.stroke(c, paintTool.art, _path, ink, ink2, _strokeSeed);
+      case PaintTool.splatter:
+      case PaintTool.drips:
+      case PaintTool.wash:
+      case PaintTool.scribble:
+      case PaintTool.knife:
+      case PaintTool.puffy:
+        art.stroke(
+          c,
+          paintTool.art,
+          _path,
+          ink,
+          ink2,
+          _strokeSeed,
+          palette: paletteColors,
+          snap: paintInk,
+        );
     }
     layer.touch();
   }

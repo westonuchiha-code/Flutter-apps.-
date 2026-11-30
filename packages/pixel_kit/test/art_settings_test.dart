@@ -49,6 +49,10 @@ void main() {
             expect(ctl.get(), ctl.options.length - 1);
           case ArtNote():
             expect(ctl.text, isNotEmpty);
+          case ArtSwatches():
+            expect(ctl.colors, isNotEmpty);
+            ctl.pick(ctl.colors.first);
+            expect(ctl.selected(), isNotNull);
         }
       }
     }
@@ -63,6 +67,6 @@ void main() {
     final a = ArtSettings();
     final off = a.controls(ArtTool.brush).length;
     a.echo = true;
-    expect(a.controls(ArtTool.brush).length, off + 2);
+    expect(a.controls(ArtTool.brush).length, off + 3);
   });
 }

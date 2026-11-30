@@ -39,7 +39,9 @@ Pixel art comics, page by page, from things made in the other apps.
   pencil, eraser, and Pixel Forge's brush-art set from `pixel_kit`: wobbly
   thick brush with a coloured echo line, echo copier, dry-brush hatching,
   crayon grain and doodle stamps (star, circled X, triangle, squiggle, loops,
-  dots, dashes, zigzag, crown). Settings come from `ArtSettings` in
+  dots, dashes, zigzag, crown, C spiral, X, dotted line, freckles), plus
+  splatter, drips, watercolour wash, ink scribble, palette knife and puffy
+  paint, and a second echo line. Settings come from `ArtSettings` in
   `pixel_kit`, shared with Pixel Forge. With a palette lock the swatches are
   the palette and every pixel is snapped to it.
 - Painted borders (Page tab = whole page, Panel tab = Page / Straight /
@@ -50,7 +52,8 @@ Pixel art comics, page by page, from things made in the other apps.
   for balloons, captions and sound effects, plus doodle stamps round a
   sound effect.
 - Old comics open unchanged (the new keys are only written when used).
-- `tool/brush_shot_test.dart` makes the screenshots (BRUSH_SHOTS=<folder>).
+- `tool/brush_shot_test.dart` and `tool/brush2_shot_test.dart` make the
+  screenshots (BRUSH_SHOTS=<folder>).
 
 ## Looks
 - Palette lock: the whole page snapped to a palette (Game Boy, PICO-8, C64,

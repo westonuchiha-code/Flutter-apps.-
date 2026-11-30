@@ -5,8 +5,13 @@
 /// chips, and the two never drift apart).
 library;
 
+import 'dart:math' as math;
+
 import 'brush_art.dart';
+import 'color.dart';
 import 'draw.dart';
+import 'palette.dart';
+import 'paint_art.dart';
 
 /// The art tools that have settings.
 enum ArtTool {
@@ -14,10 +19,31 @@ enum ArtTool {
   echo('Echo line'),
   hatch('Dry-brush hatch'),
   crayon('Crayon'),
-  stamp('Doodle stamp');
+  stamp('Doodle stamp'),
+  splatter('Splatter'),
+  drips('Drips'),
+  wash('Watercolour wash'),
+  scribble('Ink scribble'),
+  knife('Palette knife'),
+  puffy('Puffy paint');
 
   const ArtTool(this.label);
   final String label;
+
+  /// Tools that act on one spot (the last point of the drag).
+  bool get isPoint => this == stamp || this == splatter;
+
+  /// Tools that fill an area, and so can fill the whole selection.
+  bool get fillsArea =>
+      this == hatch || this == crayon || this == wash || this == scribble;
+
+  /// Tools that take their colours from the palette (shades, mix colours).
+  bool get usesPalette =>
+      this == splatter ||
+      this == wash ||
+      this == puffy ||
+      this == stamp ||
+      this == brush;
 }
 
 /// Settings of the brush-art tools (one set shared by all of them).
@@ -29,6 +55,38 @@ class ArtSettings {
   // Echo (brush, stamps, and the echo tool): drawn in the second colour.
   bool echo = false;
   int echoDx = 2, echoDy = 2;
+
+  // A second echo line, further out (brush and stamps). [echoColor2] is an
+  // ARGB colour, or 0 to use a lighter shade of the echo colour.
+  bool echo2 = false;
+  int echo2Dx = 4, echo2Dy = 4;
+  int echoColor2 = 0;
+
+  // Drips: on brush strokes ([drips]) and the drips tool.
+  bool drips = false;
+  int dripCount = 3, dripLength = 14, dripThick = 2;
+
+  // Splatter: [splatMix] throws a random mix of [mixColors] (2-4).
+  int splatSize = 16;
+  double splatSpecks = 0.5;
+  bool splatMix = false;
+  List<int> mixColors = [];
+
+  // Watercolour wash.
+  double washRough = 0.5, washBlooms = 0.5, washMottle = 0.5;
+  int washDither = 0; // 0 ordered, 1 noise
+  bool washPaperOnly = false;
+
+  // Ink scribble.
+  double scribbleAngle = 35, scribbleDensity = 0.5;
+  int scribbleStyle = 0; // 0 back and forth, 1 loops
+
+  // Palette knife.
+  int knifeWidth = 10;
+  double knifeStreaks = 0.5, knifeRagged = 0.5;
+
+  // Puffy paint.
+  int puffyLoop = 6, puffyTube = 3, puffyShine = 0; // 0 soft, 1 white
 
   // Hatch and crayon.
   int areaSize = 8;
@@ -53,6 +111,32 @@ class ArtSettings {
     echo = d.echo;
     echoDx = d.echoDx;
     echoDy = d.echoDy;
+    echo2 = d.echo2;
+    echo2Dx = d.echo2Dx;
+    echo2Dy = d.echo2Dy;
+    echoColor2 = d.echoColor2;
+    drips = d.drips;
+    dripCount = d.dripCount;
+    dripLength = d.dripLength;
+    dripThick = d.dripThick;
+    splatSize = d.splatSize;
+    splatSpecks = d.splatSpecks;
+    splatMix = d.splatMix;
+    mixColors = [...d.mixColors];
+    washRough = d.washRough;
+    washBlooms = d.washBlooms;
+    washMottle = d.washMottle;
+    washDither = d.washDither;
+    washPaperOnly = d.washPaperOnly;
+    scribbleAngle = d.scribbleAngle;
+    scribbleDensity = d.scribbleDensity;
+    scribbleStyle = d.scribbleStyle;
+    knifeWidth = d.knifeWidth;
+    knifeStreaks = d.knifeStreaks;
+    knifeRagged = d.knifeRagged;
+    puffyLoop = d.puffyLoop;
+    puffyTube = d.puffyTube;
+    puffyShine = d.puffyShine;
     areaSize = d.areaSize;
     hatchAngle = d.hatchAngle;
     hatchDensity = d.hatchDensity;
@@ -78,17 +162,104 @@ class ArtSettings {
   CrayonStyle crayonStyle(int seed) =>
       CrayonStyle(density: crayonDensity, grain: crayonGrain, seed: seed);
 
-  BrushStyle brushStyle(int seed, int echoColor) => BrushStyle(
-    width: width.toDouble(),
-    wobble: wobble,
-    dry: dry,
-    taper: taper,
-    echo: echo,
-    echoDx: echoDx,
-    echoDy: echoDy,
-    echoColor: echoColor,
+  BrushStyle brushStyle(int seed, int echoColor, {int? echoColor2Resolved}) =>
+      BrushStyle(
+        width: width.toDouble(),
+        wobble: wobble,
+        dry: dry,
+        taper: taper,
+        echo: echo,
+        echoDx: echoDx,
+        echoDy: echoDy,
+        echoColor: echoColor,
+        echo2: echo && echo2,
+        echo2Dx: echo2Dx,
+        echo2Dy: echo2Dy,
+        echo2Color: echoColor2Resolved ?? echoColor,
+        drips: drips ? dripCount : 0,
+        dripLength: dripLength,
+        dripThick: math.min(dripThick, math.max(1, width ~/ 2)),
+        seed: seed,
+      );
+
+  /// The second echo's colour: the one chosen, else a lighter shade of
+  /// [echoColor] (passed through [snap], e.g. a palette lock).
+  int resolveEchoColor2(int echoColor, List<int> palette, Snap? snap) {
+    if (echoColor2 != 0) {
+      final c = echoColor2 | 0xFF000000;
+      return snap == null ? c : snap(c);
+    }
+    final t = paintTones(echoColor, palette: palette, snap: snap);
+    return t.light != echoColor ? t.light : t.dark;
+  }
+
+  /// The colours a splat is thrown in: the current colour, or the chosen
+  /// mix (the current colour joins when fewer than two are chosen).
+  List<int> splatColors(int primary, Snap? snap) {
+    if (!splatMix) return [primary];
+    final l = [
+      for (final c in mixColors)
+        snap == null ? c | 0xFF000000 : snap(c | 0xFF000000),
+    ];
+    if (l.length < 2 && !l.contains(primary)) l.add(primary);
+    return l.isEmpty ? [primary] : l;
+  }
+
+  WashStyle washStyle(int seed) => WashStyle(
+    rough: washRough,
+    blooms: washBlooms,
+    mottle: washMottle,
+    ordered: washDither == 0,
+    paperOnly: washPaperOnly,
     seed: seed,
   );
+
+  ScribbleStyle scribbleStyleFor(int seed) => ScribbleStyle(
+    angle: scribbleAngle,
+    density: scribbleDensity,
+    loops: scribbleStyle == 1,
+    seed: seed,
+  );
+
+  KnifeStyle knifeStyle(int seed) => KnifeStyle(
+    width: knifeWidth,
+    streaks: knifeStreaks,
+    ragged: knifeRagged,
+    seed: seed,
+  );
+
+  PuffyStyle puffyStyle(int seed) => PuffyStyle(
+    loop: puffyLoop,
+    tube: puffyTube,
+    white: puffyShine == 1,
+    seed: seed,
+  );
+
+  /// Fills the whole selection (or canvas) with [tool] ([ArtTool.fillsArea]
+  /// ones only); false when [tool] cannot. [palette] / [snap] give the
+  /// shades for the wash.
+  bool fillRegion(
+    Canvas c,
+    ArtTool tool,
+    int primary,
+    int seed, {
+    List<int> palette = const [],
+    Snap? snap,
+  }) {
+    switch (tool) {
+      case ArtTool.hatch:
+        hatchArea(c, primary, hatchStyle(seed), onFilled: onFilled);
+      case ArtTool.crayon:
+        crayonArea(c, primary, crayonStyle(seed), onFilled: onFilled);
+      case ArtTool.wash:
+        washArea(c, primary, washStyle(seed), palette: palette, snap: snap);
+      case ArtTool.scribble:
+        scribbleArea(c, primary, scribbleStyleFor(seed), onFilled: onFilled);
+      default:
+        return false;
+    }
+    return true;
+  }
 
   /// Draws one stroke of [tool] along [path] on [c]: [primary] is the
   /// colour, [secondary] the echo colour. Re-drawing the same path with the
@@ -101,12 +272,20 @@ class ArtSettings {
     List<BrushPoint> path,
     int primary,
     int secondary,
-    int seed,
-  ) {
+    int seed, {
+    List<int> palette = const [],
+    Snap? snap,
+  }) {
     if (path.isEmpty) return;
+    final echo2Color = resolveEchoColor2(secondary, palette, snap);
     switch (tool) {
       case ArtTool.brush:
-        brushStroke(c, path, primary, brushStyle(seed, secondary));
+        brushStroke(
+          c,
+          path,
+          primary,
+          brushStyle(seed, secondary, echoColor2Resolved: echo2Color),
+        );
       case ArtTool.hatch:
         hatchArea(
           c,
@@ -139,6 +318,63 @@ class ArtSettings {
           echoDx: echoDx,
           echoDy: echoDy,
           echoColor: secondary,
+          echo2: echo && echo2,
+          echo2Dx: echo2Dx,
+          echo2Dy: echo2Dy,
+          echo2Color: echo2Color,
+        );
+      case ArtTool.splatter:
+        final (x, y) = path.last;
+        splatter(
+          c,
+          x,
+          y,
+          splatColors(primary, snap),
+          size: splatSize,
+          specks: splatSpecks,
+          seed: seed,
+        );
+      case ArtTool.drips:
+        dripsFrom(
+          c,
+          path,
+          primary,
+          count: dripCount,
+          length: dripLength,
+          thick: dripThick,
+          seed: seed,
+        );
+      case ArtTool.wash:
+        washArea(
+          c,
+          primary,
+          washStyle(seed),
+          area: dragArea(c.w, c.h, path, areaSize.toDouble(), seed),
+          palette: palette,
+          snap: snap,
+        );
+      case ArtTool.scribble:
+        scribbleArea(
+          c,
+          primary,
+          scribbleStyleFor(seed),
+          area: dragArea(c.w, c.h, path, areaSize.toDouble(), seed),
+          onFilled: onFilled,
+        );
+      case ArtTool.knife:
+        knifeStroke(c, path, primary, knifeStyle(seed));
+      case ArtTool.puffy:
+        final tones = paintTones(primary, palette: palette, snap: snap);
+        puffyStroke(
+          c,
+          path,
+          primary,
+          puffyStyle(seed),
+          dark: tones.dark,
+          light: tones.light,
+          shine: puffyShine == 1
+              ? (snap == null ? 0xFFFFFFFF : snap(0xFFFFFFFF))
+              : null,
         );
       case ArtTool.echo:
         break;
@@ -146,7 +382,11 @@ class ArtSettings {
   }
 
   /// What to show for [tool]: sliders, switches and chips, in order.
-  List<ArtControl> controls(ArtTool tool) {
+  ///
+  /// [palette] is the colours the swatch pickers offer (an app's palette or
+  /// palette lock); empty gives a default set.
+  List<ArtControl> controls(ArtTool tool, {List<int> palette = const []}) {
+    final swatches = _swatchColors(palette);
     ArtControl pct(
       String label,
       double Function() get,
@@ -181,6 +421,30 @@ class ArtSettings {
         px('Echo across', () => echoDx, (v) => echoDx = v, -8, 8),
         px('Echo down', () => echoDy, (v) => echoDy = v, -8, 8),
       ],
+      if (echo && tool != ArtTool.echo) ...[
+        ArtSwitch(
+          'Second echo',
+          () => echo2,
+          (v) => echo2 = v,
+          subtitle: 'Another line further out (yellow, then red...)',
+        ),
+        if (echo2) ...[
+          px('Echo 2 across', () => echo2Dx, (v) => echo2Dx = v, -12, 12),
+          px('Echo 2 down', () => echo2Dy, (v) => echo2Dy = v, -12, 12),
+          ArtSwatches(
+            'Echo 2 colour',
+            swatches,
+            () => [if (echoColor2 != 0) echoColor2],
+            (c) => echoColor2 = echoColor2 == c ? 0 : c,
+            note: 'None picked: a lighter shade of the echo colour',
+          ),
+        ],
+      ],
+    ];
+    final dripControls = <ArtControl>[
+      px('Drips', () => dripCount, (v) => dripCount = v, 1, 8, ArtUnit.count),
+      px('Drip length', () => dripLength, (v) => dripLength = v, 3, 48),
+      px('Drip width', () => dripThick, (v) => dripThick = v, 1, 4),
     ];
     final onFilledSwitch = ArtSwitch(
       'Only on coloured pixels',
@@ -193,6 +457,13 @@ class ArtSettings {
         pct('Wobble', () => wobble, (v) => wobble = v),
         pct('Dry edge', () => dry, (v) => dry = v),
         pct('Taper', () => taper, (v) => taper = v),
+        ArtSwitch(
+          'Drips',
+          () => drips,
+          (v) => drips = v,
+          subtitle: 'Paint runs down from the stroke, a bead at each end',
+        ),
+        if (drips) ...dripControls,
         ...echoControls,
       ],
       ArtTool.echo => [
@@ -250,8 +521,93 @@ class ArtSettings {
         ),
         ...echoControls,
       ],
+      ArtTool.splatter => [
+        px('Size', () => splatSize, (v) => splatSize = v, 4, 64),
+        pct('Fine specks', () => splatSpecks, (v) => splatSpecks = v),
+        ArtChoice(
+          'Colours',
+          const ['Current colour', 'Random mix'],
+          () => splatMix ? 1 : 0,
+          (i) => splatMix = i == 1,
+        ),
+        if (splatMix)
+          ArtSwatches('Mix (pick 2-4)', swatches, () => mixColors, (c) {
+            if (mixColors.contains(c)) {
+              mixColors.remove(c);
+            } else {
+              if (mixColors.length >= 4) mixColors.removeAt(0);
+              mixColors.add(c);
+            }
+          }),
+      ],
+      ArtTool.drips => [
+        const ArtNote(
+          'Tap for a little pool with paint running down from it. Drag '
+          'along the underside of a stroke to hang drips from it.',
+        ),
+        ...dripControls,
+      ],
+      ArtTool.wash => [
+        px('Brush size', () => areaSize, (v) => areaSize = v, 2, 48),
+        pct('Edges', () => washRough, (v) => washRough = v),
+        pct('Blooms', () => washBlooms, (v) => washBlooms = v),
+        pct('Mottling', () => washMottle, (v) => washMottle = v),
+        ArtChoice(
+          'Dither',
+          const ['Ordered', 'Noise'],
+          () => washDither,
+          (i) => washDither = i,
+        ),
+        ArtSwitch(
+          'Paper only',
+          () => washPaperOnly,
+          (v) => washPaperOnly = v,
+          subtitle: 'Off: washes over colour too, dark ink shows through',
+        ),
+      ],
+      ArtTool.scribble => [
+        ArtSlider(
+          'Direction',
+          () => scribbleAngle,
+          (v) => scribbleAngle = v.roundToDouble(),
+          0,
+          180,
+          ArtUnit.degrees,
+          divisions: 36,
+        ),
+        pct('Density', () => scribbleDensity, (v) => scribbleDensity = v),
+        px('Brush size', () => areaSize, (v) => areaSize = v, 2, 48),
+        ArtChoice(
+          'Pen',
+          const ['Back and forth', 'Loops'],
+          () => scribbleStyle,
+          (i) => scribbleStyle = i,
+        ),
+        onFilledSwitch,
+      ],
+      ArtTool.knife => [
+        px('Blade width', () => knifeWidth, (v) => knifeWidth = v, 3, 32),
+        pct('Streaks', () => knifeStreaks, (v) => knifeStreaks = v),
+        pct('Ragged end', () => knifeRagged, (v) => knifeRagged = v),
+      ],
+      ArtTool.puffy => [
+        px('Loop size', () => puffyLoop, (v) => puffyLoop = v, 3, 20),
+        px('Thickness', () => puffyTube, (v) => puffyTube = v, 2, 6),
+        ArtChoice(
+          'Shine',
+          const ['Soft', 'White'],
+          () => puffyShine,
+          (i) => puffyShine = i,
+        ),
+      ],
     };
   }
+}
+
+List<int> _swatchColors(List<int> palette) {
+  final src = palette.where((c) => alphaOf(c) >= 128).toList();
+  final l = src.isEmpty ? builtInPalettes[2].colors : src;
+  return l.length > 32 ? l.sublist(0, 32) : l;
 }
 
 /// How a slider shows its value.
@@ -259,13 +615,15 @@ enum ArtUnit {
   percent,
   pixels,
   degrees,
-  times;
+  times,
+  count;
 
   String show(double v) => switch (this) {
     percent => '${(v * 100).round()}%',
     pixels => '${v.round()} px',
     degrees => '${v.round()}°',
     times => '${v.round()}×',
+    count => '${v.round()}',
   };
 }
 
@@ -319,6 +677,27 @@ class ArtChoice extends ArtControl {
 class ArtNote extends ArtControl {
   const ArtNote(this.text);
   final String text;
+
+  @override
+  bool get full => true;
+}
+
+/// A row of colour swatches to pick from. [selected] says which are picked
+/// (compare with the ARGB values in [colors]); [pick] is called with the
+/// tapped colour and updates the settings.
+class ArtSwatches extends ArtControl {
+  const ArtSwatches(
+    this.label,
+    this.colors,
+    this.selected,
+    this.pick, {
+    this.note,
+  });
+  final String label;
+  final List<int> colors;
+  final List<int> Function() selected;
+  final void Function(int) pick;
+  final String? note;
 
   @override
   bool get full => true;

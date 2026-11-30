@@ -175,7 +175,13 @@ void main() {
         e.comic.palette = pal;
         e.paintColor = 0xFFE04A4A;
         e.paintColor2 = 0xFF12AB34;
-        e.art.echo = true;
+        e.art
+          ..echo = true
+          ..echo2 = true
+          ..echoColor2 = 0xFF55FF55
+          ..drips = true
+          ..splatMix = true
+          ..mixColors = [0xFFFF5555, 0xFF5555FF, 0xFF55FF55];
         for (final t in PaintTool.values) {
           e.setPaintTool(t);
           stroke(e, 0, line);

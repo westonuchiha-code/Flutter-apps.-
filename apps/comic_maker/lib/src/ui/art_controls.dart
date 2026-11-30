@@ -79,12 +79,72 @@ class ArtControls extends StatelessWidget {
                 ],
               ),
             ),
+            ArtSwatches() => _SwatchPicker(
+              c: c,
+              onPick: (v) => onChange(() => c.pick(v)),
+            ),
             ArtNote() => Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(c.text, style: text.bodySmall),
             ),
           },
       ],
+    );
+  }
+}
+
+/// Palette swatches for a multi-pick (the picked ones are ringed).
+class _SwatchPicker extends StatelessWidget {
+  const _SwatchPicker({required this.c, required this.onPick});
+
+  final ArtSwatches c;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final picked = c.selected().map((v) => v | 0xFF000000).toList();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(c.label, style: text.labelLarge),
+          if (c.note != null) Text(c.note!, style: text.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final col in c.colors)
+                Semantics(
+                  button: true,
+                  selected: picked.contains(col | 0xFF000000),
+                  label: 'Colour ${hexOf(col)}',
+                  child: InkWell(
+                    onTap: () => onPick(col),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: Color(col | 0xFF000000),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: picked.contains(col | 0xFF000000)
+                              ? scheme.primary
+                              : scheme.outline,
+                          width: picked.contains(col | 0xFF000000) ? 3 : 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

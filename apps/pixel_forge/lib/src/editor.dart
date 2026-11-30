@@ -18,7 +18,13 @@ enum Tool {
   echo('Echo line', 'K'),
   hatch('Dry-brush hatch', 'H'),
   crayon('Crayon', 'C'),
-  stamp('Doodle stamp', 'S');
+  stamp('Doodle stamp', 'S'),
+  splatter('Splatter', 'Q'),
+  drips('Drips', 'D'),
+  wash('Watercolour wash', 'W'),
+  scribble('Ink scribble', 'Z'),
+  knife('Palette knife', 'N'),
+  puffy('Puffy paint', 'F');
 
   const Tool(this.label, this.key);
   final String label;
@@ -26,6 +32,22 @@ enum Tool {
 
   /// The brush-art tools, which have a settings panel.
   bool get isArt => index >= Tool.brush.index;
+
+  /// The shared art tool this runs (null for the plain tools and Echo,
+  /// which copies existing pixels).
+  px.ArtTool? get artTool => switch (this) {
+    Tool.brush => px.ArtTool.brush,
+    Tool.hatch => px.ArtTool.hatch,
+    Tool.crayon => px.ArtTool.crayon,
+    Tool.stamp => px.ArtTool.stamp,
+    Tool.splatter => px.ArtTool.splatter,
+    Tool.drips => px.ArtTool.drips,
+    Tool.wash => px.ArtTool.wash,
+    Tool.scribble => px.ArtTool.scribble,
+    Tool.knife => px.ArtTool.knife,
+    Tool.puffy => px.ArtTool.puffy,
+    _ => null,
+  };
 }
 
 sealed class _Undo {}
@@ -247,15 +269,6 @@ class Editor extends ChangeNotifier {
         c.brush(x, y, _ink, size: brushSize);
       case Tool.fill:
         c.fill(x, y, primary, global: fillGlobal);
-      case Tool.brush:
-      case Tool.hatch:
-      case Tool.crayon:
-      case Tool.stamp:
-        _strokeSeed = artSeed++;
-        _path
-          ..clear()
-          ..add((x, y));
-        _renderArt();
       case Tool.echo:
         final under = sprite.inside(x, y) ? cel[y * sprite.width + x] : 0;
         px.echoExisting(
@@ -266,7 +279,15 @@ class Editor extends ChangeNotifier {
           only: under != 0 ? under : null,
         );
       default:
-        _drawShape(x, y);
+        if (tool.artTool != null) {
+          _strokeSeed = artSeed++;
+          _path
+            ..clear()
+            ..add((x, y));
+          _renderArt();
+        } else {
+          _drawShape(x, y);
+        }
     }
     _changed();
   }
@@ -274,30 +295,29 @@ class Editor extends ChangeNotifier {
   /// Re-draws the live art stroke from the cel as it was before it.
   void _renderArt() {
     cel.setAll(0, _before!);
-    final t = switch (tool) {
-      Tool.brush => px.ArtTool.brush,
-      Tool.hatch => px.ArtTool.hatch,
-      Tool.crayon => px.ArtTool.crayon,
-      Tool.stamp => px.ArtTool.stamp,
-      _ => null,
-    };
+    final t = tool.artTool;
     if (t == null) return;
-    art.stroke(_canvas(), t, _path, primary, secondary, _strokeSeed);
+    art.stroke(
+      _canvas(),
+      t,
+      _path,
+      primary,
+      secondary,
+      _strokeSeed,
+      palette: palette.colors,
+    );
   }
 
-  /// Hatches (or crayons) the whole selection, or the whole layer.
+  /// Fills the whole selection (or layer) with an area art tool (hatch,
+  /// crayon, watercolour wash, ink scribble).
   void fillSelectionWith(Tool t) {
-    if (t != Tool.hatch && t != Tool.crayon) return;
+    final at = t.artTool;
+    if (at == null || !at.fillsArea) return;
     commitFloating();
     if (!sprite.layers[layer].visible) return;
     final before = Uint32List.fromList(cel);
     final seed = artSeed++;
-    final c = _canvas();
-    if (t == Tool.hatch) {
-      px.hatchArea(c, primary, art.hatchStyle(seed), onFilled: art.onFilled);
-    } else {
-      px.crayonArea(c, primary, art.crayonStyle(seed), onFilled: art.onFilled);
-    }
+    art.fillRegion(_canvas(), at, primary, seed, palette: palette.colors);
     if (!listEquals(before, cel)) {
       _push(_CelUndo(frame, layer, before, Uint32List.fromList(cel)));
     }
@@ -321,18 +341,6 @@ class Editor extends ChangeNotifier {
       case Tool.eraser:
         if (x == _lx && y == _ly) return;
         _canvas().line(_lx, _ly, x, y, _ink, size: brushSize);
-      case Tool.brush:
-      case Tool.hatch:
-      case Tool.crayon:
-        if (x == _lx && y == _ly) return;
-        _path.add((x, y));
-        _renderArt();
-      case Tool.stamp:
-        if (x == _lx && y == _ly) return;
-        _path
-          ..clear()
-          ..add((x, y));
-        _renderArt();
       case Tool.echo:
         return;
       case Tool.line:
@@ -340,7 +348,11 @@ class Editor extends ChangeNotifier {
       case Tool.ellipse:
         _drawShape(x, y);
       default:
-        return;
+        final at = tool.artTool;
+        if (at == null || (x == _lx && y == _ly)) return;
+        if (at.isPoint) _path.clear();
+        _path.add((x, y));
+        _renderArt();
     }
     _lx = x;
     _ly = y;

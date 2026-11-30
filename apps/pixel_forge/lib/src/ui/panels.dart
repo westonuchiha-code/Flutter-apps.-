@@ -21,6 +21,12 @@ IconData toolIcon(Tool t) => switch (t) {
   Tool.hatch => Icons.texture,
   Tool.crayon => Icons.draw,
   Tool.stamp => Icons.star_outline,
+  Tool.splatter => Icons.bubble_chart,
+  Tool.drips => Icons.water_drop_outlined,
+  Tool.wash => Icons.opacity,
+  Tool.scribble => Icons.gesture,
+  Tool.knife => Icons.carpenter,
+  Tool.puffy => Icons.cloud_outlined,
 };
 
 /// Tool buttons plus the options of the current tool.
@@ -77,7 +83,7 @@ class ToolBar extends StatelessWidget {
           selected: e.art.echo,
           onSelected: (v) => e.setArt((a) => a.echo = v),
         ),
-      if (!vertical && (e.tool == Tool.hatch || e.tool == Tool.crayon))
+      if (!vertical && (e.tool.artTool?.fillsArea ?? false))
         ActionChip(
           avatar: const Icon(Icons.select_all, size: 18),
           label: const Text('Fill selection'),

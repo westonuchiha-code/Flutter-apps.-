@@ -32,6 +32,13 @@ double _smooth(double t) {
   return x * x * (3 - 2 * x);
 }
 
+/// Hash noise shared with paint_art.dart (not part of the public API).
+double artRand(int a, int b, int c) => _rand(a, b, c);
+int artMix(int a, int b, int c) => _mix(a, b, c);
+double artSmooth(double t) => _smooth(t);
+List<(double, double)> artSmoothPath(List<(double, double)> pts) =>
+    _smoothPath(pts);
+
 /// A point on a path of pixel coordinates.
 typedef BrushPoint = (int, int);
 
@@ -115,6 +122,13 @@ class BrushStyle {
     this.echoDy = 2,
     this.echoColor = 0xFF000000,
     this.echoWidth = 0.6,
+    this.echo2 = false,
+    this.echo2Dx = 4,
+    this.echo2Dy = 4,
+    this.echo2Color = 0xFF000000,
+    this.drips = 0,
+    this.dripLength = 14,
+    this.dripThick = 2,
     this.seed = 1,
   });
 
@@ -137,6 +151,16 @@ class BrushStyle {
 
   /// Echo thickness as a fraction of [width].
   final double echoWidth;
+
+  /// A second echo line, further out, drawn underneath the first.
+  final bool echo2;
+  final int echo2Dx, echo2Dy;
+  final int echo2Color;
+
+  /// Paint drips running down from the stroke: how many (0 = none), how
+  /// long (pixels) and how thick the drip is.
+  final int drips;
+  final int dripLength, dripThick;
 
   final int seed;
 }
@@ -259,8 +283,9 @@ List<(double, double)> _smoothPath(List<(double, double)> pts) {
   return p;
 }
 
-/// Paints a brush stroke along [pts] in [color] (and its echo line, drawn
-/// first so it sits underneath). Returns the pixel bounds painted, or null.
+/// Paints a brush stroke along [pts] in [color] (and its echo lines, drawn
+/// first so they sit underneath: the second echo furthest back). Returns
+/// the pixel bounds painted, or null.
 Rect? brushStroke(Canvas c, List<BrushPoint> pts, int color, BrushStyle s) {
   if (pts.isEmpty) return null;
   final main = brushArea(
@@ -273,26 +298,130 @@ Rect? brushStroke(Canvas c, List<BrushPoint> pts, int color, BrushStyle s) {
     taper: s.taper,
     seed: s.seed,
   );
-  BrushCoverage? echo;
-  if (s.echo && (s.echoDx != 0 || s.echoDy != 0)) {
+  BrushCoverage echoLine(int dx, int dy, double width, int hash) => brushArea(
+    c.w,
+    c.h,
+    [for (final p in pts) (p.$1 + dx, p.$2 + dy)],
     // Same hand movement, shifted; thinner; its own edge breakup.
-    echo = brushArea(
-      c.w,
-      c.h,
-      [for (final p in pts) (p.$1 + s.echoDx, p.$2 + s.echoDy)],
-      width: math.max(1, s.width * s.echoWidth),
-      wobble: s.wobble,
-      dry: s.dry,
-      taper: s.taper,
-      seed: s.seed,
-      dryHash: s.seed + 7777,
+    width: math.max(1, width),
+    wobble: s.wobble,
+    dry: s.dry,
+    taper: s.taper,
+    seed: s.seed,
+    dryHash: hash,
+  );
+  final all = BrushCoverage(c.w, c.h)..addAll(main);
+  if (s.echo2 && (s.echo2Dx != 0 || s.echo2Dy != 0)) {
+    final e2 = echoLine(
+      s.echo2Dx,
+      s.echo2Dy,
+      s.width * s.echoWidth * 0.85,
+      s.seed + 8888,
     );
-    echo.paint(c, s.echoColor);
+    e2.paint(c, s.echo2Color);
+    all.addAll(e2);
+  }
+  if (s.echo && (s.echoDx != 0 || s.echoDy != 0)) {
+    final e = echoLine(
+      s.echoDx,
+      s.echoDy,
+      s.width * s.echoWidth,
+      s.seed + 7777,
+    );
+    e.paint(c, s.echoColor);
+    all.addAll(e);
   }
   main.paint(c, color);
-  final all = BrushCoverage(c.w, c.h)..addAll(main);
-  if (echo != null) all.addAll(echo);
+  if (s.drips > 0) {
+    final d = dripCoverage(
+      c.w,
+      c.h,
+      main,
+      count: s.drips,
+      length: s.dripLength,
+      thick: s.dripThick,
+      seed: s.seed,
+    );
+    d.paint(c, color);
+    all.addAll(d);
+  }
   return all.bounds;
+}
+
+// ---- Drips ----
+
+/// Paint drips hanging from the underside of [source]: [count] of them (as
+/// many as fit side by side), up to [length] pixels long, [thick] pixels
+/// wide, each ending in a rounded bead. Starts at the lowest source pixel of
+/// each chosen column. Deterministic for [seed].
+BrushCoverage dripCoverage(
+  int w,
+  int h,
+  BrushCoverage source, {
+  int count = 3,
+  int length = 14,
+  int thick = 2,
+  int seed = 1,
+}) {
+  final out = BrushCoverage(w, h);
+  thick = thick.clamp(1, 6);
+  length = math.max(2, length);
+  // Lowest covered pixel of every column.
+  final bottoms = <(int, int)>[];
+  for (var x = 0; x < w; x++) {
+    for (var y = h - 1; y >= 0; y--) {
+      if (source.bits[y * w + x] != 0) {
+        bottoms.add((x, y));
+        break;
+      }
+    }
+  }
+  if (bottoms.isEmpty || count <= 0) return out;
+  // Try the columns in a repeatable shuffled order; keep those with room.
+  final order = List<int>.generate(bottoms.length, (i) => i)
+    ..sort((a, b) {
+      final ra = _mix(bottoms[a].$1, seed, 41),
+          rb = _mix(bottoms[b].$1, seed, 41);
+      return ra.compareTo(rb);
+    });
+  final gap = thick + 2;
+  final chosen = <(int, int)>[];
+  for (final i in order) {
+    if (chosen.length >= count) break;
+    final (x, y) = bottoms[i];
+    if (chosen.any((p) => (p.$1 - x).abs() < gap)) continue;
+    chosen.add((x, y));
+  }
+  var k = 0;
+  for (final (x, y0) in chosen) {
+    final len = (length * (0.45 + 0.55 * _rand(x, y0, seed + 5 + k))).round();
+    k++;
+    final shaft = math.max(1, thick - 1);
+    final bead = thick + 1;
+    final left = x - (shaft - 1) ~/ 2;
+    // Shaft: a straight run, one pixel jog now and then like a runny line.
+    var jog = 0;
+    var yEnd = y0;
+    for (var d = 0; d <= len && y0 + d < h; d++) {
+      if (d > 3 && d % 5 == 0 && _rand(x, d, seed + 3) < 0.3) {
+        jog += _rand(x, d, seed + 4) < 0.5 ? -1 : 1;
+      }
+      for (var i = 0; i < shaft; i++) {
+        out.add(left + i + jog, y0 + d);
+      }
+      yEnd = y0 + d;
+    }
+    // Bead: a small disc where the drip hangs.
+    final r = bead / 2;
+    final cx = left + (shaft - 1) / 2 + 0.5 + jog, cy = yEnd - r * 0.4 + 0.5;
+    for (var py = (cy - r - 1).floor(); py <= (cy + r + 1).ceil(); py++) {
+      for (var px = (cx - r - 1).floor(); px <= (cx + r + 1).ceil(); px++) {
+        final dx = px + 0.5 - cx, dy = py + 0.5 - cy;
+        if (dx * dx + dy * dy <= (r + 0.15) * (r + 0.15)) out.add(px, py);
+      }
+    }
+  }
+  return out;
 }
 
 // ---- Echo for existing lines ----
@@ -471,7 +600,11 @@ enum DoodleKind {
   dots('Dots'),
   dashes('Dashes'),
   zigzag('Zigzag'),
-  crown('Crown');
+  crown('Crown'),
+  cSpiral('C spiral'),
+  xMark('X'),
+  dottedLine('Dotted line'),
+  freckles('Freckles');
 
   const DoodleKind(this.label);
   final String label;
@@ -586,6 +719,44 @@ _Doodle _doodle(DoodleKind k) {
         const [],
         false,
       );
+    case DoodleKind.cSpiral:
+      // An open C that winds inward, like the spirals in the paintings.
+      const turns = 3.3 * math.pi;
+      return _Doodle(
+        [
+          [
+            for (var t = 0.0; t <= turns + 0.01; t += 0.3)
+              (
+                math.cos(0.7 + t) * 4.6 * (1 - 0.78 * t / turns),
+                math.sin(0.7 + t) * 4.6 * (1 - 0.78 * t / turns),
+              ),
+          ],
+        ],
+        const [],
+        true,
+      );
+    case DoodleKind.xMark:
+      return _Doodle(
+        [
+          _poly([-3.4, -3.2, 3.2, 3.4]),
+          _poly([3.4, -3.2, -3.2, 3.4]),
+        ],
+        const [],
+        false,
+      );
+    case DoodleKind.dottedLine:
+      return _Doodle(const [], [
+        for (var i = 0; i < 6; i++) (-5.0 + i * 2.0, (i.isEven ? 0.3 : -0.3)),
+      ], false);
+    case DoodleKind.freckles:
+      return _Doodle(
+        const [],
+        _poly([
+          -4, -1.5, -1.8, -3.4, 1.6, -2.6, 3.8, -0.4, //
+          -2.6, 1.0, 0.4, 0.4, 2.4, 2.6, -0.6, 3.6, 4.6, 3.4,
+        ]),
+        false,
+      );
   }
 }
 
@@ -595,7 +766,8 @@ _Doodle _doodle(DoodleKind k) {
 /// [rotation] is quarter turns (0, 1, 2, 3 = 0°, 90°, 180°, 270°); [jitter]
 /// (0-1) is how loose the hand is: every stamp wanders a little differently
 /// by [seed], so repeats never look identical. With [echo] a thinner copy is
-/// drawn first, offset by (echoDx, echoDy), in [echoColor].
+/// drawn first, offset by (echoDx, echoDy), in [echoColor]; [echo2] adds a
+/// second one further out (underneath that).
 /// Returns the pixel bounds painted, or null.
 Rect? stampDoodle(
   Canvas c,
@@ -612,6 +784,10 @@ Rect? stampDoodle(
   int echoDy = 2,
   int echoColor = 0xFF000000,
   double echoWidth = 0.6,
+  bool echo2 = false,
+  int echo2Dx = 4,
+  int echo2Dy = 4,
+  int echo2Color = 0xFF000000,
 }) {
   scale = scale.clamp(1, 16);
   final d = _doodle(kind);
@@ -687,6 +863,16 @@ Rect? stampDoodle(
 
   final main = render(thick, 0, 0, seed);
   final all = BrushCoverage(c.w, c.h)..addAll(main);
+  if (echo2 && (echo2Dx != 0 || echo2Dy != 0)) {
+    final e = render(
+      math.max(1, thick * echoWidth * 0.85),
+      echo2Dx,
+      echo2Dy,
+      seed + 8888,
+    );
+    e.paint(c, echo2Color);
+    all.addAll(e);
+  }
   if (echo && (echoDx != 0 || echoDy != 0)) {
     final e = render(
       math.max(1, thick * echoWidth),

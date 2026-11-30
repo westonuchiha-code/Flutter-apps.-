@@ -751,7 +751,11 @@ class _HomePageState extends State<HomePage> {
                                     if (e.tool.isArt)
                                       FilledButton.tonalIcon(
                                         icon: const Icon(Icons.tune),
-                                        label: Text(e.tool.label),
+                                        label: Text(
+                                          e.tool.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                         onPressed: _artSheet,
                                       ),
                                     ColorBar(
