@@ -182,6 +182,7 @@ void main() {
         album: album,
         track: '${t03.trackNumber}',
         year: '2026',
+        coverPng: _coverPng(),
       ),
     );
     File('${out.path}/$slug.mp3').writeAsBytesSync(mp3);
@@ -199,4 +200,10 @@ void main() {
     File('${out.path}/$slug.txt').writeAsStringSync('$report$check\n');
     expect(mp3Peak, lessThan(32767));
   }, timeout: const Timeout(Duration(minutes: 60)));
+}
+
+/// The album cover (tool/polygon_skies/cover/make_cover.dart), if it was drawn.
+Uint8List? _coverPng() {
+  final f = File('tool/polygon_skies/cover/cover_1280.png');
+  return f.existsSync() ? f.readAsBytesSync() : null;
 }

@@ -57,6 +57,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: apps/chip_tracker/tool/polygon_skies/cover
       - uses: actions/download-artifact@v4
         with:
           pattern: tracks-*
@@ -70,6 +73,10 @@ jobs:
           mkdir -p "../pack/mp3/Polygon Phishing" "../pack/wav/Polygon Phishing"
           cp *.mp3 "../pack/mp3/Polygon Phishing/"
           cp *.wav "../pack/wav/Polygon Phishing/"
+          cover=../apps/chip_tracker/tool/polygon_skies/cover/cover_1280.png
+          cp "$cover" ../Polygon-Phishing-cover.png
+          cp "$cover" "../pack/mp3/Polygon Phishing/cover.png"
+          cp "$cover" "../pack/wav/Polygon Phishing/cover.png"
           (cd ../pack/mp3 && zip -qr ../../Polygon-Phishing-MP3.zip "Polygon Phishing")
           (cd ../pack/wav && zip -qr ../../Polygon-Phishing-WAV.zip "Polygon Phishing")
       - name: Replace the polygon-phishing-latest pre-release
@@ -81,7 +88,7 @@ jobs:
           gh release delete polygon-skies-latest --cleanup-tag --yes || true
           gh release delete polygon-phishing-latest --cleanup-tag --yes || true
           gh release create polygon-phishing-latest Polygon-Phishing-MP3.zip out/*.mp3 \
-            Polygon-Phishing-WAV.zip \
+            Polygon-Phishing-WAV.zip Polygon-Phishing-cover.png \
             --target "$GITHUB_SHA" --prerelease \
             --title "Polygon Phishing - Professor Polyangle (latest render)" \
             --notes "Professor Polyangle: the soundtrack to an imaginary 1998 3D platformer, played on old sound chips (SNES, Genesis, Amiga, C64, AdLib, SCC, POKEY, VRC6) in a jazz hop style. Rendered by apps/chip_tracker/tool/polygon_skies from ${GITHUB_SHA::7}: 12 instrumental tracks as MP3 (320 kbps, one by one and zipped) and WAV (zipped). Every part is a Chip Tracker song in apps/chip_tracker/samples/polygon_skies."

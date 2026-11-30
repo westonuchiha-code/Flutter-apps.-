@@ -477,16 +477,24 @@ void _writeMain(BitWriter w, _Coded c, Float64List xr) {
   }
 }
 
-/// Text tags written as an ID3v2.3 header.
+/// Text tags (and optional cover art) written as an ID3v2.3 header.
 class Mp3Tags {
-  const Mp3Tags({this.title, this.artist, this.album, this.track, this.year});
+  const Mp3Tags({
+    this.title,
+    this.artist,
+    this.album,
+    this.track,
+    this.year,
+    this.coverPng,
+  });
   final String? title, artist, album, track, year;
+
+  /// A PNG picture stored as the front cover (APIC frame, picture type 3).
+  final Uint8List? coverPng;
 
   Uint8List toBytes() {
     final frames = BytesBuilder();
-    void frame(String id, String? text) {
-      if (text == null || text.isEmpty) return;
-      final body = [0, ...latin1.encode(_latin(text))];
+    void raw(String id, List<int> body) {
       frames
         ..add(ascii.encode(id))
         ..add([
@@ -500,11 +508,22 @@ class Mp3Tags {
         ..add(body);
     }
 
+    void frame(String id, String? text) {
+      if (text == null || text.isEmpty) return;
+      raw(id, [0, ...latin1.encode(_latin(text))]);
+    }
+
     frame('TIT2', title);
     frame('TPE1', artist);
     frame('TALB', album);
     frame('TRCK', track);
     frame('TYER', year);
+    final cover = coverPng;
+    if (cover != null && cover.isNotEmpty) {
+      // Text encoding 0, MIME type + NUL, picture type 3 (front cover), an
+      // empty description + NUL, then the image bytes.
+      raw('APIC', [0, ...ascii.encode('image/png'), 0, 3, 0, ...cover]);
+    }
     final f = frames.takeBytes();
     final n = f.length;
     return Uint8List.fromList([

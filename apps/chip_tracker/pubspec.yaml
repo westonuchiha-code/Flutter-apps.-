@@ -54,6 +54,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  pixel_kit: # tool/polygon_skies/cover/make_cover.dart draws the album cover
+    path: ../../packages/pixel_kit
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

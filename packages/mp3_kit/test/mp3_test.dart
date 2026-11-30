@@ -62,4 +62,49 @@ void main() {
       expect(snr(pcm, back, 1), greaterThan(18), reason: '$kbps');
     }
   });
+
+  test('cover art is written as an APIC front-cover frame', () {
+    final png = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // PNG signature
+      for (var i = 0; i < 300; i++) i & 255,
+    ]);
+    final plain = const Mp3Tags(title: 'T', album: 'A').toBytes();
+    final bytes = Mp3Tags(title: 'T', album: 'A', coverPng: png).toBytes();
+    expect(String.fromCharCodes(bytes.sublist(0, 3)), 'ID3');
+    expect(bytes[3], 3);
+    // Header size is syncsafe and covers every frame.
+    final total =
+        (bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9];
+    expect(bytes.length, 10 + total);
+    // Walk the frames: TIT2, TALB, then APIC.
+    var p = 10;
+    final ids = <String>[];
+    Uint8List? apic;
+    while (p < bytes.length) {
+      final id = String.fromCharCodes(bytes.sublist(p, p + 4));
+      final len =
+          (bytes[p + 4] << 24) |
+          (bytes[p + 5] << 16) |
+          (bytes[p + 6] << 8) |
+          bytes[p + 7];
+      expect(bytes[p + 8], 0);
+      expect(bytes[p + 9], 0);
+      ids.add(id);
+      if (id == 'APIC') apic = bytes.sublist(p + 10, p + 10 + len);
+      p += 10 + len;
+    }
+    expect(p, bytes.length);
+    expect(ids, ['TIT2', 'TALB', 'APIC']);
+    final a = apic!;
+    expect(a[0], 0); // Latin-1
+    const mime = 'image/png';
+    expect(String.fromCharCodes(a.sublist(1, 1 + mime.length)), mime);
+    expect(a[1 + mime.length], 0);
+    expect(a[2 + mime.length], 3); // front cover
+    expect(a[3 + mime.length], 0); // empty description
+    expect(a.sublist(4 + mime.length), png);
+    // Without a cover nothing changes.
+    expect(plain.length, lessThan(bytes.length));
+    expect(String.fromCharCodes(plain).contains('APIC'), isFalse);
+  });
 }

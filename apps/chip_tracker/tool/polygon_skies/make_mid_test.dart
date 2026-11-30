@@ -197,6 +197,7 @@ void _make(TrackDef t) {
       album: album,
       track: '${t.number}',
       year: '2026',
+      coverPng: _coverPng(),
     ),
   );
   File('${out.path}/$slug.mp3').writeAsBytesSync(mp3);
@@ -221,4 +222,10 @@ void _make(TrackDef t) {
       .map((m) => m.group(0)!.trim())
       .toList();
   expect(clicky, isEmpty, reason: 'stems with clicks');
+}
+
+/// The album cover (tool/polygon_skies/cover/make_cover.dart), if it was drawn.
+Uint8List? _coverPng() {
+  final f = File('tool/polygon_skies/cover/cover_1280.png');
+  return f.existsSync() ? f.readAsBytesSync() : null;
 }
