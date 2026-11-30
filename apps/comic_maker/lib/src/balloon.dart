@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'glyphs.dart';
 import 'layout.dart';
 import 'model.dart';
+import 'painted.dart';
 
 class BalloonShape {
   BalloonShape({
@@ -308,11 +309,17 @@ BalloonShape _sfx(Lettering l, GlyphFont font, List<String> lines, IRect text) {
   );
 }
 
-/// Draws [l] into a panel picture ([w]×[h] ARGB), clipped to it.
+/// Draws [l] into a panel picture ([w]×[h] ARGB), clipped to it. A painted
+/// outline (and the sound effect doodles) use the lettering's colours.
 void drawLettering(Uint32List px, int w, int h, Lettering l, GlyphFont font) {
   final shape = shapeBalloon(l, font);
   final b = shape.bounds;
   final sfx = l.kind == LetterKind.sfx;
+  // Painted outlines go under the letters of a sound effect, over a
+  // balloon's fill.
+  if (l.painted && sfx) {
+    paintShapeOutline(px, w, h, shape, l, l.outline, l.echoColor);
+  }
   for (var y = 0; y < b.h; y++) {
     final py = b.y + y;
     if (py < 0 || py >= h) continue;
@@ -321,13 +328,19 @@ void drawLettering(Uint32List px, int w, int h, Lettering l, GlyphFont font) {
       if (pxx < 0 || pxx >= w) continue;
       final i = y * b.w + x;
       if (shape.edge[i] == 1) {
-        px[py * w + pxx] = l.outline;
+        if (!l.painted) px[py * w + pxx] = l.outline;
       } else if (shape.fill[i] == 1) {
         px[py * w + pxx] = sfx ? l.textColor : l.fill;
       }
     }
   }
-  if (sfx) return;
+  if (l.painted && !sfx) {
+    paintShapeOutline(px, w, h, shape, l, l.outline, l.echoColor);
+  }
+  if (sfx) {
+    paintDoodles(px, w, h, shape, l, l.doodleColor, l.echoColor);
+    return;
+  }
   final t = shape.textBox;
   forEachInkPixel(shape.lines, font, shape.scale, t.x, t.y, t.w, (x, y) {
     if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = l.textColor;

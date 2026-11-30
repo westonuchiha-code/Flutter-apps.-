@@ -33,6 +33,25 @@ Pixel art comics, page by page, from things made in the other apps.
 - Built-in placeholder art drawn in code (hero, robot, cat, cloud, hills,
   night town) so it works before the Locker has anything.
 
+## Painting (brush art)
+- Paint tab: paint straight onto a panel (a per-panel layer saved with the
+  comic, over the art and under the lettering; undo/redo, Clear). Tools:
+  pencil, eraser, and Pixel Forge's brush-art set from `pixel_kit`: wobbly
+  thick brush with a coloured echo line, echo copier, dry-brush hatching,
+  crayon grain and doodle stamps (star, circled X, triangle, squiggle, loops,
+  dots, dashes, zigzag, crown). Settings come from `ArtSettings` in
+  `pixel_kit`, shared with Pixel Forge. With a palette lock the swatches are
+  the palette and every pixel is snapped to it.
+- Painted borders (Page tab = whole page, Panel tab = Page / Straight /
+  Painted per panel): wobbly brush borders inside the panel edge (thickness,
+  wobble, dry edge, optional echo line in a second colour, Redraw). Gutters
+  stay one plain colour.
+- Painted lettering (Item tab): a brush outline (width, optional echo)
+  for balloons, captions and sound effects, plus doodle stamps round a
+  sound effect.
+- Old comics open unchanged (the new keys are only written when used).
+- `tool/brush_shot_test.dart` makes the screenshots (BRUSH_SHOTS=<folder>).
+
 ## Looks
 - Palette lock: the whole page snapped to a palette (Game Boy, PICO-8, C64,
   NES… from `pixel_kit`, or one from the Locker), optionally dithered

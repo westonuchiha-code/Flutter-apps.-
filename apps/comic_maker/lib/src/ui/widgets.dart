@@ -222,3 +222,17 @@ const panelColors = [
   0xFFFFFFFF,
   0xFFFFD23F,
 ];
+
+/// Colours offered for painting on panels (when no palette is locked).
+const paintColors = [
+  0xFF16161D,
+  0xFFFFFFFF,
+  0xFFE04A4A,
+  0xFFFFD23F,
+  0xFF6CC060,
+  0xFF40D0E0,
+  0xFF3A3F66,
+  0xFF8A2433,
+  0xFFFF77A8,
+  0xFFFFA64D,
+];

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pixel_kit/pixel_kit.dart' hide Rect;
 import 'package:video_kit/video_kit.dart';
 
 import '../editor.dart';
@@ -7,6 +8,7 @@ import '../layout.dart';
 import '../model.dart';
 import '../render.dart';
 import 'actions.dart';
+import 'art_controls.dart';
 import 'widgets.dart';
 
 final _compact = ButtonStyle(
@@ -19,6 +21,7 @@ enum InspectorTab {
   page('Page', Icons.dashboard_outlined),
   panel('Panel', Icons.crop_square),
   item('Item', Icons.touch_app_outlined),
+  paint('Paint', Icons.brush),
   comic('Comic', Icons.tune);
 
   const InspectorTab(this.label, this.icon);
@@ -46,6 +49,7 @@ class Inspector extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final narrow = box.maxWidth < 330;
+        final iconTabs = narrow;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -56,14 +60,20 @@ class Inspector extends StatelessWidget {
                 style: const ButtonStyle(
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  // Five words fit a 340 dp panel.
+                  padding: WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 6),
+                  ),
                 ),
                 segments: [
                   for (final t in InspectorTab.values)
                     ButtonSegment(
                       value: t,
                       tooltip: t.label,
-                      icon: narrow ? Icon(t.icon, size: 20) : null,
-                      label: narrow ? null : Text(t.label),
+                      icon: iconTabs ? Icon(t.icon, size: 20) : null,
+                      label: iconTabs
+                          ? null
+                          : Text(t.label, maxLines: 1, softWrap: false),
                     ),
                 ],
                 selected: {tab},
@@ -79,6 +89,7 @@ class Inspector extends StatelessWidget {
                     InspectorTab.page => _page(context),
                     InspectorTab.panel => _panel(context, narrow),
                     InspectorTab.item => _item(context),
+                    InspectorTab.paint => _paint(context),
                     InspectorTab.comic => _comic(context),
                   },
                 ),
@@ -176,6 +187,22 @@ class Inspector extends StatelessWidget {
             ),
           ),
         ),
+      Section('Painted borders (this page)'),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: const Text('Hand-painted panel borders'),
+        subtitle: const Text('Wobbly brush lines instead of straight ones'),
+        value: e.page.borderArt != null,
+        onChanged: (v) => e.setPageBorder(v ? BorderArt() : null),
+      ),
+      if (e.page.borderArt case final b?)
+        BorderControls(
+          editor: e,
+          border: b,
+          colors: _inkFor(c),
+          key: ValueKey('page-border-${e.pageIndex}'),
+        ),
       Section(
         'Layout',
         trailing: TextButton(
@@ -243,6 +270,29 @@ class Inspector extends StatelessWidget {
             ),
         ],
       ),
+      Section('Border'),
+      SegmentedButton<int>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: const [
+          ButtonSegment(value: 0, label: Text('Page')),
+          ButtonSegment(value: 1, label: Text('Straight')),
+          ButtonSegment(value: 2, label: Text('Painted')),
+        ],
+        selected: {p.borderArt == null ? 0 : (p.borderArt!.painted ? 2 : 1)},
+        onSelectionChanged: (v) => e.setPanelBorder(switch (v.first) {
+          0 => null,
+          1 => BorderArt(painted: false),
+          _ => (e.page.borderArt?.copy() ?? BorderArt())..painted = true,
+        }),
+      ),
+      if (p.borderArt case final b? when b.painted)
+        BorderControls(
+          editor: e,
+          border: b,
+          colors: _inkFor(e.comic),
+          key: ValueKey('panel-border-$i-${e.pageIndex}'),
+        ),
       Section('Background'),
       SegmentedButton<BackgroundKind>(
         showSelectedIcon: false,
@@ -432,6 +482,86 @@ class Inspector extends StatelessWidget {
           ),
         ],
       ),
+    ];
+  }
+
+  // ---- Paint ----
+
+  /// Colours to paint with: the palette when it is locked.
+  List<int> _inkFor(Comic c) =>
+      c.palette != null && c.palette!.colors.isNotEmpty
+      ? [for (final v in c.palette!.colors) v | 0xFF000000]
+      : paintColors;
+
+  List<Widget> _paint(BuildContext context) {
+    final c = e.comic;
+    final t = e.paintTool;
+    final text = Theme.of(context).textTheme;
+    final colors = _inkFor(c);
+    final usesEcho =
+        t == PaintTool.echo ||
+        ((t == PaintTool.brush || t == PaintTool.stamp) && e.art.echo);
+    return [
+      Section(
+        e.panel == null
+            ? 'Paint'
+            : 'Painting on panel ${e.selection.panel + 1}',
+        trailing: TextButton(
+          onPressed: e.panel?.paint == null ? null : e.clearPaint,
+          child: const Text('Clear'),
+        ),
+      ),
+      Text(
+        e.panel == null
+            ? 'Drag on a panel to paint on it. Undo works as usual.'
+            : 'Drag on the panel. Painting sits over the art, under the '
+                  'lettering.',
+        style: text.bodySmall,
+      ),
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 6,
+        children: [
+          for (final k in PaintTool.values)
+            ChoiceChip(
+              label: Text(k.label),
+              visualDensity: VisualDensity.compact,
+              selected: t == k,
+              onSelected: (_) => e.setPaintTool(k),
+            ),
+        ],
+      ),
+      Section(c.palette == null ? 'Colour' : 'Colour (${c.palette!.name})'),
+      if (t != PaintTool.eraser)
+        Swatches(
+          colors: colors,
+          value: e.paintInk(e.paintColor),
+          onChanged: (v) => e.setPaint(() => e.paintColor = v),
+        ),
+      if (usesEcho) ...[
+        Section('Echo colour'),
+        Swatches(
+          colors: colors,
+          value: e.paintInk(e.paintColor2),
+          onChanged: (v) => e.setPaint(() => e.paintColor2 = v),
+        ),
+      ],
+      if (t == PaintTool.pencil || t == PaintTool.eraser)
+        NumberStepper(
+          label: 'Size',
+          value: e.pencilSize,
+          min: 1,
+          max: 8,
+          format: (v) => '$v px',
+          onChanged: (v) => e.setPaint(() => e.pencilSize = v),
+        )
+      else ...[
+        Section(t.label),
+        ArtControls(
+          controls: e.art.controls(t.art),
+          onChange: (set) => e.setPaint(set),
+        ),
+      ],
     ];
   }
 
@@ -799,6 +929,143 @@ class _LetterControlsState extends State<_LetterControls> {
           colors: inkColors,
           value: l.outline,
           onChanged: (v) => e.updateLetter((x) => x.outline = v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Painted outline'),
+          subtitle: const Text('A wobbly brush line'),
+          value: l.painted,
+          onChanged: (v) => e.updateLetter((x) => x.painted = v),
+        ),
+        if (l.painted)
+          NumberStepper(
+            label: 'Brush width',
+            value: l.paintWidth,
+            min: 1,
+            max: 6,
+            format: (v) => '$v px',
+            onChanged: (v) => e.updateLetter((x) => x.paintWidth = v),
+          ),
+        if (l.painted || l.doodle != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Echo line'),
+            subtitle: const Text('A second, thinner line in another colour'),
+            value: l.echo,
+            onChanged: (v) => e.updateLetter((x) => x.echo = v),
+          ),
+        if (l.echo && (l.painted || l.doodle != null))
+          Swatches(
+            colors: inkColors,
+            value: l.echoColor,
+            onChanged: (v) => e.updateLetter((x) => x.echoColor = v),
+          ),
+        if (l.kind == LetterKind.sfx) ...[
+          Section('Doodles'),
+          Wrap(
+            spacing: 6,
+            children: [
+              ChoiceChip(
+                label: const Text('None'),
+                visualDensity: VisualDensity.compact,
+                selected: l.doodle == null,
+                onSelected: (_) => e.updateLetter((x) => x.doodle = null),
+              ),
+              for (final k in DoodleKind.values)
+                ChoiceChip(
+                  label: Text(k.label),
+                  visualDensity: VisualDensity.compact,
+                  selected: l.doodle == k,
+                  onSelected: (_) => e.updateLetter((x) => x.doodle = k),
+                ),
+            ],
+          ),
+          if (l.doodle != null) ...[
+            NumberStepper(
+              label: 'Doodle size',
+              value: l.doodleScale,
+              min: 1,
+              max: 6,
+              format: (v) => '×$v',
+              onChanged: (v) => e.updateLetter((x) => x.doodleScale = v),
+            ),
+            Swatches(
+              colors: inkColors,
+              value: l.doodleColor,
+              onChanged: (v) => e.updateLetter((x) => x.doodleColor = v),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// Controls of a painted border: width, wobble, dry edge, echo line.
+class BorderControls extends StatelessWidget {
+  const BorderControls({
+    super.key,
+    required this.editor,
+    required this.border,
+    required this.colors,
+  });
+
+  final Editor editor;
+  final BorderArt border;
+  final List<int> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = border;
+    Widget slider(String label, double v, void Function(double) set) => Row(
+      children: [
+        SizedBox(width: 84, child: Text(label)),
+        Expanded(
+          child: _KnobSlider(
+            value: v,
+            min: 0,
+            max: 1,
+            onDone: (x) => editor.edit(() => set(x)),
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NumberStepper(
+          label: 'Thickness',
+          value: b.width,
+          min: 1,
+          max: 8,
+          format: (v) => '$v px',
+          onChanged: (v) => editor.edit(() => b.width = v),
+        ),
+        slider('Wobble', b.wobble, (x) => b.wobble = x),
+        slider('Dry edge', b.dry, (x) => b.dry = x),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Echo line'),
+          subtitle: const Text('A thinner line inside, in a second colour'),
+          value: b.echo,
+          onChanged: (v) => editor.edit(() => b.echo = v),
+        ),
+        if (b.echo)
+          Swatches(
+            colors: colors,
+            value: b.echoColor,
+            onChanged: (v) => editor.edit(() => b.echoColor = v),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => editor.edit(() => b.seed++),
+            icon: const Icon(Icons.casino_outlined, size: 18),
+            label: const Text('Redraw'),
+          ),
         ),
       ],
     );

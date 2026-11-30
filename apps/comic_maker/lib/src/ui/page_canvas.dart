@@ -249,6 +249,41 @@ class _PageCanvasState extends State<PageCanvas> {
 
   Offset _downAt = Offset.zero;
 
+  // Painting (paint tab): raw pointers, so a tap paints at once.
+  int _paintPointer = -1;
+  int _paintPanel = -1;
+
+  (int, int)? _panelPixel(Offset local, int pi) {
+    final r = _panelRect(pi);
+    if (r == null) return null;
+    final p = _toPage(local);
+    return (p.dx.floor() - r.x, p.dy.floor() - r.y);
+  }
+
+  void _paintDown(PointerDownEvent d) {
+    if (_paintPointer != -1) return;
+    final p = _toPage(d.localPosition);
+    final pi = e.geometry.panelAt(p.dx.floor(), p.dy.floor());
+    if (pi < 0) return;
+    final px = _panelPixel(d.localPosition, pi)!;
+    _paintPointer = d.pointer;
+    _paintPanel = pi;
+    e.paintStart(pi, px.$1, px.$2);
+  }
+
+  void _paintMove(PointerMoveEvent d) {
+    if (d.pointer != _paintPointer) return;
+    final px = _panelPixel(d.localPosition, _paintPanel);
+    if (px != null) e.paintMove(px.$1, px.$2);
+  }
+
+  void _paintUp(PointerEvent d) {
+    if (d.pointer != _paintPointer) return;
+    _paintPointer = -1;
+    _paintPanel = -1;
+    e.paintEnd();
+  }
+
   void _panUpdate(DragUpdateDetails d) {
     if (_drag == _Drag.none) return;
     _acc += d.delta / _scale;
@@ -281,6 +316,33 @@ class _PageCanvasState extends State<PageCanvas> {
     return LayoutBuilder(
       builder: (context, box) {
         _fit(box.biggest);
+        final painter = CustomPaint(
+          size: box.biggest,
+          painter: _PagePainter(
+            image: _image,
+            editor: e,
+            fonts: widget.fonts,
+            scale: _scale,
+            origin: _origin,
+            accent: cs.primary,
+            revision: e.revision,
+            selection: e.selection,
+            backdrop: cs.surfaceContainerHighest,
+          ),
+        );
+        if (e.painting) {
+          return Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: _paintDown,
+            onPointerMove: _paintMove,
+            onPointerUp: _paintUp,
+            onPointerCancel: _paintUp,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.precise,
+              child: painter,
+            ),
+          );
+        }
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Moves count from where the finger went down (pixel-exact).
@@ -293,20 +355,7 @@ class _PageCanvasState extends State<PageCanvas> {
           onPanCancel: _panEnd,
           child: MouseRegion(
             cursor: SystemMouseCursors.precise,
-            child: CustomPaint(
-              size: box.biggest,
-              painter: _PagePainter(
-                image: _image,
-                editor: e,
-                fonts: widget.fonts,
-                scale: _scale,
-                origin: _origin,
-                accent: cs.primary,
-                revision: e.revision,
-                selection: e.selection,
-                backdrop: cs.surfaceContainerHighest,
-              ),
-            ),
+            child: painter,
           ),
         );
       },

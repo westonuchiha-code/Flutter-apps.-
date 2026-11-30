@@ -129,6 +129,8 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   static InspectorTab? _tabFor(Selection s, InspectorTab current) {
+    // Painting keeps its tab while panels are picked.
+    if (current == InspectorTab.paint) return null;
     if (s.kind == SelKind.sprite || s.kind == SelKind.letter) {
       return InspectorTab.item;
     }
@@ -151,7 +153,12 @@ class _EditorPageState extends State<EditorPage> {
     if (s == _lastSel) return;
     _lastSel = s;
     final next = _tabFor(s, _tab);
-    if (next != null && next != _tab) setState(() => _tab = next);
+    if (next != null && next != _tab) _setTab(next);
+  }
+
+  void _setTab(InspectorTab t) {
+    e.setPainting(t == InspectorTab.paint);
+    setState(() => _tab = t);
   }
 
   bool _typing() {
@@ -343,7 +350,7 @@ class _EditorPageState extends State<EditorPage> {
       editor: e,
       fonts: widget.fonts,
       tab: _tab,
-      onTab: (t) => setState(() => _tab = t),
+      onTab: _setTab,
     );
     final divider = Theme.of(context).dividerColor;
     if (size.width >= 760 || size.width > size.height) {

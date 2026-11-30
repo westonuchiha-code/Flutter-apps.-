@@ -156,6 +156,13 @@ class Lettering {
     int? textColor,
     int? fill,
     int? outline,
+    this.painted = false,
+    this.paintWidth = 2,
+    this.echo = false,
+    this.echoColor = 0xFFE04A4A,
+    this.doodle,
+    this.doodleColor = 0xFFE04A4A,
+    this.doodleScale = 2,
   }) : textColor = textColor ?? (kind == LetterKind.sfx ? 0xFFFFD23F : ink),
        fill = fill ?? (kind == LetterKind.caption ? 0xFFFFF4C2 : paper),
        outline = outline ?? ink;
@@ -179,6 +186,18 @@ class Lettering {
   int wrap;
   int textColor, fill, outline;
 
+  /// Hand-painted outline (a wobbly brush line instead of a straight pixel
+  /// ring), its width, and an optional echo line beside it.
+  bool painted;
+  int paintWidth;
+  bool echo;
+  int echoColor;
+
+  /// Doodle stamps decorating a sound effect (null = none).
+  DoodleKind? doodle;
+  int doodleColor;
+  int doodleScale;
+
   Map<String, Object?> toJson() => {
     'kind': kind.name,
     'text': text,
@@ -192,6 +211,13 @@ class Lettering {
     'textColor': hexOf(textColor),
     'fill': hexOf(fill),
     'outline': hexOf(outline),
+    if (painted) 'painted': true,
+    if (painted) 'paintWidth': paintWidth,
+    if (echo) 'echo': true,
+    if (echo) 'echoColor': hexOf(echoColor),
+    if (doodle != null) 'doodle': doodle!.name,
+    if (doodle != null) 'doodleColor': hexOf(doodleColor),
+    if (doodle != null) 'doodleScale': doodleScale,
   };
 
   factory Lettering.fromJson(Map j) {
@@ -213,6 +239,119 @@ class Lettering {
       textColor: _color(j['textColor'], def.textColor),
       fill: _color(j['fill'], def.fill),
       outline: _color(j['outline'], def.outline),
+      painted: j['painted'] == true,
+      paintWidth: _int(j['paintWidth'], 2).clamp(1, 6),
+      echo: j['echo'] == true,
+      echoColor: _color(j['echoColor'], def.echoColor),
+      doodle: DoodleKind.values.where((k) => k.name == j['doodle']).firstOrNull,
+      doodleColor: _color(j['doodleColor'], def.doodleColor),
+      doodleScale: _int(j['doodleScale'], 2).clamp(1, 6),
+    );
+  }
+}
+
+/// Hand-painted pixels over a panel's art (made with the paint tools).
+/// Stored at the panel's top-left; it grows to fit the panel and is cropped
+/// when the panel is smaller. 0 = nothing painted there.
+class PaintLayer {
+  PaintLayer(this.w, this.h, [Uint32List? pixels])
+    : pixels = pixels ?? Uint32List(w * h);
+
+  int w, h;
+  Uint32List pixels;
+  String? _png;
+
+  bool get isEmpty => pixels.every((v) => (v >>> 24) == 0);
+
+  /// Call after changing [pixels] (drops the cached PNG).
+  void touch() => _png = null;
+
+  /// Grows to at least [nw]×[nh], keeping what is painted.
+  void ensure(int nw, int nh) {
+    final tw = nw > w ? nw : w, th = nh > h ? nh : h;
+    if (tw == w && th == h) return;
+    final out = Uint32List(tw * th);
+    for (var y = 0; y < h; y++) {
+      out.setRange(y * tw, y * tw + w, pixels, y * w);
+    }
+    w = tw;
+    h = th;
+    pixels = out;
+    touch();
+  }
+
+  PaintLayer copy() => PaintLayer(w, h, Uint32List.fromList(pixels));
+
+  Map<String, Object?> toJson() => {
+    'w': w,
+    'h': h,
+    'png': _png ??= base64Encode(toPng(pixels, w, h)),
+  };
+
+  static PaintLayer? fromJson(Object? j) {
+    if (j is! Map || j['png'] is! String) return null;
+    try {
+      final pic = decodePicture(base64Decode(j['png'] as String));
+      if (pic == null || pic.width > 4096 || pic.height > 4096) return null;
+      return PaintLayer(pic.width, pic.height, pic.pixels);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Hand-painted panel borders: a wobbly brush line inside the panel edge,
+/// with an optional thinner echo line in a second colour beside it.
+class BorderArt {
+  BorderArt({
+    this.painted = true,
+    this.width = 3,
+    this.wobble = 0.5,
+    this.dry = 0.3,
+    this.echo = false,
+    this.echoColor = 0xFFE04A4A,
+    this.seed = 1,
+  });
+
+  /// False = "straight" (used by a panel to opt out of its page's look).
+  bool painted;
+  int width;
+  double wobble, dry;
+  bool echo;
+  int echoColor;
+  int seed;
+
+  BorderArt copy() => BorderArt(
+    painted: painted,
+    width: width,
+    wobble: wobble,
+    dry: dry,
+    echo: echo,
+    echoColor: echoColor,
+    seed: seed,
+  );
+
+  Map<String, Object?> toJson() => {
+    'painted': painted,
+    'width': width,
+    'wobble': wobble,
+    'dry': dry,
+    'echo': echo,
+    'echoColor': hexOf(echoColor),
+    'seed': seed,
+  };
+
+  static BorderArt? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final d = BorderArt();
+    return BorderArt(
+      painted: j['painted'] != false,
+      width: _int(j['width'], d.width).clamp(1, 8),
+      wobble: _dbl(j['wobble'], d.wobble).clamp(0.0, 1.0),
+      dry: _dbl(j['dry'], d.dry).clamp(0.0, 1.0),
+      echo: j['echo'] == true,
+      echoColor: _color(j['echoColor'], d.echoColor),
+      seed: _int(j['seed'], 1),
     );
   }
 }
@@ -222,6 +361,8 @@ class Panel {
     Background? background,
     List<SpriteItem>? sprites,
     List<Lettering>? letters,
+    this.paint,
+    this.borderArt,
   }) : background = background ?? Background(),
        sprites = sprites ?? [],
        letters = letters ?? [];
@@ -234,10 +375,18 @@ class Panel {
   /// Back to front; always drawn over the sprites.
   final List<Lettering> letters;
 
+  /// Hand-painted pixels over the art (null = none).
+  PaintLayer? paint;
+
+  /// This panel's border look; null follows the page's.
+  BorderArt? borderArt;
+
   Map<String, Object?> toJson() => {
     'background': background.toJson(),
     'sprites': [for (final s in sprites) s.toJson()],
     'letters': [for (final l in letters) l.toJson()],
+    if (paint != null && !paint!.isEmpty) 'paint': paint!.toJson(),
+    if (borderArt != null) 'borderArt': borderArt!.toJson(),
   };
 
   factory Panel.fromJson(Object? j) {
@@ -252,17 +401,22 @@ class Panel {
         for (final l in _list(j['letters']))
           if (l is Map) Lettering.fromJson(l),
       ],
+      paint: PaintLayer.fromJson(j['paint']),
+      borderArt: BorderArt.fromJson(j['borderArt']),
     );
   }
 }
 
 class ComicPage {
-  ComicPage({required this.layout, List<Panel>? panels})
+  ComicPage({required this.layout, List<Panel>? panels, this.borderArt})
     : panels = panels ?? [] {
     fitPanels();
   }
 
   LayoutNode layout;
+
+  /// Painted borders for this page's panels (null = straight borders).
+  BorderArt? borderArt;
 
   /// One per layout leaf, in reading order.
   final List<Panel> panels;
@@ -279,6 +433,7 @@ class ComicPage {
   Map<String, Object?> toJson() => {
     'layout': layout.toJson(),
     'panels': [for (final p in panels) p.toJson()],
+    if (borderArt != null) 'borderArt': borderArt!.toJson(),
   };
 
   factory ComicPage.fromJson(Object? j) {
@@ -286,6 +441,7 @@ class ComicPage {
     return ComicPage(
       layout: LayoutNode.fromJson(j['layout']),
       panels: [for (final p in _list(j['panels'])) Panel.fromJson(p)],
+      borderArt: BorderArt.fromJson(j['borderArt']),
     );
   }
 }
@@ -534,6 +690,8 @@ class Comic {
     );
   }
 }
+
+double _dbl(Object? v, double def) => v is num ? v.toDouble() : def;
 
 int _int(Object? v, [int def = 0]) => v is num ? v.toInt() : def;
 

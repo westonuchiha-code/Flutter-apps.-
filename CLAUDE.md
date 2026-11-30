@@ -241,7 +241,8 @@ apps/        # one folder per Flutter application
              #                      formats (CLUT, S3TC, VQ) with their memory limits
              #   comic_maker      - Pixel Comic Maker: pages of panels (11 layouts, draggable gutters),
              #                      Locker sprites/pictures/tile maps, balloons/captions/SFX in pixel
-             #                      fonts, palette lock, video_kit finishes; .cbz/PNG/GIF the XMB reads
+             #                      fonts, palette lock, video_kit finishes; .cbz/PNG/GIF the XMB reads; paint
+             #                      layer per panel + brush-art tools, painted borders/outlines/doodles
              #   chip_tracker     - Chip Tracker: patterns/order list/instruments (envelopes, Locker
              #                      waves + samples) for each chip_synth machine's real channels,
              #                      driver at the frame rate through chip.machine(), classic
@@ -260,7 +261,8 @@ packages/    # shared Dart/Flutter packages
              #   fx_kit        - pure-Dart stereo effects (11), FxChain, SoundPreset format
              #   pixel_kit     - pure-Dart pixel art core: sprites (layers x frames), palettes,
              #                   median-cut + dithering, drawing tools, brush art (wobbly
-             #                   brush strokes + echo, hatch, crayon, doodle stamps), selections, tile sets/maps,
+             #                   brush strokes + echo, hatch, crayon, doodle stamps; ArtSettings + ArtControl
+             #                   describe the tools' settings/panel for both Forge and Comic Maker), selections, tile sets/maps,
              #                   PNG, sprite sheets, exact-colour GIF (package:image)
              #   light_capture - webcam frames on Windows/Linux, brightness or colour (BGRA,
              #                   `color: true, width: N`); the official camera plugin can't

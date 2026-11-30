@@ -10,151 +10,62 @@ class ArtPanel extends StatelessWidget {
 
   final Editor e;
 
-  static const _turns = ['0°', '90°', '180°', '270°', 'Random'];
+  static px.ArtTool _tool(Tool t) => switch (t) {
+    Tool.echo => px.ArtTool.echo,
+    Tool.hatch => px.ArtTool.hatch,
+    Tool.crayon => px.ArtTool.crayon,
+    Tool.stamp => px.ArtTool.stamp,
+    _ => px.ArtTool.brush,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final a = e.art;
     final t = e.tool;
     final text = Theme.of(context).textTheme;
 
-    Widget slider(
-      String label,
-      double value,
-      double min,
-      double max,
-      void Function(double) set, {
-      int? divisions,
-      String Function(double)? show,
-    }) => _SliderRow(
-      label: label,
-      value: value.clamp(min, max),
-      min: min,
-      max: max,
-      divisions: divisions,
-      display: show ?? (v) => '${(v * 100).round()}%',
-      onChanged: (v) => e.setArt((_) => set(v)),
-    );
-
-    Widget intSlider(
-      String label,
-      int value,
-      int min,
-      int max,
-      void Function(int) set, {
-      String unit = ' px',
-    }) => slider(
-      label,
-      value.toDouble(),
-      min.toDouble(),
-      max.toDouble(),
-      (v) => set(v.round()),
-      divisions: max - min,
-      show: (v) => '${v.round()}$unit',
-    );
-
-    final echoTiles = <Widget>[
-      SwitchListTile(
+    Widget tile(px.ArtControl c) => switch (c) {
+      px.ArtSlider() => _SliderRow(
+        label: c.label,
+        value: c.get().clamp(c.min, c.max),
+        min: c.min,
+        max: c.max,
+        divisions: c.divisions,
+        display: c.unit.show,
+        onChanged: (v) => e.setArt((_) => c.set(v)),
+      ),
+      px.ArtSwitch() => SwitchListTile(
         dense: true,
         contentPadding: EdgeInsets.zero,
-        title: const Text('Echo line'),
-        subtitle: const Text('A second line beside it, in the second colour'),
-        value: a.echo,
-        onChanged: (v) => e.setArt((s) => s.echo = v),
+        title: Text(c.label),
+        subtitle: c.subtitle == null ? null : Text(c.subtitle!),
+        value: c.get(),
+        onChanged: (v) => e.setArt((_) => c.set(v)),
       ),
-      if (a.echo || t == Tool.echo) ...[
-        intSlider('Echo across', a.echoDx, -8, 8, (v) => a.echoDx = v),
-        intSlider('Echo down', a.echoDy, -8, 8, (v) => a.echoDy = v),
-      ],
-    ];
-
-    final tiles = switch (t) {
-      Tool.brush => <Widget>[
-        intSlider('Width', a.width, 1, 24, (v) => a.width = v),
-        slider('Wobble', a.wobble, 0, 1, (v) => a.wobble = v),
-        slider('Dry edge', a.dry, 0, 1, (v) => a.dry = v),
-        slider('Taper', a.taper, 0, 1, (v) => a.taper = v),
-        ...echoTiles,
-      ],
-      Tool.echo => <Widget>[
-        Text(
-          'Tap a line to copy it beside itself in the second colour '
-          '(under the art). Tap empty paper to echo everything on the layer '
-          '(or in the selection).',
-          style: text.bodySmall,
+      px.ArtChoice() => _Full(
+        Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (c.label != null) Text(c.label!, style: text.labelLarge),
+            for (var i = 0; i < c.options.length; i++)
+              ChoiceChip(
+                label: Text(c.options[i]),
+                visualDensity: VisualDensity.compact,
+                selected: c.get() == i,
+                onSelected: (_) => e.setArt((_) => c.set(i)),
+              ),
+          ],
         ),
-        intSlider('Echo across', a.echoDx, -8, 8, (v) => a.echoDx = v),
-        intSlider('Echo down', a.echoDy, -8, 8, (v) => a.echoDy = v),
-      ],
-      Tool.hatch => <Widget>[
-        slider(
-          'Angle',
-          a.hatchAngle,
-          0,
-          180,
-          (v) => a.hatchAngle = v.roundToDouble(),
-          divisions: 36,
-          show: (v) => '${v.round()}°',
-        ),
-        slider('Density', a.hatchDensity, 0, 1, (v) => a.hatchDensity = v),
-        slider('Roughness', a.hatchRough, 0, 1, (v) => a.hatchRough = v),
-        intSlider('Line width', a.hatchThick, 1, 4, (v) => a.hatchThick = v),
-        intSlider('Brush size', a.areaSize, 2, 32, (v) => a.areaSize = v),
-        _onFilled(a),
-        _fillButton(Icons.select_all, 'Hatch the selection'),
-      ],
-      Tool.crayon => <Widget>[
-        slider('Density', a.crayonDensity, 0, 1, (v) => a.crayonDensity = v),
-        slider('Grain', a.crayonGrain, 0, 1, (v) => a.crayonGrain = v),
-        intSlider('Brush size', a.areaSize, 2, 32, (v) => a.areaSize = v),
-        _onFilled(a),
-        _fillButton(Icons.select_all, 'Crayon the selection'),
-      ],
-      Tool.stamp => <Widget>[
-        _Full(
-          Wrap(
-            spacing: 6,
-            runSpacing: 0,
-            children: [
-              for (final k in px.DoodleKind.values)
-                ChoiceChip(
-                  label: Text(k.label),
-                  visualDensity: VisualDensity.compact,
-                  selected: a.stamp == k,
-                  onSelected: (_) => e.setArt((s) => s.stamp = k),
-                ),
-            ],
-          ),
-        ),
-        intSlider(
-          'Size',
-          a.stampScale,
-          1,
-          8,
-          (v) => a.stampScale = v,
-          unit: '×',
-        ),
-        slider('Loose hand', a.stampLoose, 0, 1, (v) => a.stampLoose = v),
-        _Full(
-          Wrap(
-            spacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('Turn', style: text.labelLarge),
-              for (var i = 0; i < _turns.length; i++)
-                ChoiceChip(
-                  label: Text(_turns[i]),
-                  visualDensity: VisualDensity.compact,
-                  selected: a.stampTurn == i,
-                  onSelected: (_) => e.setArt((s) => s.stampTurn = i),
-                ),
-            ],
-          ),
-        ),
-        ...echoTiles,
-      ],
-      _ => const <Widget>[],
+      ),
+      px.ArtNote() => _Full(Text(c.text, style: text.bodySmall)),
     };
+
+    final tiles = <Widget>[
+      for (final c in e.art.controls(_tool(t))) tile(c),
+      if (t == Tool.hatch) _fillButton(Icons.select_all, 'Hatch the selection'),
+      if (t == Tool.crayon)
+        _fillButton(Icons.select_all, 'Crayon the selection'),
+    ];
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -178,14 +89,6 @@ class ArtPanel extends StatelessWidget {
       },
     );
   }
-
-  Widget _onFilled(ArtSettings a) => SwitchListTile(
-    dense: true,
-    contentPadding: EdgeInsets.zero,
-    title: const Text('Only on coloured pixels'),
-    value: a.onFilled,
-    onChanged: (v) => e.setArt((s) => s.onFilled = v),
-  );
 
   Widget _fillButton(IconData icon, String label) => Align(
     alignment: Alignment.centerLeft,

@@ -5,6 +5,7 @@
 /// one plain colour (what comic readers look for).
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pixel_kit/pixel_kit.dart';
@@ -14,6 +15,7 @@ import 'balloon.dart';
 import 'glyphs.dart';
 import 'layout.dart';
 import 'model.dart';
+import 'painted.dart';
 
 /// Effects offered as finishes: the video_kit machines and signals that
 /// make sense on a still picture (no motion-only ones).
@@ -129,6 +131,18 @@ Uint32List renderPanelArt(Comic comic, Panel p, int w, int h) {
       flipY: s.flipY,
     );
   }
+  final paint = p.paint;
+  if (paint != null) {
+    for (var y = 0; y < math.min(h, paint.h); y++) {
+      for (var x = 0; x < math.min(w, paint.w); x++) {
+        final c = paint.pixels[y * paint.w + x];
+        final a = c >>> 24;
+        if (a == 0) continue;
+        final i = y * w + x;
+        px[i] = a == 255 ? c : blendOver(px[i], c);
+      }
+    }
+  }
   return px;
 }
 
@@ -140,6 +154,8 @@ Uint32List renderPanel(
   int h,
   Map<String, GlyphFont> fonts, {
   bool finished = true,
+  BorderArt? border,
+  int seed = 0,
 }) {
   var px = renderPanelArt(comic, p, w, h);
   final f = comic.finish;
@@ -171,11 +187,28 @@ Uint32List renderPanel(
       textColor: snap(l.textColor),
       fill: snap(l.fill),
       outline: snap(l.outline),
+      painted: l.painted,
+      paintWidth: l.paintWidth,
+      echo: l.echo,
+      echoColor: snap(l.echoColor),
+      doodle: l.doodle,
+      doodleColor: snap(l.doodleColor),
+      doodleScale: l.doodleScale,
     );
     drawLettering(px, w, h, colours, font);
   }
   final b = comic.border.clamp(0, (w < h ? w : h) ~/ 2);
-  if (b > 0) {
+  if (border != null) {
+    paintBorder(
+      px,
+      w,
+      h,
+      border,
+      snap(comic.borderColor),
+      snap(border.echoColor),
+      seed,
+    );
+  } else if (b > 0) {
     final c = snap(comic.borderColor);
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
@@ -208,6 +241,8 @@ Uint32List renderPage(
       r.h,
       fonts,
       finished: finished,
+      border: effectiveBorder(page, page.panels[i]),
+      seed: index * 13 + i,
     );
     for (var y = 0; y < r.h; y++) {
       out.setRange((r.y + y) * w + r.x, (r.y + y) * w + r.x + r.w, px, y * r.w);

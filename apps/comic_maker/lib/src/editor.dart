@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:pixel_kit/pixel_kit.dart';
@@ -30,6 +31,25 @@ class Selection {
   int get hashCode => Object.hash(kind, panel, index);
 }
 
+/// The tools for painting on a panel.
+enum PaintTool {
+  pencil('Pencil', ArtTool.brush),
+  eraser('Eraser', ArtTool.brush),
+  brush('Brush', ArtTool.brush),
+  echo('Echo', ArtTool.echo),
+  hatch('Hatch', ArtTool.hatch),
+  crayon('Crayon', ArtTool.crayon),
+  stamp('Stamp', ArtTool.stamp);
+
+  const PaintTool(this.label, this.art);
+  final String label;
+
+  /// The shared art tool whose settings this uses.
+  final ArtTool art;
+
+  bool get isArt => index >= PaintTool.brush.index;
+}
+
 class Editor extends ChangeNotifier {
   Editor(this.comic);
 
@@ -51,6 +71,190 @@ class Editor extends ChangeNotifier {
 
   bool _dragging = false;
   bool get dragging => _dragging;
+
+  // ---- Painting on a panel ----
+
+  /// Paint mode: drags on the page paint on the panel under the finger.
+  bool painting = false;
+  PaintTool paintTool = PaintTool.brush;
+  int pencilSize = 1;
+  int paintColor = 0xFF16161D, paintColor2 = 0xFFE04A4A;
+
+  /// Settings of the brush-art tools (shared with Pixel Forge).
+  final art = ArtSettings();
+
+  int _artSeed = 1;
+  int _strokeSeed = 1, _strokePanel = -1;
+  Uint32List? _strokeBase;
+  bool _strokeMadeLayer = false;
+  final _path = <BrushPoint>[];
+
+  void setPainting(bool on) {
+    if (painting == on) return;
+    painting = on;
+    notifyListeners();
+  }
+
+  void setPaintTool(PaintTool t) {
+    paintTool = t;
+    notifyListeners();
+  }
+
+  /// Changes a paint setting (colours, sizes, art settings).
+  void setPaint(void Function() change) {
+    change();
+    notifyListeners();
+  }
+
+  /// A colour as it will be painted: snapped to the palette lock.
+  int paintInk(int c) {
+    final p = comic.palette;
+    final solid = c | 0xFF000000;
+    return p == null || p.colors.isEmpty ? solid : p.nearest(solid);
+  }
+
+  /// Starts a stroke in panel [pi] at panel pixel ([x], [y]).
+  void paintStart(int pi, int x, int y) {
+    if (pi < 0 || pi >= page.panels.length) return;
+    final r = geometry.panels[pi];
+    selection = Selection(SelKind.panel, panel: pi);
+    beginDrag();
+    final panel = page.panels[pi];
+    _strokeMadeLayer = panel.paint == null;
+    final layer = panel.paint ??= PaintLayer(r.w, r.h);
+    layer.ensure(r.w, r.h);
+    _strokePanel = pi;
+    _strokeBase = Uint32List.fromList(layer.pixels);
+    _strokeSeed = _artSeed++;
+    _path
+      ..clear()
+      ..add((x, y));
+    dragged(_renderStroke);
+  }
+
+  void paintMove(int x, int y) {
+    if (_strokePanel < 0) return;
+    if (_path.isNotEmpty && _path.last == (x, y)) return;
+    _path.add((x, y));
+    dragged(_renderStroke);
+  }
+
+  void paintEnd() {
+    if (_strokePanel < 0) return;
+    final pi = _strokePanel;
+    final layer = pi < page.panels.length ? page.panels[pi].paint : null;
+    final unchanged =
+        layer != null &&
+        _strokeBase != null &&
+        _sameLayer(layer.pixels, _strokeBase!);
+    _strokePanel = -1;
+    _strokeBase = null;
+    if (unchanged) {
+      // Nothing changed (an eraser over paper): no undo step, no layer.
+      if (_strokeMadeLayer) page.panels[pi].paint = null;
+      _dragging = false;
+      if (_undo.isNotEmpty) _undo.removeLast();
+      revision++;
+      notifyListeners();
+      return;
+    }
+    endDrag();
+  }
+
+  bool _sameLayer(Uint32List a, Uint32List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Redraws the live stroke over the pixels the layer had before it.
+  void _renderStroke() {
+    final pi = _strokePanel;
+    final base = _strokeBase;
+    if (pi < 0 || base == null || pi >= page.panels.length) return;
+    final layer = page.panels[pi].paint;
+    if (layer == null) return;
+    final r = geometry.panels[pi];
+    layer.pixels.setAll(0, base);
+    // Only the panel itself can be painted (the layer may be bigger).
+    final c = Canvas(
+      layer.pixels,
+      layer.w,
+      layer.h,
+      mask: Rect(0, 0, r.w, r.h),
+    );
+    final ink = paintInk(paintColor), ink2 = paintInk(paintColor2);
+    final (x, y) = _path.last;
+    switch (paintTool) {
+      case PaintTool.pencil:
+        for (var i = 0; i < _path.length; i++) {
+          final (px, py) = _path[i];
+          if (i == 0) {
+            c.brush(px, py, ink, size: pencilSize);
+          } else {
+            c.line(
+              _path[i - 1].$1,
+              _path[i - 1].$2,
+              px,
+              py,
+              ink,
+              size: pencilSize,
+            );
+          }
+        }
+      case PaintTool.eraser:
+        for (var i = 0; i < _path.length; i++) {
+          final (px, py) = _path[i];
+          if (i == 0) {
+            c.brush(px, py, 0, size: pencilSize);
+          } else {
+            c.line(
+              _path[i - 1].$1,
+              _path[i - 1].$2,
+              px,
+              py,
+              0,
+              size: pencilSize,
+            );
+          }
+        }
+      case PaintTool.echo:
+        final under = x >= 0 && y >= 0 && x < layer.w && y < layer.h
+            ? layer.pixels[y * layer.w + x]
+            : 0;
+        echoExisting(
+          c,
+          art.echoDx,
+          art.echoDy,
+          ink2,
+          only: under != 0 ? under : null,
+        );
+      case PaintTool.brush:
+      case PaintTool.hatch:
+      case PaintTool.crayon:
+      case PaintTool.stamp:
+        art.stroke(c, paintTool.art, _path, ink, ink2, _strokeSeed);
+    }
+    layer.touch();
+  }
+
+  /// Removes everything painted on the selected panel.
+  void clearPaint() {
+    final p = panel;
+    if (p == null || p.paint == null) return;
+    edit(() => p.paint = null);
+  }
+
+  /// Painted borders: [BorderArt] for the page (null = straight).
+  void setPageBorder(BorderArt? b) => edit(() => page.borderArt = b);
+
+  /// A panel's own border look (null = follow the page).
+  void setPanelBorder(BorderArt? b) {
+    final p = panel;
+    if (p != null) edit(() => p.borderArt = b);
+  }
 
   ComicPage get page => comic.pages[pageIndex];
   PageGeometry get geometry =>
