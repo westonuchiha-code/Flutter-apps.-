@@ -262,6 +262,7 @@ void bassBar(
   required int inst,
   int vol = 14,
   int lo = 31,
+  bool gap = true,
 }) {
   int approach(int from, int toRoot, {bool above = false}) {
     var target = bassLow(toRoot, lo);
@@ -349,7 +350,7 @@ void bassBar(
         math.min(len, sp.len - off),
         inst: inst,
         vol: v,
-        gap: true,
+        gap: gap,
       );
     }
   }
