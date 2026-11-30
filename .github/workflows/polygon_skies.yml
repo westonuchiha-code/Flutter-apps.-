@@ -1,0 +1,83 @@
+name: Polygon Skies
+
+# Renders "Polygon Skies" (apps/chip_tracker/tool/polygon_skies: every part a
+# Chip Tracker song, mixed by our own code) and publishes it as the
+# polygon-skies-latest pre-release: 12 instrumental tracks as MP3 (one by one
+# and zipped) and WAV (zipped).
+on:
+  push:
+    paths:
+      - "apps/chip_tracker/tool/polygon_skies/**"
+      - "apps/chip_tracker/lib/**"
+      - "packages/chip_synth/**"
+      - "packages/fx_kit/**"
+      - "packages/mp3_kit/**"
+      - ".github/workflows/polygon_skies.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: polygon-skies-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        runner: [make_polygon_skies, make_mellow, make_mid, make_hard]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+      - name: Render
+        working-directory: apps/chip_tracker
+        env:
+          OUT: ${{ github.workspace }}/out
+        run: |
+          flutter pub get
+          flutter test --timeout none tool/polygon_skies/${{ matrix.runner }}_test.dart
+          ls -l "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tracks-${{ matrix.runner }}
+          path: |
+            out/*.mp3
+            out/*.wav
+          retention-days: 3
+
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tracks-*
+          merge-multiple: true
+          path: out
+      - name: Package
+        run: |
+          cd out
+          ls -l
+          test "$(ls *.mp3 | wc -l)" -eq 12
+          mkdir -p "../pack/mp3/Polygon Skies" "../pack/wav/Polygon Skies"
+          cp *.mp3 "../pack/mp3/Polygon Skies/"
+          cp *.wav "../pack/wav/Polygon Skies/"
+          (cd ../pack/mp3 && zip -qr ../../Polygon-Skies-MP3.zip "Polygon Skies")
+          (cd ../pack/wav && zip -qr ../../Polygon-Skies-WAV.zip "Polygon Skies")
+      - name: Replace the polygon-skies-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete polygon-skies-latest --cleanup-tag --yes || true
+          gh release create polygon-skies-latest Polygon-Skies-MP3.zip out/*.mp3 \
+            Polygon-Skies-WAV.zip \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Polygon Skies (latest render)" \
+            --notes "The soundtrack to an imaginary 1998 3D platformer, played on old sound chips (SNES, Genesis, Amiga, C64, AdLib, SCC, POKEY, VRC6) in a jazz hop style. Rendered by apps/chip_tracker/tool/polygon_skies from ${GITHUB_SHA::7}: 12 instrumental tracks as MP3 (320 kbps, one by one and zipped) and WAV (zipped). Every part is a Chip Tracker song in apps/chip_tracker/samples/polygon_skies."
