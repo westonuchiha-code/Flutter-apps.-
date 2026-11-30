@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:pixel_kit/pixel_kit.dart';
 import 'package:pixel_kit/pixel_kit.dart' as pk;
+import 'package:pixel_kit/pixel_kit.dart' as px;
 
 enum Tool {
   pencil('Pencil', 'B'),
@@ -12,11 +13,66 @@ enum Tool {
   ellipse('Ellipse', 'O'),
   fill('Fill', 'G'),
   picker('Pick colour', 'I'),
-  select('Select', 'M');
+  select('Select', 'M'),
+  brush('Brush', 'P'),
+  echo('Echo line', 'K'),
+  hatch('Dry-brush hatch', 'H'),
+  crayon('Crayon', 'C'),
+  stamp('Doodle stamp', 'S');
 
   const Tool(this.label, this.key);
   final String label;
   final String key;
+
+  /// The brush-art tools, which have a settings panel.
+  bool get isArt => index >= Tool.brush.index;
+}
+
+/// Settings of the brush-art tools (one set shared by all of them).
+class ArtSettings {
+  // Brush.
+  int width = 4;
+  double wobble = 0.5, dry = 0.35, taper = 0.6;
+
+  // Echo (brush, stamps, and the echo tool): drawn in the second colour.
+  bool echo = false;
+  int echoDx = 2, echoDy = 2;
+
+  // Hatch and crayon.
+  int areaSize = 8;
+  double hatchAngle = 45, hatchDensity = 0.5, hatchRough = 0.5;
+  int hatchThick = 1;
+  double crayonDensity = 0.6, crayonGrain = 0.5;
+  bool onFilled = false;
+
+  // Stamps. [stampTurn] 0-3 = 0/90/180/270 degrees, 4 = a random one each time.
+  px.DoodleKind stamp = px.DoodleKind.star;
+  int stampScale = 2, stampTurn = 0;
+  double stampLoose = 0.5;
+
+  /// Back to the starting values.
+  void reset() {
+    final d = ArtSettings();
+    width = d.width;
+    wobble = d.wobble;
+    dry = d.dry;
+    taper = d.taper;
+    echo = d.echo;
+    echoDx = d.echoDx;
+    echoDy = d.echoDy;
+    areaSize = d.areaSize;
+    hatchAngle = d.hatchAngle;
+    hatchDensity = d.hatchDensity;
+    hatchRough = d.hatchRough;
+    hatchThick = d.hatchThick;
+    crayonDensity = d.crayonDensity;
+    crayonGrain = d.crayonGrain;
+    onFilled = d.onFilled;
+    stamp = d.stamp;
+    stampScale = d.stampScale;
+    stampTurn = d.stampTurn;
+    stampLoose = d.stampLoose;
+  }
 }
 
 sealed class _Undo {}
@@ -44,6 +100,15 @@ class Editor extends ChangeNotifier {
   int layer = 0;
   Tool tool = Tool.pencil;
   int brushSize = 1;
+
+  /// Brush-art tool settings.
+  final art = ArtSettings();
+
+  /// Each art stroke gets the next seed, so a drag re-renders identically
+  /// while it is live, and no two strokes are the same.
+  int artSeed = 1;
+  int _strokeSeed = 1;
+  final _path = <px.BrushPoint>[];
   bool mirrorX = false, mirrorY = false;
   bool shapeFilled = false;
 
@@ -229,10 +294,142 @@ class Editor extends ChangeNotifier {
         c.brush(x, y, _ink, size: brushSize);
       case Tool.fill:
         c.fill(x, y, primary, global: fillGlobal);
+      case Tool.brush:
+      case Tool.hatch:
+      case Tool.crayon:
+      case Tool.stamp:
+        _strokeSeed = artSeed++;
+        _path
+          ..clear()
+          ..add((x, y));
+        _renderArt();
+      case Tool.echo:
+        final under = sprite.inside(x, y) ? cel[y * sprite.width + x] : 0;
+        px.echoExisting(
+          c,
+          art.echoDx,
+          art.echoDy,
+          secondary,
+          only: under != 0 ? under : null,
+        );
       default:
         _drawShape(x, y);
     }
     _changed();
+  }
+
+  /// Re-draws the live art stroke from the cel as it was before it.
+  void _renderArt() {
+    cel.setAll(0, _before!);
+    final c = _canvas();
+    final a = art;
+    switch (tool) {
+      case Tool.brush:
+        px.brushStroke(
+          c,
+          _path,
+          primary,
+          px.BrushStyle(
+            width: a.width.toDouble(),
+            wobble: a.wobble,
+            dry: a.dry,
+            taper: a.taper,
+            echo: a.echo,
+            echoDx: a.echoDx,
+            echoDy: a.echoDy,
+            echoColor: secondary,
+            seed: _strokeSeed,
+          ),
+        );
+      case Tool.hatch:
+        px.hatchArea(
+          c,
+          primary,
+          _hatchStyle(_strokeSeed),
+          area: px.dragArea(
+            sprite.width,
+            sprite.height,
+            _path,
+            a.areaSize.toDouble(),
+            _strokeSeed,
+          ),
+          onFilled: a.onFilled,
+        );
+      case Tool.crayon:
+        px.crayonArea(
+          c,
+          primary,
+          _crayonStyle(_strokeSeed),
+          area: px.dragArea(
+            sprite.width,
+            sprite.height,
+            _path,
+            a.areaSize.toDouble(),
+            _strokeSeed,
+          ),
+          onFilled: a.onFilled,
+        );
+      case Tool.stamp:
+        final (x, y) = _path.last;
+        px.stampDoodle(
+          c,
+          a.stamp,
+          x,
+          y,
+          primary,
+          scale: a.stampScale,
+          rotation: a.stampTurn >= 4
+              ? px.doodleTurnFor(_strokeSeed)
+              : a.stampTurn,
+          jitter: a.stampLoose,
+          seed: _strokeSeed,
+          echo: a.echo,
+          echoDx: a.echoDx,
+          echoDy: a.echoDy,
+          echoColor: secondary,
+        );
+      default:
+        break;
+    }
+  }
+
+  px.HatchStyle _hatchStyle(int seed) => px.HatchStyle(
+    angle: art.hatchAngle,
+    density: art.hatchDensity,
+    thick: art.hatchThick.toDouble(),
+    roughness: art.hatchRough,
+    seed: seed,
+  );
+
+  px.CrayonStyle _crayonStyle(int seed) => px.CrayonStyle(
+    density: art.crayonDensity,
+    grain: art.crayonGrain,
+    seed: seed,
+  );
+
+  /// Hatches (or crayons) the whole selection, or the whole layer.
+  void fillSelectionWith(Tool t) {
+    if (t != Tool.hatch && t != Tool.crayon) return;
+    commitFloating();
+    if (!sprite.layers[layer].visible) return;
+    final before = Uint32List.fromList(cel);
+    final seed = artSeed++;
+    final c = _canvas();
+    if (t == Tool.hatch) {
+      px.hatchArea(c, primary, _hatchStyle(seed), onFilled: art.onFilled);
+    } else {
+      px.crayonArea(c, primary, _crayonStyle(seed), onFilled: art.onFilled);
+    }
+    if (!listEquals(before, cel)) {
+      _push(_CelUndo(frame, layer, before, Uint32List.fromList(cel)));
+    }
+    _changed();
+  }
+
+  /// Changes a brush-art setting and tells the panel.
+  void setArt(void Function(ArtSettings a) change) {
+    change(art);
+    notifyListeners();
   }
 
   void strokeMove(int x, int y) {
@@ -246,6 +443,20 @@ class Editor extends ChangeNotifier {
       case Tool.eraser:
         if (x == _lx && y == _ly) return;
         _canvas().line(_lx, _ly, x, y, _ink, size: brushSize);
+      case Tool.brush:
+      case Tool.hatch:
+      case Tool.crayon:
+        if (x == _lx && y == _ly) return;
+        _path.add((x, y));
+        _renderArt();
+      case Tool.stamp:
+        if (x == _lx && y == _ly) return;
+        _path
+          ..clear()
+          ..add((x, y));
+        _renderArt();
+      case Tool.echo:
+        return;
       case Tool.line:
       case Tool.rect:
       case Tool.ellipse:

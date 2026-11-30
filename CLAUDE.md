@@ -256,7 +256,8 @@ packages/    # shared Dart/Flutter packages
              #                   sample voices, synced loop layers, kit format
              #   fx_kit        - pure-Dart stereo effects (11), FxChain, SoundPreset format
              #   pixel_kit     - pure-Dart pixel art core: sprites (layers x frames), palettes,
-             #                   median-cut + dithering, drawing tools, selections, tile sets/maps,
+             #                   median-cut + dithering, drawing tools, brush art (wobbly
+             #                   brush strokes + echo, hatch, crayon, doodle stamps), selections, tile sets/maps,
              #                   PNG, sprite sheets, exact-colour GIF (package:image)
              #   light_capture - webcam frames on Windows/Linux, brightness or colour (BGRA,
              #                   `color: true, width: N`); the official camera plugin can't

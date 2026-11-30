@@ -2,6 +2,7 @@
 /// and frames, palettes, drawing, selections and file formats.
 library;
 
+export 'src/brush_art.dart';
 export 'src/codec.dart';
 export 'src/color.dart';
 export 'src/draw.dart';

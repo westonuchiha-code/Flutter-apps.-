@@ -27,3 +27,31 @@ Pass 2:
 - Add a picture as a layer: shrunk to fit, optionally snapped to the palette
   with ordered dithering.
 - Export sprite sheets (PNG) and animated GIFs with exact colours.
+
+Brush art (the owner's painting style: bold wobbly outlines with an offset
+coloured echo line, flat colour with dry-brush hatching and crayon grain,
+doodle symbols). Pixel-perfect (no anti-aliasing, palette colours only),
+and every stroke gets its own seed so no two look identical. All of them
+work on the current layer, inside the selection, with mirror drawing, and
+undo/redo as one step per stroke. Keys: P K H C S.
+- **Brush** (P): thick variable-width stroke with a hand wobble, tapered
+  ends and dry-brush edges; optional **echo line** (a thinner second line
+  beside it, underneath, in the second colour).
+- **Echo line** (K): tap an existing line to copy it beside itself in the
+  second colour (under the art); tap empty paper to echo everything on the
+  layer or in the selection.
+- **Dry-brush hatch** (H): drag to hatch an area (angle, density,
+  roughness, line width); "Hatch the selection" fills the selection.
+- **Crayon** (C): speckled crayon-rubbing grain (density, grain), drag or
+  "Crayon the selection". "Only on coloured pixels" keeps hatch/crayon on
+  existing colour.
+- **Doodle stamps** (S): star, circled X, triangle, squiggle, loops, dots,
+  dashes, zigzag, crown; whole-pixel size, turned 0/90/180/270 (or random),
+  a looseness slider, optional echo. Drag to place, release to stamp.
+- Settings: a side panel on wide windows; the Settings button opens a
+  sheet on phones. On a short landscape screen (Retroid Pocket Classic,
+  a phone on its side) the tools go down the left in two columns and the
+  colours on the right so the canvas keeps the height.
+- Screenshots: `tool/art_shot_test.dart --dart-define=OUT=<folder>`
+  (desktop 1920x1080, Retroid 450x390 dp, phone 390x844) paints a sample
+  face with the new tools.

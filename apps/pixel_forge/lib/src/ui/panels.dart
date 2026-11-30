@@ -16,14 +16,31 @@ IconData toolIcon(Tool t) => switch (t) {
   Tool.fill => Icons.format_color_fill,
   Tool.picker => Icons.colorize,
   Tool.select => Icons.highlight_alt,
+  Tool.brush => Icons.brush,
+  Tool.echo => Icons.flip_to_back,
+  Tool.hatch => Icons.texture,
+  Tool.crayon => Icons.draw,
+  Tool.stamp => Icons.star_outline,
 };
 
 /// Tool buttons plus the options of the current tool.
 class ToolBar extends StatelessWidget {
-  const ToolBar({super.key, required this.e, this.vertical = false});
+  const ToolBar({
+    super.key,
+    required this.e,
+    this.vertical = false,
+    this.columns = 1,
+    this.onSettings,
+  });
 
   final Editor e;
   final bool vertical;
+
+  /// Tool columns when [vertical] (2 on a short landscape screen).
+  final int columns;
+
+  /// Opens the brush-art settings (where they are not already on screen).
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +56,34 @@ class ToolBar extends StatelessWidget {
       onPressed: () => e.setTool(t),
     );
     final options = <Widget>[
+      if (e.tool.isArt && onSettings != null)
+        vertical
+            ? IconButton(
+                tooltip: '${e.tool.label} settings',
+                icon: const Icon(Icons.tune),
+                onPressed: onSettings,
+              )
+            : ActionChip(
+                avatar: const Icon(Icons.tune, size: 18),
+                label: const Text('Settings'),
+                visualDensity: VisualDensity.compact,
+                onPressed: onSettings,
+              ),
+      if (!vertical &&
+          (e.tool == Tool.brush || e.tool == Tool.stamp || e.tool == Tool.echo))
+        FilterChip(
+          label: Text(vertical ? 'Echo' : 'Echo line'),
+          visualDensity: VisualDensity.compact,
+          selected: e.art.echo,
+          onSelected: (v) => e.setArt((a) => a.echo = v),
+        ),
+      if (!vertical && (e.tool == Tool.hatch || e.tool == Tool.crayon))
+        ActionChip(
+          avatar: const Icon(Icons.select_all, size: 18),
+          label: const Text('Fill selection'),
+          visualDensity: VisualDensity.compact,
+          onPressed: () => e.fillSelectionWith(e.tool),
+        ),
       if (e.tool == Tool.pencil || e.tool == Tool.eraser || e.tool == Tool.line)
         PopupMenuButton<int>(
           tooltip: 'Brush size',
@@ -135,9 +180,18 @@ class ToolBar extends StatelessWidget {
       return SingleChildScrollView(
         child: Column(
           children: [
-            for (final t in Tool.values) toolButton(t),
+            if (columns > 1)
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [for (final t in Tool.values) toolButton(t)],
+              )
+            else
+              for (final t in Tool.values) toolButton(t),
             const Divider(),
-            ...options,
+            if (columns > 1)
+              Wrap(alignment: WrapAlignment.center, children: options)
+            else
+              ...options,
           ],
         ),
       );

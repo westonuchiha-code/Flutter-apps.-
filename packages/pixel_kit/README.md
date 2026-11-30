@@ -10,6 +10,13 @@ Pure-Dart pixel art core (no Flutter) shared by the visual apps.
   `.gpl`.
 - `Canvas`: brush, Bresenham lines, rectangles, pixel-centre ellipses, span
   flood fill (contiguous or global), mirror drawing, selection masks.
+- Brush art (`brush_art.dart`; deterministic per seed, pixel-perfect, draws
+  through `Canvas` so selection and mirror apply): `brushStroke` (variable
+  width, wobble, tapered ends, dry-brush edges, optional echo line),
+  `echoExisting`, `hatchArea` (`HatchStyle`), `crayonArea` (`CrayonStyle`),
+  `dragArea`, `stampDoodle` (`DoodleKind`: star, circled X, triangle,
+  squiggle, loops, dots, dashes, zigzag, crown; whole-pixel scale, quarter
+  turns). Ported from the album cover tool's brush helpers.
 - `PixelPatch`: copy/flip/rotate/stamp selections. `Rect`.
 - `spriteToPng`, `decodePicture` (via `package:image`).
 - `medianCut` / `paletteFromPixels` (palettes from pictures),

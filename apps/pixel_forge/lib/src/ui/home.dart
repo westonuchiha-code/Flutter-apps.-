@@ -12,6 +12,7 @@ import '../map_editor.dart';
 import 'map_page.dart';
 import 'pictures.dart';
 import 'timeline.dart';
+import 'art_panel.dart';
 import 'canvas_view.dart';
 import 'panels.dart';
 
@@ -528,6 +529,28 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _artSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: ListenableBuilder(
+          listenable: e,
+          builder: (context, _) => e.tool.isArt
+              ? SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: ArtPanel(e: e),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent ev) {
     if (ev is! KeyDownEvent) return KeyEventResult.ignored;
     final ctrl =
@@ -680,8 +703,17 @@ class _HomePageState extends State<HomePage> {
                                       onPalettes: _palettes,
                                       grid: true,
                                     ),
+                                    if (e.tool.isArt) ...[
+                                      const Divider(height: 24),
+                                      Flexible(
+                                        flex: 3,
+                                        child: SingleChildScrollView(
+                                          child: ArtPanel(e: e),
+                                        ),
+                                      ),
+                                    ],
                                     const Divider(height: 24),
-                                    Expanded(child: LayersPanel(e: e)),
+                                    Expanded(flex: 2, child: LayersPanel(e: e)),
                                   ],
                                 ),
                               ),
@@ -692,13 +724,73 @@ class _HomePageState extends State<HomePage> {
                     ],
                   );
                 }
+                if (box.maxWidth > box.maxHeight && box.maxHeight < 600) {
+                  // Short landscape screen (a phone on its side, the Retroid
+                  // Pocket Classic): tools down the left, colours on the right,
+                  // so the canvas gets the height.
+                  return Column(
+                    children: [
+                      if (_busy) const LinearProgressIndicator(),
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 100,
+                              child: ToolBar(e: e, vertical: true, columns: 2),
+                            ),
+                            const VerticalDivider(width: 1),
+                            Expanded(child: canvas),
+                            const VerticalDivider(width: 1),
+                            SizedBox(
+                              width: 132,
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(6),
+                                child: Column(
+                                  children: [
+                                    if (e.tool.isArt)
+                                      FilledButton.tonalIcon(
+                                        icon: const Icon(Icons.tune),
+                                        label: Text(e.tool.label),
+                                        onPressed: _artSheet,
+                                      ),
+                                    ColorBar(
+                                      e: e,
+                                      onEditColor: _editColor,
+                                      onPalettes: _palettes,
+                                      grid: true,
+                                    ),
+                                    TextButton.icon(
+                                      icon: Badge(
+                                        label: Text(
+                                          '${e.sprite.layers.length}',
+                                        ),
+                                        child: const Icon(
+                                          Icons.layers_outlined,
+                                        ),
+                                      ),
+                                      label: const Text('Layers'),
+                                      onPressed: _layersSheet,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Timeline(e: e),
+                    ],
+                  );
+                }
                 return Column(
                   children: [
                     if (_busy) const LinearProgressIndicator(),
                     Expanded(child: canvas),
                     const Divider(height: 1),
                     Timeline(e: e),
-                    ToolBar(e: e),
+                    ToolBar(e: e, onSettings: _artSheet),
                     Row(
                       children: [
                         Expanded(
