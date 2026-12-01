@@ -145,7 +145,7 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
 16. ⏸ **Desktop Aquarium.** *(On hold, owner's choice.)* PS1-style low-poly fish wearing real fish photo
     textures (made with Texture Capture), swimming in a tank on the home
     screen or desktop. The smallest 3D app, so it tests the engine first.
-17. ⬜ **3D Internet City.** A web browser you walk through Doom-style, in the
+17. ⏸ **3D Internet City.** *(Back shelf, owner's choice 2026-12-01: maybe later, not now.)* A web browser you walk through Doom-style, in the
     spirit of Labyrinth, eWorld and Sega's online city. Websites are buildings
     on themed streets, with trees and NPCs, and you can build the world out
     over time. Replaces the earlier 2D Internet City idea.
