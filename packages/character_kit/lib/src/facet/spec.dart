@@ -1,0 +1,170 @@
+/// One level of the torso: half width, depth to the front and to the back
+/// of the body's centre line, at height [y] (metres).
+class TorsoRing {
+  const TorsoRing(
+    this.y,
+    this.w,
+    this.front,
+    this.back, {
+    this.square = 0.35,
+    this.z = 0,
+    this.v,
+  });
+  final double y, w, front, back, square, z;
+
+  /// Texture row (0 top of the torso picture .. 1 bottom); from [y] if not
+  /// given. A hem gives its under side a row of its own.
+  final double? v;
+}
+
+/// One ring of an arm or leg: [t] runs 0 at the shoulder / hip, 1 at the
+/// elbow / knee and 2 at the wrist / ankle. Two rings at the same [t] make
+/// a hem (a sleeve end, a shorts leg).
+class LimbRing {
+  const LimbRing(this.t, this.rx, {double? rz, this.v, this.z = 0, this.x = 0})
+    : rz = rz ?? rx;
+  final double t, rx, rz, z, x;
+  final double? v;
+}
+
+enum EyeStyle { tall, sharp, round }
+
+enum HairStyle { bob, spikes, bucketHat }
+
+enum TopStyle { cropJacket, layeredTee, pufferVest }
+
+enum LegStyle { shortsAndSlouchSocks, baggyPants, longShorts }
+
+enum ShoeStyle { platform, skate, highTop }
+
+/// The faces a character can wear (each is its own face picture).
+enum FacetFace { neutral, smile, blink, talk }
+
+/// Colours of a character (ARGB).
+class FacetPalette {
+  const FacetPalette({
+    required this.skin,
+    required this.skinShade,
+    required this.hair,
+    required this.hairShade,
+    required this.hairLight,
+    required this.eye,
+    required this.top,
+    required this.topShade,
+    required this.accent,
+    required this.accentShade,
+    required this.under,
+    required this.bottom,
+    required this.bottomShade,
+    required this.shoe,
+    required this.shoeShade,
+    required this.sole,
+    this.blush = 0xFFF08A8A,
+    this.line = 0xFF2A2030,
+    this.sock = 0xFFF2F0E8,
+    this.sockShade = 0xFFC4C6D2,
+  });
+  final int skin, skinShade, hair, hairShade, hairLight, eye;
+  final int top, topShade, accent, accentShade, under;
+  final int bottom, bottomShade, shoe, shoeShade, sole;
+  final int blush, line, sock, sockShade;
+}
+
+/// The head: sizes are in head heights.
+class FacetHead {
+  const FacetHead({
+    required this.height,
+    this.width = 1,
+    this.jaw = 1,
+    this.chin = 1,
+    this.eyes = EyeStyle.tall,
+    this.eyeY = 0.4,
+    this.eyeGap = 0.2,
+    this.eyeW = 0.2,
+    this.eyeH = 0.22,
+    this.browTilt = 0,
+    this.browThick = 1,
+    this.mouthY = 0.17,
+    this.freckles = false,
+    this.lashes = true,
+    this.ears = false,
+  });
+
+  /// Chin to crown in metres.
+  final double height;
+
+  /// Multipliers on the base head: overall width, jaw width, chin width.
+  final double width, jaw, chin;
+  final EyeStyle eyes;
+  final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
+  final bool freckles, lashes, ears;
+}
+
+/// A character of the base set: one body plan, measured by hand.
+class FacetSpec {
+  const FacetSpec({
+    required this.name,
+    required this.height,
+    required this.head,
+    required this.palette,
+    required this.hair,
+    required this.top,
+    required this.legs,
+    required this.shoes,
+    required this.neckY,
+    required this.neckR,
+    required this.shoulderY,
+    required this.shoulderX,
+    required this.chestY,
+    required this.spineY,
+    required this.hipsY,
+    required this.legTopY,
+    required this.legX,
+    required this.kneeY,
+    required this.ankleY,
+    required this.upperArm,
+    required this.foreArm,
+    required this.handLen,
+    required this.handW,
+    required this.torso,
+    required this.arm,
+    required this.leg,
+    required this.footLen,
+    required this.footW,
+    required this.soleH,
+    required this.shoeH,
+    this.headZ = 0.01,
+    this.stance = 0,
+  });
+
+  final String name;
+
+  /// Top of the skull above the ground (hair and hats go higher).
+  final double height;
+  final FacetHead head;
+  final FacetPalette palette;
+  final HairStyle hair;
+  final TopStyle top;
+  final LegStyle legs;
+  final ShoeStyle shoes;
+
+  // Joints (metres above the ground / from the centre line).
+  final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;
+  final double legTopY, legX, kneeY, ankleY;
+  final double upperArm, foreArm, handLen, handW;
+  final double headZ;
+
+  /// How far the ankles stand out from under the hips.
+  final double stance;
+
+  /// Bottom to top.
+  final List<TorsoRing> torso;
+
+  /// Shoulder to wrist, hip to ankle.
+  final List<LimbRing> arm, leg;
+  final double footLen, footW, soleH, shoeH;
+
+  /// Where the chin is.
+  double get chinY => height - head.height;
+  double get footX => legX + stance;
+}

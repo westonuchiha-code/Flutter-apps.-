@@ -1,0 +1,435 @@
+// Approval sheets for character_kit's base set (package:character_kit/
+// facet.dart): per character a turnaround (front, 3/4, side, back), the
+// face close up in every expression, PS1 beside clean, the bare facets
+// with their edges, and two Puppet Stage moves mid-action.
+//
+//   flutter test tool/base_set_sheet_test.dart --dart-define=OUT=/some/dir
+//   (ONLY=Juno for one; also writes each character's texture pages)
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:puppet_stage/src/cast.dart' show Character, euler;
+import 'package:puppet_stage/src/moves.dart' show clipsFor, moveById, restPose;
+
+const cellW = 320.0, cellH = 440.0, headerH = 44.0;
+const grey = 0xFF8C8C90;
+
+const posesFor = {
+  'Juno': [('shimmy', 0.2), ('cheer', 0.25), ('walk', 0.0)],
+  'Kei': [('rapMic', 0.3), ('run', 0.1), ('stance', 0.5)],
+  'Bo': [('twoStep', 0.6), ('kick', 0.4), ('crouch', 0.5)],
+};
+
+Future<void> _fonts() async {
+  final l = FontLoader('Inter');
+  for (final w in ['Regular', 'Bold']) {
+    final f = File('/usr/share/fonts/opentype/inter/Inter-$w.otf');
+    if (f.existsSync()) {
+      l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+  }
+  await l.load();
+}
+
+void _text(
+  ui.Canvas c,
+  String s,
+  double x,
+  double y, {
+  double size = 14,
+  int color = 0xFFF2F2F4,
+  bool bold = false,
+}) {
+  final pb =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(
+            fontFamily: 'Inter',
+            fontSize: size,
+            fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400,
+          ),
+        )
+        ..pushStyle(ui.TextStyle(color: ui.Color(color)))
+        ..addText(s);
+  final p = pb.build()..layout(const ui.ParagraphConstraints(width: 900));
+  c.drawParagraph(p, ui.Offset(x, y));
+}
+
+Scene _stage(Node actor) {
+  final scene = Scene(
+    sky: grey,
+    ambient: 0xFFB4B4B8,
+    sunDirection: Vector3(0.45, -0.6, -0.66),
+    sunColor: 0xFF5C5A54,
+    fogNear: 50,
+    fogFar: 90,
+  );
+  scene.root.add(
+    Node(
+      mesh: _disc(0.36, 0.26),
+      material: Surface(color: 0xFF76767A, lit: false),
+      position: Vector3(0, 0.002, 0),
+      layer: -1,
+    ),
+  );
+  scene.root.add(actor);
+  return scene;
+}
+
+Mesh _disc(double rx, double rz) {
+  final b = MeshBuilder();
+  final c = b.vertex(0, 0, 0, 0, 1, 0, 0, 0);
+  const n = 16;
+  for (var i = 0; i <= n; i++) {
+    final a = 2 * math.pi * i / n;
+    b.vertex(math.cos(a) * rx, 0, -math.sin(a) * rz, 0, 1, 0, 0, 0);
+  }
+  for (var i = 0; i < n; i++) {
+    b.triangle(c, c + 1 + i, c + 2 + i);
+  }
+  return b.build();
+}
+
+Camera _camera(Vector3 target, double distance, double fov, double lift) =>
+    Camera(
+      position: target + Vector3(0, lift, distance),
+      pitch: -math.atan2(lift, distance),
+      fov: fov,
+    );
+
+void _cell(
+  ui.Canvas canvas,
+  Renderer r,
+  Node actor,
+  double x,
+  double y,
+  Vector3 target,
+  double distance,
+  RenderOptions o, {
+  double lift = 0,
+  double fov = 30,
+  double w = cellW,
+  double h = cellH,
+}) {
+  canvas.save();
+  canvas.translate(x, y);
+  canvas.clipRect(ui.Rect.fromLTWH(0, 0, w, h));
+  r.paint(
+    canvas,
+    ui.Size(w, h),
+    _stage(actor),
+    _camera(target, distance, fov, lift),
+    o,
+  );
+  canvas.restore();
+  r.clearCache();
+}
+
+/// The bare model: every facet in flat grey with its edges drawn, far to
+/// near (like the renderer).
+void _wire(
+  ui.Canvas canvas,
+  Node actor,
+  double x,
+  double y,
+  Vector3 target,
+  double distance, {
+  double lift = 0,
+  double fov = 30,
+}) {
+  updateSkins(actor);
+  final cam = _camera(target, distance, fov, lift);
+  final f = 1 / math.tan(fov * math.pi / 360);
+  final tris = <(double, List<ui.Offset>, double)>[];
+  actor.visit(Matrix4.identity(), (n, world) {
+    final m = n.mesh;
+    if (m == null) return;
+    final mv = cam.view * world;
+    for (var t = 0; t < m.triangleCount; t++) {
+      final pts = <Vector3>[];
+      for (var k = 0; k < 3; k++) {
+        final i = m.indices[t * 3 + k];
+        pts.add(
+          mv.transformed3(
+            Vector3(
+              m.positions[i * 3],
+              m.positions[i * 3 + 1],
+              m.positions[i * 3 + 2],
+            ),
+          ),
+        );
+      }
+      final nrm = (pts[1] - pts[0]).cross(pts[2] - pts[0])..normalize();
+      final hair = n.name == 'skin:hair';
+      if (nrm.z <= 0 && !hair) continue;
+      final shade =
+          0.5 + 0.5 * nrm.dot(Vector3(0.3, 0.5, 0.8).normalized()).abs();
+      tris.add((
+        (pts[0].z + pts[1].z + pts[2].z) / 3 + n.depthBias,
+        [
+          for (final p in pts)
+            ui.Offset(
+              cellW / 2 + p.x * f / -p.z * cellH / 2,
+              cellH / 2 - p.y * f / -p.z * cellH / 2,
+            ),
+        ],
+        shade,
+      ));
+    }
+  });
+  tris.sort((a, b) => a.$1.compareTo(b.$1));
+  canvas.save();
+  canvas.translate(x, y);
+  canvas.clipRect(const ui.Rect.fromLTWH(0, 0, cellW, cellH));
+  canvas.drawRect(
+    const ui.Rect.fromLTWH(0, 0, cellW, cellH),
+    ui.Paint()..color = const ui.Color(0xFF2A2A2E),
+  );
+  for (final (_, p, shade) in tris) {
+    final path = ui.Path()..addPolygon(p, true);
+    final g = (60 + 150 * shade).round();
+    canvas.drawPath(
+      path,
+      ui.Paint()..color = ui.Color.fromARGB(255, g, g, g + 6),
+    );
+    canvas.drawPath(
+      path,
+      ui.Paint()
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = const ui.Color(0xFF16161A),
+    );
+  }
+  canvas.restore();
+}
+
+Character _puppet(FacetCharacter b) => Character(
+  'human',
+  b.root,
+  b.joints,
+  b.rest,
+  b.hipsY,
+  liftRef: FacetCharacter.liftRef,
+);
+
+void _turn(FacetCharacter c, double degrees) => c.root.rotation =
+    Quaternion.axisAngle(Vector3(0, 1, 0), degrees * math.pi / 180);
+
+/// The stance models are shown in: arms out a little, feet apart.
+void _aPose(FacetCharacter c) {
+  c.restPose();
+  c.joints['upperArmL']!.rotation = euler(0, 0, 24);
+  c.joints['upperArmR']!.rotation = euler(0, 0, -24);
+  c.joints['lowerArmL']!.rotation = euler(-8, 0, 0);
+  c.joints['lowerArmR']!.rotation = euler(-8, 0, 0);
+}
+
+Future<void> _savePage(Uint32List argb, int size, String path, int up) async {
+  final img = await imageFromArgb(argb, size, size);
+  final rec = ui.PictureRecorder();
+  ui.Canvas(rec).drawImageRect(
+    img,
+    ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+    ui.Rect.fromLTWH(0, 0, size * up.toDouble(), size * up.toDouble()),
+    ui.Paint()..filterQuality = ui.FilterQuality.none,
+  );
+  final out = await rec.endRecording().toImage(size * up, size * up);
+  final png = await out.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const out = String.fromEnvironment('OUT', defaultValue: '.');
+  const only = String.fromEnvironment('ONLY');
+  for (final spec in facetBaseSet) {
+    if (only.isNotEmpty && spec.name != only) continue;
+    test('sheet ${spec.name}', () async {
+      await _fonts();
+      const cols = 5, rows = 3;
+      const w = cellW * cols, h = headerH + cellH * rows;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(0, 0, w, h),
+        ui.Paint()..color = const ui.Color(grey),
+      );
+      final r = Renderer();
+      final clean = await buildFacet(spec, look: FacetLook.clean);
+      final ps1 = await buildFacet(spec);
+      final cleanO = FacetLook.clean.render.copyWith(fog: false);
+      final top = spec.height + spec.head.height * 0.12;
+      final body = Vector3(0, top * 0.5, 0);
+      final dist = top * 2.02 + 0.25;
+      void label(String s, int col, int row) => _text(
+        canvas,
+        s,
+        col * cellW + 10,
+        headerH + row * cellH + cellH - 24,
+        size: 13,
+      );
+      // Row 1: turnaround.
+      for (final (c, turn, name) in [
+        (0, 0.0, 'Front'),
+        (1, 35.0, '3/4'),
+        (2, 90.0, 'Side'),
+        (3, 180.0, 'Back'),
+      ]) {
+        _aPose(clean);
+        _turn(clean, turn);
+        _cell(
+          canvas,
+          r,
+          clean.root,
+          c * cellW,
+          headerH,
+          body,
+          dist,
+          cleanO,
+          lift: 0.15,
+        );
+        label(name, c, 0);
+      }
+      // Row 2: the face, every expression.
+      final hh = spec.head.height;
+      final headC = Vector3(0, spec.chinY + hh * 0.52, 0);
+      for (final (c, f) in FacetFace.values.indexed) {
+        clean.restPose();
+        clean.setFace(f);
+        _turn(clean, const [0.0, 22.0, -22.0, 12.0][c]);
+        _cell(
+          canvas,
+          r,
+          clean.root,
+          c * cellW,
+          headerH + cellH,
+          headC,
+          hh * 5.2,
+          cleanO,
+          lift: 0.03,
+        );
+        label('Face: ${f.name}', c, 1);
+      }
+      clean.setFace(FacetFace.neutral);
+      _aPose(clean);
+      _turn(clean, 35);
+      _wire(canvas, clean.root, 4 * cellW, headerH, body, dist, lift: 0.15);
+      label('Facets · ${clean.model.triangleCount} triangles', 4, 0);
+      // The texture pages (PS1): the body page and the four faces.
+      {
+        final page = await imageFromArgb(ps1.model.bodyPage, 128, 128);
+        final x = 4 * cellW, y = headerH + cellH;
+        canvas.drawRect(
+          ui.Rect.fromLTWH(x, y, cellW, cellH),
+          ui.Paint()..color = const ui.Color(0xFF2A2A2E),
+        );
+        final nearest = ui.Paint()..filterQuality = ui.FilterQuality.none;
+        canvas.drawImageRect(
+          page,
+          const ui.Rect.fromLTWH(0, 0, 128, 128),
+          ui.Rect.fromLTWH(x + 32, y + 24, 256, 256),
+          nearest,
+        );
+        for (final (i, f) in FacetFace.values.indexed) {
+          final img = await imageFromArgb(ps1.model.faces[f]!, 64, 64);
+          canvas.drawImageRect(
+            img,
+            const ui.Rect.fromLTWH(0, 0, 64, 64),
+            ui.Rect.fromLTWH(x + 32 + i * 64, y + 296, 64, 64),
+            nearest,
+          );
+        }
+        label('PS1 pages: body 128², faces 64²', 4, 1);
+      }
+      // Row 3: PS1 beside clean, three moves.
+      for (final (i, b) in [ps1, clean].indexed) {
+        _aPose(b);
+        _turn(b, 25);
+        _cell(
+          canvas,
+          r,
+          b.root,
+          i * cellW,
+          headerH + cellH * 2,
+          body,
+          dist,
+          i == 0
+              ? FacetLook.ps1.render.copyWith(lowRes: 220, fog: false)
+              : cleanO,
+          lift: 0.15,
+        );
+        label(
+          i == 0 ? 'PS1 (wobble, 15-bit pages)' : 'Clean (same model)',
+          i,
+          2,
+        );
+      }
+      final poses = posesFor[spec.name]!;
+      for (var k = 0; k < poses.length; k++) {
+        final (id, t) = poses[k];
+        final pc = _puppet(clean);
+        final clip = clipsFor(pc)[id]!;
+        restPose(pc);
+        clip.apply(clip.duration * t);
+        clean.setFace(
+          const [FacetFace.smile, FacetFace.talk, FacetFace.neutral][k],
+        );
+        _turn(clean, const [20.0, -25.0, 40.0][k]);
+        _cell(
+          canvas,
+          r,
+          clean.root,
+          (2 + k) * cellW,
+          headerH + cellH * 2,
+          body + Vector3(0, top * 0.04, 0),
+          dist * 1.12,
+          cleanO,
+          lift: 0.2,
+        );
+        label('Move: ${moveById(id)!.label}', 2 + k, 2);
+      }
+      _text(canvas, spec.name, 12, 10, size: 22, bold: true);
+      _text(
+        canvas,
+        'base set · ${clean.model.triangleCount} triangles · PS1 pages '
+        '128² + 64² face, clean ×4',
+        110,
+        17,
+        size: 13,
+      );
+      final img = await rec.endRecording().toImage(w.round(), h.round());
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      final name = spec.name.toLowerCase();
+      File('$out/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      await _savePage(ps1.model.bodyPage, 128, '$out/${name}_page_ps1.png', 4);
+      await _savePage(
+        clean.model.bodyPage,
+        512,
+        '$out/${name}_page_clean.png',
+        1,
+      );
+      final faces = Uint32List(256 * 64);
+      for (final (i, f) in FacetFace.values.indexed) {
+        for (var y = 0; y < 64; y++) {
+          faces.setRange(
+            y * 256 + i * 64,
+            y * 256 + i * 64 + 64,
+            ps1.model.faces[f]!,
+            y * 64,
+          );
+        }
+      }
+      // (The four PS1 faces side by side.)
+      final strip = Uint32List(256 * 256);
+      strip.setRange(0, faces.length, faces);
+      await _savePage(strip, 256, '$out/${name}_faces_ps1.png', 4);
+      clean.dispose();
+      ps1.dispose();
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+}

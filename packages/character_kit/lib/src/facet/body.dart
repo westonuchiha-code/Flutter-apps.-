@@ -1,0 +1,552 @@
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import 'mesh.dart';
+import 'spec.dart';
+
+/// Where each part's picture sits on the body page (PS1 texels).
+abstract final class Tex {
+  static const page = 128, facePage = 64;
+  static const torso = TexRect(0, 0, 64, 48);
+  static const hair = TexRect(64, 0, 64, 40);
+  static const arm = TexRect(0, 48, 32, 40);
+  static const leg = TexRect(32, 48, 32, 56);
+  static const shoe = TexRect(64, 40, 40, 20);
+  static const hand = TexRect(104, 40, 16, 16);
+  static const neck = TexRect(104, 56, 16, 8);
+  static const extra = TexRect(64, 64, 64, 40);
+
+  /// Sides of the torso, arm and leg rings.
+  static const torsoSides = 8, armSides = 5, legSides = 6;
+  static const armTurn = 0.25;
+
+  /// Where the middle of the front is across each picture (0..1).
+  static const torsoFront = 0.5 - 0.5 / torsoSides;
+  static const legFront = 0.5 - 0.5 / legSides;
+  static const armFront = 0.5 - armTurn / armSides;
+}
+
+/// Bind positions of the joints (character space, metres).
+Map<String, Vector3> facetBindJoints(FacetSpec s) {
+  final out = <String, Vector3>{
+    'hips': Vector3(0, s.hipsY, 0),
+    'spine': Vector3(0, s.spineY, 0),
+    'chest': Vector3(0, s.chestY, 0),
+    'neck': Vector3(0, s.neckY, 0),
+    'head': Vector3(0, s.chinY + s.head.height * 0.08, 0),
+  };
+  for (final (n, side) in [('L', 1.0), ('R', -1.0)]) {
+    final x = side * s.shoulderX;
+    out['upperArm$n'] = Vector3(x, s.shoulderY, 0);
+    out['lowerArm$n'] = Vector3(x, s.shoulderY - s.upperArm, 0);
+    out['hand$n'] = Vector3(x, s.shoulderY - s.upperArm - s.foreArm, 0);
+    out['upperLeg$n'] = Vector3(side * s.legX, s.legTopY, 0);
+    out['lowerLeg$n'] = Vector3(side * (s.legX + s.stance / 2), s.kneeY, 0);
+    out['foot$n'] = Vector3(side * s.footX, s.ankleY, 0);
+  }
+  return out;
+}
+
+Wt _torsoWeight(FacetSpec s, double y) {
+  final ys = [s.hipsY, s.spineY, s.chestY, s.neckY];
+  if (y <= ys[0]) return const Wt(FJ.hips);
+  for (var i = 0; i + 1 < ys.length; i++) {
+    if (y <= ys[i + 1]) {
+      // The collar stays with the chest (the neck turns inside it).
+      if (i == 2) return const Wt(FJ.chest);
+      return Wt(i, i + 1, (y - ys[i]) / (ys[i + 1] - ys[i]));
+    }
+  }
+  return const Wt(FJ.chest);
+}
+
+/// Gives the under side of every hem (two rings at the same place, [at])
+/// texture rows of its own: the narrower ring moves [step] down the
+/// picture, where the dark under-hem band is painted.
+void _hemRows(
+  List<double> vs,
+  List<double> at,
+  List<double> size,
+  double tol,
+  double step,
+) {
+  for (var i = 1; i < vs.length; i++) {
+    if ((at[i] - at[i - 1]).abs() > tol) continue;
+    final outer = size[i] > size[i - 1] ? i : i - 1;
+    final inner = outer == i ? i - 1 : i;
+    vs[inner] = vs[outer] + step;
+  }
+}
+
+List<int> _ring(
+  FacetBuilder b,
+  List<Vector3> pts,
+  Wt w, {
+  double side = 1,
+  double shade = 1,
+}) => [
+  for (final p in pts)
+    b.vert(
+      Vector3(p.x * side, p.y, p.z),
+      side < 0 ? w.mirrored : w,
+      shade: shade,
+    ),
+];
+
+void buildTorso(FacetBuilder b, FacetSpec s) {
+  final top = s.torso.last.y, bottom = s.torso.first.y;
+  final rings = <List<int>>[];
+  final vs = <double>[];
+  for (final r in s.torso) {
+    rings.add(
+      _ring(
+        b,
+        ringPoints(
+          Vector3(0, r.y, r.z),
+          Tex.torsoSides,
+          r.w,
+          r.front,
+          r.back,
+          square: r.square,
+        ),
+        _torsoWeight(s, r.y),
+      ),
+    );
+    vs.add(r.v ?? (top - r.y) / (top - bottom));
+  }
+  _hemRows(
+    vs,
+    [for (final r in s.torso) r.y],
+    [for (final r in s.torso) r.w],
+    0.012,
+    1.6 / Tex.torso.h,
+  );
+  b.tube(rings, Tex.torso, vs, capStart: true, capEnd: true);
+  // Neck: from inside the collar up into the head.
+  final hh = s.head.height;
+  final n0 = _ring(
+    b,
+    ringPoints(
+      Vector3(0, s.neckY - 0.04, s.headZ * 0.3),
+      6,
+      s.neckR * 1.08,
+      s.neckR * 1.08,
+      s.neckR * 1.08,
+    ),
+    const Wt(FJ.chest, FJ.neck, 0.4),
+  );
+  final n1 = _ring(
+    b,
+    ringPoints(
+      Vector3(0, s.chinY + hh * 0.1, s.headZ * 0.6),
+      6,
+      s.neckR,
+      s.neckR,
+      s.neckR,
+    ),
+    const Wt(FJ.head),
+  );
+  b.tube([n0, n1], Tex.neck, [1, 0], uShift: 0);
+}
+
+void buildArm(FacetBuilder b, FacetSpec s, double side) {
+  final rings = <List<int>>[];
+  final vs = <double>[];
+  for (final r in s.arm) {
+    final t = r.t;
+    final len = t <= 1 ? t * s.upperArm : s.upperArm + (t - 1) * s.foreArm;
+    final Wt w;
+    if (t < 0.2) {
+      w = Wt(
+        FJ.upperArmL,
+        FJ.chest,
+        (0.45 * (1 - t / 0.2)).clamp(0.0, 0.6).toDouble(),
+      );
+    } else if (t < 0.75) {
+      w = const Wt(FJ.upperArmL);
+    } else if (t < 1.25) {
+      w = Wt(FJ.upperArmL, FJ.lowerArmL, (t - 0.75) / 0.5);
+    } else {
+      w = const Wt(FJ.lowerArmL);
+    }
+    rings.add(
+      _ring(
+        b,
+        ringPoints(
+          Vector3(s.shoulderX + r.x, s.shoulderY - len, r.z),
+          Tex.armSides,
+          r.rx,
+          r.rz,
+          r.rz,
+          turn: Tex.armTurn,
+        ),
+        w,
+        side: side,
+      ),
+    );
+    vs.add(r.v ?? (t / 2).clamp(0.0, 1.0));
+  }
+  _hemRows(
+    vs,
+    [for (final r in s.arm) r.t],
+    [for (final r in s.arm) r.rx],
+    0.03,
+    1.6 / Tex.arm.h,
+  );
+  b.tube(rings, Tex.arm, vs, capStart: true, capEnd: true);
+}
+
+void buildLeg(FacetBuilder b, FacetSpec s, double side) {
+  final rings = <List<int>>[];
+  final vs = <double>[];
+  for (final r in s.leg) {
+    final t = r.t;
+    final y = t <= 1
+        ? s.legTopY - t * (s.legTopY - s.kneeY)
+        : s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
+    final Wt w;
+    if (t < 0.2) {
+      w = Wt(
+        FJ.upperLegL,
+        FJ.hips,
+        (0.5 * (1 - t / 0.2)).clamp(0.0, 0.7).toDouble(),
+      );
+    } else if (t < 0.8) {
+      w = const Wt(FJ.upperLegL);
+    } else if (t < 1.2) {
+      w = Wt(FJ.upperLegL, FJ.lowerLegL, (t - 0.8) / 0.4);
+    } else {
+      w = const Wt(FJ.lowerLegL);
+    }
+    rings.add(
+      _ring(
+        b,
+        ringPoints(
+          Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
+          Tex.legSides,
+          r.rx,
+          r.rz,
+          r.rz,
+        ),
+        w,
+        side: side,
+      ),
+    );
+    vs.add(r.v ?? (t / 2).clamp(0.0, 1.0));
+  }
+  _hemRows(
+    vs,
+    [for (final r in s.leg) r.t],
+    [for (final r in s.leg) r.rx],
+    0.03,
+    1.6 / Tex.leg.h,
+  );
+  b.tube(rings, Tex.leg, vs, capStart: true, capEnd: true);
+}
+
+/// A mitt: palm and fingers in one tapered block, and a thumb.
+void buildHand(FacetBuilder b, FacetSpec s, double side) {
+  final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
+  final len = s.handLen, hw = s.handW / 2, th = s.handW * 0.24;
+  const w = Wt(FJ.handL);
+  // Levels down the hand: (drop, half width, half thickness, curl inward).
+  final levels = [
+    (0.0, hw * 0.62, th * 0.9, 0.0),
+    (0.5, hw * 1.08, th * 1.05, 0.004),
+    (0.82, hw * 1.0, th * 0.9, -0.004),
+    (1.0, hw * 0.72, th * 0.6, -0.016),
+  ];
+  final rings = <List<int>>[];
+  for (final (drop, half, thick, curl) in levels) {
+    final c = wrist + Vector3(curl, -drop * len, 0.006 * drop);
+    rings.add(
+      _ring(
+        b,
+        [
+          Vector3(c.x - thick, c.y, c.z - half),
+          Vector3(c.x + thick, c.y, c.z - half),
+          Vector3(c.x + thick, c.y, c.z + half),
+          Vector3(c.x - thick, c.y, c.z + half),
+        ],
+        w,
+        side: side,
+      ),
+    );
+  }
+  // Seen from the back of the hand: across is front to back.
+  (double, double) tx(int i) {
+    final p = b.pos(i);
+    return Tex.hand.at(
+      ((p.z + hw * 1.3) / (hw * 2.6)).clamp(0.0, 1.0).toDouble(),
+      ((wrist.y - p.y) / len).clamp(0.0, 1.0).toDouble(),
+    );
+  }
+
+  final centre = Vector3(wrist.x * side, wrist.y - len / 2, 0);
+  for (var j = 0; j + 1 < rings.length; j++) {
+    for (var k = 0; k < 4; k++) {
+      final q = [
+        rings[j][k],
+        rings[j][(k + 1) % 4],
+        rings[j + 1][(k + 1) % 4],
+        rings[j + 1][k],
+      ];
+      b.polyFacing(q, [for (final i in q) tx(i)], centre);
+    }
+  }
+  b.polyFacing(rings.last, [for (final i in rings.last) tx(i)], centre);
+  // Thumb: a wedge on the front edge, pointing forward and down.
+  final t0 = wrist + Vector3(-th * 0.2, -len * 0.16, hw * 0.7);
+  final base = [
+    t0 + Vector3(th * 0.9, 0, 0),
+    t0 + Vector3(-th * 0.9, 0, 0),
+    t0 + Vector3(-th * 0.9, -len * 0.3, hw * 0.25),
+    t0 + Vector3(th * 0.9, -len * 0.3, hw * 0.25),
+  ];
+  final tip = t0 + Vector3(-th * 0.5, -len * 0.5, hw * 0.95);
+  final bi = _ring(b, base, w, side: side);
+  final ti = b.vert(
+    Vector3(tip.x * side, tip.y, tip.z),
+    side < 0 ? w.mirrored : w,
+  );
+  final inside = Vector3(t0.x * side, t0.y - len * 0.2, t0.z);
+  for (var k = 0; k < 4; k++) {
+    final q = [bi[k], bi[(k + 1) % 4], ti];
+    b.polyFacing(q, [for (final i in q) tx(i)], inside);
+  }
+}
+
+/// A chunky shoe: a thick sole, a blunt toe box and a collar round the
+/// ankle.
+void buildShoe(FacetBuilder b, FacetSpec s, double side) {
+  final len = s.footLen, hw = s.footW / 2;
+  final heelZ = -len * 0.3, toeZ = len * 0.7;
+  final blunt = s.shoes == ShoeStyle.platform ? 0.62 : 0.72;
+  // Outline from above: heel, round by the outside to the toe and back.
+  List<Vector3> outline(double k, List<double> ys, {double toeBack = 0}) {
+    final tz = toeZ - toeBack;
+    final pts = [
+      (0.0, heelZ * (0.92 + 0.08 * k)),
+      (hw * 0.82 * k, heelZ * 0.8),
+      (hw * 1.0 * k, len * 0.22),
+      (hw * blunt * k, tz * 0.94),
+      (0.0, tz),
+      (-hw * blunt * k, tz * 0.94),
+      (-hw * 0.92 * k, len * 0.22),
+      (-hw * 0.78 * k, heelZ * 0.8),
+    ];
+    return [
+      for (var i = 0; i < 8; i++)
+        Vector3(s.footX + pts[i].$1, ys[i], pts[i].$2),
+    ];
+  }
+
+  final sole = s.soleH, top = s.shoeH;
+  final toeH =
+      sole + (top - sole) * (s.shoes == ShoeStyle.highTop ? 0.4 : 0.46);
+  final midH = sole + (top - sole) * 0.62;
+  final heelH = sole + (top - sole) * 0.7;
+  const w = Wt(FJ.footL);
+  final r0 = _ring(b, outline(0.94, List.filled(8, 0.0)), w, side: side);
+  final r1 = _ring(b, outline(1, List.filled(8, sole)), w, side: side);
+  final r2 = _ring(
+    b,
+    outline(0.86, [
+      heelH,
+      heelH,
+      midH,
+      toeH,
+      toeH * 0.96,
+      toeH,
+      midH,
+      heelH,
+    ], toeBack: len * 0.05),
+    w,
+    side: side,
+  );
+  // The collar: round the ankle, the tongue a little higher at the front.
+  final cr = hw * (s.shoes == ShoeStyle.skate ? 0.86 : 0.74);
+  final collar = <Vector3>[
+    for (var i = 0; i < 8; i++)
+      () {
+        final a = 2 * math.pi * i / 8;
+        final front = -math.cos(a);
+        return Vector3(
+          s.footX + math.sin(a) * cr,
+          top + (front > 0 ? front * (top - sole) * 0.16 : 0),
+          -0.005 - math.cos(a) * cr * (front > 0 ? 1.25 : 1.05),
+        );
+      }(),
+  ];
+  final r3 = _ring(b, collar, w, side: side);
+  (double, double) tx(int i) {
+    final p = b.pos(i);
+    return Tex.shoe.at(
+      ((p.z - heelZ) / len).clamp(0.0, 1.0).toDouble(),
+      (1 - p.y / (top * 1.18)).clamp(0.0, 1.0).toDouble(),
+    );
+  }
+
+  final centre = Vector3(s.footX * side, sole + 0.01, len * 0.2);
+  final rings = [r0, r1, r2, r3];
+  for (var j = 0; j + 1 < rings.length; j++) {
+    for (var k = 0; k < 8; k++) {
+      final q = [
+        rings[j][k],
+        rings[j][(k + 1) % 8],
+        rings[j + 1][(k + 1) % 8],
+        rings[j + 1][k],
+      ];
+      b.polyFacing(q, [for (final i in q) tx(i)], centre);
+    }
+  }
+  b.polyFacing(r0, [for (final i in r0) tx(i)], centre);
+  // Inside the collar: dark.
+  b.polyFacing(r3, [for (final _ in r3) Tex.shoe.at(0.02, 0.02)], centre);
+}
+
+/// The base head's rings, in head heights: (y, side x, side z, front z,
+/// cheek x, cheek z, back-side x, back-side z, back z).
+const _headRings = [
+  (0.0, 0.07, 0.2, 0.3, 0.065, 0.28, 0.05, 0.15, 0.13),
+  (0.14, 0.345, 0.02, 0.395, 0.27, 0.325, 0.26, -0.22, -0.28),
+  (0.3, 0.445, 0.0, 0.435, 0.33, 0.34, 0.33, -0.33, -0.42),
+  (0.5, 0.455, -0.02, 0.385, 0.33, 0.315, 0.34, -0.36, -0.47),
+  (0.72, 0.44, -0.03, 0.365, 0.31, 0.295, 0.32, -0.36, -0.46),
+  (0.92, 0.28, -0.03, 0.2, 0.2, 0.14, 0.2, -0.24, -0.3),
+];
+
+/// The head's outline at height [y] (head heights): half width, front and
+/// back depth, in metres.
+(double w, double front, double back) headOutline(FacetSpec s, double y) {
+  final h = s.head;
+  var i = 0;
+  while (i + 2 < _headRings.length && y > _headRings[i + 1].$1) {
+    i++;
+  }
+  final a = _headRings[i], c = _headRings[i + 1];
+  final t = ((y - a.$1) / (c.$1 - a.$1)).clamp(0.0, 1.0);
+  double l(double p, double q) => p + (q - p) * t;
+  return (
+    l(a.$2, c.$2) * h.width * h.height,
+    l(a.$4, c.$4) * h.height + s.headZ,
+    -l(a.$9, c.$9) * h.height - s.headZ,
+  );
+}
+
+/// The head: a faceted mask with a pointed chin, wide cheeks and a hint of
+/// a nose; its front takes the face picture flat on (like PS1 faces), the
+/// rest a strip of skin and hair colours by height.
+void buildHead(FacetBuilder b, FacetSpec s) {
+  final h = s.head, hh = h.height;
+  final o = Vector3(0, s.chinY, s.headZ);
+  const w = Wt(FJ.head);
+  final rings = <List<int>>[];
+  for (final (i, r) in _headRings.indexed) {
+    final kx = h.width * (i == 0 ? h.chin : (i == 1 ? h.jaw : 1));
+    Vector3 p(double x, double z) =>
+        o + Vector3(x * kx * hh, r.$1 * hh, z * hh);
+    rings.add([
+      b.vert(p(0, r.$9), w),
+      b.vert(p(r.$7, r.$8), w),
+      b.vert(p(r.$2, r.$3), w),
+      b.vert(p(r.$5, r.$6), w),
+      b.vert(p(0, r.$4), w),
+      b.vert(p(-r.$5, r.$6), w),
+      b.vert(p(-r.$2, r.$3), w),
+      b.vert(p(-r.$7, r.$8), w),
+    ]);
+  }
+  final topPoint = b.vert(o + Vector3(0, hh, -0.04 * hh), w);
+  final centre = o + Vector3(0, hh * 0.5, -0.03 * hh);
+  const page = Tex.facePage;
+  (double, double) front(int i) {
+    final p = b.pos(i) - o;
+    return (
+      (page / 2 + p.x / hh * page).clamp(4.5, page - 0.5).toDouble(),
+      (page - p.y / hh * page).clamp(0.5, page - 0.5).toDouble(),
+    );
+  }
+
+  // Two thin strips at the picture's left edge colour everything that is
+  // not the face: hair-and-nape by height, and plain skin (the jaw).
+  (double, double) strip(int i, double column) {
+    final p = b.pos(i) - o;
+    return (column, (page - p.y / hh * page).clamp(0.5, page - 0.5).toDouble());
+  }
+
+  Vector3 soft(int i) {
+    final n = (b.pos(i) - centre).normalized() * 0.55 + Vector3(0, 0.25, 0.9);
+    return n.normalized();
+  }
+
+  void face(List<int> q) {
+    // Which way the polygon looks decides its picture.
+    final c = Vector3.zero();
+    for (final i in q) {
+      c.add(b.pos(i));
+    }
+    c.scale(1 / q.length);
+    final a = b.pos(q[0]), d = b.pos(q[1]), e = b.pos(q[2]);
+    var n = (d - a).cross(e - a);
+    if (n.dot(c - centre) < 0) n = -n;
+    n.normalize();
+    final low = (c.y - o.y) < 0.3 * hh;
+    if (n.z > 0.25) {
+      b.polyFacing(
+        q,
+        [for (final i in q) front(i)],
+        centre,
+        n: [for (final i in q) soft(i)],
+      );
+    } else {
+      // The jaw is skin, lit as softly as the face; the rest is hair.
+      final jaw = low && n.z > -0.1;
+      b.polyFacing(
+        q,
+        [for (final i in q) strip(i, jaw ? 2.3 : 0.7)],
+        centre,
+        n: jaw ? [for (final i in q) soft(i)] : null,
+      );
+    }
+  }
+
+  for (var j = 0; j + 1 < rings.length; j++) {
+    for (var k = 0; k < 8; k++) {
+      face([
+        rings[j][k],
+        rings[j][(k + 1) % 8],
+        rings[j + 1][(k + 1) % 8],
+        rings[j + 1][k],
+      ]);
+    }
+  }
+  for (var k = 0; k < 8; k++) {
+    face([rings.last[k], rings.last[(k + 1) % 8], topPoint]);
+  }
+  if (h.ears) {
+    // Ears: a small wedge each side, at eye height.
+    for (final side in [1.0, -1.0]) {
+      final x = 0.45 * h.width;
+      Vector3 p(double dx, double y, double z) =>
+          o + Vector3(side * (x + dx) * hh, y * hh, z * hh);
+      final ft = b.vert(p(-0.01, 0.57, 0.0), w),
+          fb = b.vert(p(-0.02, 0.37, 0.02), w),
+          back = b.vert(p(-0.03, 0.47, -0.13), w),
+          tip = b.vert(p(0.055, 0.5, -0.1), w);
+      for (final q in [
+        [ft, fb, tip],
+        [ft, tip, back],
+        [fb, back, tip],
+      ]) {
+        b.polyFacing(q, [
+          for (final i in q) strip(i, i == tip ? 2.3 : 3.2),
+        ], centre);
+      }
+    }
+  }
+  b.polyFacing(rings.first, [
+    for (final i in rings.first) strip(i, 2.3),
+  ], centre);
+}
