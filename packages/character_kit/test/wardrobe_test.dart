@@ -28,6 +28,7 @@ void main() {
   group('big prints', bigPrintTests);
   group('jerseys', jerseyTests);
   group('hockey, pale cloth, the parody pack', p3Tests);
+  group('sweats', sweatsTests);
 
   // A body type no garment was ever looked at on: its form is estimated
   // from its joints.
@@ -1423,5 +1424,79 @@ void p3Tests() {
       expect(d.validate(), isEmpty, reason: o.id);
       FacetModel.build(d.toSpec());
     }
+  });
+}
+
+void sweatsTests() {
+  test('the sweatshirt and the hoodie: long sleeves, ribs, a hood', () {
+    for (final id in ['sweat_crewneck_raglan', 'hoodie_pullover_kangaroo']) {
+      final part = FacetParts.top(id)!;
+      expect(part.defaultFinish, FabricFinish.redraw);
+      expect(part.prints, isNotNull);
+      for (final base in [...facetBaseDesigns, CharacterDesign.random(9)]) {
+        for (final cw in part.colorways) {
+          final d = wardrobeOutfit('tee_and_jeans')!
+              .on(base)
+              .copyWith(
+                top: id,
+                print: 'slackr_logo',
+                backPrint: 'slackr_skate_back',
+              )
+              .withColorway(cw);
+          expect(d.validate(), isEmpty, reason: '$id on ${base.name}');
+          final spec = d.toSpec();
+          expect(spec.arm.last.t, 2);
+          expect(
+            spec.arm.where((r) => r.t > 1.5).first.rx,
+            greaterThan(FacetParts.body(d.body)!.form.wristR * 1.4),
+          );
+          FacetModel.build(spec);
+        }
+      }
+    }
+    // The hood is built behind the neck, and only on the hoodie.
+    double backMost(String top) {
+      final m = FacetModel.build(
+        wardrobeOutfit('tee_and_jeans')!
+            .on(junoDesign)
+            .copyWith(top: top)
+            .toSpec(),
+      );
+      var z = 0.0;
+      final p = m.parts['body']!.mesh.positions;
+      final neck = juno.neckY;
+      for (var i = 0; i < p.length; i += 3) {
+        if (p[i + 1] > neck - 0.12 && p[i + 1] < neck + 0.05) {
+          z = math.min(z, p[i + 2]);
+        }
+      }
+      return z;
+    }
+
+    expect(
+      backMost('hoodie_pullover_kangaroo'),
+      lessThan(backMost('sweat_crewneck_raglan') - 0.03),
+    );
+    // The raglan's sleeves are the second colour, over the shoulders too.
+    final two = wardrobeOutfit('sweat_raglan_grey')!.on(junoDesign).toSpec();
+    final page = FacetModel.build(two).bodyPage;
+    int near(int c, int want) =>
+        (((c >> 16) & 255) - ((want >> 16) & 255)).abs() +
+        (((c >> 8) & 255) - ((want >> 8) & 255)).abs() +
+        ((c & 255) - (want & 255)).abs();
+    // (Beside the collar at the side of the torso picture: sleeve cloth;
+    // in the middle of the chest: the body's.)
+    expect(near(page[8 * 128 + 12], two.palette.accent), lessThan(120));
+    expect(near(page[16 * 128 + 28], two.palette.top), lessThan(120));
+  });
+
+  test('the rainforest prints have their sweatshirts', () {
+    for (final id in ['sweat_rainforest_tree', 'sweat_rainforest_night']) {
+      final d = wardrobeOutfit(id)!.on(keiDesign);
+      expect(d.validate(), isEmpty, reason: id);
+      FacetModel.build(d.toSpec());
+    }
+    expect(printArt('rainforest_tree')!.kind, 'front');
+    expect(printArt('rainforest_endangered_back')!.kind, 'back');
   });
 }

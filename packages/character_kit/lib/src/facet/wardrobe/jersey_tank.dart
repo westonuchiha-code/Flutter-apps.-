@@ -181,7 +181,7 @@ const jerseyBasketballTank = TopPart(
   paintTorso: _torso,
   paintArm: _arm,
   prints: PrintPlacement(
-    frontY: -0.16,
+    frontY: -0.25,
     frontHalf: 0.56,
     backY: -0.1,
     backHalf: 0.62,

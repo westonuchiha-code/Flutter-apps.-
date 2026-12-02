@@ -89,6 +89,9 @@ const _accents = {
   0xFF5A3B82: 0xFF2BA58A,
   0xFF1A1C24: 0xFFF2B21C,
   0xFFF1E6CF: 0xFF16A6A0,
+  0xFF23232C: 0xFF23232C,
+  0xFFF3E08A: 0xFFF3E08A,
+  0xFF2F5A41: 0xFFE9E3CF,
 };
 
 const _sheets = <String, List<_Look>>{
@@ -152,6 +155,33 @@ const _sheets = <String, List<_Look>>{
     ('kei', 'jersey_walrus', null, null, 0, 'move'),
     ('bo', 'jersey_comets', null, null, 0xFFF4F2EA, 'away white'),
     ('kei', 'jersey_river_rats', null, null, 0xFFF1E6CF, 'cream'),
+  ],
+  // Batch 4: the raglan sweatshirt and the hoodie.
+  'sweats': [
+    ('juno', 'sweat_raglan_grey', null, null, 0, ''),
+    ('kei', 'sweat_rainforest_tree', null, null, 0, ''),
+    ('bo', 'sweat_rainforest_night', 'tiger_rawr', null, 0, ''),
+    ('juno', 'slackr_hoodie', null, null, 0, ''),
+    ('kei', 'slackr_hoodie_charcoal', null, null, 0, ''),
+    ('bo', 'slackr_hoodie', null, null, 0xFF2F5A41, 'forest'),
+  ],
+  'sweats_views': [
+    ('juno', 'sweat_raglan_grey', null, null, 0, 'views'),
+    ('bo', 'sweat_raglan_grey', null, null, 0, 'views'),
+    ('juno', 'slackr_hoodie', null, null, 0, 'views'),
+    ('bo', 'slackr_hoodie_charcoal', null, null, 0, 'views'),
+    ('kei', 'sweat_raglan_grey', null, null, 0, 'move'),
+    ('kei', 'slackr_hoodie', null, null, 0, 'move'),
+  ],
+  // Chest prints lowered (owner's note): the same looks as before.
+  'lowered': [
+    ('juno', 'slackr_purple', null, null, 0, ''),
+    ('juno', 'jersey_comets', null, null, 0, ''),
+    ('juno', 'shooting_comets', null, null, 0, ''),
+    ('juno', 'jersey_walrus', null, null, 0, ''),
+    ('bo', 'slackr_charcoal', null, null, 0, ''),
+    ('bo', 'jersey_comets', null, null, 0xFFC4302B, 'red'),
+    ('bo', 'jersey_walrus_navy', null, null, 0, ''),
   ],
   // The Parody Pack (a group of its own).
   'parody': [

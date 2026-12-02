@@ -230,7 +230,7 @@ const jerseyHockey = TopPart(
   paintTorso: _torso,
   paintArm: _arm,
   prints: PrintPlacement(
-    frontY: -0.2,
+    frontY: -0.29,
     frontHalf: 0.56,
     backY: -0.06,
     backHalf: 0.62,

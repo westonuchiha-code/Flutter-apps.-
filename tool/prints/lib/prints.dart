@@ -7,6 +7,7 @@ import 'src/designs/tees_b.dart';
 import 'src/designs/tees_c.dart';
 import 'src/designs/tees_d.dart';
 import 'src/designs/tees_e.dart';
+import 'src/designs/tees_f.dart';
 import 'src/designs/tees_parody.dart';
 
 export 'src/design.dart';
@@ -20,6 +21,7 @@ final List<PrintDesign> allPrints = [
   ...teesC,
   ...teesD,
   ...teesE,
+  ...teesF,
   // (The Parody Pack: a group of its own, to take out in one step.)
   ...teesParody,
 ];

@@ -182,14 +182,15 @@ final _spotifly = PrintDesign(
       p.fill(strokePath(pts, r), black);
     }
     // The fly, bottom right: wings, body, red eyes.
-    p.fill(ellipse(18.2, 16.2, 2.9, 1.7), p.c('wing'));
-    p.fill(ellipse(23.4, 15.2, 1.7, 2.8), p.c('wing'));
-    p.fill(ellipse(20.6, 19.4, 3.3, 2.5), black);
-    p.fill(ellipse(23.8, 21.2, 1.9, 1.7), black);
-    p.fill(ellipse(24.7, 20.6, .75, .75), p.c('eye'));
-    p.fill(ellipse(23.5, 22.1, .7, .7), p.c('eye'));
-    p.fill(capsule(19, 21.4, 17.6, 23, .4), black);
-    p.fill(capsule(21, 21.8, 20.4, 23.6, .4), black);
+    p.fill(ellipse(16.6, 15.4, 3.6, 2.1), p.c('wing'));
+    p.fill(ellipse(23.2, 13.8, 2.1, 3.5), p.c('wing'));
+    p.fill(ellipse(19.6, 19, 4.3, 3.2), black);
+    p.fill(ellipse(23.8, 21.4, 2.6, 2.3), black);
+    p.fill(ellipse(25.1, 20.5, 1.05, 1.05), p.c('eye'));
+    p.fill(ellipse(23.4, 22.7, 1.0, 1.0), p.c('eye'));
+    for (final (x0, x1) in [(17.0, 15.4), (19.4, 18.6), (21.6, 21.6)]) {
+      p.fill(capsule(x0, 21.4, x1, 24, .5), black);
+    }
     _dieCut(p);
     final t = font3.text('SPOTIFLY');
     p.fill(p.bitsShape(t, ((32 - t.w) / 2).floorToDouble(), 27), p.c('green'));
@@ -313,10 +314,10 @@ final _amazoff = PrintDesign(
       final u = i / 10 * 2 - 1;
       pts
         ..add(16 + u * 9.5)
-        ..add(20.2 + u * u * 4.4);
+        ..add(19.4 + u * u * 4.6);
     }
-    p.fill(strokePath(pts, p.by(.95, .9)), p.c('orange'));
-    p.fill(poly([27.6, 21, 23.4, 24.4, 27.4, 27.2]), p.c('orange'));
+    p.fill(strokePath(pts, 1.45), p.c('orange'));
+    p.fill(poly([28.6, 19.6, 22.2, 24.2, 28.2, 27.8]), p.c('orange'));
     _dieCut(p);
   },
 );
@@ -429,15 +430,21 @@ final _nope = PrintDesign(
     final c = p.c('mark');
     // A fat hook on the left, thinning as it sags away to the right.
     final pts = <(double, double, double)>[
-      (3.0, 7.4, 1.5),
-      (5.6, 11.4, 2.5),
-      (9.4, 13.2, 2.6),
-      (13.6, 11.8, 2.2),
-      (17.4, 10.6, 1.9),
-      (21.0, 11.6, 1.6),
-      (24.2, 14.2, 1.3),
-      (26.4, 17.4, 1.0),
-      (27.6, 20.2, .8),
+      // A proper tick: a short sharp stroke down to a point...
+      (2.2, 9.0, .5),
+      (5.0, 12.6, 1.5),
+      (7.6, 15.4, 2.4),
+      // ...a long one sweeping up...
+      (11.6, 12.4, 2.3),
+      (15.6, 8.6, 2.0),
+      (19.0, 6.2, 1.7),
+      // ...which gives up and hangs.
+      (22.6, 6.0, 1.5),
+      (25.4, 8.6, 1.3),
+      (26.6, 12.4, 1.1),
+      (26.0, 16.2, 1.0),
+      (27.4, 19.4, .9),
+      (26.8, 22.0, .7),
     ];
     for (var i = 0; i + 1 < pts.length; i++) {
       final (x0, y0, r0) = pts[i];

@@ -587,12 +587,20 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - **The Parody Pack** (the owner's decision: "Parody Pack exception" in CLAUDE.md; everything else keeps the no-brands rule). Seven joke tees after well-known brands, redrawn by us, names changed, the gag in the picture: `parody_starbugs` (a beetle in the green coffee badge), `parody_spotifly` (a fly and its buzz lines in the green circle), `parody_apple_worm` (a worm out of the bitten apple), `parody_amazoff` (the smile arrow as a frown, on a cardboard box), `parody_cringles` (the moustached can man cringing), `parody_nope` (the tick gone limp), `parody_roast_bird` (the blue bird served on a plate, an X flag in it). Black die-cut sticker edges except NOPE.
   - **A group of its own:** ids `parody_*`; prints in `tool/prints/lib/src/designs/tees_parody.dart`; `parodyPrints`, `parodyOutfits` and `isParodyPrint` in `wardrobe/parody_pack.dart` (not in `wardrobeOutfits`). To remove: delete those two files and their lines in `tool/prints/lib/prints.dart`, `outfits.dart` and `facet.dart`, and run `make_print_data.dart`.
 
+### Sweats, the first rainforest prints (batch 4, built)
+
+- **`sweat_crewneck_raglan`** (`wardrobe/sweats.dart`): a loose fleece crewneck to the hips; raglan sleeves in the second colour (`accent`) coming up over the shoulders to the collar with a stitched slanting seam; ribbed collar, cuffs and hem in the sleeves' colour. One-colour sweatshirts set both channels the same. Colourways: pastel yellow, black, grey with navy sleeves, cream with forest sleeves. Outfits `sweat_raglan_grey`, `sweat_rainforest_tree`, `sweat_rainforest_night`.
+- **`hoodie_pullover_kangaroo`** (same file): the same cut with the hood lying down behind the neck (built, cut from the plain top rows of the sleeve's picture), its edges crossing in a V at the throat, two thin drawcords (`accent`), a pouch pocket with slanted openings above the ribbed hem. The chest print sits between the cords and the pocket; the back print sits low, under the hood. Colourways: washed purple, forest green, charcoal, heather grey. Outfits `slackr_hoodie`, `slackr_hoodie_charcoal`. (Under an open jacket the hood is not built.)
+- **Rainforest prints** (`tool/prints/lib/src/designs/tees_f.dart`; generic slogans, no organisation names): `rainforest_tree` (a chunky painted tree in a doodled frame, SAVE THE / JUNGLE) and back `rainforest_endangered_back` (a folk-art panel: toucan, jaguar, tree frog, flowers; banners RAINFOREST and IN DANGER: "ENDANGERED" is one texel too wide for 40).
+- **Chest prints lowered** (owner's note): every top's chest panel sits about four torso texels lower, its top a hand's width under the collar (`PrintPlacement.frontY`, and the collar clearance in `print_panel.dart`).
+- **Parody polish:** a fatter SPOTIFLY fly, a bolder AMAZOFF frown, and NOPE's tick is now a proper tick that then droops.
+
 ### Queue (from the later references; all our own, none built)
 
 - Front + back pairs: a small chest mark with a big back print; our own city-corner back print; a drink-label print with invented text; a one-ink collage; a pocket long-sleeve tee variant.
 - Fighting-game character-select grid ("SELECT YOUR FIGHTER", our own cast); a big-hat B-boy back print ("NO WORRIES"); an all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a "CYBERSPACE" keyboard-surfer airbrush; a cereal-mascot kids' club tee; a loud all-over sports graphic with a giant word across the back; "NO RULES" sticker letters with three skaters.
-- Rainforest souvenir tees (generic eco slogans only): a framed jungle scene with a jagged neon border; a 2 x 3 pop-art bird grid; a globe with trees and curved text; a three-panel jungle back print; a tribal border frame with a hem band.
-- Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs; a naive-painted tree and a folk-art jungle panel, on a **raglan crewneck sweatshirt** (ribbed cuffs and hem: a garment to build).
+- Rainforest souvenir tees (generic eco slogans only; the painted tree and the folk-art panel are built): a framed jungle scene with a jagged neon border; a 2 x 3 pop-art bird grid; a globe with trees and curved text; a three-panel jungle back print; a tribal border frame with a hem band.
+- Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs; a naive-painted tree and a folk-art jungle panel.
 
 ### Still to do for the jerseys and knits
 

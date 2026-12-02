@@ -263,7 +263,7 @@ const shirtShootingWarmup = TopPart(
   fit: _fit,
   paintTorso: _torso,
   paintArm: _arm,
-  prints: PrintPlacement(frontY: -0.2, frontHalf: 0.5, backY: -0.08),
+  prints: PrintPlacement(frontY: -0.29, frontHalf: 0.5, backY: -0.08),
   channels: [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
   defaultFinish: FabricFinish.redraw,
   colorways: [
