@@ -119,7 +119,7 @@ void _paintPropeller(Painter p, FacetSpec s) {
   final w = p.w, h = p.h;
   final band = hatVBand * h;
   // Six panels in three colours, a seam between each two.
-  final colours = [c.hat, c.accent, c.trim];
+  final colours = [c.hat, c.hatAccent, c.hatTrim];
   for (var i = 0; i < 6; i++) {
     final x0 = (hatFront * w - w / 12 + i * w / 6) % w;
     paintWrapped(p, (o) {
@@ -146,7 +146,7 @@ void _paintPropeller(Painter p, FacetSpec s) {
   p.rect(0, y0, w, y1, c.metal);
   p.rect(0, y0, w, y0 + 1.2, mixColor(c.metal, _white, 0.6));
   p.rect(0, y1 - 1.6, w, y1, c.metalShade);
-  p.rect(0, y0, w * 0.18, y1, c.accent);
+  p.rect(0, y0, w * 0.18, y1, c.hatAccent);
   p.rect(w * 0.82, y0, w, y1, c.hat);
   p.rect(w * 0.47, y0, w * 0.53, y1, mixColor(c.metal, _white, 0.7));
   p.rect(0, h * 0.89, w, h, c.metalShade);
@@ -162,20 +162,20 @@ final hatPropellerBeanie = AccessoryPart(
   hatLine: _propLine,
   channels: const [
     ColorChannel.hat,
-    ColorChannel.accent,
-    ColorChannel.trim,
+    ColorChannel.hatAccent,
+    ColorChannel.hatTrim,
     ColorChannel.metal,
   ],
   colorways: const [
     Colorway('Red, yellow, blue', {
       ColorChannel.hat: 0xFFD02A2A,
-      ColorChannel.accent: 0xFFF2C230,
-      ColorChannel.trim: 0xFF2F5FC4,
+      ColorChannel.hatAccent: 0xFFF2C230,
+      ColorChannel.hatTrim: 0xFF2F5FC4,
     }),
     Colorway('Lime, pink, white', {
       ColorChannel.hat: 0xFF8EDB4A,
-      ColorChannel.accent: 0xFFF0527F,
-      ColorChannel.trim: 0xFFF4F2EA,
+      ColorChannel.hatAccent: 0xFFF0527F,
+      ColorChannel.hatTrim: 0xFFF4F2EA,
     }),
   ],
 );
@@ -183,17 +183,42 @@ final hatPropellerBeanie = AccessoryPart(
 // ---------------------------------------------------------------------------
 // hat_antennae
 
+/// The band's half width and height (it rides a little above the hair),
+/// and how far back on the head it sits (head heights).
+(double, double) _bandRadii(FacetSpec s) {
+  final hh = s.head.height;
+  final (w, _, _) = headOutline(s, 0.6);
+  return (w + 0.11 * hh, 0.71 * hh);
+}
+
+const _bandZ = -0.03;
+
+/// Hair that would come through the band is tucked under it: points
+/// within the band's width, further out than the band, come in to it.
+Vector3 _pressUnderBand(FacetSpec s, Vector3 p) {
+  final hh = s.head.height;
+  if ((p.z - _bandZ * hh).abs() > 0.11 * hh) return p;
+  final (rx, ry) = _bandRadii(s);
+  final cy = s.chinY + 0.5 * hh;
+  // (Only over the top of the head: the band ends at the ears.)
+  if (p.y < cy + 0.1 * hh) return p;
+  final ix = rx - 0.02 * hh, iy = ry - 0.02 * hh;
+  final dx = p.x / ix, dy = (p.y - cy) / iy;
+  final d = math.sqrt(dx * dx + dy * dy);
+  if (d <= 1) return p;
+  return Vector3(p.x / d, cy + (p.y - cy) / d, p.z);
+}
+
 /// Where the band is, [deg] round from the top of the head (to the
 /// figure's left), and which way is out from it there.
 (Vector3, Vector3) _onBand(FacetSpec s, double deg) {
   final hh = s.head.height;
-  final (w, _, _) = headOutline(s, 0.6);
   final a = deg * math.pi / 180;
-  final rx = w + 0.07 * hh, ry = 0.64 * hh;
+  final (rx, ry) = _bandRadii(s);
   final p = Vector3(
     math.sin(a) * rx,
     s.chinY + 0.5 * hh + math.cos(a) * ry,
-    -0.03 * hh,
+    _bandZ * hh,
   );
   return (p, Vector3(math.sin(a) * ry, math.cos(a) * rx, 0).normalized());
 }
@@ -302,9 +327,9 @@ void _paintAntennae(Painter p, FacetSpec s) {
   p.rect(0, h * 0.4, w, hatVBand * h + 1, c.hatShade);
   // The bobbles: lit on top, deep underneath.
   final y0 = hatVBrim0 * h, y1 = hatVBrim1 * h + 1;
-  p.rect(0, y0, w, y1, c.accent);
-  p.rect(0, y0, w, y0 + 2.2, mixColor(c.accent, _white, 0.6));
-  p.rect(0, y1 - 3, w, y1, c.accentShade);
+  p.rect(0, y0, w, y1, c.hatAccent);
+  p.rect(0, y0, w, y0 + 2.2, mixColor(c.hatAccent, _white, 0.6));
+  p.rect(0, y1 - 3, w, y1, c.hatAccentShade);
   for (var x = 4.0; x < w; x += 13) {
     p.rect(x, y0 + 2.6, x + 2, y0 + 4, _white);
   }
@@ -319,15 +344,16 @@ final hatAntennae = AccessoryPart(
   build: _buildAntennae,
   paint: _paintAntennae,
   movers: _antennaMovers,
-  channels: const [ColorChannel.hat, ColorChannel.accent],
+  pressHair: _pressUnderBand,
+  channels: const [ColorChannel.hat, ColorChannel.hatAccent],
   colorways: const [
     Colorway('Lime and pink', {
       ColorChannel.hat: 0xFF8EDB4A,
-      ColorChannel.accent: 0xFFF0527F,
+      ColorChannel.hatAccent: 0xFFF0527F,
     }),
     Colorway('Silver and teal', {
       ColorChannel.hat: 0xFFC0C4CC,
-      ColorChannel.accent: 0xFF1F8F8F,
+      ColorChannel.hatAccent: 0xFF1F8F8F,
     }),
   ],
 );
@@ -384,10 +410,10 @@ void _paintTop(Painter p, FacetSpec s) {
   });
   p.rect(0, 0, w, 1.6, mixColor(c.hat, _white, 0.25));
   // The ribbon.
-  p.rect(0, band - 6, w, band, c.accent);
-  p.rect(0, band - 6, w, band - 5.2, mixColor(c.accent, _white, 0.4));
-  p.rect(0, band - 1, w, band, c.accentShade);
-  paintSideShade(p, hatFront, band - 6, band, c.accentShade, max: 0.8);
+  p.rect(0, band - 6, w, band, c.hatAccent);
+  p.rect(0, band - 6, w, band - 5.2, mixColor(c.hatAccent, _white, 0.4));
+  p.rect(0, band - 1, w, band, c.hatAccentShade);
+  paintSideShade(p, hatFront, band - 6, band, c.hatAccentShade, max: 0.8);
   // The brim, and its under side.
   paintCast(p, band, 3, c.hatShade, max: 0.7);
   p.rect(0, h * hatVBrim1 - 1, w, h * hatVBrim1, mixColor(c.hat, _white, 0.3));
@@ -401,19 +427,19 @@ const hatTop = AccessoryPart(
   build: _buildTop,
   paint: _paintTop,
   hatLine: _topLine,
-  channels: [ColorChannel.hat, ColorChannel.accent],
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
   colorways: [
     Colorway('Black, red ribbon', {
       ColorChannel.hat: 0xFF25252C,
-      ColorChannel.accent: 0xFFB0222E,
+      ColorChannel.hatAccent: 0xFFB0222E,
     }),
     Colorway('Grey, black ribbon', {
       ColorChannel.hat: 0xFF9A9A96,
-      ColorChannel.accent: 0xFF25252C,
+      ColorChannel.hatAccent: 0xFF25252C,
     }),
     Colorway('Plum, gold ribbon', {
       ColorChannel.hat: 0xFF5A3B82,
-      ColorChannel.accent: 0xFFD8A83A,
+      ColorChannel.hatAccent: 0xFFD8A83A,
     }),
   ],
 );
@@ -467,12 +493,12 @@ void _paintCone(Painter p, FacetSpec s) {
       c.hatShade,
     );
   });
-  p.rect(0, band - 3, w, band, c.accent);
-  p.rect(0, band - 3, w, band - 2.2, mixColor(c.accent, _white, 0.4));
+  p.rect(0, band - 3, w, band, c.hatAccent);
+  p.rect(0, band - 3, w, band - 2.2, mixColor(c.hatAccent, _white, 0.4));
   // The letter: a big D (drawn mirrored: the picture runs right to left
   // across the front).
   void seg(double x0, double y0, double x1, double y1) =>
-      p.rect(2 * fx - x1, y0, 2 * fx - x0, y1, c.accent);
+      p.rect(2 * fx - x1, y0, 2 * fx - x0, y1, c.hatAccent);
   final t = band - 15;
   seg(fx - 3.5, t, fx - 1.5, t + 10);
   seg(fx - 3.5, t, fx + 2, t + 2);
@@ -488,16 +514,563 @@ const hatDunceCone = AccessoryPart(
   build: _buildCone,
   paint: _paintCone,
   hatLine: _coneLine,
-  channels: [ColorChannel.hat, ColorChannel.accent],
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
   colorways: [
     Colorway('Paper', {
       ColorChannel.hat: 0xFFF1E6CF,
-      ColorChannel.accent: 0xFFB0222E,
+      ColorChannel.hatAccent: 0xFFB0222E,
     }),
     Colorway('Party yellow', {
       ColorChannel.hat: 0xFFF2C230,
-      ColorChannel.accent: 0xFF2F5FC4,
+      ColorChannel.hatAccent: 0xFF2F5FC4,
     }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_hatter
+
+const _hatterLine = HatLine(0.84, tilt: 0.05, pad: 0.03);
+
+/// Leans a hat's points over to the figure's left, about the head's top.
+void _lean(FacetBuilder b, FacetSpec s, List<int> ring, double by) {
+  final hh = s.head.height, y0 = s.chinY + 0.84 * hh;
+  for (final i in ring) {
+    final p = b.pos(i);
+    final up = p.y - y0;
+    p
+      ..x += up * by
+      ..y -= p.x * by * 0.5;
+  }
+}
+
+/// A hatter's hat (our own): far too big, flaring to a wide flat top,
+/// worn at a tilt; a broad ribbon with a card tucked into it.
+void _buildHatter(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final hh = s.head.height;
+  final t = _hatterLine.tilt;
+  final band = h.ring(0.86, 0.86, 0.03, tilt: t, square: 0.05);
+  final mid = h.ring(1.22, 0.96, 0.03, tilt: t, square: 0.05);
+  final top = h.ring(1.62, 1.22, 0.03, tilt: t, square: 0.05);
+  final edge = h.ring(0.84, 1.5, 0.03, tilt: t, square: 0.05);
+  // (A wavy brim.)
+  for (final (k, lift) in [(0, 0.05), (2, -0.03), (4, 0.04), (6, -0.04)]) {
+    b.pos(edge[k]).y += lift * hh;
+  }
+  for (final r in [band, mid, top, edge]) {
+    _lean(b, s, r, 0.2);
+  }
+  b.tube([band, mid, top], Tex.extra, [hatVBand, 0.34, 0.04], capEnd: true);
+  h.brim(band, edge);
+  // The card: tucked in the ribbon at the figure's left front.
+  final a = b.pos(band[2]), c = b.pos(mid[2]);
+  final out = Vector3(a.x, 0, a.z).normalized();
+  final along = Vector3(-out.z, 0, out.x);
+  final foot = a + (c - a) * 0.12 + out * (0.02 * hh);
+  final tall = (c - a) * 0.62 + out * (0.07 * hh);
+  final q = [
+    b.vert(foot - along * (0.08 * hh), hatWt),
+    b.vert(foot + along * (0.08 * hh), hatWt),
+    b.vert(foot + along * (0.1 * hh) + tall, hatWt),
+    b.vert(foot - along * (0.06 * hh) + tall, hatWt),
+  ];
+  final tx = [
+    Tex.extra.at(0.8, hatVBrim1 + 0.04),
+    Tex.extra.at(1, hatVBrim1 + 0.04),
+    Tex.extra.at(1, 1),
+    Tex.extra.at(0.8, 1),
+  ];
+  b.poly(q, tx);
+  b.poly(q.reversed.toList(), tx.reversed.toList());
+}
+
+void _paintHatter(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h;
+  p.fill(c.hat);
+  paintSideShade(p, hatFront, 0, h * hatVBrim1, c.hatShade);
+  // Worn velvet: a faint check, a soft shine, a patch.
+  final light = mixColor(c.hat, _white, 0.35);
+  for (var x = 2.0; x < w; x += 8) {
+    p.rect(x, 0, x + 0.8, band - 9, c.hatShade, opacity: 0.5);
+  }
+  for (var y = 4.0; y < band - 9; y += 6) {
+    p.rect(0, y, w, y + 0.8, c.hatShade, opacity: 0.5);
+  }
+  paintWrapped(p, (o) {
+    p.rect(o + hatFront * w - 7, 3, o + hatFront * w - 5.4, band - 11, light);
+    final px = o + (hatFront + 0.3) * w;
+    p.rect(px, 6, px + 5, 11, mixColor(c.hat, c.hatTrim, 0.5));
+    paintStitch(p, px, 6, px + 5, 6, c.hatTrim);
+    paintStitch(p, px, 11, px + 5, 11, c.hatTrim);
+  });
+  // The broad ribbon.
+  p.rect(0, band - 9, w, band, c.hatAccent);
+  p.rect(0, band - 9, w, band - 8, mixColor(c.hatAccent, _white, 0.4));
+  p.rect(0, band - 1.2, w, band, c.hatAccentShade);
+  paintSideShade(p, hatFront, band - 9, band, c.hatAccentShade, max: 0.8);
+  paintCast(p, band, 3, c.hatShade, max: 0.7);
+  p.rect(0, h * hatVBrim1 - 1, w, h * hatVBrim1, light);
+  p.rect(0, h * hatVBrim1, w, h, mixColor(c.hat, c.hatShade, 0.7));
+  // The card: cream, a diamond and a rule (our own mark).
+  final x0 = w * 0.8, y0 = h * (hatVBrim1 + 0.04);
+  p.rect(x0, y0, w, h, c.hatTrim);
+  p.rect(x0, y0, w, y0 + 0.6, c.line, opacity: 0.5);
+  final cx = (x0 + w) / 2, cy = (y0 + h) / 2 - 0.4;
+  p.poly([
+    (cx, cy - 1.8),
+    (cx + 1.8, cy),
+    (cx, cy + 1.8),
+    (cx - 1.8, cy),
+  ], c.hatAccent);
+  p.rect(x0 + 1.5, h - 1.6, w - 1.5, h - 1, c.line, opacity: 0.5);
+}
+
+const hatHatter = AccessoryPart(
+  id: 'hat_hatter',
+  slot: PartSlot.head,
+  label: "Hatter's hat",
+  build: _buildHatter,
+  paint: _paintHatter,
+  hatLine: _hatterLine,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent, ColorChannel.hatTrim],
+  colorways: [
+    Colorway('Bottle green, plum ribbon', {
+      ColorChannel.hat: 0xFF1F5A46,
+      ColorChannel.hatAccent: 0xFF7A3FB8,
+      ColorChannel.hatTrim: 0xFFF1E6CF,
+    }),
+    Colorway('Plum, mustard ribbon', {
+      ColorChannel.hat: 0xFF5A3B82,
+      ColorChannel.hatAccent: 0xFFC9962E,
+      ColorChannel.hatTrim: 0xFFF1E6CF,
+    }),
+    Colorway('Rust, teal ribbon', {
+      ColorChannel.hat: 0xFFB8602E,
+      ColorChannel.hatAccent: 0xFF1F7E86,
+      ColorChannel.hatTrim: 0xFFF1E6CF,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_fedora_band
+
+const _fedoraLine = HatLine(0.82, tilt: 0.02, pad: 0.03);
+
+/// A fedora: a crown pinched in front and dented on top, a ribbon, a
+/// brim snapped down in front and up behind.
+void _buildFedora(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final hh = s.head.height;
+  final t = _fedoraLine.tilt;
+  final band = h.ring(0.83, 0.93, 0.03, tilt: t);
+  final crown = h.ring(1.14, 0.84, 0.03, tilt: t);
+  final top = h.ring(1.29, 0.62, 0.03, tilt: t);
+  // The pinch: the front of the crown drawn in and down.
+  for (final ring in [crown, top]) {
+    for (final k in [3, 4]) {
+      final p = b.pos(ring[k]);
+      p
+        ..x *= 0.6
+        ..z *= 0.86
+        ..y -= 0.03 * hh;
+    }
+  }
+  final edge = h.ring(0.82, 1.42, 0.03, tilt: t, square: 0.05);
+  for (final (k, lift) in [(3, -0.07), (4, -0.07), (7, 0.05), (0, 0.05)]) {
+    b.pos(edge[k]).y += lift * hh;
+  }
+  b.tube([band, crown, top], Tex.extra, [hatVBand, 0.26, 0.08]);
+  // The dent: the top sinks to a crease along its middle.
+  final c = b.vert(_mid(b, top) - Vector3(0, 0.07 * hh, 0), hatWt);
+  for (var k = 0; k < 8; k++) {
+    b.polyFacing(
+      [top[k], top[(k + 1) % 8], c],
+      [
+        Tex.extra.at(k / 8, 0.08),
+        Tex.extra.at((k + 1) / 8, 0.08),
+        Tex.extra.at((k + 0.5) / 8, 0.01),
+      ],
+      h.centre,
+    );
+  }
+  h.brim(band, edge);
+}
+
+void _paintFedora(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h, fx = hatFront * w;
+  p.fill(c.hat);
+  paintSideShade(p, hatFront, 0, h * hatVBrim1, c.hatShade);
+  // Felt: soft light on the crown's shoulder, deep in the dent and the
+  // pinches.
+  p.rect(0, 0, w, 3, c.hatShade);
+  p.rect(0, h * 0.2, w, h * 0.27, mixColor(c.hat, _white, 0.3), opacity: 0.5);
+  paintWrapped(p, (o) {
+    for (final d in [-1.0, 1.0]) {
+      p.poly([
+        (o + fx + d * 2, 3),
+        (o + fx + d * 6, 5),
+        (o + fx + d * 3, band - 8),
+      ], c.hatShade);
+    }
+  });
+  // The ribbon, and its flat bow at the side.
+  p.rect(0, band - 5, w, band, c.hatAccent);
+  p.rect(0, band - 5, w, band - 4.2, mixColor(c.hatAccent, _white, 0.4));
+  p.rect(0, band - 1, w, band, c.hatAccentShade);
+  paintWrapped(p, (o) {
+    final bx = o + (hatFront + 0.25) * w;
+    p.rect(bx - 3, band - 6, bx + 3, band + 0.6, c.hatAccentShade);
+    p.rect(bx - 0.8, band - 6, bx + 0.8, band + 0.6, c.hatAccent);
+  });
+  paintCast(p, band, 3, c.hatShade, max: 0.7);
+  p.rect(0, h * hatVBrim1 - 1.4, w, h * hatVBrim1, c.hatAccent);
+  p.rect(0, h * hatVBrim1, w, h, mixColor(c.hat, c.hatShade, 0.7));
+}
+
+const hatFedora = AccessoryPart(
+  id: 'hat_fedora_band',
+  slot: PartSlot.head,
+  label: 'Fedora',
+  build: _buildFedora,
+  paint: _paintFedora,
+  hatLine: _fedoraLine,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: [
+    Colorway('Black', {
+      ColorChannel.hat: 0xFF25252C,
+      ColorChannel.hatAccent: 0xFF4A4A52,
+    }),
+    Colorway('Cream', {
+      ColorChannel.hat: 0xFFEAE2C8,
+      ColorChannel.hatAccent: 0xFF5B3A29,
+    }),
+    Colorway('Mustard', {
+      ColorChannel.hat: 0xFFC9962E,
+      ColorChannel.hatAccent: 0xFF25252C,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_wizard
+
+const _wizardLine = HatLine(0.84, tilt: 0.04, pad: 0.03);
+
+/// Where the wizard hat's floppy end begins and ends (in the bind pose).
+(Vector3, Vector3) _wizardFlop(FacetSpec s) {
+  final hh = s.head.height;
+  return (
+    Vector3(0.06 * hh, s.chinY + 1.56 * hh, -0.1 * hh),
+    Vector3(0.3 * hh, s.chinY + 1.78 * hh, -0.3 * hh),
+  );
+}
+
+List<int> _wizardNeck(FacetBuilder b, FacetSpec s) {
+  final hh = s.head.height;
+  final (at, _) = _wizardFlop(s);
+  return [
+    for (var k = 0; k < 8; k++)
+      b.vert(
+        at +
+            Vector3(
+              math.sin(2 * math.pi * (k + 0.5) / 8) * 0.13 * hh,
+              0,
+              -math.cos(2 * math.pi * (k + 0.5) / 8) * 0.13 * hh,
+            ),
+        hatWt,
+      ),
+  ];
+}
+
+/// A wizard's hat: a tall cone that flops over at the end, a wide wavy
+/// brim, stars and moons.
+void _buildWizard(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final hh = s.head.height;
+  final t = _wizardLine.tilt;
+  final band = h.ring(0.86, 0.94, 0.03, tilt: t, square: 0);
+  final mid = h.ring(1.24, 0.56, 0.03, tilt: t, square: 0);
+  for (final i in mid) {
+    b.pos(i).z -= 0.04 * hh;
+  }
+  final neck = _wizardNeck(b, s);
+  final edge = h.ring(0.84, 1.72, 0.03, tilt: t, square: 0);
+  for (final (k, lift) in [
+    (0, 0.06),
+    (2, -0.05),
+    (3, 0.03),
+    (5, -0.04),
+    (6, 0.05),
+  ]) {
+    b.pos(edge[k]).y += lift * hh;
+  }
+  b.tube([band, mid, neck], Tex.extra, [hatVBand, 0.34, 0.14]);
+  h.brim(band, edge);
+}
+
+List<FacetMover> _wizardMovers(FacetSpec s) {
+  final (at, tip) = _wizardFlop(s);
+  return [
+    FacetMover(
+      name: 'wizardTip',
+      pivot: at,
+      axis: tip - at,
+      kind: MoverKind.spring,
+      rate: 1.7,
+      length: (tip - at).length,
+      build: (b) {
+        // The hat's last length: from the neck to its point.
+        final neck = _wizardNeck(b, s);
+        final end = b.vert(tip, hatWt);
+        for (var k = 0; k < 8; k++) {
+          b.polyFacing(
+            [neck[k], neck[(k + 1) % 8], end],
+            [
+              Tex.extra.at(k / 8, 0.14),
+              Tex.extra.at((k + 1) / 8, 0.14),
+              Tex.extra.at((k + 0.5) / 8, 0.01),
+            ],
+            at,
+          );
+        }
+      },
+    ),
+  ];
+}
+
+void _paintWizard(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h;
+  final a = c.hatAccent;
+  p.fill(c.hat);
+  paintSideShade(p, hatFront, 0, h * hatVBrim1, c.hatShade);
+  p.tint(0, 0, w, 6, c.hatShade, (x, y) => 1 - y / 6, max: 0.6);
+  // Stars and crescent moons, scattered.
+  void star(double x, double y, double r) {
+    p.poly([(x, y - r), (x + r * 0.35, y), (x, y + r), (x - r * 0.35, y)], a);
+    p.poly([(x - r, y), (x, y - r * 0.35), (x + r, y), (x, y + r * 0.35)], a);
+  }
+
+  void moon(double x, double y, double r) {
+    p.ellipse(x, y, r, r, a);
+    p.ellipse(x + r * 0.5, y - r * 0.2, r * 0.85, r * 0.85, c.hat);
+  }
+
+  paintWrapped(p, (o) {
+    star(o + 6, 9, 2.6);
+    moon(o + 17, 15, 3);
+    star(o + 27, 7, 1.8);
+    star(o + 33, 17, 2.8);
+    moon(o + 44, 8, 2.4);
+    star(o + 52, 15, 2.2);
+    star(o + 60, 6, 1.6);
+    for (final (x, y) in [(11, 19), (22, 4), (39, 12), (48, 20), (57, 11)]) {
+      p.rect(o + x - 0.5, y - 0.5, o + x + 0.5, y + 0.5, a);
+    }
+  });
+  // A band with a buckle; stars round the brim.
+  p.rect(0, band - 4, w, band, c.hatShade);
+  p.rect(0, band - 4, w, band - 3.3, mixColor(c.hat, _white, 0.3));
+  final fx = hatFront * w;
+  p.rect(fx - 2.4, band - 4.6, fx + 2.4, band + 0.4, a);
+  p.rect(fx - 1.1, band - 3.3, fx + 1.1, band - 0.9, c.hatShade);
+  paintCast(p, band, 3, c.hatShade, max: 0.7);
+  for (var x = 4.0; x < w; x += 9) {
+    star(x, h * 0.76, 1.6);
+  }
+  p.rect(0, h * hatVBrim1 - 1, w, h * hatVBrim1, mixColor(c.hat, _white, 0.3));
+  p.rect(0, h * hatVBrim1, w, h, mixColor(c.hat, c.hatShade, 0.7));
+}
+
+final hatWizard = AccessoryPart(
+  id: 'hat_wizard',
+  slot: PartSlot.head,
+  label: "Wizard's hat",
+  build: _buildWizard,
+  paint: _paintWizard,
+  movers: _wizardMovers,
+  hatLine: _wizardLine,
+  channels: const [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: const [
+    Colorway('Midnight, gold stars', {
+      ColorChannel.hat: 0xFF2A2F7A,
+      ColorChannel.hatAccent: 0xFFF2C230,
+    }),
+    Colorway('Plum, silver stars', {
+      ColorChannel.hat: 0xFF5A2B7A,
+      ColorChannel.hatAccent: 0xFFD8DCE4,
+    }),
+    Colorway('Moss, cream stars', {
+      ColorChannel.hat: 0xFF3F5A3A,
+      ColorChannel.hatAccent: 0xFFF1E6CF,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_ufo
+
+const _ufoLine = HatLine(0.92, pad: 0.0);
+
+/// A flying saucer hovering on the head: a wide disc with a ring of
+/// lights, a glass dome on top. All of it bobs.
+List<FacetMover> _ufoMovers(FacetSpec s) {
+  final hh = s.head.height;
+  final pivot = Vector3(0, s.chinY + 1.04 * hh, -0.03 * hh);
+  return [
+    FacetMover(
+      name: 'ufo',
+      pivot: pivot,
+      kind: MoverKind.bob,
+      rate: 0.8,
+      length: 0.03 * hh,
+      build: (b) {
+        final h = HatBuilder(b, s);
+        // (Tipped forward a little, so its lights show from in front.)
+        const t = -0.14;
+        final belly = h.ring(0.95, 0.5, 0, square: 0, tilt: t);
+        final rim = h.ring(1.04, 1.55, 0, square: 0, tilt: t);
+        final deck = h.ring(1.14, 0.62, 0, square: 0, tilt: t);
+        final glass = h.ring(1.27, 0.5, 0, square: 0, tilt: t);
+        final cap = h.ring(1.4, 0.2, 0, square: 0, tilt: t);
+        // The hull: under side, rim, upper side; then the dome.
+        b.tube([belly, rim], Tex.extra, [0.99, 0.9], capStart: true);
+        b.tube([rim, deck], Tex.extra, [hatVBrim0, hatVBrim1 - 0.02]);
+        b.tube([deck, glass, cap], Tex.extra, [0.5, 0.26, 0.04], capEnd: true);
+      },
+    ),
+  ];
+}
+
+void _paintUfo(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  // The dome: glass, with a glint and a little pilot's shadow.
+  final glass = c.hatAccent;
+  p.rect(0, 0, w, hatVBand * h + 1, glass);
+  p.rect(0, 0, w, h * 0.1, mixColor(glass, _white, 0.6));
+  paintSideShade(p, hatFront, 0, hatVBand * h, c.hatAccentShade, max: 0.8);
+  final fx = hatFront * w;
+  paintWrapped(p, (o) {
+    p.rect(o + fx - 6, h * 0.12, o + fx - 4.4, h * 0.34, _white);
+    p.ellipse(o + fx + 1, h * 0.4, 3, 3.4, c.hatAccentShade);
+  });
+  p.rect(0, h * 0.5, w, hatVBand * h + 1, c.hatShade);
+  // The hull's top: metal, a ring of lights near the rim.
+  final y0 = hatVBrim0 * h, y1 = hatVBrim1 * h;
+  p.rect(0, y0, w, y1 + 1, c.hat);
+  p.rect(0, y1 - 2, w, y1 + 1, mixColor(c.hat, _white, 0.5));
+  p.rect(0, y0, w, y0 + 2, c.hatShade);
+  paintSideShade(p, hatFront, y0, y1, c.hatShade, max: 0.7);
+  for (var i = 0; i < 8; i++) {
+    final x = (i + 0.5) * w / 8;
+    p.rect(x - 1.6, y0 + 3, x + 1.6, y0 + 6, c.line, opacity: 0.5);
+    p.rect(x - 1.2, y0 + 3.3, x + 1.2, y0 + 5.6, c.hatTrim);
+    p.rect(x - 1.2, y0 + 3.3, x, y0 + 4.2, _white);
+  }
+  // The under side, in shadow, with a glow in the middle.
+  p.rect(0, h * 0.88, w, h, mixColor(c.hatShade, c.line, 0.3));
+  p.rect(0, h * 0.96, w, h, c.hatTrim);
+}
+
+final hatUfo = AccessoryPart(
+  id: 'hat_ufo',
+  slot: PartSlot.head,
+  label: 'UFO',
+  paint: _paintUfo,
+  movers: _ufoMovers,
+  hatLine: _ufoLine,
+  channels: const [
+    ColorChannel.hat,
+    ColorChannel.hatAccent,
+    ColorChannel.hatTrim,
+  ],
+  colorways: const [
+    Colorway('Silver, green glass', {
+      ColorChannel.hat: 0xFFB8BCC6,
+      ColorChannel.hatAccent: 0xFF7FE0A0,
+      ColorChannel.hatTrim: 0xFFF2C230,
+    }),
+    Colorway('Pink, blue glass', {
+      ColorChannel.hat: 0xFFF27AA8,
+      ColorChannel.hatAccent: 0xFF9CC7E8,
+      ColorChannel.hatTrim: 0xFFF4F2EA,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_halo
+
+/// A halo: a golden ring floating over the head, bobbing gently.
+List<FacetMover> _haloMovers(FacetSpec s) {
+  final hh = s.head.height;
+  final pivot = Vector3(0, s.chinY + 1.34 * hh, -0.04 * hh);
+  return [
+    FacetMover(
+      name: 'halo',
+      pivot: pivot,
+      kind: MoverKind.bob,
+      rate: 0.55,
+      length: 0.03 * hh,
+      build: (b) {
+        // A flat ring with an edge, tipped a little toward the front.
+        List<int> ring(double r, double dy) => [
+          for (var k = 0; k < 8; k++)
+            () {
+              final a = 2 * math.pi * (k + 0.5) / 8;
+              final z = -math.cos(a) * r;
+              return b.vert(
+                pivot + Vector3(math.sin(a) * r, dy - z * 0.18, z * 0.9),
+                hatWt,
+              );
+            }(),
+        ];
+        final inner = ring(0.3 * hh, 0), outer = ring(0.43 * hh, 0);
+        final under = ring(0.43 * hh, -0.035 * hh);
+        b.tube([inner, outer], Tex.extra, [0.1, 0.5]);
+        b.tube([outer, under], Tex.extra, [0.5, 0.6]);
+      },
+    ),
+  ];
+}
+
+void _paintHalo(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final glow = mixColor(c.metal, _white, 0.55);
+  p.fill(c.metal);
+  p.rect(0, 0, w, h * 0.5, glow);
+  p.rect(0, h * 0.18, w, h * 0.3, mixColor(c.metal, _white, 0.85));
+  p.rect(0, h * 0.5, w, h, c.metal);
+  p.rect(0, h * 0.56, w, h, c.metalShade);
+  for (var x = 3.0; x < w; x += 8) {
+    p.rect(x, h * 0.2, x + 1.4, h * 0.28, _white);
+  }
+}
+
+final hatHalo = AccessoryPart(
+  id: 'hat_halo',
+  slot: PartSlot.head,
+  label: 'Halo',
+  paint: _paintHalo,
+  movers: _haloMovers,
+  channels: const [ColorChannel.metal],
+  colorways: const [
+    Colorway('Gold', {ColorChannel.metal: 0xFFF2C830}),
+    Colorway('Silver', {ColorChannel.metal: 0xFFD0D4DC}),
   ],
 );
 
@@ -507,4 +1080,9 @@ final List<FacetPart> funHats = [
   hatAntennae,
   hatTop,
   hatDunceCone,
+  hatHatter,
+  hatFedora,
+  hatWizard,
+  hatUfo,
+  hatHalo,
 ];

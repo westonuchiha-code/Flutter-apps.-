@@ -139,6 +139,9 @@ class FacetPalette {
     this.hatShade = 0xFF2F4A78,
     this.metal = 0xFFD8A83A,
     this.metalShade = 0xFF9A6A1E,
+    this.hatAccentColor,
+    this.hatAccentShadeColor,
+    this.hatTrimColor,
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
   final int top, topShade, accent, accentShade, under;
@@ -150,6 +153,18 @@ class FacetPalette {
 
   /// Headwear, and jewellery (chains, buckles).
   final int hat, hatShade, metal, metalShade;
+
+  /// A hat's own second and third colours (its ribbon, badge, peak; a
+  /// third panel), if they are set apart from the clothes'.
+  final int? hatAccentColor, hatAccentShadeColor, hatTrimColor;
+
+  /// A hat's second colour: its own, or the clothes' accent.
+  int get hatAccent => hatAccentColor ?? accent;
+  int get hatAccentShade =>
+      hatAccentShadeColor ?? (hatAccentColor == null ? accentShade : accent);
+
+  /// A hat's third colour: its own, or the outerwear's trim.
+  int get hatTrim => hatTrimColor ?? trim;
 }
 
 /// The head: sizes are in head heights.

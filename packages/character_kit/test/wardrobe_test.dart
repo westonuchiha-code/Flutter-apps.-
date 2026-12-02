@@ -466,8 +466,8 @@ void main() {
             // The hat piece is the accessory alone (a hair style's own hat
             // is left off), within its budget.
             final own = FacetBuilder(Tex.page.toDouble());
-            hat.build!(own, spec);
-            expect(m.parts['hat']!.mesh.triangleCount, own.triangleCount);
+            hat.build?.call(own, spec);
+            expect(m.parts['hat']?.mesh.triangleCount ?? 0, own.triangleCount);
             expect(
               FacetParts.spent(spec)[PartSlot.head]!,
               lessThanOrEqualTo(hat.budget!),
@@ -846,6 +846,11 @@ void main() {
         ('hat_antennae', 2),
         ('hat_top', 0),
         ('hat_dunce_cone', 0),
+        ('hat_hatter', 0),
+        ('hat_fedora_band', 0),
+        ('hat_wizard', 1),
+        ('hat_ufo', 1),
+        ('hat_halo', 1),
       ]) {
         final part = FacetParts.find(PartSlot.head, id) as AccessoryPart;
         expect(wardrobeParts, contains(part));
@@ -872,13 +877,40 @@ void main() {
       expect(FacetModel.build(juno).movers, isEmpty);
     });
 
-    test('a band is not a hat: hair is left as it is, minus its own hat', () {
+    test('a band is not a hat: only hair that would come through it is '
+        'tucked under; a halo touches none', () {
       final bare = FacetModel.build(junoDesign.toSpec());
-      final band = FacetModel.build(wearing('hat_antennae').toSpec());
+      final halo = FacetModel.build(wearing('hat_halo').toSpec());
       expect(
-        band.parts['hair']!.mesh.positions,
+        halo.parts['hair']!.mesh.positions,
         bare.parts['hair']!.mesh.positions,
       );
+      for (final base in facetBaseDesigns) {
+        for (final hair in ['bob', 'spikes', 'bucketHat']) {
+          final d = wearing('hat_antennae', base).copyWith(hair: hair);
+          final m = FacetModel.build(d.toSpec());
+          final plain = FacetModel.build(d.copyWith(accessories: {}).toSpec());
+          final a = m.parts['hair']!.mesh.positions,
+              b = plain.parts['hair']!.mesh.positions;
+          // Most of the hair is where it was (the fringe, the sides) ...
+          var moved = 0;
+          for (var i = 0; i < a.length; i += 3) {
+            if ((a[i] - b[i]).abs() + (a[i + 1] - b[i + 1]).abs() > 1e-6) {
+              moved++;
+            }
+          }
+          expect(moved, lessThan(a.length ~/ 3 * 0.6), reason: hair);
+          // ... and none of it stands through the band: within the
+          // band's width nothing is higher than the band's top.
+          final hh = m.spec.head.height;
+          final top = m.spec.chinY + (0.5 + 0.71) * hh;
+          for (var i = 0; i < a.length; i += 3) {
+            if ((a[i + 2] + 0.03 * hh).abs() < 0.1 * hh) {
+              expect(a[i + 1], lessThanOrEqualTo(top), reason: hair);
+            }
+          }
+        }
+      }
       // Bo's hair comes with a hat of its own: it gives way.
       final bo = FacetModel.build(wearing('hat_antennae', boDesign).toSpec());
       final own = FacetBuilder(Tex.page.toDouble());
@@ -959,5 +991,66 @@ void main() {
       });
       expect(tris, model.triangleCount);
     });
+  });
+
+  test("a hat's colours are its own: the clothes' accent is untouched", () {
+    final base = wardrobeOutfit('tee_and_jeans')!.on(junoDesign);
+    final plain = FacetModel.build(base.toSpec());
+    for (final hat in wardrobeParts.whereType<AccessoryPart>()) {
+      if (hat.slot != PartSlot.head && hat.slot != PartSlot.neck) continue;
+      for (final way in hat.colorways) {
+        expect(
+          way.colors.keys,
+          everyElement(
+            isIn([
+              ColorChannel.hat,
+              ColorChannel.hatAccent,
+              ColorChannel.hatTrim,
+              ColorChannel.metal,
+            ]),
+          ),
+          reason: '${hat.id} ${way.name}',
+        );
+      }
+      for (final ch in hat.channels) {
+        expect(
+          [ColorChannel.accent, ColorChannel.trim],
+          isNot(contains(ch)),
+          reason: hat.id,
+        );
+      }
+      // In any colourway the tee, its print and the sneakers stay as
+      // they were: only the hat's own picture changes.
+      final worn = base
+          .copyWith(accessories: {hat.slot: hat.id})
+          .withColorway(hat.colorways.last);
+      final m = FacetModel.build(worn.toSpec());
+      final n = m.pageSize;
+      for (final r in [Tex.torso, Tex.shoe, Tex.arm, Tex.leg]) {
+        for (var y = r.y.toInt(); y < r.y + r.h; y++) {
+          for (var x = r.x.toInt(); x < r.x + r.w; x++) {
+            expect(
+              m.bodyPage[y * n + x],
+              plain.bodyPage[y * n + x],
+              reason: '${hat.id} at $x, $y',
+            );
+          }
+        }
+      }
+    }
+    // Not given its own, a hat's second colour is the clothes' accent
+    // (the looks made before hats had their own keep theirs).
+    final spec = base.toSpec();
+    expect(spec.palette.hatAccent, spec.palette.accent);
+    expect(
+      base
+          .copyWith(
+            colors: {...base.colors, ColorChannel.hatAccent: 0xFF112233},
+          )
+          .toSpec()
+          .palette
+          .hatAccent,
+      0xFF112233,
+    );
   });
 }

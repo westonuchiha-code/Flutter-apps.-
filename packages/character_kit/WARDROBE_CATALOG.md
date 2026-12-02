@@ -27,12 +27,12 @@ Moving parts are animated (a spin, a wobble or a bob driven by time and the head
 |---|---|---|---|
 | `hat_propeller_beanie` | Helicopter / propeller beanie | Panelled beanie, a propeller on top that spins (a node of its own) | **BUILT** (fun hats 1) |
 | `hat_dunce_cone` | Dunce cone | Tall paper cone | **BUILT** (fun hats 1) |
-| `hat_wizard` | Wizard hat | Tall floppy cone, wide brim, stars and moons | planned |
+| `hat_wizard` | Wizard hat | Tall floppy cone, wide brim, stars and moons | **BUILT** (fun hats 2) |
 | `hat_top` | Top hat | Tall cylinder, flat brim, band | **BUILT** (fun hats 1) |
-| `hat_hatter` | Oversized tilted top hat | Flared crown, band with a tag tucked in it (our own design) | planned |
-| `hat_fedora_band` | Fedora | Pinched crown, brim, ribbon (also in 2.2) | planned |
+| `hat_hatter` | Oversized tilted top hat | Flared crown, band with a tag tucked in it (our own design) | **BUILT** (fun hats 2) |
+| `hat_fedora_band` | Fedora | Pinched crown, brim, ribbon (also in 2.2) | **BUILT** (fun hats 2) |
 | `hat_drinking` | Drinking hat | Helmet holding two soda cans, straws to the mouth | planned |
-| `hat_ufo` | UFO hat | Saucer on the head, a little dome, lights | planned |
+| `hat_ufo` | UFO hat | Saucer on the head, a little dome, lights | **BUILT** (fun hats 2) |
 | `hat_antennae` | Alien antennae headband | Two bobbles on springs that wobble | **BUILT** (fun hats 1) |
 | `hat_cooking_pot` | Cooking pot | Worn upside down, handle sticking out | planned |
 | `hat_slime` | Slime monster | Goopy blob with eyes, drips that jiggle | planned |
@@ -46,7 +46,7 @@ Moving parts are animated (a spin, a wobble or a bob driven by time and the head
 | `hat_rice_cone` | Conical straw hat | Wide straw cone with a chin strap | planned |
 | `hat_bow_big` | Big hair bow | | planned |
 | `hat_horns` | Horns | Devil pair or curling ram pair | planned |
-| `hat_halo` | Halo | Floats above the head, bobbing gently | planned |
+| `hat_halo` | Halo | Floats above the head, bobbing gently | **BUILT** (fun hats 2) |
 | `hat_brain` | Exposed brain | Cartoon brain on top of the head, comic not gory | planned |
 
 ## 0. How to read this

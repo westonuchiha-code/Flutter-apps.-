@@ -597,6 +597,11 @@ class CharacterDesign {
       metalShade: colors.containsKey(ColorChannel.metal)
           ? shade(ColorChannel.metalShade, ColorChannel.metal, 0.1)
           : colors[ColorChannel.metalShade] ?? d.metalShade,
+      hatAccentColor: colors[ColorChannel.hatAccent],
+      hatAccentShadeColor: colors.containsKey(ColorChannel.hatAccent)
+          ? shade(ColorChannel.hatAccentShade, ColorChannel.hatAccent)
+          : null,
+      hatTrimColor: colors[ColorChannel.hatTrim],
       trim: colors[ColorChannel.trim] ?? d.trim,
       trimShade: colors.containsKey(ColorChannel.trim)
           ? shade(ColorChannel.trimShade, ColorChannel.trim)

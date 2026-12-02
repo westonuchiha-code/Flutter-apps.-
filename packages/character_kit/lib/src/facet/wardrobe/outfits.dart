@@ -67,6 +67,7 @@ class Outfit {
     ColorChannel.outerShade,
     ColorChannel.trimShade,
     ColorChannel.hatShade,
+    ColorChannel.hatAccentShade,
     ColorChannel.metalShade,
   ];
 }

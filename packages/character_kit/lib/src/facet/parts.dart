@@ -45,12 +45,14 @@ abstract final class ColorChannel {
   static const trim = 'trim', trimShade = 'trimShade';
   static const hat = 'hat', hatShade = 'hatShade';
   static const metal = 'metal', metalShade = 'metalShade';
+  static const hatAccent = 'hatAccent', hatAccentShade = 'hatAccentShade';
+  static const hatTrim = 'hatTrim';
 
   static const all = [
     skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
-    hat, hatShade, metal, metalShade,
+    hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,
   ];
 }
 
@@ -405,6 +407,7 @@ class AccessoryPart extends FacetPart {
     this.build,
     this.paint,
     this.hatLine,
+    this.pressHair,
     this.movers,
     super.fits,
     super.channels,
@@ -422,6 +425,10 @@ class AccessoryPart extends FacetPart {
   /// A hat: where it sits (the hair is pressed down under it). Whatever
   /// is worn on the head, a hair style's own hat is left off.
   final HatLine? hatLine;
+
+  /// Something on the head that is not a hat (a band): moves each point
+  /// of the hair that would come through it to under it.
+  final Vector3 Function(FacetSpec s, Vector3 p)? pressHair;
 
   /// Its moving parts (a propeller, bobbles on springs), if it has any.
   final List<FacetMover> Function(FacetSpec s)? movers;

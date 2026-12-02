@@ -146,15 +146,15 @@ void _paintBucket(Painter p, FacetSpec s) {
     band - 9.5,
     fx + 3.4,
     band - 4.5,
-    mixColor(c.accent, _white, 0.85),
+    mixColor(c.hatAccent, _white, 0.85),
   );
-  p.rect(fx - 2.6, band - 8.7, fx + 2.6, band - 5.3, c.accent);
+  p.rect(fx - 2.6, band - 8.7, fx + 2.6, band - 5.3, c.hatAccent);
   p.rect(
     fx - 1.6,
     band - 7.5,
     fx + 1.6,
     band - 6.5,
-    mixColor(c.accent, _white, 0.85),
+    mixColor(c.hatAccent, _white, 0.85),
   );
   // Where the brim is sewn on; rows of stitching round the brim.
   p.rect(0, band - 1, w, band + 0.4, c.hatShade);
@@ -181,7 +181,7 @@ const hatBucketSoft = AccessoryPart(
   build: _buildBucket,
   paint: _paintBucket,
   hatLine: _bucketLine,
-  channels: [ColorChannel.hat, ColorChannel.accent],
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
   colorways: [
     Colorway('Denim', {ColorChannel.hat: 0xFF6C8EBF}),
     Colorway('Black', {ColorChannel.hat: 0xFF22222A}),
@@ -292,7 +292,7 @@ void _paintCap(Painter p, FacetSpec s) {
   p.rect(fx - 0.4, 0, fx + 0.4, band, c.hatShade);
   paintSideShade(p, hatFront, 0, band, c.hatShade, width: 0.05, max: 0.7);
   // The badge (original): a crown under a star.
-  final a = c.accent, hi = mixColor(a, _white, 0.6);
+  final a = c.hatAccent, hi = mixColor(a, _white, 0.6);
   final by = band - 5;
   p.poly([
     (fx - 5, by - 6),
@@ -303,7 +303,7 @@ void _paintCap(Painter p, FacetSpec s) {
     (fx + 4, by),
     (fx - 4, by),
   ], a);
-  p.rect(fx - 4, by - 1.2, fx + 4, by, c.accentShade);
+  p.rect(fx - 4, by - 1.2, fx + 4, by, c.hatAccentShade);
   p.rect(fx - 3, by - 2.4, fx - 2, by - 1.4, hi);
   p.rect(fx + 2, by - 2.4, fx + 3, by - 1.4, hi);
   p.poly([
@@ -320,7 +320,13 @@ void _paintCap(Painter p, FacetSpec s) {
   paintWrapped(p, (o) {
     p.ellipse(o + bx, band, 5.5, 8, mixColor(c.hairShade, c.line, 0.5));
     p.rect(o + bx - 6.5, band - 4.4, o + bx + 6.5, band - 1.6, a);
-    p.rect(o + bx - 6.5, band - 2.2, o + bx + 6.5, band - 1.6, c.accentShade);
+    p.rect(
+      o + bx - 6.5,
+      band - 2.2,
+      o + bx + 6.5,
+      band - 1.6,
+      c.hatAccentShade,
+    );
     for (var x = -5.0; x <= 5; x += 2.5) {
       p.rect(o + bx + x - 0.5, band - 3.6, o + bx + x + 0.5, band - 2.6, hi);
     }
@@ -330,30 +336,30 @@ void _paintCap(Painter p, FacetSpec s) {
   // The peak: its top in the accent colour, stitched; a green under side,
   // as caps had.
   p.rect(0, band + 0.4, w, h * hatVBrim1 + 1, a);
-  p.rect(0, h * (hatVBrim1 - 0.03), w, h * hatVBrim1 + 1, c.accentShade);
+  p.rect(0, h * (hatVBrim1 - 0.03), w, h * hatVBrim1 + 1, c.hatAccentShade);
   for (final v in [0.7, 0.76, 0.82]) {
-    paintStitch(p, 0, v * h, w, v * h, c.accentShade, on: 1.5);
+    paintStitch(p, 0, v * h, w, v * h, c.hatAccentShade, on: 1.5);
   }
-  paintCast(p, band + 0.4, 2.5, c.accentShade, max: 0.7);
+  paintCast(p, band + 0.4, 2.5, c.hatAccentShade, max: 0.7);
   p.rect(0, h * 0.88, w, h, 0xFF2F7A52);
   p.rect(0, h * 0.88, w, h * 0.92, 0xFF1F5A3C);
   // The button.
   p.rect(w * 0.93, band + 0.4, w, band + 3, a);
 }
 
-const _capChannels = [ColorChannel.hat, ColorChannel.accent];
+const _capChannels = [ColorChannel.hat, ColorChannel.hatAccent];
 const _capWays = [
   Colorway('Red', {
     ColorChannel.hat: 0xFFCF3030,
-    ColorChannel.accent: 0xFFF1E6CF,
+    ColorChannel.hatAccent: 0xFFF1E6CF,
   }),
   Colorway('Navy and gold', {
     ColorChannel.hat: 0xFF1D2A4F,
-    ColorChannel.accent: 0xFFD8A83A,
+    ColorChannel.hatAccent: 0xFFD8A83A,
   }),
   Colorway('Royal and tangerine', {
     ColorChannel.hat: 0xFF2F5FC4,
-    ColorChannel.accent: 0xFFF07A25,
+    ColorChannel.hatAccent: 0xFFF07A25,
   }),
 ];
 
@@ -448,14 +454,14 @@ void _paintBeanie(Painter p, FacetSpec s) {
   paintSideShade(p, hatFront, cuff, h, c.hatShade, max: 0.7);
   p.rect(0, h - 1.2, w, h, c.hatShade);
   // A woven tag on the cuff.
-  p.rect(fx + 5, cuff + 2.5, fx + 10, cuff + 7.5, c.accent);
-  p.rect(fx + 5, cuff + 6.6, fx + 10, cuff + 7.5, c.accentShade);
+  p.rect(fx + 5, cuff + 2.5, fx + 10, cuff + 7.5, c.hatAccent);
+  p.rect(fx + 5, cuff + 6.6, fx + 10, cuff + 7.5, c.hatAccentShade);
   p.rect(
     fx + 6.4,
     cuff + 4,
     fx + 8.6,
     cuff + 5.4,
-    mixColor(c.accent, _white, 0.7),
+    mixColor(c.hatAccent, _white, 0.7),
   );
 }
 
@@ -468,7 +474,7 @@ const hatBeanieCuff = AccessoryPart(
   build: _buildBeanie,
   paint: _paintBeanie,
   hatLine: _beanieLine,
-  channels: [ColorChannel.hat, ColorChannel.accent],
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
   colorways: [
     Colorway('White', {ColorChannel.hat: 0xFFEDEDEA}),
     Colorway('Maroon', {ColorChannel.hat: 0xFF7E1F2E}),

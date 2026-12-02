@@ -240,6 +240,25 @@ const _batches = <String, _Batch>{
       'tee_and_jeans_butter+hat_dunce_cone',
     ],
   ),
+  'fun2': (
+    looks: ['tee_and_jeans+hat_wizard', 'crew_track+hat_hatter'],
+    items: [
+      ("Hatter's hat", 'crew_track+hat_hatter', 'tallhead'),
+      ('Fedora', 'tee_and_jeans_night+hat_fedora_band', 'tallhead'),
+      ("Wizard's hat", 'tee_and_jeans+hat_wizard', 'tallhead'),
+      ('UFO', 'tee_and_jeans_butter+hat_ufo', 'tallhead'),
+      ('Halo', 'tee_and_jeans+hat_halo', 'tallhead'),
+      ('Antennae (band over the hair)', 'crew_track+hat_antennae', 'tallhead'),
+    ],
+    bodies: [
+      'crew_track+hat_hatter',
+      'tee_and_jeans_night+hat_fedora_band',
+      'tee_and_jeans+hat_wizard',
+      'tee_and_jeans_butter+hat_ufo',
+      'tee_and_jeans+hat_halo',
+      'crew_track+hat_antennae',
+    ],
+  ),
 };
 
 /// The look called [look] on [base]: an outfit's id, or one with a hat
@@ -530,12 +549,27 @@ void main() {
           ('Kei', keiDesign),
           ('Bo', boDesign),
           ('Bo', boDesign),
-          for (final seed in [3, 8, 12, 21])
+          for (final seed in [
+            3,
+            8,
+            12,
+            21,
+            if (looks.length > 4) ...[5, 14],
+          ])
             ('Random $seed', CharacterDesign.random(seed)),
+          if (looks.length > 4) ...[
+            ('Kei', keiDesign),
+            ('Bo', boDesign),
+            ('Juno', junoDesign),
+          ],
         ].indexed)
           (who, wear(looks[i % looks.length], d)),
       ];
-      final s = _Sheet(5, 2, 'One cut on every body (clean)');
+      final s = _Sheet(
+        5,
+        (people.length / 5).ceil(),
+        'One cut on every body (clean)',
+      );
       for (final (i, (who, d)) in people.indexed) {
         expect(d.validate(), isEmpty, reason: who);
         final c = await buildFacet(d.toSpec(), look: FacetLook.clean);

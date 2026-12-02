@@ -34,8 +34,15 @@ void buildHairAndAccessories(
     FacetParts.hairOf(s).build(hair, hat, s);
   } else if (line == null) {
     // Something on the head that is not a hat to press hair under (a
-    // band): the hair as it is, without a hat of its own.
-    FacetParts.hairOf(s).build(hair, FacetBuilder(hat.pageSize), s);
+    // band, a halo): the hair as it is, without a hat of its own; only
+    // what would come through the thing itself is tucked under it.
+    final press = worn.pressHair;
+    final own = press == null || !(identical(hair, hat) || identical(hair, acc))
+        ? hair
+        : FacetBuilder(hair.pageSize);
+    FacetParts.hairOf(s).build(own, FacetBuilder(hat.pageSize), s);
+    if (press != null) own.reshape((p) => press(s, p));
+    if (!identical(own, hair)) hair.addAll(own);
   } else {
     // (Hair may share a builder with other things: press only its own.)
     final own = identical(hair, hat) || identical(hair, acc)
