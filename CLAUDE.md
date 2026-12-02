@@ -132,6 +132,13 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   thinking, plus lip-sync mouth shapes), not just a few. Don't spend that
   work before the look is approved.
 
+- **Reference research is allowed** (owner's permission, 2026-12-02): the
+  owner's photos set the era and sense of style. For any single item (a
+  jacket's back, a hat's shape, a shoe's sole) look up more reference pictures
+  on the web by generic style. Use them only to understand the item: never
+  copy logos, brands, prints or real people, and never commit reference
+  images. Models are still built in code with our own tools.
+
 - **Creative work uses only this repo's tools** (owner's rule): music,
   voices, pictures and video are made with our packages and apps (chip_synth,
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,
