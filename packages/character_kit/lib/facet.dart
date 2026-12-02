@@ -15,6 +15,7 @@ export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';
 export 'src/facet/face.dart' show faceStateOf;
+export 'src/facet/fit.dart';
 export 'src/facet/gltf_export.dart';
 export 'src/facet/hair.dart' show buildBobHair, buildHatHair, buildSpikesHair;
 export 'src/facet/mesh.dart'
@@ -31,3 +32,7 @@ export 'src/facet/painter.dart' show Painter, mixColor, shadeColor;
 export 'src/facet/parts.dart';
 export 'src/facet/presets.dart';
 export 'src/facet/spec.dart';
+export 'src/facet/wardrobe/prints.dart'
+    show ChestPrint, chestPrint, chestPrints;
+export 'src/facet/wardrobe/outfits.dart';
+export 'src/facet/wardrobe/wardrobe.dart';

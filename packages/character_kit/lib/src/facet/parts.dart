@@ -1,4 +1,5 @@
 import 'body.dart';
+import 'fit.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts_builtin.dart';
@@ -45,9 +46,11 @@ abstract final class ColorChannel {
 
 /// The most triangles a model may have (the PS1 budget; the clean look
 /// is the same mesh), the fewest that still look the part, and what each
-/// kind of part may spend of it.
+/// kind of part may spend of it. [max] is what a body in one layer of
+/// clothes aims for (the base set keeps to it); [full] is the limit for a
+/// whole outfit, with outerwear and accessories.
 abstract final class FacetBudget {
-  static const min = 500, max = 900;
+  static const min = 500, max = 900, full = 1200;
   static const perSlot = {
     PartSlot.hair: 200,
     PartSlot.top: 290,
@@ -57,6 +60,14 @@ abstract final class FacetBudget {
 }
 
 typedef PartPaint = void Function(Painter p, FacetSpec s);
+
+/// A named set of colours for a part: [colors] by [ColorChannel].
+class Colorway {
+  const Colorway(this.name, this.colors);
+  final String name;
+  final Map<String, int> colors;
+}
+
 typedef HairBuild = void Function(
   FacetBuilder hair,
   FacetBuilder hat,
@@ -74,6 +85,7 @@ abstract class FacetPart {
     this.fits = const {},
     this.channels = const [],
     this.triangles,
+    this.colorways = const [],
   });
 
   final String id;
@@ -93,6 +105,9 @@ abstract class FacetPart {
   /// slot's budget ([FacetBudget.perSlot]) if not given.
   final int? triangles;
 
+  /// Ready-made colourings of it, for a creator to offer.
+  final List<Colorway> colorways;
+
   int? get budget => triangles ?? FacetBudget.perSlot[slot];
 
   bool fitsBody(String body) => fits.isEmpty || fits.contains(body);
@@ -101,9 +116,21 @@ abstract class FacetPart {
 /// A body type: the skeleton's measures, the head's size and the hands
 /// ([base] is read for its joints; what it wears there is not used).
 class BodyPart extends FacetPart {
-  const BodyPart({required super.id, required super.label, required this.base})
-    : super(slot: PartSlot.body, channels: const [ColorChannel.skin]);
+  const BodyPart({
+    required super.id,
+    required super.label,
+    required this.base,
+    BodyForm? form,
+  }) : measured = form,
+       super(slot: PartSlot.body, channels: const [ColorChannel.skin]);
   final FacetSpec base;
+
+  /// The bare body as measured, if it was.
+  final BodyForm? measured;
+
+  /// The bare body clothes are cut from (estimated from the joints if
+  /// the body type gives none).
+  BodyForm get form => measured ?? BodyForm.estimate(base);
 }
 
 /// An eye shape.
@@ -150,23 +177,31 @@ class HairPart extends FacetPart {
 /// Rings a top gives one body type: the torso (bottom to top) and an arm.
 typedef TopFit = ({List<TorsoRing> torso, List<LimbRing> arm});
 
-/// A top. Its shape is measured per body type ([shapes]); it is painted
-/// by its built-in [style], or by [paintTorso] / [paintArm] if given.
+/// A top. Its shape is measured per body type ([shapes]) or cut from any
+/// body's form ([fit]: the torso from the hem up, and an arm; the seat
+/// under the hem comes from the bottom worn with it); it is painted by
+/// its built-in [style], or by [paintTorso] / [paintArm] if given.
 class TopPart extends FacetPart {
   const TopPart({
     required super.id,
     required super.label,
-    required this.style,
-    required this.shapes,
+    this.style = TopStyle.layeredTee,
+    this.shapes = const {},
+    this.fit,
     this.paintTorso,
     this.paintArm,
     super.fits,
     super.channels,
     super.triangles,
+    super.colorways,
   }) : super(slot: PartSlot.top);
   final TopStyle style;
   final Map<String, TopFit> shapes;
+  final TopFit Function(BodyForm f)? fit;
   final PartPaint? paintTorso, paintArm;
+
+  /// Whether there is a shape of it for the body type [body].
+  bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }
 
 /// Legs and what covers them (socks included, for now).
@@ -174,16 +209,32 @@ class BottomPart extends FacetPart {
   const BottomPart({
     required super.id,
     required super.label,
-    required this.style,
-    required this.shapes,
+    this.style = LegStyle.baggyPants,
+    this.shapes = const {},
+    this.fit,
+    this.seatEase = 1.12,
     this.paintLeg,
+    this.paintSeat,
     super.fits,
     super.channels,
     super.triangles,
+    super.colorways,
   }) : super(slot: PartSlot.bottom);
   final LegStyle style;
   final Map<String, List<LimbRing>> shapes;
+
+  /// A leg cut from any body's form (in place of [shapes]).
+  final List<LimbRing> Function(BodyForm f)? fit;
+
+  /// How loose it sits on the hips (the seat under a fitted top's hem).
+  final double seatEase;
   final PartPaint? paintLeg;
+
+  /// Paints its seat on the torso picture, from the row [from] (just
+  /// under the top's hem) down; tops cut by [TopPart.fit] call it.
+  final void Function(Painter p, FacetSpec s, double from)? paintSeat;
+
+  bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }
 
 /// Sizes of a shoe on one body type.
@@ -193,16 +244,27 @@ class ShoePart extends FacetPart {
   const ShoePart({
     required super.id,
     required super.label,
-    required this.style,
-    required this.shapes,
+    this.style = ShoeStyle.skate,
+    this.shapes = const {},
+    this.fit,
+    this.build,
     this.paintShoe,
     super.fits,
     super.channels,
     super.triangles,
+    super.colorways,
   }) : super(slot: PartSlot.shoes);
   final ShoeStyle style;
   final Map<String, ShoeFit> shapes;
+
+  /// Sizes for any body's form (in place of [shapes]).
+  final ShoeFit Function(BodyForm f)? fit;
+
+  /// Builds one shoe ([side] 1: the left) in place of the built-in shape.
+  final void Function(FacetBuilder b, FacetSpec s, double side)? build;
   final PartPaint? paintShoe;
+
+  bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }
 
 /// Socks as their own choice (only the plain pair, which every bottom

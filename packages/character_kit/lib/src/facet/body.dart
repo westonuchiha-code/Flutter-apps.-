@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'mesh.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 /// Where each part's picture sits on the body page (PS1 texels).
@@ -360,6 +361,8 @@ void buildHand(FacetBuilder b, FacetSpec s, double side) {
 /// A chunky shoe: a thick sole, a blunt toe box and a collar round the
 /// ankle.
 void buildShoe(FacetBuilder b, FacetSpec s, double side) {
+  final own = FacetParts.shoeOf(s)?.build;
+  if (own != null) return own(b, s, side);
   final len = s.footLen, hw = s.footW / 2;
   final heelZ = -len * 0.3, toeZ = len * 0.7;
   final blunt = s.shoes == ShoeStyle.platform ? 0.62 : 0.72;

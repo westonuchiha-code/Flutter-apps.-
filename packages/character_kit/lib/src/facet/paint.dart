@@ -1383,3 +1383,65 @@ void _side(Painter p, FacetSpec s) {
   p.ellipse(w * 0.2, row(0.44), 2.6, 3.2, c.skinShade);
   p.ellipse(w * 0.17, row(0.44), 1.4, 2.4, mixColor(c.skinShade, c.line, 0.2));
 }
+
+/// The painting helpers, for parts painted in files of their own.
+const paintBand = _band;
+const paintSideShade = _sideShade;
+const paintCast = _cast;
+const paintFold = _fold;
+const paintStitch = _stitch;
+const paintWrapped = _wrapped;
+
+/// The seat of what [s] wears below, on the torso picture from the row
+/// [from] down (the current region must be [Tex.torso]): the bottom's own
+/// ([BottomPart.paintSeat]), or plain cloth in its colours.
+void paintSeatOf(Painter p, FacetSpec s, double from) {
+  final own = FacetParts.bottomOf(s)?.paintSeat;
+  if (own != null) return own(p, s, from);
+  final c = s.palette;
+  p.rect(0, from, p.w, p.h, c.bottom);
+  _sideShade(p, Tex.torsoFront, from, p.h, c.bottomShade);
+  _cast(p, from, 3.5, mixColor(c.bottomShade, c.line, 0.45), max: 0.9);
+}
+
+/// Bare arm skin on the arm picture (the current region must be
+/// [Tex.arm]) from the row [from] down: shade on the inner side, light
+/// down the front, the elbow and the wrist.
+void paintArmSkin(Painter p, FacetSpec s, double from) {
+  final c = s.palette;
+  final w = p.w, h = p.h;
+  const af = Tex.armFront;
+  final fx = af * w, back = (af + 0.5) * w;
+  final skinLight = mixColor(c.skin, _white, 0.4);
+  final skinDeep = mixColor(c.skinShade, c.line, 0.22);
+  final elbow = h * 0.5;
+  p.rect(0, from, w, h, c.skin);
+  _sideShade(p, af, from, h, c.skinShade, inner: true, both: false);
+  _band(p, af + 0.38, from, h, skinDeep, half: 0.02, soft: 0.07, max: 0.45);
+  _wrapped(p, (o) {
+    if (elbow > from + 5) {
+      p.rect(o + fx - 2.4, from + 3, o + fx - 1.2, elbow - 3, skinLight);
+    }
+    p.rect(o + fx - 2, elbow + 3, o + fx - 0.9, h - 5, skinLight);
+    p.rect(o + fx - 0.9, elbow + 4, o + fx, h - 7, skinLight, opacity: 0.5);
+    if (elbow > from + 1) {
+      // The point of the elbow behind, the crook in front.
+      p.ellipse(
+        o + back,
+        elbow,
+        2.6,
+        2,
+        mixColor(c.skin, c.blush, 0.45),
+        opacity: 0.5,
+      );
+      p.path([
+        (o + back - 2.4, elbow + 1.6),
+        (o + back, elbow + 2.4),
+        (o + back + 2.4, elbow + 1.6),
+      ], c.skinShade);
+      p.line(o + fx - 2.5, elbow + 0.4, o + fx + 2, elbow - 0.3, c.skinShade);
+    }
+  });
+  // Narrowing to the wrist.
+  p.tint(0, h - 4, w, h, c.skinShade, (x, y) => (y - (h - 4)) / 4, max: 0.6);
+}

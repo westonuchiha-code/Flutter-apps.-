@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'fit.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -164,6 +165,7 @@ class CharacterDesign {
     this.socks = 'plain',
     this.accessories = const {},
     this.colors = const {},
+    this.print,
   });
 
   static const kind = 'character';
@@ -186,6 +188,9 @@ class CharacterDesign {
   /// their base colour.
   final Map<String, int> colors;
 
+  /// The chest print (a `ChestPrint` id) on tops that take one.
+  final String? print;
+
   CharacterDesign copyWith({
     String? name,
     String? body,
@@ -198,6 +203,7 @@ class CharacterDesign {
     String? socks,
     Map<PartSlot, String>? accessories,
     Map<String, int>? colors,
+    String? print,
   }) => CharacterDesign(
     name: name ?? this.name,
     body: body ?? this.body,
@@ -210,7 +216,12 @@ class CharacterDesign {
     socks: socks ?? this.socks,
     accessories: accessories ?? this.accessories,
     colors: colors ?? this.colors,
+    print: print ?? this.print,
   );
+
+  /// This design in a part's [Colorway] (its colours over this one's).
+  CharacterDesign withColorway(Colorway c) =>
+      copyWith(colors: {...colors, ...c.colors});
 
   /// The design that gives [spec] back: its parts by their ids ([body] is
   /// the body type it was measured on).
@@ -264,6 +275,7 @@ class CharacterDesign {
     'socks': socks,
     'accessories': {for (final e in accessories.entries) e.key.name: e.value},
     'colors': colors,
+    if (print != null) 'print': print,
   };
 
   /// Reads [toJson]'s map (of this version, or a later one: what it does
@@ -308,6 +320,7 @@ class CharacterDesign {
       socks: id('socks', d.socks),
       accessories: acc,
       colors: colors,
+      print: j['print'] is String ? j['print'] as String : null,
     );
   }
 
@@ -336,17 +349,17 @@ class CharacterDesign {
     part(PartSlot.shoes, shoes, shoePart);
     part(PartSlot.socks, socks, FacetParts.find(PartSlot.socks, socks));
     if (topPart != null && b != null && topPart.fitsBody(body)) {
-      if (!topPart.shapes.containsKey(body)) {
+      if (!topPart.hasShape(body)) {
         out.add('${topPart.label} has no "$body" shape');
       }
     }
     if (bottomPart != null && b != null && bottomPart.fitsBody(body)) {
-      if (!bottomPart.shapes.containsKey(body)) {
+      if (!bottomPart.hasShape(body)) {
         out.add('${bottomPart.label} has no "$body" shape');
       }
     }
     if (shoePart != null && b != null && shoePart.fitsBody(body)) {
-      if (!shoePart.shapes.containsKey(body)) {
+      if (!shoePart.hasShape(body)) {
         out.add('${shoePart.label} has no "$body" shape');
       }
     }
@@ -394,10 +407,10 @@ class CharacterDesign {
     if (out.isEmpty) {
       final spec = toSpec();
       final n = FacetParts.triangleCount(spec);
-      if (n < FacetBudget.min || n > FacetBudget.max) {
+      if (n < FacetBudget.min || n > FacetBudget.full) {
         out.add(
           '$n triangles (the budget is ${FacetBudget.min} to '
-          '${FacetBudget.max})',
+          '${FacetBudget.full})',
         );
       }
       final spent = FacetParts.spent(spec);
@@ -483,15 +496,38 @@ class CharacterDesign {
   FacetSpec toSpec() {
     T need<T>(T? p, String what) =>
         p ?? (throw StateError('No $what in "$name"'));
-    final b = need(FacetParts.body(body), 'body "$body"').base;
+    final bodyPart = need(FacetParts.body(body), 'body "$body"');
+    final b = bodyPart.base;
     final eyes = need(FacetParts.eyes(face.eyes), 'eyes "${face.eyes}"');
     final hairP = need(FacetParts.hair(hair), 'hair "$hair"');
     final topP = need(FacetParts.top(top), 'top "$top"');
     final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
     final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
-    final topFit = need(topP.shapes[body], '$top for "$body"');
-    final leg = need(bottomP.shapes[body], '$bottom for "$body"');
-    final shoe = need(shoeP.shapes[body], '$shoes for "$body"');
+    // A measured shape if the part has one for this body; if not, cut
+    // from the body's form (the seat under the hem from the bottom).
+    final form = bodyPart.form;
+    var topFit = topP.shapes[body];
+    if (topFit == null) {
+      final cut = need(topP.fit, '$top for "$body"')(form);
+      final hem = cut.torso.first;
+      topFit = (
+        torso: [
+          ...seatRings(
+            form,
+            hem.y + 0.005,
+            hem,
+            within: 0.92,
+            ease: bottomP.seatEase,
+          ),
+          ...cut.torso,
+        ],
+        arm: cut.arm,
+      );
+    }
+    final leg =
+        bottomP.shapes[body] ?? need(bottomP.fit, '$bottom for "$body"')(form);
+    final shoe =
+        shoeP.shapes[body] ?? need(shoeP.fit, '$shoes for "$body"')(form);
     final spec = FacetSpec(
       name: name,
       height: b.height,
@@ -527,7 +563,8 @@ class CharacterDesign {
       legs: bottomP.style,
       legPart: bottomP.paintLeg == null ? null : bottom,
       shoes: shoeP.style,
-      shoePart: shoeP.paintShoe == null ? null : shoes,
+      shoePart: shoeP.paintShoe == null && shoeP.build == null ? null : shoes,
+      print: print,
       neckY: b.neckY,
       neckR: b.neckR,
       shoulderY: b.shoulderY,
@@ -684,6 +721,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     topPart: s.topPart,
     legPart: s.legPart,
     shoePart: s.shoePart,
+    print: s.print,
     neckY: y(s.neckY),
     neckR: s.neckR * w,
     shoulderY: y(s.shoulderY),

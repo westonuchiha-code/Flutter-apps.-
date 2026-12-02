@@ -1,0 +1,233 @@
+import 'dart:math' as math;
+
+import '../body.dart';
+import '../fit.dart';
+import '../paint.dart';
+import '../painter.dart';
+import '../parts.dart';
+import '../spec.dart';
+import 'patterns.dart';
+import 'prints.dart';
+
+const _white = 0xFFFFFFFF;
+
+/// `tee_boxy_oversized`: a boxy crew-neck tee a size or two too big.
+/// Dropped shoulders, wide sleeves hanging to the elbow's top, a straight
+/// hem below the hips; a chest print if the design names one.
+TopFit _fit(BodyForm f) {
+  final b = f.base, u = f.unit;
+  final hemY = b.hipsY - 0.18 * u;
+  final chest = f.ring(f.y(3.1), ease: 1.3, add: 0.012);
+  // It hangs straight from the chest, or clears the hips and the tops of
+  // the legs (in loose trousers) if they are wider.
+  final hip = f.hips, legs = f.thighR * 1.38;
+  final hem = TorsoRing(
+    hemY,
+    [hip.w * 1.2, chest.w * 0.96, b.legX + legs].reduce(math.max),
+    [hip.front * 1.2, chest.front * 0.96, legs].reduce(math.max),
+    [hip.back * 1.2, chest.back * 0.98, legs].reduce(math.max),
+    square: 0.5,
+  );
+  double mid(double a, double c) => (a + c) / 2;
+  final sh = f.shoulders;
+  return (
+    torso: [
+      hem,
+      TorsoRing(
+        f.y(1.9),
+        mid(hem.w, chest.w) * 0.98,
+        mid(hem.front, chest.front) * 0.97,
+        mid(hem.back, chest.back) * 0.97,
+        square: 0.45,
+      ),
+      chest,
+      TorsoRing(
+        b.shoulderY - 0.012 * u,
+        sh.w * 1.14,
+        sh.front * 1.14,
+        sh.back * 1.14,
+      ),
+      TorsoRing(
+        b.neckY + 0.035 * u,
+        b.neckR * 1.8,
+        b.neckR * 1.7,
+        b.neckR * 1.65,
+      ),
+    ],
+    arm: [
+      LimbRing(-0.1, f.upperArmR * 0.72, x: -0.05 * u),
+      LimbRing(0.12, f.upperArmR * 1.5),
+      LimbRing(_sleeve, f.upperArmR * 1.95),
+      ...bareArm(f, _sleeve),
+    ],
+  );
+}
+
+/// Where the sleeve ends along the arm (1: the elbow).
+const _sleeve = 0.74;
+
+void _torso(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.torso);
+  final w = p.w, h = p.h;
+  final top = s.torso.last.y, bottom = s.torso.first.y;
+  double row(double y) => (top - y) / (top - bottom) * h;
+  const tf = Tex.torsoFront;
+  final fx = tf * w, bx = ((tf + 0.5) % 1) * w;
+  var hemY = s.hipsY;
+  for (var i = 1; i < s.torso.length; i++) {
+    if ((s.torso[i].y - s.torso[i - 1].y).abs() < 0.012) hemY = s.torso[i].y;
+  }
+  final hem = row(hemY), chest = row(s.chestY);
+  paintSeatOf(p, s, hem + 1.8);
+  final light = mixColor(c.top, _white, 0.42);
+  final deep = mixColor(c.topShade, c.line, 0.3);
+  p.rect(0, 0, w, hem, c.top);
+  paintSideShade(p, tf, 0, hem, c.topShade);
+  // Heavy cotton hanging off the shoulders: a lit chest, long soft folds
+  // falling to the hem, short ones gathering at it.
+  paintWrapped(p, (o) {
+    for (final d in [-1.0, 1.0]) {
+      p.rect(
+        o + fx + d * 8.5 - 1.6,
+        chest - 3,
+        o + fx + d * 8.5 + 1.6,
+        chest - 1,
+        light,
+        opacity: 0.5,
+      );
+      paintFold(
+        p,
+        o + fx + d * 13,
+        chest + 4,
+        o + fx + d * 10.5,
+        hem - 2,
+        c.topShade,
+        light,
+      );
+      paintFold(
+        p,
+        o + bx + d * 12,
+        chest + 3,
+        o + bx + d * 9,
+        hem - 2,
+        c.topShade,
+        light,
+      );
+      paintFold(
+        p,
+        o + bx + d * 3,
+        chest + 7,
+        o + bx + d * 4.5,
+        hem - 1.5,
+        c.topShade,
+        light,
+      );
+      // Pulling from the shoulder toward the chest.
+      p.line(
+        o + fx + d * 12,
+        chest - 5,
+        o + fx + d * 9,
+        chest - 0.5,
+        c.topShade,
+      );
+    }
+    final span = hem - chest;
+    for (final (dx, len) in [
+      (-8.0, 0.36),
+      (-3.5, 0.2),
+      (5.0, 0.28),
+      (9.0, 0.18),
+    ]) {
+      paintFold(
+        p,
+        o + fx + dx,
+        hem - span * len - 1.2,
+        o + fx + dx + 1.4,
+        hem - 1.2,
+        c.topShade,
+        light,
+      );
+    }
+    // The yoke seam across the back.
+    p.rect(o + bx - 9, 5, o + bx + 9, 5.8, c.topShade, opacity: 0.5);
+  });
+  chestPrint(s.print)?.paint(p, c, fx, chest + 2.5, c.top);
+  // The crew neck: dark inside, a ribbed band, its shadow on the cloth.
+  p.rect(0, 0, w, 1.1, deep);
+  p.rect(0, 1.1, w, 3.2, shadeColor(c.top, 1.1));
+  ribKnit(p, 1.1, 3.2, c.topShade);
+  p.rect(0, 3.2, w, 3.8, c.topShade);
+  paintCast(p, 3.8, 2.2, c.topShade, max: 0.5);
+  // The hem: a stitched turn-up, dark beneath.
+  p.rect(0, hem - 1.1, w, hem, c.topShade);
+  paintStitch(p, 0, hem - 2.6, w, hem - 2.6, c.topShade, on: 1.5);
+  p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
+}
+
+void _arm(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.arm);
+  final w = p.w, h = p.h;
+  const af = Tex.armFront;
+  final fx = af * w, outer = (af - 0.25) * w;
+  final hem = _sleeve / 2 * h;
+  final light = mixColor(c.top, _white, 0.42);
+  paintArmSkin(p, s, hem);
+  p.rect(0, 0, w, hem, c.top);
+  paintSideShade(p, af, 0, hem, c.topShade, inner: true, both: false);
+  paintWrapped(p, (o) {
+    // The dropped shoulder seam, light on the sleeve's top, a fold where
+    // it hangs open.
+    p.rect(o, 3.2, o + w, 4, c.topShade, opacity: 0.5);
+    p.rect(o + outer - 1.5, 5, o + outer + 0.5, hem - 4, light, opacity: 0.5);
+    p.rect(o + fx - 3, 5, o + fx - 1.8, hem - 5, light);
+    paintFold(p, o + fx + 3, 4.5, o + fx + 5.5, hem - 3, c.topShade, light);
+  });
+  // The sleeve's hem, and its shadow on the arm.
+  p.rect(0, hem - 2.6, w, hem, shadeColor(c.top, 1.08));
+  p.rect(0, hem - 2.6, w, hem - 2, c.topShade);
+  paintSideShade(
+    p,
+    af,
+    hem - 2.6,
+    hem,
+    c.topShade,
+    inner: true,
+    both: false,
+    max: 0.8,
+  );
+  p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
+  paintCast(p, hem + 1.8, 4, c.skinShade, max: 1);
+}
+
+const teeBoxyOversized = TopPart(
+  id: 'tee_boxy_oversized',
+  label: 'Oversized tee',
+  fit: _fit,
+  paintTorso: _torso,
+  paintArm: _arm,
+  channels: [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
+  colorways: [
+    Colorway('Cream', {
+      ColorChannel.top: 0xFFF1E6CF,
+      ColorChannel.accent: 0xFFF07A25,
+      ColorChannel.under: 0xFF1F2B5A,
+    }),
+    Colorway('Butter yellow', {
+      ColorChannel.top: 0xFFF2C230,
+      ColorChannel.accent: 0xFF1F2B5A,
+      ColorChannel.under: 0xFFF1E6CF,
+    }),
+    Colorway('Washed lavender', {
+      ColorChannel.top: 0xFF9AA0D6,
+      ColorChannel.accent: 0xFFF1E6CF,
+      ColorChannel.under: 0xFF5A3B82,
+    }),
+    Colorway('Night', {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.accent: 0xFFD8A83A,
+      ColorChannel.under: 0xFFD02A2A,
+    }),
+  ],
+);

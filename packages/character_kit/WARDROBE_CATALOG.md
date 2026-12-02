@@ -4,6 +4,16 @@ Source: the owner's 59 reference photos (reference only: not copied into the rep
 Everything below is an ORIGINAL take: no brand names, logos or real likenesses. Where a photo shows a logo or print, the catalogue says `original graphic: <idea>`.
 Items marked **(researched)** had their construction checked with generic web searches (retail listings and style guides; text only, no images saved). Search limits are noted in section 8 (follow-ups).
 
+## Build status
+
+Built garments are registered parts in `lib/src/facet/wardrobe/` (`wardrobeParts`), under the ids used here; their rows below are marked **BUILT**. Sheets: `apps/puppet_stage/tool/wardrobe_sheet_test.dart`.
+
+| Batch | Items | Triangles (pair/whole part) | Tech done |
+|---|---|---|---|
+| Group 1, batch 1 | `tee_boxy_oversized`, `jeans_baggy_wide`, `shoe_sneaker_white_chunky` | tee 252 (torso 120 + arms 132), jeans 208, sneakers 152 (110 under long trousers) | T3 (`fit.dart`: `BodyForm`, garments cut from any body's form), first pieces of T10 (`patterns.dart`: denim weave, rib knit) and T11 (`prints.dart`: ringed planet, pixel ghost, big number 23), colourways per part, `Outfit` presets, shoes drop what long trousers hide |
+
+Not yet built from Group 1: `jacket_track_stripe`, `pants_track_sidestripe`, `hat_bucket_soft`, `hat_snapback_flat`, `neck_gold_medallion`, `jacket_windbreaker_colourblock`, `socks_crew_white`, `shoe_work_boot_timber`, `hat_beanie_cuff` (these need T1 layers, T7 collars/hoods, T8 brims and the accessory slots).
+
 ## 0. How to read this
 
 **Photo references** are `B<batch>-<index>` (1-based line in `batch1..4.txt`). Index of what each photo is:
@@ -209,7 +219,7 @@ All tops are single-surface rings over the torso and arm (see `TorsoRing`, `Limb
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `tee_boxy_oversized` | Boxy oversized crew tee | B1-7, B1-9-ish, B2-17, B3-16, B3-3, B1-2, B2-15, B2-16, B3-4 | Wide short sleeves hanging to mid-bicep, body to hip, drop shoulder, round neck ring. Hem straight. | Cotton; solid or washed. Washed lavender, yellow `#F2C230`, black, white, navy. Prints: see section 3. | Base layer; goes under almost anything. All bodies (one per body). | A / E |
+| `tee_boxy_oversized` **BUILT** | Boxy oversized crew tee | B1-7, B1-9-ish, B2-17, B3-16, B3-3, B1-2, B2-15, B2-16, B3-4 | Wide short sleeves hanging to mid-bicep, body to hip, drop shoulder, round neck ring. Hem straight. | Cotton; solid or washed. Washed lavender, yellow `#F2C230`, black, white, navy. Prints: see section 3. | Base layer; goes under almost anything. All bodies (one per body). | A / E |
 | `tee_fitted_baby` | Fitted/baby tee | B3-6, B3-7 | Close fit, short sleeves, hem at the waistband. | Burgundy `#7A2550`, navy `#1D2442`. Text: original "I'M FINE." | | A / E |
 | `tee_pocket` | Pocket tee over thermal | B2-17 | Boxy tee + chest pocket (painted) over a long-sleeve layer. | Navy tee `#1D2A4F`; cream waffle. | | B / E |
 | `tee_crop_tank` | Cropped scoop tank | B1-8, B3-15 | Ribbed scoop neck, thin straps, hem above navel; bare midriff shows skin page. | Orange `#F28A2E`, white. | Under jackets, vests | A / E |
@@ -299,7 +309,7 @@ Baggy trousers need "stacking" at the ankle: extra length folds into 2-3 horizon
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `jeans_baggy_wide` | Baggy wide-leg jeans | B1-20, B1-8, B3-12, B3-11, B2-2, B4-3, B1-14, B2-17 | Rise at hip, leg 1.6x thigh width, falls in a straight line to the floor with 2 stacking rings on top of the shoe; hem frayed (painted). | Wash blue `#7C9CC2`, dark indigo `#1F2B52`, black `#18181C`, black two-tone panels (B1-8). | Under all tops. S/L/K. Shoe tops hidden. | A / E |
+| `jeans_baggy_wide` **BUILT** | Baggy wide-leg jeans | B1-20, B1-8, B3-12, B3-11, B2-2, B4-3, B1-14, B2-17 | Rise at hip, leg 1.6x thigh width, falls in a straight line to the floor with 2 stacking rings on top of the shoe; hem frayed (painted). | Wash blue `#7C9CC2`, dark indigo `#1F2B52`, black `#18181C`, black two-tone panels (B1-8). | Under all tops. S/L/K. Shoe tops hidden. | A / E |
 | `jeans_straight_cuffed` | Straight light jeans, rolled cuffs | B2-9, B2-5, B2-16 (light), B3-4 | Straight leg, rolled cuff ring at the ankle (10 tris), a high rise; cropped to ankle. | Light `#9BB8D8`, mid `#6F92BD`. | | A / E |
 | `jeans_bootcut_faded` | Bootcut/flared faded jeans | B3-6 | Fitted thigh, flares to a wide hem, fade whiskers painted. | Dark `#2F3B5E` with light streaks. | | B / E |
 | `jeans_carpenter_pocket` | Carpenter jeans with big pockets | B1-11 | Huge baggy leg, giant flap pockets on thighs (box extrusion 10 tris each), hammer loop; boxers waistband shows above. | Indigo `#2D3F7A` with an original flag-ish patch. | | A / M |
@@ -343,7 +353,7 @@ Baggy trousers need "stacking" at the ankle: extra length folds into 2-3 horizon
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `shoe_sneaker_white_chunky` | Chunky white sneakers | B1-15, B1-20, B1-14, B3-18 (with stripes), B1-7 (yellow/white), B3-9 | Thick sole (soleH x 1.4), padded tongue/collar, laces painted; big toe box. | White `#F4F4F0`, yellow accent, stripes. | A / E |
+| `shoe_sneaker_white_chunky` **BUILT** | Chunky white sneakers | B1-15, B1-20, B1-14, B3-18 (with stripes), B1-7 (yellow/white), B3-9 | Thick sole (soleH x 1.4), padded tongue/collar, laces painted; big toe box. | White `#F4F4F0`, yellow accent, stripes. | A / E |
 | `shoe_sneaker_retro_low` | Retro low trainer | B2-9, B3-3 | Slim profile, suede side panels painted, thin sole. | White + grey | | A / E |
 | `shoe_hightop_canvas` | Canvas high-tops | B2-10, B2-18, B2-15, B2-16, B3-7 (low) | Existing `highTop` (K). Rubber toe cap, ankle patch, white toe sole stripe; ankle goes above the shoe. | Navy `#1F2A52`, black, white, red. | A / E |
 | `shoe_skate_low` | Skate shoes | B2-5, B3-6, B2-2 | Existing `skate`; padded tongue, thick laces, vulcanised sole with side stripe. | Black/white, blue/black. | A / E |
@@ -594,7 +604,7 @@ Principle: each group is ~8-12 items that produce at least two complete outfits 
 
 - **T1 - Cloth layer system for jackets over tops.** Current tops are single rings with the `under` channel. Add: (a) `neckRing`, `hemRing`, `cuffRing` insets so a tee/hoodie shows under a jacket; (b) a front-open variant (V-opening painted on torso + two flap quads) for zip/button jackets; (c) "layer-1/layer-2" slots of the top part (`top` + `outer`), with the outer mesh scaled ~6% out along ring normals; since there is no depth buffer, use `Node.depthBias` for the inner layer.
 - **T2 - Full-body items.** Overalls/jumper dresses span top and bottom: add a part flag `spans: {top, bottom}`; the creator disables the other slots (but keeps an under-layer top as the "wearing under" choice: overalls need a tee/sweat under them).
-- **T3 - Per-body shapes.** Each item currently fits one body. Create a parametric generator from `TorsoRing`/`LimbRing` of S/L/K so one definition produces 3 shapes (the `shapes:` map in `TopPart`/`BottomPart`).
+- **T3 - Per-body shapes (DONE, `fit.dart`).** Each base-set item fits one body; wardrobe items are cut from a `BodyForm`, so they fit every body type. Create a parametric generator from `TorsoRing`/`LimbRing` of S/L/K so one definition produces 3 shapes (the `shapes:` map in `TopPart`/`BottomPart`).
 - **T4 - Long hair that clears the shoulders.** Add a `hairClearance` check: torso `shoulderX` + collar height defines a keep-out; long hair hangs outside, hoods and bag straps get a "hair inside/out" toggle. Twin tails: fixed ties + physics-free kinks.
 - **T5 - Skirts and pleats.** Pleat ring with N wedges + a hem radius; clipping rule: hem radius at least 1.1x thigh radius at that height; mini length bands (mini, knee, long).
 - **T6 - Platform soles and tall soles.** `soleH` up to 1.8x; lugs, welts painted; stacking: trousers fall over the shoe top (leg ring overlapping the shoe height).
@@ -605,7 +615,7 @@ Principle: each group is ~8-12 items that produce at least two complete outfits 
 - **T11 - Print system.** A 40x40 paint region for chest prints, with original designs from section 3.
 
 ### Group 1 - "Crew core" (hip hop basics; tests T1, T3, T10) - 12 items
-1. `tee_boxy_oversized` 2. `jacket_track_stripe` 3. `pants_track_sidestripe` 4. `jeans_baggy_wide` 5. `hat_bucket_soft` 6. `hat_snapback_flat` 7. `shoe_sneaker_white_chunky` 8. `neck_gold_medallion` 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff`
+1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` 3. `pants_track_sidestripe` 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` 6. `hat_snapback_flat` 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff`
 Outfits: track crew; windbreaker + baggy jeans + beanie; bucket-hat tee + jeans.
 
 ### Group 2 - "Overalls and layers" (T1, T2) - 10 items

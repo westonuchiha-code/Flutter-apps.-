@@ -220,6 +220,7 @@ class FacetSpec {
     this.topPart,
     this.legPart,
     this.shoePart,
+    this.print,
   });
 
   final String name;
@@ -237,6 +238,10 @@ class FacetSpec {
   /// styles above, by id: a hair, a top, legs, shoes. Null: the style's
   /// own part.
   final String? hairPart, topPart, legPart, shoePart;
+
+  /// The picture printed on the chest of tops that take one (a
+  /// `ChestPrint` id), if any.
+  final String? print;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

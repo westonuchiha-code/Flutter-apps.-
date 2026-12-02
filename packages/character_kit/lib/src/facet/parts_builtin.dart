@@ -1,8 +1,10 @@
+import 'fit.dart';
 import 'hair.dart';
 import 'paint.dart';
 import 'parts.dart';
 import 'presets.dart';
 import 'spec.dart';
+import 'wardrobe/wardrobe.dart';
 
 TopFit _top(FacetSpec s) => (torso: s.torso, arm: s.arm);
 
@@ -14,9 +16,9 @@ ShoeFit _shoe(FacetSpec s) =>
 /// it (in a file of its own) and put it in this list.
 final List<FacetPart> builtinParts = [
   // Body types.
-  BodyPart(id: 'slim', label: 'Slim, long legs', base: juno),
-  BodyPart(id: 'lean', label: 'Tall and lean', base: kei),
-  BodyPart(id: 'kid', label: 'Chunky kid', base: bo),
+  BodyPart(id: 'slim', label: 'Slim, long legs', base: juno, form: slimForm),
+  BodyPart(id: 'lean', label: 'Tall and lean', base: kei, form: leanForm),
+  BodyPart(id: 'kid', label: 'Chunky kid', base: bo, form: kidForm),
   // Eyes.
   const EyePart(id: 'tall', label: 'Tall, bright', style: EyeStyle.tall),
   const EyePart(id: 'sharp', label: 'Sharp', style: EyeStyle.sharp),
@@ -136,4 +138,53 @@ final List<FacetPart> builtinParts = [
     channels: const [ColorChannel.shoe, ColorChannel.sole, ColorChannel.top],
   ),
   const SockPart(id: 'plain', label: 'As the bottom wears them'),
+  ...wardrobeParts,
 ];
+
+/// The base set's bodies without their clothes (measured where their
+/// skin shows, judged where it does not).
+const slimForm = BodyForm(
+  base: juno,
+  hips: (w: 0.112, front: 0.082, back: 0.09),
+  waist: (w: 0.081, front: 0.062, back: 0.062),
+  chest: (w: 0.108, front: 0.088, back: 0.08),
+  shoulders: (w: 0.112, front: 0.07, back: 0.07),
+  upperArmR: 0.04,
+  elbowR: 0.034,
+  foreArmR: 0.035,
+  wristR: 0.028,
+  thighR: 0.075,
+  kneeR: 0.046,
+  calfR: 0.051,
+  ankleR: 0.036,
+);
+const leanForm = BodyForm(
+  base: kei,
+  hips: (w: 0.128, front: 0.095, back: 0.1),
+  waist: (w: 0.122, front: 0.092, back: 0.092),
+  chest: (w: 0.158, front: 0.108, back: 0.104),
+  shoulders: (w: 0.165, front: 0.09, back: 0.095),
+  upperArmR: 0.048,
+  elbowR: 0.042,
+  foreArmR: 0.043,
+  wristR: 0.036,
+  thighR: 0.082,
+  kneeR: 0.06,
+  calfR: 0.062,
+  ankleR: 0.044,
+);
+const kidForm = BodyForm(
+  base: bo,
+  hips: (w: 0.145, front: 0.118, back: 0.118),
+  waist: (w: 0.15, front: 0.125, back: 0.12),
+  chest: (w: 0.158, front: 0.13, back: 0.122),
+  shoulders: (w: 0.15, front: 0.11, back: 0.11),
+  upperArmR: 0.05,
+  elbowR: 0.046,
+  foreArmR: 0.046,
+  wristR: 0.04,
+  thighR: 0.085,
+  kneeR: 0.062,
+  calfR: 0.056,
+  ankleR: 0.04,
+);

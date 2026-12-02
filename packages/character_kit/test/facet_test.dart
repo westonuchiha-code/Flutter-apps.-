@@ -363,12 +363,17 @@ void main() {
         'lean',
         'kid',
       ]);
-      for (final slot in [PartSlot.eyes, PartSlot.hair, PartSlot.top]) {
+      for (final slot in [PartSlot.eyes, PartSlot.hair]) {
         expect(FacetParts.inSlot(slot).length, 3, reason: slot.name);
       }
-      // Hair and eyes fit every head; clothes the body they were cut for.
+      // Hair and eyes fit every head; the base set's clothes the body they
+      // were measured on; the wardrobe's (cut from the body's form) all.
       expect(FacetParts.fitting(PartSlot.hair, 'kid').length, 3);
-      expect(FacetParts.fitting(PartSlot.top, 'kid').single.id, 'pufferVest');
+      expect(FacetParts.fitting(PartSlot.top, 'kid').map((p) => p.id), [
+        'pufferVest',
+        for (final p in wardrobeParts)
+          if (p.slot == PartSlot.top) p.id,
+      ]);
       for (final slot in PartSlot.values) {
         for (final p in FacetParts.inSlot(slot)) {
           expect(p.slot, slot);
