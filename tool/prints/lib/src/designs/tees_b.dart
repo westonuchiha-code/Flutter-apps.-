@@ -592,6 +592,10 @@ final _wireDunk = PrintDesign(
 
 // ------------------------------------------------------------ sitcom grid
 
+/// One of the cast's faces on its tile (see [_face]), for other prints
+/// that show them: with [castInks] in the design's palette.
+void castFace(Pen p, int n, double ox, double oy) => _face(p, n, ox, oy);
+
 void _face(Pen p, int n, double ox, double oy) {
   final ink = p.c('ink');
   p.frame(ox, oy, () {
@@ -738,31 +742,35 @@ void _face(Pen p, int n, double ox, double oy) {
   });
 }
 
+/// The colours the cast's faces are drawn in.
+const castInks = [
+  Ink('ink', 0x1B1A22),
+  Ink('skinA', 0xF6CDA8),
+  Ink('skinB', 0xD49A6C),
+  Ink('skinC', 0x8A5A3C),
+  Ink('skinD', 0xB97A58),
+  Ink('blue', 0x3A5BE0),
+  Ink('red', 0xE2384C),
+  Ink('brown', 0x6A4630),
+  Ink('orange', 0xF08A2E),
+  Ink('grey', 0xC8C8D2),
+  Ink('amber', 0xF09A1E),
+  Ink('bgA', 0xF7D9C4),
+  Ink('bgB', 0xCFE8D6),
+  Ink('bgC', 0xD8D0F0),
+  Ink('hot', 0xE8453C),
+  Ink('white', 0xFAFAF5),
+  Ink('goldS', 0xF4B71F),
+];
+
 final _sitcomGrid = PrintDesign(
   id: 'sitcom_grid',
   title: 'KOOKS sitcom grid',
   catalog: 'print_sitcom_grid',
   width: 32,
   height: 32,
-  inks: const [
-    Ink('ink', 0x1B1A22),
-    Ink('skinA', 0xF6CDA8),
-    Ink('skinB', 0xD49A6C),
-    Ink('skinC', 0x8A5A3C),
-    Ink('skinD', 0xB97A58),
-    Ink('blue', 0x3A5BE0),
-    Ink('red', 0xE2384C),
-    Ink('brown', 0x6A4630),
-    Ink('orange', 0xF08A2E),
-    Ink('grey', 0xC8C8D2),
-    Ink('amber', 0xF09A1E),
-    Ink('bgA', 0xF7D9C4),
-    Ink('bgB', 0xCFE8D6),
-    Ink('bgC', 0xD8D0F0),
-    Ink('hot', 0xE8453C),
-    Ink('white', 0xFAFAF5),
-    Ink('goldS', 0xF4B71F),
-  ],
+  inks: castInks,
+
   bestOn: const ['white', 'cream'],
   notes:
       'Nine faces (Juno top left, Kei, Bo, then six originals) on pastel '

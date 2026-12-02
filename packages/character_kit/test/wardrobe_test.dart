@@ -1496,6 +1496,13 @@ void sweatsTests() {
       expect(d.validate(), isEmpty, reason: id);
       FacetModel.build(d.toSpec());
     }
+    for (final id in ['tee_select_fighter', 'tee_no_rules', 'tee_cyber']) {
+      final d = wardrobeOutfit(id)!.on(boDesign);
+      expect(d.validate(), isEmpty, reason: id);
+      expect(frontArtOf(d.toSpec()), isNotNull, reason: id);
+      FacetModel.build(d.toSpec());
+    }
+    expect(printArt('no_worries_back')!.kind, 'back');
     expect(printArt('rainforest_tree')!.kind, 'front');
     expect(printArt('rainforest_endangered_back')!.kind, 'back');
   });
