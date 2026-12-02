@@ -339,7 +339,13 @@ class _Panel {
     final edge = _ring(r, cy);
     hw = math.min(r.w * (back ? at.backHalf : at.frontHalf), edge.$2.x * 0.96);
     hh = hw * art.h / art.w;
-    // (Clear of the collar.)
+    // (Clear of the hem and whatever is sewn along it, on short bodies;
+    // and, first of all, of the collar.)
+    var hem = s.hipsY;
+    for (var i = 1; i < s.torso.length; i++) {
+      if ((s.torso[i].y - s.torso[i - 1].y).abs() < 0.012) hem = s.torso[i].y;
+    }
+    if (!back && cy - hh < hem + 0.16 * u) cy = hem + 0.16 * u + hh;
     final top = s.torso.last.y - (back ? 0.1 : 0.17) * u;
     if (cy + hh > top) cy = top - hh;
   }

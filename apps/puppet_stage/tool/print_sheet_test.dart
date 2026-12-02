@@ -183,6 +183,22 @@ const _sheets = <String, List<_Look>>{
     ('bo', 'jersey_comets', null, null, 0xFFC4302B, 'red'),
     ('bo', 'jersey_walrus_navy', null, null, 0, ''),
   ],
+  // Batch 5: four 90s tees.
+  'nineties': [
+    ('juno', 'tee_select_fighter', null, null, 0, ''),
+    ('kei', 'tee_no_rules', null, null, 0, ''),
+    ('bo', 'tee_cyber', null, null, 0, ''),
+    ('juno', 'tee_cyber', null, 'no_worries_back', 0xFFF4F2EA, 'white'),
+    (
+      'kei',
+      'slackr_hoodie',
+      'select_fighter',
+      'no_worries_back',
+      0xFF3A3A42,
+      'hoodie',
+    ),
+    ('bo', 'sweat_raglan_grey', 'no_rules_skaters', null, 0, 'sweatshirt'),
+  ],
   // The Parody Pack (a group of its own).
   'parody': [
     ('juno', 'parody_starbugs', null, null, 0, ''),

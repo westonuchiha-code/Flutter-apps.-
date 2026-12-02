@@ -291,6 +291,50 @@ const wardrobeOutfits = [
       ColorChannel.sole: 0xFFC79A57,
     },
   ),
+  // 90s tees.
+  Outfit(
+    id: 'tee_select_fighter',
+    label: 'SELECT FIGHTER tee, black',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'select_fighter',
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_no_rules',
+    label: 'NO RULES skaters tee (NO WORRIES B-boy on the back), white',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'no_rules_skaters',
+    backPrint: 'no_worries_back',
+    colors: {
+      ColorChannel.top: 0xFFF4F2EA,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_cyber',
+    label: 'CYBER SPACE tee, black',
+    top: 'tee_boxy_oversized',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'cyber_surfer',
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.bottom: 0xFF5A2FA8,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
   // Jerseys: the team on the chest, the wearer's name and number behind.
   Outfit(
     id: 'jersey_comets',

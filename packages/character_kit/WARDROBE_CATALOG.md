@@ -595,10 +595,20 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - **Chest prints lowered** (owner's note): every top's chest panel sits about four torso texels lower, its top a hand's width under the collar (`PrintPlacement.frontY`, and the collar clearance in `print_panel.dart`).
 - **Parody polish:** a fatter SPOTIFLY fly, a bolder AMAZOFF frown, and NOPE's tick is now a proper tick that then droops.
 
+### 90s tees, first four (batch 5, built)
+
+`tool/prints/lib/src/designs/tees_g.dart`; outfits `tee_select_fighter`, `tee_no_rules`, `tee_cyber`.
+
+- `select_fighter`: a fighting game's character-select screen, six of our own cast (the faces of the KOOKS grid) with a gold cursor on Kei; SELECT over it, FIGHTER under it ("YOUR" does not fit 32 texels in letters that read).
+- `no_worries_back` (back): a cartoon B-boy, a huge floppy hat over his eyes, tongue out; NO / WORRIES in slanted marker letters.
+- `cyber_surfer`: a kid in a backwards cap riding a computer keyboard over the globe on a violet to magenta sky; CYBER / SPACE.
+- `no_rules_skaters`: NO RULES in sticker letters, each on its own crooked coloured square, over three cartoon skaters.
+- Chest prints now also keep clear of the hem (short bodies in ribbed sweats).
+
 ### Queue (from the later references; all our own, none built)
 
 - Front + back pairs: a small chest mark with a big back print; our own city-corner back print; a drink-label print with invented text; a one-ink collage; a pocket long-sleeve tee variant.
-- Fighting-game character-select grid ("SELECT YOUR FIGHTER", our own cast); a big-hat B-boy back print ("NO WORRIES"); an all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a "CYBERSPACE" keyboard-surfer airbrush; a cereal-mascot kids' club tee; a loud all-over sports graphic with a giant word across the back; "NO RULES" sticker letters with three skaters.
+- (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) An all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a cereal-mascot kids' club tee; a loud all-over sports graphic with a giant word across the back.
 - Rainforest souvenir tees (generic eco slogans only; the painted tree and the folk-art panel are built): a framed jungle scene with a jagged neon border; a 2 x 3 pop-art bird grid; a globe with trees and curved text; a three-panel jungle back print; a tribal border frame with a hem band.
 - Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs; a naive-painted tree and a folk-art jungle panel.
 
