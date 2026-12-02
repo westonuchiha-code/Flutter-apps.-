@@ -10,6 +10,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'jacket_paint.dart';
 import 'patterns.dart';
 
@@ -172,6 +173,36 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
       chest + 0.5 + 5.5 * (1 - math.min(a, 0.5 - a) / 0.25);
   p.rect(0, top, p.w, hem, c.outer);
   p.shape(0, top, p.w, hem, (x, y) => y < yoke(l.around(x)), c.trim);
+  // (In cloth: crinkled nylon in each block's own colour.)
+  bool inYoke(int tx, int ty) => ty + 0.5 < yoke(l.around(tx + 0.5));
+  clothOver(
+    p,
+    s,
+    'outer',
+    'nylon_crinkle',
+    0,
+    top,
+    p.w,
+    hem,
+    c.outer,
+    c.outerShade,
+    light,
+    where: (tx, ty) => !inYoke(tx, ty),
+  );
+  clothOver(
+    p,
+    s,
+    'outer',
+    'nylon_crinkle',
+    0,
+    top,
+    p.w,
+    hem,
+    c.trim,
+    c.trimShade,
+    mixColor(c.trim, _white, 0.5),
+    where: inYoke,
+  );
   p.shape(0, top, p.w, hem, (x, y) {
     final d = y - yoke(l.around(x));
     return d >= 0 && d < 1.3;
@@ -292,6 +323,32 @@ void _arm(Painter p, FacetSpec s) {
   p.fill(c.outer);
   // The yoke comes down over the top of the sleeve, piped the same.
   p.rect(0, 0, w, yoke, c.trim);
+  clothOver(
+    p,
+    s,
+    'outer',
+    'nylon_crinkle',
+    0,
+    yoke,
+    w,
+    h,
+    c.outer,
+    c.outerShade,
+    light,
+  );
+  clothOver(
+    p,
+    s,
+    'outer',
+    'nylon_crinkle',
+    0,
+    0,
+    w,
+    yoke,
+    c.trim,
+    c.trimShade,
+    mixColor(c.trim, _white, 0.5),
+  );
   p.rect(0, yoke, w, yoke + 1.3, c.accent);
   p.rect(0, yoke + 1.3, w, yoke + 2, c.outerShade);
   _band(p, af, 0, h, c.line);

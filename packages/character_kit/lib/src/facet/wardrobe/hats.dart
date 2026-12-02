@@ -8,6 +8,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'patterns.dart';
 
 const _white = 0xFFFFFFFF;
@@ -400,8 +401,21 @@ void _paintBeanie(Painter p, FacetSpec s) {
   final fx = _front * w;
   final light = mixColor(c.hat, _white, 0.3);
   p.fill(c.hat);
+  final cloth = clothOver(
+    p,
+    s,
+    'head',
+    'rib_navy',
+    0,
+    0,
+    w,
+    h,
+    c.hat,
+    c.hatShade,
+    light,
+  );
   // Ribs all the way up, gathered at the top.
-  ribKnit(p, 0, h, c.hatShade, max: 0.5);
+  if (!cloth) ribKnit(p, 0, h, c.hatShade, max: 0.5);
   p.tint(0, 0, w, h * 0.2, c.hatShade, (x, y) => 1 - y / (h * 0.2), max: 0.6);
   p.rect(0, h * 0.26, w, h * 0.34, light, opacity: 0.5);
   paintSideShade(p, _front, 0, h, c.hatShade, max: 0.8);
@@ -409,7 +423,21 @@ void _paintBeanie(Painter p, FacetSpec s) {
   final cuff = h * 0.68;
   p.tint(0, cuff - 3, w, cuff, c.hatShade, (x, y) => (y - cuff + 3) / 3);
   p.rect(0, cuff, w, h, mixColor(c.hat, _white, 0.14));
-  ribKnit(p, cuff, h, c.hatShade, max: 0.45);
+  if (!clothOver(
+    p,
+    s,
+    'head',
+    'rib_navy',
+    0,
+    cuff,
+    w,
+    h,
+    mixColor(c.hat, _white, 0.14),
+    c.hatShade,
+    light,
+  )) {
+    ribKnit(p, cuff, h, c.hatShade, max: 0.45);
+  }
   p.rect(0, cuff, w, cuff + 0.9, light);
   paintSideShade(p, _front, cuff, h, c.hatShade, max: 0.7);
   p.rect(0, h - 1.2, w, h, c.hatShade);

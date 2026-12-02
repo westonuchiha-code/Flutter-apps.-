@@ -131,6 +131,32 @@ class Painter {
     }
   }
 
+  /// Colours the box texel by texel: [texel] gives each PS1 texel's
+  /// colour (its column and row in the region), or null to leave it (the
+  /// clean page gets the same texels, bigger: woven cloth stays as coarse
+  /// as the console's).
+  void texels(
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    int? Function(int tx, int ty) texel,
+  ) {
+    final ax = ((_ox + math.max(0, x0)) * scale).floor(),
+        ay = ((_oy + math.max(0, y0)) * scale).floor(),
+        bx = ((_ox + math.min(_w, x1)) * scale).ceil(),
+        by = ((_oy + math.min(_h, y1)) * scale).ceil();
+    for (var y = ay; y < by; y++) {
+      for (var x = ax; x < bx; x++) {
+        final c = texel(
+          ((x + 0.5) / scale - _ox).floor(),
+          ((y + 0.5) / scale - _oy).floor(),
+        );
+        if (c != null) _canvas.plot(x, y, c);
+      }
+    }
+  }
+
   void rect(
     double x0,
     double y0,

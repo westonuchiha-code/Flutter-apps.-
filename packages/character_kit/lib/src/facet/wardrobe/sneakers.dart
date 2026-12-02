@@ -8,6 +8,7 @@ import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 
 const _white = 0xFFFFFFFF;
 
@@ -147,6 +148,21 @@ void _paint(Painter p, FacetSpec s) {
   final panel = mixColor(c.shoe, c.shoeShade, 0.55);
   final deep = mixColor(c.shoeShade, c.line, 0.4);
   p.fill(c.shoe);
+  // (In cloth: an airy mesh upper.)
+  clothOver(
+    p,
+    s,
+    'shoes',
+    'mesh_white',
+    0,
+    0,
+    w,
+    soleRow,
+    c.shoe,
+    c.shoeShade,
+    _white,
+    strength: 0.5,
+  );
   // The leather upper is round: shade pooling low and at the heel.
   p.tint(
     0,
@@ -223,6 +239,21 @@ void _paint(Painter p, FacetSpec s) {
     levels: 2,
   );
   p.rect(w * 0.06, soleRow + 1.6, w * 0.3, midRow - 0.5, c.accent);
+  // (In cloth: the window shows speckled foam.)
+  clothOver(
+    p,
+    s,
+    'shoes',
+    'foam_teal',
+    w * 0.06,
+    soleRow + 1.6,
+    w * 0.3,
+    midRow - 0.5,
+    c.accent,
+    c.accentShade,
+    mixColor(c.accent, _white, 0.6),
+    strength: 1,
+  );
   p.rect(w * 0.06, soleRow + 1.6, w * 0.3, soleRow + 2.2, c.accentShade);
   for (final x in [0.4, 0.52, 0.64]) {
     p.line(w * x, soleRow + 1.4, w * x + 2, midRow - 0.4, c.shoeShade);

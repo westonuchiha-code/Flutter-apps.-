@@ -6,6 +6,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'patterns.dart';
 
 const _white = 0xFFFFFFFF;
@@ -52,6 +53,20 @@ void _leg(Painter p, FacetSpec s) {
   final deep = mixColor(c.bottomShade, c.line, 0.45);
   final knee = h * 0.5, cuff = _cuff / 2 * h;
   p.fill(c.bottom);
+  clothOver(
+    p,
+    s,
+    'bottom',
+    'taffeta_smooth',
+    0,
+    0,
+    w,
+    h,
+    c.bottom,
+    c.bottomShade,
+    light,
+    strength: 0.6,
+  );
   paintSideShade(p, lf, 0, h, c.bottomShade);
   nylonSheen(p, 3, cuff - 4, light, (x, y) {
     final d = ((x - fx + 1.5) / w) % 1;
@@ -115,6 +130,20 @@ void _seat(Painter p, FacetSpec s, double from) {
   final u = s.neckY - s.hipsY;
   final band = math.max(from, row(s.spineY - 0.1 * u));
   p.rect(0, from, w, h, c.bottom);
+  clothOver(
+    p,
+    s,
+    'bottom',
+    'taffeta_smooth',
+    0,
+    from,
+    w,
+    h,
+    c.bottom,
+    c.bottomShade,
+    light,
+    strength: 0.6,
+  );
   paintSideShade(p, tf, from, h, c.bottomShade);
   paintWrapped(p, (o) {
     for (final d in [-1.0, 1.0]) {

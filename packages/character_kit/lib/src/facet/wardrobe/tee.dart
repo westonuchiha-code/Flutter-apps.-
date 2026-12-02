@@ -6,6 +6,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'patterns.dart';
 import 'prints.dart';
 
@@ -83,6 +84,7 @@ void _torso(Painter p, FacetSpec s) {
   final light = mixColor(c.top, _white, 0.42);
   final deep = mixColor(c.topShade, c.line, 0.3);
   p.rect(0, 0, w, hem, c.top);
+  _jersey(p, s, hem);
   paintSideShade(p, tf, 0, hem, c.topShade);
   // Heavy cotton hanging off the shoulders: a lit chest, long soft folds
   // falling to the hem, short ones gathering at it.
@@ -165,6 +167,22 @@ void _torso(Painter p, FacetSpec s) {
   p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
 }
 
+/// Cotton jersey over the tee's own colour, down to the row [hem].
+void _jersey(Painter p, FacetSpec s, double hem) => clothOver(
+  p,
+  s,
+  'top',
+  'jersey_dark_b',
+  0,
+  0,
+  p.w,
+  hem,
+  s.palette.top,
+  s.palette.topShade,
+  mixColor(s.palette.top, _white, 0.42),
+  strength: 0.35,
+);
+
 void _arm(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.arm);
@@ -175,6 +193,7 @@ void _arm(Painter p, FacetSpec s) {
   final light = mixColor(c.top, _white, 0.42);
   paintArmSkin(p, s, hem);
   p.rect(0, 0, w, hem, c.top);
+  _jersey(p, s, hem);
   paintSideShade(p, af, 0, hem, c.topShade, inner: true, both: false);
   paintWrapped(p, (o) {
     // The dropped shoulder seam, light on the sleeve's top, a fold where

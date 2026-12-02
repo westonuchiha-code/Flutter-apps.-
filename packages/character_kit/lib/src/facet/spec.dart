@@ -239,6 +239,7 @@ class FacetSpec {
     this.outer = const [],
     this.accessories = const {},
     this.sockPart,
+    this.finishes = const {},
   });
 
   final String name;
@@ -273,6 +274,11 @@ class FacetSpec {
   /// Socks worn as a part of their own (a `SockPart` id that builds
   /// some), over whatever the legs show there.
   final String? sockPart;
+
+  /// How the cloth of each slot is finished, where it is not just
+  /// painted: 'photo' or 'redraw' by the slot's name ('top', 'outer',
+  /// 'bottom', 'shoes', 'head', 'neck'). See `wardrobe/fabric.dart`.
+  final Map<String, String> finishes;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

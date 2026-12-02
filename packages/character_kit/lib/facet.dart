@@ -34,5 +34,7 @@ export 'src/facet/presets.dart';
 export 'src/facet/spec.dart';
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
+export 'src/facet/wardrobe/fabric.dart'
+    show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
 export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/wardrobe.dart';

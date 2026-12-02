@@ -8,6 +8,7 @@ import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 
 const _white = 0xFFFFFFFF;
 
@@ -140,6 +141,20 @@ void _paint(Painter p, FacetSpec s) {
   final leather = mixColor(c.shoeShade, 0xFF2E1C10, 0.6);
   final deep = mixColor(c.shoeShade, c.line, 0.45);
   p.fill(c.shoe);
+  final cloth = clothOver(
+    p,
+    s,
+    'shoes',
+    'jersey_brushed_brown',
+    0,
+    0,
+    w,
+    soleRow,
+    c.shoe,
+    c.shoeShade,
+    light,
+    strength: 0.55,
+  );
   // Nubuck: soft shade low on the foot and at the heel, a nap of specks.
   p.tint(
     0,
@@ -159,15 +174,17 @@ void _paint(Painter p, FacetSpec s) {
     (x, y) => 1 - x / (w * 0.2),
     max: 0.6,
   );
-  p.shape(
-    0,
-    0,
-    w,
-    soleRow,
-    (x, y) => (x.floor() * 3 + y.floor() * 7) % 11 == 0,
-    light,
-    opacity: 0.4,
-  );
+  if (!cloth) {
+    p.shape(
+      0,
+      0,
+      w,
+      soleRow,
+      (x, y) => (x.floor() * 3 + y.floor() * 7) % 11 == 0,
+      light,
+      opacity: 0.4,
+    );
+  }
   // The heel counter and the quarter's seam, double stitched.
   p.poly([
     (0, ankle + 1),
@@ -219,7 +236,14 @@ void _paint(Painter p, FacetSpec s) {
     final x = w * (0.47 + i * 0.045), y = collar + 0.4 + i * 1.7;
     p.line(x, y + 0.9, x + 3.6, y + 1.6, c.shoeShade);
     p.line(x, y, x + 3.6, y + 0.7, mixColor(c.shoe, _white, 0.65));
-    p.rect(x - 0.9, y - 0.3, x + 0.1, y + 0.7, 0xFF8A6A2A);
+    p.rect(
+      x - 0.9,
+      y - 0.3,
+      x + 0.1,
+      y + 0.7,
+      // (In cloth: the Metal Lab's brass.)
+      cloth ? metalLike(0xFFB08040).shine(0.7) : 0xFF8A6A2A,
+    );
   }
   // The welt: a ledge with a row of pale stitches; then the sole, a
   // midsole line and deep lugs.

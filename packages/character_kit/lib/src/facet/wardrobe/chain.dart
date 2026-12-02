@@ -8,6 +8,7 @@ import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 
 const _white = 0xFFFFFFFF;
 
@@ -94,8 +95,33 @@ void _paint(Painter p, FacetSpec s) {
   final w = p.w, h = p.h;
   final light = mixColor(c.metal, _white, 0.6);
   final deep = mixColor(c.metalShade, c.line, 0.45);
-  // The chain: fat links, each lit on top, dark between.
   final cw = _chainU * w;
+  final finish = finishOf(s, 'neck');
+  if (finish != FabricFinish.painted) {
+    // In metal: the Metal Lab's tile or shine ramp for the links, and
+    // its own medallion (or a disc of the photo tile).
+    final m = metalLike(c.metal);
+    final photo = finish == FabricFinish.photo;
+    p.texels(0, 0, cw, h, (tx, ty) => photo ? m.photo(tx, ty) : m.shine(0.55));
+    for (var y = 0.0; y < h; y += 4) {
+      p.rect(0, y + 3, cw, y + 4, m.shine(0));
+      p.rect(0.8, y + 0.4, cw - 2.2, y + 1.3, m.shine(1));
+      p.rect(cw - 2, y, cw, y + 3, m.shine(0.25));
+    }
+    final cx = (cw + w) / 2, cy = h / 2, r = (w - cw) / 2;
+    p.rect(cw, 0, w, h, m.shine(0.2));
+    final ox = (cx - 8).round(), oy = (cy - 8).round();
+    p.texels(cw, 0, w, h, (tx, ty) {
+      if (!photo) return m.medallion(tx - ox, ty - oy);
+      final dx = tx + 0.5 - cx, dy = ty + 0.5 - cy;
+      final d2 = dx * dx + dy * dy;
+      if (d2 > r * r) return null;
+      return d2 > (r - 1.3) * (r - 1.3) ? m.shine(0.15) : m.photo(tx, ty);
+    });
+    if (photo) p.rect(cx - 4, cy - 5, cx - 2, cy - 4, m.shine(1));
+    return;
+  }
+  // The chain: fat links, each lit on top, dark between.
   p.rect(0, 0, cw, h, c.metal);
   for (var y = 0.0; y < h; y += 4) {
     p.rect(0, y + 3, cw, y + 4, deep);

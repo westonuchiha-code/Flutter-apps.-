@@ -7,6 +7,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'jacket_paint.dart';
 import 'patterns.dart';
 
@@ -88,6 +89,20 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
   final light = mixColor(c.outer, _white, 0.5);
   final deep = mixColor(c.outerShade, c.line, 0.4);
   p.rect(0, top, p.w, hem, c.outer);
+  clothOver(
+    p,
+    s,
+    'outer',
+    'taffeta_smooth',
+    0,
+    top,
+    p.w,
+    hem,
+    c.outer,
+    c.outerShade,
+    light,
+    strength: 0.6,
+  );
   // Shade down the sides; nylon catching the light on chest and back.
   l.tint(
     top,
@@ -209,6 +224,20 @@ void _arm(Painter p, FacetSpec s) {
   final light = mixColor(c.outer, _white, 0.5);
   final cuff = _cuff / 2 * h;
   p.fill(c.outer);
+  clothOver(
+    p,
+    s,
+    'outer',
+    'taffeta_smooth',
+    0,
+    0,
+    w,
+    h,
+    c.outer,
+    c.outerShade,
+    light,
+    strength: 0.6,
+  );
   paintSideShade(p, af, 0, h, c.outerShade, inner: true, both: false);
   nylonSheen(p, 3, cuff - 3, light, (x, y) {
     final d = ((x - fx + 2.4) / w) % 1;

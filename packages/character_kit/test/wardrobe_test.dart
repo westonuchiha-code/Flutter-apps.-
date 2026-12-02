@@ -680,4 +680,99 @@ void main() {
       expect(back.socks, 'socks_crew_white');
     });
   });
+
+  group('cloth and metal finishes', () {
+    final look = wardrobeOutfit('windbreaker_jeans')!.on(junoDesign);
+    final chain = wardrobeOutfit('crew_track_snapback')!.on(junoDesign);
+
+    test('painted is the default, and changes nothing', () {
+      for (final d in [look, chain, junoDesign]) {
+        expect(d.finishes, isEmpty);
+        final plain = FacetModel.build(d.toSpec());
+        final same = FacetModel.build(
+          d.withFinish(FabricFinish.painted).toSpec(),
+        );
+        expect(same.bodyPage, plain.bodyPage);
+        expect(d.toJson().containsKey('finishes'), isFalse);
+      }
+    });
+
+    test('photo and redraw change the pictures, never the mesh', () {
+      for (final d in [look, chain]) {
+        final painted = FacetModel.build(d.toSpec());
+        final photo = FacetModel.build(
+          d.withFinish(FabricFinish.photo).toSpec(),
+        );
+        final redraw = FacetModel.build(
+          d.withFinish(FabricFinish.redraw).toSpec(),
+        );
+        expect(photo.bodyPage, isNot(painted.bodyPage));
+        expect(redraw.bodyPage, isNot(painted.bodyPage));
+        expect(redraw.bodyPage, isNot(photo.bodyPage));
+        for (final m in [photo, redraw]) {
+          expect(m.triangleCount, painted.triangleCount);
+          expect(
+            m.parts['body']!.mesh.positions,
+            painted.parts['body']!.mesh.positions,
+          );
+          expect(m.parts['body']!.mesh.uvs, painted.parts['body']!.mesh.uvs);
+          // The same page, the same size: tiles take no room of their own.
+          expect(m.bodyPage.length, painted.bodyPage.length);
+        }
+      }
+    });
+
+    test('a finish goes on one slot at a time', () {
+      final painted = FacetModel.build(look.toSpec()).bodyPage;
+      final seen = <String>{};
+      for (final slot in ['top', 'outer', 'bottom', 'shoes', 'head']) {
+        final page = FacetModel.build(
+          look.copyWith(finishes: {slot: FabricFinish.redraw}).toSpec(),
+        ).bodyPage;
+        expect(page, isNot(painted), reason: slot);
+        expect(seen.add(page.join(',')), isTrue, reason: slot);
+      }
+      final neck = FacetModel.build(
+        chain.copyWith(finishes: {'neck': FabricFinish.redraw}).toSpec(),
+      );
+      expect(neck.bodyPage, isNot(FacetModel.build(chain.toSpec()).bodyPage));
+      expect(
+        look.copyWith(finishes: {'hair': FabricFinish.photo}).validate().single,
+        contains('No finish for "hair"'),
+      );
+    });
+
+    test('cloth is coloured from the channels: colourways still work', () {
+      for (final f in [FabricFinish.photo, FabricFinish.redraw]) {
+        final d = look.withFinish(f);
+        expect(d.validate(), isEmpty);
+        for (final p in wardrobeParts.whereType<BottomPart>()) {
+          final pages = {
+            for (final c in p.colorways)
+              FacetModel.build(
+                d.copyWith(bottom: p.id).withColorway(c).toSpec(),
+              ).bodyPage.join(','),
+          };
+          expect(pages.length, p.colorways.length, reason: '${p.id} $f');
+        }
+      }
+    });
+
+    test('finishes survive JSON; metals come from the nearest ramp', () {
+      final d = look.copyWith(
+        finishes: {'bottom': FabricFinish.redraw, 'outer': FabricFinish.photo},
+      );
+      final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+      expect(back.finishes, d.finishes);
+      expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+      expect(fabricMaterials, containsAll(['denim_blue', 'nylon_crinkle']));
+      expect(metalLike(0xFFD8A83A).name, 'gold');
+      expect(metalLike(0xFFC0C4CC).name, 'silver_chrome');
+      expect(metalLike(0xFF3A3A40).name, 'gunmetal');
+      final gold = metalLike(0xFFD8A83A);
+      expect(gold.ramp.length, greaterThanOrEqualTo(4));
+      expect(gold.medallion(8, 8), isNotNull);
+      expect(gold.medallion(0, 0), isNull);
+    });
+  });
 }

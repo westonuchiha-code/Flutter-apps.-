@@ -15,6 +15,7 @@ Built garments are registered parts in `lib/src/facet/wardrobe/` (`wardrobeParts
 | Group 1, batch 2b | (fix) | - | Open-jacket clipping: the top's rings under a shell sit at the shell's heights, the covered part of the top is its own piece drawn first, the front edge's facing lies on the top; `apps/puppet_stage/tool/layer_clip.dart` checks layers in motion |
 | Group 1, batch 3 | `hat_bucket_soft`, `hat_snapback_flat` (+ `hat_snapback_flat_back`, worn backwards), `hat_beanie_cuff`, `neck_gold_medallion` | bucket hat 70, snapback 64 (with the peak given thickness in batch 4), beanie 70, chain 18 | Accessory slots built (`accessories.dart`): head and neck parts on their joints, in pieces of their own; hats go over every hair (`HatLine`: the hair is pressed down under the hat's edge); T8 (one cap, forward or backwards); `hat`/`metal` colour channels |
 | Group 1, batch 4 | `jacket_windbreaker_colourblock`, `shoe_work_boot_timber`, `socks_crew_white` | windbreaker zipped 290 with its seat and hood; open over the tee 350 (shell 100 + hood 22 + sleeves 132 + tee 96); boots 184 the pair (120 under track pants, 110 under baggy jeans); socks 72 the pair | T7 hood (down, behind a funnel collar: `TopPart.buildExtra`), colour blocks painted on both jacket pictures (`jacket_paint.dart`), the sock slot (a tube of its own where socks show), boots leave out what trousers hide; snapback peak given thickness, bucket hat's under side lightened |
+| Batch T (finishes) | every built garment | no triangles; no page space (tiles are laid inside each garment's own picture) | Real cloth and metal from the Fabric Lab / Metal Lab (`apps/texture_capture`): `wardrobe/fabric.dart` (`FabricFinish` painted / photo / redraw per slot, grey structure coloured from the channels), tiles brought in as data by `tool/fabric_tiles.dart`. Painted stays the default |
 
 **Group 1 is complete.**
 
@@ -506,6 +507,62 @@ Paint area: chest panel about 40x40 px of the torso page; one or two colours plu
 28. **Polka dots + arrow**: dotted tee base with lime stripe (B2-6).
 
 Pattern prints (all-overs, painted): tiger stripe, tie-dye bands, tartan (red, blue, pastel), houndstooth, check band, camo, cow, leopard, argyle/jacquard zigzag, polka dots, tile-and-flower, paisley, comic panels, ticking stripes, chevron colour-blocks, original "flame" and "wave" patterns.
+
+---
+
+## 3b. Graphic tees, jerseys and patterned knits (owner's second set of photos; planned, not built)
+
+Source: 24 more reference photos (reference only, not copied into the repo). Several show licensed things: a real team, brand marks, cartoon characters, a band, real people. **Only the look is taken.** Every print, word, team and mascot below is our own: no brands, sports teams, logos, cartoon characters, real people or band names.
+
+### Print styles (for `tee_boxy_oversized` and the jerseys)
+
+| id | Style | Our own take |
+|---|---|---|
+| `print_airbrush_raccoons` | Airbrushed wildlife on washed black | A huddle of raccoons all grabbing at one soda can, soft airbrush shading, a faded moon behind |
+| `print_halftone_animal` | Giant halftone animal face with stars | One big face (an owl or a bear) in coarse dots filling the chest, a scatter of stars |
+| `print_bubble_word` | Graffiti bubble letters in a black oval | An invented word ("ZOOT") in fat outlined letters with a shine, inside an oval |
+| `print_cartoon_racer` | 90s cartoon racing car, jagged title | A squashed, grinning stock car kicking up dust under a lightning-edged title ("TURBO SNAIL") |
+| `print_cup_squiggle` | Paper-cup confetti squiggle | Teal brush swipe, purple squiggle, loose confetti dashes: all-over or a chest band |
+| `print_yo_mascots` | Cartoon mascots in red, gold and green with a "YO!" title | Our own trio (a frog, a cat and a pigeon in caps) under a blocky "YO!" |
+| `print_grin_skull` | Distressed band-style grinning skull on black | A wide-grinned skull, cracked print, an invented band name ("VELVET MOTORS", from section 3) |
+| `print_shoe_jump` | Big-head mascot leaping over a giant shoe sole | Our own big-headed kid mid-jump over a huge tread pattern |
+| `print_wire_dunk` | Neon wireframe-grid dunk | A wireframe figure dunking over a perspective grid, magenta and cyan |
+| `print_sitcom_grid` | Photo-grid sitcom parody | A 3x3 grid of our own cartoon faces (Juno, Kei, Bo and friends) with a made-up show title |
+| `print_checker_race` | Racing tee with a checkered banner | Numbers 7 and 12, a waving checkered banner, "MOTOR CLUB" |
+| `print_monster_lineup` | Monsters lineup, text on the back | Five odd little monsters in a row on the front; "GET READY" across the back |
+| `print_oops` | Sketchy "Oops" | The word in wobbly pencil strokes with a spilt-ink blot |
+| `print_tiger_rawr` | Tiger with gothic "Rawr" and lightning | A roaring tiger head, the word in blackletter, two bolts |
+| `print_etched_sailboat` | Etched sailboat | Fine-line engraving of a boat on swells, one colour on cream |
+
+### New garment types
+
+| id | Garment | Build | P/D |
+|---|---|---|---|
+| `jersey_basketball_tank` | Basketball tank jersey | Sleeveless, deep armholes and a scoop or V neck with contrast trim bands, long loose body; a big number, an arched team word above it, a number on the back. Our team: e.g. "COMETS" 23, "RIVER RATS" 7 | A / E |
+| `jersey_hockey` | Hockey jersey | Very wide body and sleeves to the wrist, laced V collar, a big chest crest, two or three stripes round the sleeves and hem, number on the back and shoulders. Our crest: e.g. a snarling walrus in a ring | A / M (laced collar, width) |
+| `shirt_shooting_warmup` | 90s warm-up shooting shirt | Loose short-sleeved pullover in two colour blocks: body one colour, V-neck and wide side panels (running into the sleeves) another, piped between; a quarter-zip or plain V. Our team word on the chest | A / E |
+
+### Patterned knits (chunky sweaters as knit pattern tiles)
+
+All on the `knit_crewneck_chunky` silhouette (boxy, rib collar, cuffs and hem), painted from repeating knit tiles. The Fabric Lab's knit and colourway tools in `apps/texture_capture` can generate the tiles; each needs 2-3 colourways. Original patterns only.
+
+| id | Pattern | Tile idea |
+|---|---|---|
+| `knit_patchwork_ridge` | Multicolour patchwork with raised stripes and motifs | Irregular panels of ridged stripes, waves and blobs in six or more colours, no two panels alike |
+| `knit_shard_intarsia` | Geometric intarsia in diagonal shards | Large angled colour shards crossing the chest, three or four colours |
+| `knit_diamond_grey` | Diamond on marled grey | Speckled grey ground, one or a few solid diamonds, dark collar |
+| `knit_fairisle_southwest` | Southwestern fair isle bands | Stacked bands of stepped diamonds, zigzags and crosses in teal, rust, cream and navy |
+| `knit_jacquard_drift` | Camo-like beige jacquard | Large soft drifting shapes in sand, tan and brown, tweedy fill |
+| `knit_chevron_mono` | Black and white zigzag chevron | Bold nested chevrons across the body, flecked yarn |
+| `knit_burst` | Purple firework bursts | Big radiating starbursts in cream and gold over purple |
+
+### What this needs from the print system (T11, to do before building these)
+
+- **Bigger, finer chest prints.** A print is about 14 x 12 PS1 texels today: enough for a planet or a number, not for an airbrushed scene or a photo grid. These need a print picture of their own (64 x 64 or more) that the chest samples, not a few texels of the torso picture.
+- **Back prints.** Nothing prints on the back yet (the monsters tee, jersey numbers, hockey names).
+- **Sleeve and shoulder marks** for jerseys (numbers, stripes), and **arched text** (a small original block alphabet drawn along a curve).
+- **All-over tiles** for the knits and the squiggle: a repeating tile mapped round the torso and sleeves, with the ribs kept plain.
+- The torso picture runs right to left across the chest, so anything with writing is drawn mirrored (as the "23" already is).
 
 ---
 

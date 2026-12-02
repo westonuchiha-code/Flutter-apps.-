@@ -6,6 +6,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'patterns.dart';
 
 const _white = 0xFFFFFFFF;
@@ -66,6 +67,20 @@ void _leg(Painter p, FacetSpec s) {
   final thread = _thread(c);
   final knee = row(1), hem = row(_hem);
   p.fill(c.bottom);
+  final denim = isDark(c.bottom) ? 'denim_black' : 'denim_blue';
+  final cloth = clothOver(
+    p,
+    s,
+    'bottom',
+    denim,
+    0,
+    0,
+    w,
+    h,
+    c.bottom,
+    c.bottomShade,
+    light,
+  );
   // Worn pale down the front of the thigh and over the knee.
   p.tint(
     0,
@@ -83,7 +98,7 @@ void _leg(Painter p, FacetSpec s) {
     max: 0.75,
     levels: 3,
   );
-  denimWeave(p, 0, 0, w, h, light, c.bottomShade);
+  if (!cloth) denimWeave(p, 0, 0, w, h, light, c.bottomShade);
   paintSideShade(p, lf, 0, h, c.bottomShade);
   paintWrapped(p, (o) {
     // Whiskers at the hip, the knee's bag and the fold under it.
@@ -107,6 +122,19 @@ void _leg(Painter p, FacetSpec s) {
       (o + fx - 6, knee + 2.4),
     ], c.bottomShade);
     // The outside seam: felled, with two rows of thread; the inside one.
+    // (In cloth: the lab's own sewn seam, under the drawn one.)
+    seamOver(
+      p,
+      s,
+      'bottom',
+      'denim_seam',
+      o + outer,
+      0,
+      hem,
+      c.bottom,
+      c.bottomShade,
+      light,
+    );
     p.rect(o + outer - 0.5, 0, o + outer + 0.5, h, c.bottomShade);
     p.rect(o + outer - 1.5, 1, o + outer - 0.5, hem, light, opacity: 0.5);
     paintStitch(
@@ -181,7 +209,21 @@ void _seat(Painter p, FacetSpec s, double from) {
   final band = math.max(from, row(s.spineY - 0.1 * u));
   final hip = row(s.hipsY - 0.04 * u);
   p.rect(0, from, w, h, c.bottom);
-  denimWeave(p, 0, from, w, h, light, c.bottomShade);
+  if (!clothOver(
+    p,
+    s,
+    'bottom',
+    isDark(c.bottom) ? 'denim_black' : 'denim_blue',
+    0,
+    from,
+    w,
+    h,
+    c.bottom,
+    c.bottomShade,
+    light,
+  )) {
+    denimWeave(p, 0, from, w, h, light, c.bottomShade);
+  }
   paintSideShade(p, tf, from, h, c.bottomShade);
   paintWrapped(p, (o) {
     // Fly and the folds fanning from the crotch.

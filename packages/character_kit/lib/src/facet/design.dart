@@ -5,6 +5,7 @@ import 'layer.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/fabric.dart';
 
 /// Sliders on a body type (1: as measured). [height] scales the whole
 /// body, [head] the head, [legs] the length of the legs, [shoulders]
@@ -169,6 +170,7 @@ class CharacterDesign {
     this.print,
     this.outer,
     this.outerOpen = true,
+    this.finishes = const {},
   });
 
   static const kind = 'character';
@@ -200,6 +202,17 @@ class CharacterDesign {
   final String? outer;
   final bool outerOpen;
 
+  /// The finish of the cloth in each slot that is not simply painted, by
+  /// the slot's name ('top', 'outer', 'bottom', 'shoes', 'head', 'neck').
+  final Map<String, FabricFinish> finishes;
+
+  /// This design with every slot's cloth finished as [f].
+  CharacterDesign withFinish(FabricFinish f) => copyWith(
+    finishes: f == FabricFinish.painted
+        ? const {}
+        : {for (final slot in FabricFinish.slots) slot: f},
+  );
+
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
     name: name,
@@ -214,6 +227,7 @@ class CharacterDesign {
     accessories: accessories,
     colors: colors,
     print: print,
+    finishes: finishes,
   );
 
   CharacterDesign copyWith({
@@ -231,6 +245,7 @@ class CharacterDesign {
     String? print,
     String? outer,
     bool? outerOpen,
+    Map<String, FabricFinish>? finishes,
   }) => CharacterDesign(
     name: name ?? this.name,
     body: body ?? this.body,
@@ -246,6 +261,7 @@ class CharacterDesign {
     print: print ?? this.print,
     outer: outer ?? this.outer,
     outerOpen: outerOpen ?? this.outerOpen,
+    finishes: finishes ?? this.finishes,
   );
 
   /// This design in a part's [Colorway] (its colours over this one's).
@@ -307,6 +323,8 @@ class CharacterDesign {
     if (print != null) 'print': print,
     if (outer != null) 'outer': outer,
     if (outer != null) 'outerOpen': outerOpen,
+    if (finishes.isNotEmpty)
+      'finishes': {for (final e in finishes.entries) e.key: e.value.name},
   };
 
   /// Reads [toJson]'s map (of this version, or a later one: what it does
@@ -354,6 +372,12 @@ class CharacterDesign {
       print: j['print'] is String ? j['print'] as String : null,
       outer: j['outer'] is String ? j['outer'] as String : null,
       outerOpen: j['outerOpen'] is bool ? j['outerOpen'] as bool : true,
+      finishes: {
+        if (j['finishes'] case final Map m)
+          for (final e in m.entries)
+            if (e.key is String && FabricFinish.named(e.value) != null)
+              e.key as String: FabricFinish.named(e.value)!,
+      },
     );
   }
 
@@ -413,6 +437,11 @@ class CharacterDesign {
         out.add('${e.key.name} is not an accessory slot');
       } else {
         part(e.key, e.value, FacetParts.find(e.key, e.value));
+      }
+    }
+    for (final slot in finishes.keys) {
+      if (!FabricFinish.slots.contains(slot)) {
+        out.add('No finish for "$slot" (finishes go on ${FabricFinish.slots})');
       }
     }
     for (final e in proportions._values.entries) {
@@ -654,6 +683,10 @@ class CharacterDesign {
       shoePart: shoeP.paintShoe == null && shoeP.build == null ? null : shoes,
       print: print,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
+      finishes: {
+        for (final e in finishes.entries)
+          if (e.value != FabricFinish.painted) e.key: e.value.name,
+      },
       outerPart: shell.isEmpty ? null : outer,
       outer: shell,
       accessories: {for (final e in accessories.entries) e.key.name: e.value},
@@ -816,6 +849,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     print: s.print,
     accessories: s.accessories,
     sockPart: s.sockPart,
+    finishes: s.finishes,
     outerPart: s.outerPart,
     outer: [
       for (final r in s.outer)
