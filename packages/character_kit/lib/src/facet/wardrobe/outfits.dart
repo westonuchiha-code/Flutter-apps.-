@@ -15,10 +15,14 @@ class Outfit {
     this.outer,
     this.outerOpen = true,
     this.accessories = const {},
+    this.socks,
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
   final String? print;
+
+  /// Socks (a `SockPart` id); the character's own if not given.
+  final String? socks;
 
   /// Outerwear over the top, and whether it is worn open.
   final String? outer;
@@ -41,7 +45,7 @@ class Outfit {
     top: top,
     bottom: bottom,
     shoes: shoes,
-    socks: d.socks,
+    socks: socks ?? d.socks,
     accessories: {...d.accessories, ...accessories},
     colors: {
       for (final e in d.colors.entries)
@@ -264,6 +268,90 @@ const wardrobeOutfits = [
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFC79A57,
       ColorChannel.hat: 0xFF7E1F2E,
+    },
+  ),
+  // `look_windbreaker_boy`: windbreaker, tee, baggy jeans, beanie; and
+  // the same shell zipped over track pants and work boots.
+  Outfit(
+    id: 'windbreaker_jeans',
+    label: 'Windbreaker open, jeans, beanie, boots',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_windbreaker_colourblock',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_work_boot_timber',
+    print: 'pixelGhost',
+    accessories: {PartSlot.head: 'hat_beanie_cuff'},
+    colors: {
+      ColorChannel.outer: 0xFFA9ABB2,
+      ColorChannel.trim: 0xFFD23B2E,
+      ColorChannel.accent: 0xFFF4F2EA,
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.under: 0xFFD23B2E,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFC79A57,
+      ColorChannel.sole: 0xFFD8B070,
+      ColorChannel.hat: 0xFFEDEDEA,
+    },
+  ),
+  Outfit(
+    id: 'windbreaker_track',
+    label: 'Windbreaker zipped, track pants, boots',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_windbreaker_colourblock',
+    outerOpen: false,
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_work_boot_timber',
+    accessories: {PartSlot.head: 'hat_snapback_flat'},
+    colors: {
+      ColorChannel.outer: 0xFF1F6B52,
+      ColorChannel.trim: 0xFF1B2A4A,
+      ColorChannel.accent: 0xFFD8A83A,
+      ColorChannel.top: 0xFFF1E6CF,
+      ColorChannel.under: 0xFF1B2A4A,
+      ColorChannel.bottom: 0xFF1B2A4A,
+      ColorChannel.shoe: 0xFFC79A57,
+      ColorChannel.sole: 0xFFD8B070,
+      ColorChannel.hat: 0xFF1B2A4A,
+    },
+  ),
+  Outfit(
+    id: 'windbreaker_rwb',
+    label: 'Red, white and blue windbreaker, black jeans',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_windbreaker_colourblock',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'ringedPlanet',
+    colors: {
+      ColorChannel.outer: 0xFFD02A2A,
+      ColorChannel.trim: 0xFFF4F2EA,
+      ColorChannel.accent: 0xFF2F5FC4,
+      ColorChannel.top: 0xFFF4F2EA,
+      ColorChannel.under: 0xFF1F2B5A,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFF1F2B5A,
+    },
+  ),
+  Outfit(
+    id: 'windbreaker_rain',
+    label: 'Rain-yellow windbreaker zipped, jeans, black boots',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_windbreaker_colourblock',
+    outerOpen: false,
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_work_boot_timber',
+    accessories: {PartSlot.head: 'hat_bucket_soft'},
+    colors: {
+      ColorChannel.outer: 0xFFF2D130,
+      ColorChannel.trim: 0xFF1F2B5A,
+      ColorChannel.accent: 0xFFF4F2EA,
+      ColorChannel.top: 0xFFF4F2EA,
+      ColorChannel.under: 0xFF1F2B5A,
+      ColorChannel.bottom: 0xFF2C3C70,
+      ColorChannel.shoe: 0xFF2C2C32,
+      ColorChannel.sole: 0xFF4A4A52,
+      ColorChannel.hat: 0xFF22222A,
     },
   ),
 ];

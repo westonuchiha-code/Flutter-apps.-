@@ -67,6 +67,7 @@ abstract final class FacetBudget {
     PartSlot.top: 290,
     PartSlot.bottom: 260,
     PartSlot.shoes: 150,
+    PartSlot.socks: 96,
     PartSlot.head: 150,
     PartSlot.face: 60,
     PartSlot.neck: 80,
@@ -208,6 +209,7 @@ class TopPart extends FacetPart {
     this.paintTorso,
     this.paintArm,
     this.paintShell,
+    this.buildExtra,
     super.fits,
     super.channels,
     super.triangles,
@@ -221,6 +223,10 @@ class TopPart extends FacetPart {
   /// Outerwear: paints its shell ([Tex.outer]) when it is worn open over
   /// another top (its [fit] then gives the shell and the sleeves).
   final PartPaint? paintShell;
+
+  /// Adds what its rings cannot give it (a hood): into the body when it
+  /// is the top, into its shell when it is worn open.
+  final void Function(FacetBuilder b, FacetSpec s)? buildExtra;
 
   /// Whether it can be worn over another top.
   bool get isOuter => paintShell != null && fit != null;
@@ -292,11 +298,22 @@ class ShoePart extends FacetPart {
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }
 
-/// Socks as their own choice (only the plain pair, which every bottom
-/// already paints, until there are designs).
+/// Socks as their own choice. The plain pair is whatever the bottom
+/// paints on its legs; one with a [build] is a tube of its own round the
+/// ankle and shin (one leg, [side] 1: the left), over what is there,
+/// painted in [Tex.sock]. Under long trousers it builds nothing.
 class SockPart extends FacetPart {
-  const SockPart({required super.id, required super.label})
-    : super(slot: PartSlot.socks, channels: const [ColorChannel.sock]);
+  const SockPart({
+    required super.id,
+    required super.label,
+    this.build,
+    this.paint,
+    super.channels = const [ColorChannel.sock],
+    super.triangles = 96,
+    super.colorways,
+  }) : super(slot: PartSlot.socks);
+  final void Function(FacetBuilder b, FacetSpec s, double side)? build;
+  final PartPaint? paint;
 }
 
 /// Where a hat sits on the head, for the hair under it: its edge is [y]
@@ -397,6 +414,7 @@ abstract final class FacetParts {
   /// The parts [s] names in place of its built-in styles (null: none).
   static TopPart? topOf(FacetSpec s) => top(s.topPart);
   static TopPart? outerOf(FacetSpec s) => top(s.outerPart);
+  static SockPart? sockOf(FacetSpec s) => _as(PartSlot.socks, s.sockPart);
 
   /// What [s] wears in the accessory slot [slot], if anything.
   static AccessoryPart? accessoryOf(FacetSpec s, PartSlot slot) =>
@@ -415,11 +433,13 @@ abstract final class FacetParts {
     final hat = FacetBuilder(Tex.page.toDouble());
     buildTorso(b, s);
     buildOuterShell(b, s);
+    buildTopExtras(b, b, s);
     for (final side in [1.0, -1.0]) {
       buildArm(b, s, side);
       buildLeg(b, s, side);
       buildHand(b, s, side);
       buildShoe(b, s, side);
+      sockOf(s)?.build?.call(b, s, side);
     }
     final head = FacetBuilder(Tex.facePage.toDouble());
     final skull = FacetBuilder(Tex.page.toDouble());
@@ -449,6 +469,7 @@ abstract final class FacetParts {
       PartSlot.top: count((b, _) {
         buildTorso(b, s);
         buildOuterShell(b, s);
+        buildTopExtras(b, b, s);
         buildArm(b, s, 1);
         buildArm(b, s, -1);
       }),
@@ -459,6 +480,10 @@ abstract final class FacetParts {
       PartSlot.shoes: count((b, _) {
         buildShoe(b, s, 1);
         buildShoe(b, s, -1);
+      }),
+      PartSlot.socks: count((b, _) {
+        sockOf(s)?.build?.call(b, s, 1);
+        sockOf(s)?.build?.call(b, s, -1);
       }),
     };
   }

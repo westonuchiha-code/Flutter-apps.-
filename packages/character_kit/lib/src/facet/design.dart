@@ -581,6 +581,7 @@ class CharacterDesign {
     final topId = topP.id;
     final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
     final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
+    final sockP = FacetParts.find(PartSlot.socks, socks);
     // A measured shape if the part has one for this body; if not, cut
     // from the body's form (the seat under the hem from the bottom).
     final form = bodyPart.form;
@@ -652,6 +653,7 @@ class CharacterDesign {
       shoes: shoeP.style,
       shoePart: shoeP.paintShoe == null && shoeP.build == null ? null : shoes,
       print: print,
+      sockPart: sockP is SockPart && sockP.build != null ? socks : null,
       outerPart: shell.isEmpty ? null : outer,
       outer: shell,
       accessories: {for (final e in accessories.entries) e.key.name: e.value},
@@ -813,6 +815,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     shoePart: s.shoePart,
     print: s.print,
     accessories: s.accessories,
+    sockPart: s.sockPart,
     outerPart: s.outerPart,
     outer: [
       for (final r in s.outer)

@@ -205,6 +205,24 @@ const _batches = <String, _Batch>{
       'crew_track_snapback_back',
     ],
   ),
+  'batch4': (
+    looks: ['windbreaker_jeans', 'windbreaker_track'],
+    items: [
+      ('Windbreaker, open', 'windbreaker_jeans', 'torso'),
+      ('Windbreaker, zipped', 'windbreaker_track', 'torso'),
+      ('Work boots, crew socks', '+boots', 'ankles'),
+      ('Boots under track pants', 'windbreaker_track', 'ankles'),
+      ('Boots under baggy jeans', 'windbreaker_jeans', 'ankles'),
+      ('Snapback: thicker peak', 'windbreaker_track', 'head'),
+      ('Bucket hat: under side', 'windbreaker_rain', 'head'),
+    ],
+    bodies: [
+      'windbreaker_rwb',
+      'windbreaker_rain',
+      'windbreaker_jeans',
+      'windbreaker_track',
+    ],
+  ),
 };
 
 void main() {
@@ -226,10 +244,20 @@ void main() {
     final r = Renderer();
     final cleanO = FacetLook.clean.render.copyWith(fog: false);
     final ps1O = FacetLook.ps1.render.copyWith(lowRes: 220, fog: false);
-    CharacterDesign dressed(String look) => look.isEmpty
-        // (Shoes on their own are shown under Juno's shorts.)
-        ? junoDesign.copyWith(shoes: 'shoe_sneaker_white_chunky')
-        : wardrobeOutfit(look)!.on(junoDesign);
+    // (Shoes and socks on their own are shown under Juno's shorts.)
+    CharacterDesign dressed(String look) => switch (look) {
+      '' => junoDesign.copyWith(shoes: 'shoe_sneaker_white_chunky'),
+      '+boots' => junoDesign.copyWith(
+        shoes: 'shoe_work_boot_timber',
+        socks: 'socks_crew_white',
+        colors: {
+          ...junoDesign.colors,
+          ColorChannel.shoe: 0xFFC79A57,
+          ColorChannel.sole: 0xFFD8B070,
+        }..remove(ColorChannel.shoeShade),
+      ),
+      _ => wardrobeOutfit(look)!.on(junoDesign),
+    };
     final built = <String, (FacetCharacter, FacetCharacter)>{};
     Future<(FacetCharacter, FacetCharacter)> juno(String look) async {
       final d = dressed(look);
@@ -325,6 +353,7 @@ void main() {
         ),
         'legs': (Vector3(0, spec0.hipsY * 0.5, 0), 2.6, 0.1),
         'feet': (Vector3(0, 0.1, 0.03), 1.05, 0.22),
+        'ankles': (Vector3(0, 0.17, 0.03), 1.3, 0.2),
         'head': (
           Vector3(0, spec0.chinY + spec0.head.height * 0.55, 0),
           1.25,

@@ -13,9 +13,40 @@ Built garments are registered parts in `lib/src/facet/wardrobe/` (`wardrobeParts
 | Group 1, batch 1 | `tee_boxy_oversized`, `jeans_baggy_wide`, `shoe_sneaker_white_chunky` | tee 252 (torso 120 + arms 132), jeans 208, sneakers 152 (110 under long trousers) | T3 (`fit.dart`: `BodyForm`, garments cut from any body's form), first pieces of T10 (`patterns.dart`: denim weave, rib knit) and T11 (`prints.dart`: ringed planet, pixel ghost, big number 23), colourways per part, `Outfit` presets, shoes drop what long trousers hide |
 | Group 1, batch 2 | `jacket_track_stripe`, `pants_track_sidestripe` | jacket zipped 284 with its seat (torso 152 + arms 132); open over the tee 322 (shell 100 + tee's visible part 90 + sleeves 132); pants 160 | T1 (`layer.dart`: an open jacket is a two-sided shell over the top, clear of it, drawn after the body; the covered part of the top is not built; zipped it is the whole top), T7 stand collar, T10 nylon sheen, `outer`/`trim` colour channels, `CharacterDesign.outer` + `outerOpen` |
 | Group 1, batch 2b | (fix) | - | Open-jacket clipping: the top's rings under a shell sit at the shell's heights, the covered part of the top is its own piece drawn first, the front edge's facing lies on the top; `apps/puppet_stage/tool/layer_clip.dart` checks layers in motion |
-| Group 1, batch 3 | `hat_bucket_soft`, `hat_snapback_flat` (+ `hat_snapback_flat_back`, worn backwards), `hat_beanie_cuff`, `neck_gold_medallion` | bucket hat 70, snapback 54, beanie 70, chain 18 | Accessory slots built (`accessories.dart`): head and neck parts on their joints, in pieces of their own; hats go over every hair (`HatLine`: the hair is pressed down under the hat's edge); T8 (one cap, forward or backwards); `hat`/`metal` colour channels |
+| Group 1, batch 3 | `hat_bucket_soft`, `hat_snapback_flat` (+ `hat_snapback_flat_back`, worn backwards), `hat_beanie_cuff`, `neck_gold_medallion` | bucket hat 70, snapback 64 (with the peak given thickness in batch 4), beanie 70, chain 18 | Accessory slots built (`accessories.dart`): head and neck parts on their joints, in pieces of their own; hats go over every hair (`HatLine`: the hair is pressed down under the hat's edge); T8 (one cap, forward or backwards); `hat`/`metal` colour channels |
+| Group 1, batch 4 | `jacket_windbreaker_colourblock`, `shoe_work_boot_timber`, `socks_crew_white` | windbreaker zipped 290 with its seat and hood; open over the tee 350 (shell 100 + hood 22 + sleeves 132 + tee 96); boots 184 the pair (120 under track pants, 110 under baggy jeans); socks 72 the pair | T7 hood (down, behind a funnel collar: `TopPart.buildExtra`), colour blocks painted on both jacket pictures (`jacket_paint.dart`), the sock slot (a tube of its own where socks show), boots leave out what trousers hide; snapback peak given thickness, bucket hat's under side lightened |
 
-Not yet built from Group 1: `jacket_windbreaker_colourblock`, `socks_crew_white`, `shoe_work_boot_timber` (hood: T7).
+**Group 1 is complete.**
+
+### Planned next: "Fun hats" (owner's request; head slot, original designs, every one over every hair style)
+
+Moving parts are animated (a spin, a wobble or a bob driven by time and the head's motion) so they show in dances. Built in small batches.
+
+| id | Hat | Notes | Status |
+|---|---|---|---|
+| `hat_propeller_beanie` | Helicopter / propeller beanie | Panelled beanie, a propeller on top that spins (a node of its own) | planned |
+| `hat_dunce_cone` | Dunce cone | Tall paper cone | planned |
+| `hat_wizard` | Wizard hat | Tall floppy cone, wide brim, stars and moons | planned |
+| `hat_top` | Top hat | Tall cylinder, flat brim, band | planned |
+| `hat_hatter` | Oversized tilted top hat | Flared crown, band with a tag tucked in it (our own design) | planned |
+| `hat_fedora_band` | Fedora | Pinched crown, brim, ribbon (also in 2.2) | planned |
+| `hat_drinking` | Drinking hat | Helmet holding two soda cans, straws to the mouth | planned |
+| `hat_ufo` | UFO hat | Saucer on the head, a little dome, lights | planned |
+| `hat_antennae` | Alien antennae headband | Two bobbles on springs that wobble | planned |
+| `hat_cooking_pot` | Cooking pot | Worn upside down, handle sticking out | planned |
+| `hat_slime` | Slime monster | Goopy blob with eyes, drips that jiggle | planned |
+| `hat_skull_cap` | Skull cap | Fitted cap, no cuff | planned |
+| `hat_bandana_tied` | Bandana | Tied on the head, knot and tails behind | planned |
+| `hat_crown_king` | King's crown | Tall, points, gems | planned |
+| `hat_tiara_queen` | Queen's crown / tiara | Daintier, arched | planned |
+| `hat_beanie_cat_ears` | Cat-ear beanie | Knit beanie with two cat ears on top | planned |
+| `hat_squid` | Squid hat | A squid draped over the head, tentacles hanging and wobbling | planned |
+| `hat_rat_ears` | Rat ears | Round rat ears on a band or beanie (a nod to Rat Quest; our own design) | planned |
+| `hat_rice_cone` | Conical straw hat | Wide straw cone with a chin strap | planned |
+| `hat_bow_big` | Big hair bow | | planned |
+| `hat_horns` | Horns | Devil pair or curling ram pair | planned |
+| `hat_halo` | Halo | Floats above the head, bobbing gently | planned |
+| `hat_brain` | Exposed brain | Cartoon brain on top of the head, comic not gory | planned |
 
 ## 0. How to read this
 
@@ -274,7 +305,7 @@ These are the iconic pieces. All need a **front-open variant** (zip/button open,
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
 | `jacket_track_stripe` **BUILT** | Three-stripe-style track jacket | B1-1 (teal), B1-5 (orange/navy), B2-2 (red with patches) | Stand collar, full zip, hem to hip, rib or elastic cuffs and hem; two contrasting stripes down the arms (painted, original: "two bars + dots"). B2-2: patches as painted badges. | Teal `#1F8F8F` + gold stripe; orange `#F37B28` + white piping; red `#C93A2E` + white. | Over tee; open variant | A / E |
-| `jacket_windbreaker_colourblock` **(researched)** | Colour-block hooded windbreaker | B1-6, B1-20, B2-9, B2-15, B3-17, B1-5 (yellow rain shell) | Boxy hip-length nylon shell, funnel collar with a stowed hood (collar ring + hood variant), full zip, side slash pockets, elastic hem and cuffs (rings), bungee cord at hem. Back has a horizontal yoke seam and a colour block. B1-20: chevron yoke (V shape) in red over grey. B2-15: white shoulders, red body, blue band. | Nylon sheen = painted gloss band. Colourways: red/grey chevron; forest/navy/gold/red blocks; white/red/blue; yellow rain shell `#F2D130`. | Over tee/hoodie. Open variant. | A / M (hood + blocks) |
+| `jacket_windbreaker_colourblock` **(researched)** **BUILT** | Colour-block hooded windbreaker | B1-6, B1-20, B2-9, B2-15, B3-17, B1-5 (yellow rain shell) | Boxy hip-length nylon shell, funnel collar with a stowed hood (collar ring + hood variant), full zip, side slash pockets, elastic hem and cuffs (rings), bungee cord at hem. Back has a horizontal yoke seam and a colour block. B1-20: chevron yoke (V shape) in red over grey. B2-15: white shoulders, red body, blue band. | Nylon sheen = painted gloss band. Colourways: red/grey chevron; forest/navy/gold/red blocks; white/red/blue; yellow rain shell `#F2D130`. | Over tee/hoodie. Open variant. | A / M (hood + blocks) |
 | `jacket_puffer_colourblock` | Colour-block puffer jacket | B1-14, B1-5 (white/navy), B1-6 (navy), B3-17 (hooded black) | Quilted bands (4-5 horizontal baffles; each baffle = a bevelled ring), stand collar, zip, rib cuffs; bulky silhouette 1.3x torso. | Navy `#1B2A5A` with cream sleeve stripe; black; blue + red. Nylon sheen. | Over hoodie; K body suits | A / M |
 | `vest_puffer_sleeveless` | Puffer vest | B1-11, B1-5 (existing `pufferVest` on K) | Sleeveless baffled vest, high collar, zip, hem at the hips. | Orange `#F26B2B`, navy. | Over tee/crop top | A / E |
 | `vest_nylon_panel` | Panelled nylon vest | B1-18 | Short utility vest: front panel colour block (blue/grey), big chest pockets, shoulder straps, zip. | Blue/grey `#3C4FC7` + `#8C9098`. | Over flannel | B / M |
@@ -343,7 +374,7 @@ Baggy trousers need "stacking" at the ankle: extra length folds into 2-3 horizon
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `socks_crew_white` | White crew socks | B1-18, B3-5, B2-2, B1-14-ish | Shows 0.15 head above the shoe or below trousers; ribbed top painted. | White `#F2F2EE` | | A / E |
+| `socks_crew_white` **BUILT** | White crew socks | B1-18, B3-5, B2-2, B1-14-ish | Shows 0.15 head above the shoe or below trousers; ribbed top painted. | White `#F2F2EE` | | A / E |
 | `socks_slouch` | Slouch socks | existing `shortsAndSlouchSocks` | Scrunched rings at the ankle (2 rings). | White, red | | A / E |
 | `socks_knee_black` | Black knee-high socks | B3-14, B2-1 | Fitted to just below the knee, rib painted. | Black | With mini skirts | A / E |
 | `socks_striped` | Striped socks | B3-2 | Horizontal bands; yellow/black. | Yellow/black | | B / E |
@@ -363,7 +394,7 @@ Baggy trousers need "stacking" at the ankle: extra length folds into 2-3 horizon
 | `shoe_hightop_basket` | Leather high-top sneakers | B1-11, B3-4 (red) | Big ankle collar with strap, thick sole. | White, red/black. | A / E |
 | `shoe_runner_pink` | Retro runner | B1-12, B1-3 (silver) | Slim runner with swoosh-like side wedge (original "wave"), mesh toe. | Pink/white, silver `#C9CCD3` | B / E |
 | `shoe_dad_chunky_grey` | Chunky dad trainers | B1-16, B2-3, B2-13 | Bulky multi-layer sole, panelled upper painted. | Grey `#9DA2AE` + neon | B / E |
-| `shoe_work_boot_timber` | Work boots | B1-6, B1-10 | Chunky lace boots to the ankle, heavy lug sole (soleH x 1.6), padded collar; stacking trousers overlap. | Wheat nubuck `#C79A57` | A / M |
+| `shoe_work_boot_timber` **BUILT** | Work boots | B1-6, B1-10 | Chunky lace boots to the ankle, heavy lug sole (soleH x 1.6), padded collar; stacking trousers overlap. | Wheat nubuck `#C79A57` | A / M |
 | `boot_combat_8eye` **(researched)** | 8/10-eye combat boots | B2-14, B2-16, B3-15, B3-12 (platform variant), B3-8 (red) | Ankle/calf height, 8-10 lace pairs painted, welt stitch yellow, thick bouncy sole, padded collar loop. Colour variants: black (white laces), cherry red. | Black `#17171A`; cherry `#7A1A22`. | A / M |
 | `boot_strap_buckle` | Lace boots with strap | B1-19 | Same as combat boot but with a wrapped belt strap at the ankle (painted white band). | Black + white strap. | C / E |
 | `shoe_derby_chunky` | Chunky derby shoes | B1-18, B3-5, B1-13 | Round-toe lace-up with thick sole and painted yellow stitching. | Black `#18181A`, with a white/yellow toe. | A / E |
@@ -618,7 +649,7 @@ Principle: each group is ~8-12 items that produce at least two complete outfits 
 - **T11 - Print system.** A 40x40 paint region for chest prints, with original designs from section 3.
 
 ### Group 1 - "Crew core" (hip hop basics; tests T1, T3, T10) - 12 items
-1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` (built) 3. `pants_track_sidestripe` (built) 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` (built) 6. `hat_snapback_flat` (built) 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` (built) 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff` (built)
+1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` (built) 3. `pants_track_sidestripe` (built) 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` (built) 6. `hat_snapback_flat` (built) 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` (built) 9. `jacket_windbreaker_colourblock` (built) 10. `socks_crew_white` (built) 11. `shoe_work_boot_timber` (built) 12. `hat_beanie_cuff` (built)
 Outfits: track crew; windbreaker + baggy jeans + beanie; bucket-hat tee + jeans.
 
 ### Group 2 - "Overalls and layers" (T1, T2) - 10 items

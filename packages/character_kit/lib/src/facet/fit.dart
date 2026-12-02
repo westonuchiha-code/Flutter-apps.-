@@ -201,3 +201,18 @@ bool trousersCoverShoe(FacetSpec s) {
   final y = s.kneeY - (hem.t - 1) * (s.kneeY - s.ankleY);
   return y < s.shoeH * 0.75 && hem.rx > s.footW * 0.55;
 }
+
+/// Whether the legs of [s] are wider than a boot's shaft where its top
+/// would be ([shaft]: the collar's radius): trousers that come down over
+/// the boot, so its shaft and collar need not be built.
+bool trousersOverShaft(FacetSpec s, double shaft) {
+  final t = 2 - (s.shoeH - s.ankleY) / (s.kneeY - s.ankleY);
+  var widest = 0.0;
+  for (var i = 0; i + 1 < s.leg.length; i++) {
+    final a = s.leg[i], c = s.leg[i + 1];
+    if (c.t - a.t < 1e-9 || t < a.t || t > c.t) continue;
+    final r = a.rx + (c.rx - a.rx) * (t - a.t) / (c.t - a.t);
+    if (r > widest) widest = r;
+  }
+  return widest > shaft * 0.95;
+}

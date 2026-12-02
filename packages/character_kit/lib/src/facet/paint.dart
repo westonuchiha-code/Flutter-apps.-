@@ -27,6 +27,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
   // (A hat worn as an accessory takes the place of the hair style's own.)
   final hat = FacetParts.accessoryOf(s, PartSlot.head);
   if (hat?.hatLine == null) FacetParts.hairOf(s).paintExtra?.call(p, s);
+  FacetParts.sockOf(s)?.paint?.call(p, s);
   for (final a in FacetParts.accessoriesOf(s)) {
     a.paint?.call(p, s);
   }

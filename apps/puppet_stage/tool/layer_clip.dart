@@ -19,6 +19,8 @@ import 'package:character_kit/facet.dart';
 // (The builders, to know which of the body's triangles are which.)
 // ignore: implementation_imports
 import 'package:character_kit/src/facet/body.dart';
+// ignore: implementation_imports
+import 'package:character_kit/src/facet/layer.dart' show buildTopExtras;
 import 'package:engine3d/engine3d.dart';
 
 /// What was found in one view: pixels by kind. [poke] is keyed by what
@@ -81,11 +83,14 @@ List<int> _bodyClasses(FacetSpec s) {
 
   // (What an open jacket covers of the top is a piece of its own.)
   step(0, () => buildTorso(b, s, FacetBuilder(Tex.page.toDouble())));
+  // (A zipped jacket's hood is part of the body piece.)
+  step(0, () => buildTopExtras(b, FacetBuilder(Tex.page.toDouble()), s));
   for (final side in [1.0, -1.0]) {
     step(1, () => buildArm(b, s, side));
     step(2, () => buildLeg(b, s, side));
     step(3, () => buildHand(b, s, side));
     step(4, () => buildShoe(b, s, side));
+    step(2, () => FacetParts.sockOf(s)?.build?.call(b, s, side));
   }
   return out;
 }
@@ -102,6 +107,9 @@ ClipReport layerClips(
 }) {
   updateSkins(c.root);
   final bodyKinds = _bodyClasses(c.model.spec);
+  // (The shell's own triangles come first in its piece; a hood after.)
+  final shellRings = c.model.spec.outer.length;
+  final shellTriangles = shellRings < 2 ? 0 : (shellRings - 1) * 20;
   final f = 1 / math.tan(camera.fov * math.pi / 360);
   final view = camera.view;
   // Per triangle: screen corners, view depths, kind, sort key, facing.
@@ -139,7 +147,9 @@ ClipReport layerClips(
       xy.add(p);
       zs.add(z);
       // (The facing inside the shell's front edge is not its outside.)
-      front.add(area < 0 && !(piece == 'outer' && t % 10 >= 8));
+      front.add(
+        area < 0 && !(piece == 'outer' && t < shellTriangles && t % 10 >= 8),
+      );
       key.add((z[0] + z[1] + z[2]) / 3 + n.depthBias);
       kind.add(switch (piece) {
         'body' => bodyKinds[t],

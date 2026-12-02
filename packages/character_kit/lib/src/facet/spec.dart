@@ -238,6 +238,7 @@ class FacetSpec {
     this.outerPart,
     this.outer = const [],
     this.accessories = const {},
+    this.sockPart,
   });
 
   final String name;
@@ -268,6 +269,10 @@ class FacetSpec {
   /// What is worn in the accessory slots: `AccessoryPart` ids by the
   /// slot's name ('head', 'neck' ...).
   final Map<String, String> accessories;
+
+  /// Socks worn as a part of their own (a `SockPart` id that builds
+  /// some), over whatever the legs show there.
+  final String? sockPart;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

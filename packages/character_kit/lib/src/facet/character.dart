@@ -10,6 +10,7 @@ import 'accessories.dart';
 import 'layer.dart';
 import 'mesh.dart';
 import 'paint.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 /// How a character is presented. The model is the same; [ps1] has the
@@ -67,11 +68,15 @@ class FacetModel {
     final body = FacetBuilder(Tex.page.toDouble());
     final under = FacetBuilder(Tex.page.toDouble());
     buildTorso(body, spec, under);
+    final outer = FacetBuilder(Tex.page.toDouble());
+    buildOuterShell(outer, spec);
+    buildTopExtras(body, outer, spec);
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
       buildLeg(body, spec, side);
       buildHand(body, spec, side);
       buildShoe(body, spec, side);
+      FacetParts.sockOf(spec)?.build?.call(body, spec, side);
     }
     final head = FacetBuilder(Tex.facePage.toDouble());
     final skull = FacetBuilder(Tex.page.toDouble());
@@ -80,8 +85,6 @@ class FacetModel {
     final hat = FacetBuilder(Tex.page.toDouble());
     final acc = FacetBuilder(Tex.page.toDouble());
     buildHairAndAccessories(hair, hat, acc, spec);
-    final outer = FacetBuilder(Tex.page.toDouble());
-    buildOuterShell(outer, spec);
     return FacetModel._(
       spec,
       look,

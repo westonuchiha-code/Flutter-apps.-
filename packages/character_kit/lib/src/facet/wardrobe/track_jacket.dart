@@ -7,6 +7,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'jacket_paint.dart';
 import 'patterns.dart';
 
 const _white = 0xFFFFFFFF;
@@ -77,79 +78,9 @@ TopFit _fit(BodyForm f) {
 /// Where the sleeve gathers into its cuff along the arm (2: the wrist).
 const _cuff = 1.8;
 
-/// Painting the body on either picture: the whole wrap on the torso
-/// picture (zipped), or one half on the shell's (open). Places round the
-/// body are given as [a], the part of the way round from the middle of
-/// the front (0) to the middle of the back (0.5).
-class _Lay {
-  _Lay(this.p, this.half, this.row);
-  final Painter p;
-  final bool half;
-
-  /// The picture's row for a height.
-  final double Function(double y) row;
-
-  double get _fx => Tex.torsoFront * p.w;
-
-  /// Runs [draw] for each place the picture shows a side of the jacket,
-  /// with where [a] is across it.
-  void each(void Function(double Function(double a) x) draw) {
-    if (half) return draw((a) => p.w * (1 - 2 * a));
-    for (final o in [-p.w, 0.0, p.w]) {
-      draw((a) => o + _fx + a * p.w);
-      draw((a) => o + _fx - a * p.w);
-    }
-  }
-
-  double _a(double x) {
-    if (half) return (p.w - x) / (2 * p.w);
-    final d = ((x - _fx) / p.w) % 1;
-    return d > 0.5 ? 1 - d : d;
-  }
-
-  void band(
-    double a0,
-    double a1,
-    double y0,
-    double y1,
-    int color, {
-    double opacity = 1,
-  }) => each((x) {
-    final x0 = x(a0), x1 = x(a1);
-    p.rect(math.min(x0, x1), y0, math.max(x0, x1), y1, color, opacity: opacity);
-  });
-
-  void line(
-    double a0,
-    double y0,
-    double a1,
-    double y1,
-    int color, {
-    double width = 1,
-  }) => each((x) => p.line(x(a0), y0, x(a1), y1, color, width: width));
-
-  void tint(
-    double y0,
-    double y1,
-    int color,
-    double Function(double a, double y) amount, {
-    double max = 1,
-    int levels = 4,
-  }) => p.tint(
-    0,
-    y0,
-    p.w,
-    y1,
-    color,
-    (x, y) => amount(_a(x), y),
-    max: max,
-    levels: levels,
-  );
-}
-
 /// The jacket's body from its collar ([rings].last) to its hem
 /// ([rings].first).
-void _body(_Lay l, FacetSpec s, List<TorsoRing> rings) {
+void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
   final c = s.palette, p = l.p;
   final hem = l.row(rings[0].y), blouse = l.row(rings[1].y);
   final chest = l.row(rings[2].y);
@@ -166,7 +97,7 @@ void _body(_Lay l, FacetSpec s, List<TorsoRing> rings) {
     max: 0.9,
   );
   nylonSheen(p, base + 2, hem - 5, light, (x, y) {
-    final a = l._a(x);
+    final a = l.around(x);
     return math.max(1 - (a - 0.115).abs() / 0.022, 1 - (a - 0.4).abs() / 0.03);
   });
   // Raglan seams, piped: from the collar to under the arms.
@@ -206,7 +137,7 @@ void _body(_Lay l, FacetSpec s, List<TorsoRing> rings) {
   paintCast(p, base + 0.7, 2, c.outerShade, max: 0.5);
 }
 
-void _rib(_Lay l, double y0, double y1, FacetPalette c) {
+void _rib(JacketLay l, double y0, double y1, FacetPalette c) {
   final p = l.p;
   p.rect(0, y0, p.w, y1, shadeColor(c.outer, 0.92));
   for (var x = 0.5; x < p.w; x += 2) {
@@ -231,15 +162,10 @@ void _torso(Painter p, FacetSpec s) {
   final w = p.w, h = p.h;
   final top = s.torso.last.y, bottom = s.torso.first.y;
   double row(double y) => (top - y) / (top - bottom) * h;
-  // (The hem: the first ring with the seat's last one just under it.)
-  var at = 0;
-  for (var i = 1; i < s.torso.length && at == 0; i++) {
-    if ((s.torso[i].y - s.torso[i - 1].y).abs() < 0.012) at = i;
-  }
-  final rings = s.torso.sublist(at);
+  final rings = jacketRings(s);
   final hem = row(rings.first.y);
   paintSeatOf(p, s, hem + 1.8);
-  final l = _Lay(p, false, row);
+  final l = JacketLay(p, false, row);
   _body(l, s, rings);
   // The zip: tape, teeth, and the pull under the collar.
   final base = row(rings[4].y);
@@ -263,7 +189,7 @@ void _shell(Painter p, FacetSpec s) {
   p.region(Tex.outer);
   final rings = s.outer;
   final top = rings.last.y, bottom = rings.first.y;
-  final l = _Lay(p, true, (y) => (top - y) / (top - bottom) * p.h);
+  final l = JacketLay(p, true, (y) => (top - y) / (top - bottom) * p.h);
   _body(l, s, rings);
   // The front edge: the zip's tape and teeth, then the facing turned in.
   final edge = shellEdgeU * p.w;

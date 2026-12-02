@@ -163,7 +163,8 @@ void _paintBucket(Painter p, FacetSpec s) {
   }
   p.rect(0, h * _vBrim1 - 0.8, w, h * _vBrim1, mixColor(c.hat, _white, 0.3));
   // The under side, in shadow.
-  p.rect(0, h * _vBrim1, w, h, mixColor(c.hatShade, c.line, 0.2));
+  // The under side: the cloth again, a shade down (not a dark hole).
+  p.rect(0, h * _vBrim1, w, h, mixColor(c.hat, c.hatShade, 0.6));
 }
 
 const hatBucketSoft = AccessoryPart(
@@ -248,9 +249,26 @@ void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
   b.polyFacing(poly, [
     for (final i in poly) tx(i, _vBrim0, _vBrim1),
   ], c - Vector3(0, 0.7 * hh, 0));
-  b.polyFacing(poly, [
+  // The peak is a stiff board: an under side a little lower, and an edge
+  // between the two round the outside.
+  final thick = Vector3(0, -0.028 * hh, 0);
+  final below = [for (final i in poly) b.vert(b.pos(i) + thick, _w)];
+  b.polyFacing(below, [
     for (final i in poly) tx(i, 0.9, 0.99),
   ], c + Vector3(0, 0.7 * hh, 0));
+  for (var k = 3; k < poly.length; k++) {
+    final k1 = (k + 1) % poly.length;
+    b.polyFacing(
+      [poly[k], poly[k1], below[k1], below[k]],
+      [
+        tx(poly[k], _vBrim1 - 0.03, _vBrim1 - 0.03),
+        tx(poly[k1], _vBrim1 - 0.03, _vBrim1 - 0.03),
+        tx(poly[k1], _vBrim1, _vBrim1),
+        tx(poly[k], _vBrim1, _vBrim1),
+      ],
+      (b.pos(poly[1]) + b.pos(poly[2])) / 2.0 + thick / 2.0,
+    );
+  }
 }
 
 void _buildCap(FacetBuilder b, FacetSpec s) => _cap(b, s, turned: false);
@@ -305,6 +323,7 @@ void _paintCap(Painter p, FacetSpec s) {
   // The peak: its top in the accent colour, stitched; a green under side,
   // as caps had.
   p.rect(0, band + 0.4, w, h * _vBrim1 + 1, a);
+  p.rect(0, h * (_vBrim1 - 0.03), w, h * _vBrim1 + 1, c.accentShade);
   for (final v in [0.7, 0.76, 0.82]) {
     paintStitch(p, 0, v * h, w, v * h, c.accentShade, on: 1.5);
   }

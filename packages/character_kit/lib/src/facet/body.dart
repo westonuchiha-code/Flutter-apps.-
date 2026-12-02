@@ -27,6 +27,9 @@ abstract final class Tex {
   /// [extra].
   static const neckwear = TexRect(104, 104, 24, 24);
 
+  /// Socks worn as a part of their own (a tube round the ankle).
+  static const sock = TexRect(32, 104, 16, 12);
+
   /// The head seen from its side: the face's edge at the left, the back
   /// of the head at the right, crown at the top.
   static const side = TexRect(64, 104, 40, 24);

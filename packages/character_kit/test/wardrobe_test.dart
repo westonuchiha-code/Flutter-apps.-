@@ -8,9 +8,12 @@ import 'dart:typed_data';
 
 import 'package:character_kit/src/facet/accessories.dart' show chestSurface;
 import 'package:character_kit/src/facet/body.dart' show buildTorso;
+import 'package:character_kit/src/facet/wardrobe/boots.dart';
 import 'package:character_kit/src/facet/wardrobe/chain.dart';
+import 'package:character_kit/src/facet/wardrobe/socks.dart';
 import 'package:character_kit/src/facet/wardrobe/tee.dart';
 import 'package:character_kit/src/facet/wardrobe/track_jacket.dart';
+import 'package:character_kit/src/facet/wardrobe/windbreaker.dart';
 import 'package:engine3d/engine3d.dart'
     show Matrix4, Node, Quaternion, Vector3, loadGltfModel, updateSkins;
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +62,7 @@ void main() {
       PartSlot.top => d.copyWith(top: part.id),
       PartSlot.bottom => d.copyWith(bottom: part.id),
       PartSlot.shoes => d.copyWith(shoes: part.id),
+      PartSlot.socks => d.copyWith(socks: part.id),
       _ => d.copyWith(accessories: {part.slot: part.id}),
     };
   }
@@ -169,6 +173,7 @@ void main() {
           PartSlot.top => d.copyWith(top: p.id),
           PartSlot.bottom => d.copyWith(bottom: p.id),
           PartSlot.shoes => d.copyWith(shoes: p.id),
+          PartSlot.socks => d.copyWith(socks: p.id),
           _ => d.copyWith(accessories: {p.slot: p.id}),
         };
         expect(mixed.validate(), isEmpty, reason: '${p.id} on $body');
@@ -210,7 +215,15 @@ void main() {
       expect(b.parts['body']!.mesh.positions, a.parts['body']!.mesh.positions);
     }
     for (final p in wardrobeParts) {
-      final worn = wardrobeOutfit('crew_track_snapback')!.on(junoDesign);
+      // (Worn where it shows: socks under shorts, the windbreaker open.)
+      final worn = switch (p.id) {
+        'socks_crew_white' => junoDesign.copyWith(socks: p.id),
+        'jacket_windbreaker_colourblock' => wardrobeOutfit(
+          'windbreaker_jeans',
+        )!.on(junoDesign),
+        'shoe_work_boot_timber' => junoDesign.copyWith(shoes: p.id),
+        _ => wardrobeOutfit('crew_track_snapback')!.on(junoDesign),
+      };
       final pages = {
         for (final c in p.colorways)
           FacetModel.build(worn.withColorway(c).toSpec()).bodyPage.join(','),
@@ -578,6 +591,93 @@ void main() {
         junoDesign.copyWith(accessories: {PartSlot.neck: 'nope'}).validate(),
         isNotEmpty,
       );
+    });
+  });
+
+  group('batch 4: windbreaker, boots, socks', () {
+    int shoes(CharacterDesign d) =>
+        FacetParts.spent(d.toSpec())[PartSlot.shoes]!;
+
+    test('the windbreaker has its hood, zipped and open', () {
+      for (final base in facetBaseDesigns) {
+        final open = wardrobeOutfit('windbreaker_jeans')!.on(base);
+        final zipped = open.copyWith(outerOpen: false);
+        expect(open.validate(), isEmpty, reason: base.name);
+        expect(zipped.validate(), isEmpty, reason: base.name);
+        final hood = FacetBuilder(Tex.page.toDouble());
+        jacketWindbreakerColourblock.buildExtra!(hood, zipped.toSpec());
+        expect(hood.triangleCount, inInclusiveRange(16, 30));
+        // Open: with the shell. Zipped: with the body.
+        final o = FacetModel.build(open.toSpec());
+        expect(
+          o.parts['outer']!.mesh.triangleCount,
+          (o.spec.outer.length - 1) * 20 + hood.triangleCount,
+        );
+        final z = FacetModel.build(zipped.toSpec());
+        expect(z.parts.containsKey('outer'), isFalse);
+        expect(FacetParts.triangleCount(z.spec), z.triangleCount);
+        expect(FacetParts.triangleCount(o.spec), o.triangleCount);
+        // It sits behind the neck, on the back.
+        final b = hood.build().mesh.positions;
+        for (var i = 0; i < b.length; i += 3) {
+          expect(b[i + 2], lessThan(0.02), reason: base.name);
+          expect(b[i + 1], greaterThan(z.spec.chestY));
+        }
+      }
+    });
+
+    test('boots build what shows: all, the foot, or the toe', () {
+      final bare = junoDesign.copyWith(shoes: 'shoe_work_boot_timber');
+      final track = wardrobeOutfit('windbreaker_track')!.on(junoDesign);
+      final jeans = wardrobeOutfit('windbreaker_jeans')!.on(junoDesign);
+      for (final d in [bare, track, jeans]) {
+        expect(d.validate(), isEmpty);
+      }
+      // Under shorts the whole boot; under track pants no shaft; under
+      // baggy jeans the sole and toe.
+      expect(shoes(bare), greaterThan(shoes(track)));
+      expect(shoes(track), greaterThan(shoes(jeans)));
+      expect(shoes(bare), lessThanOrEqualTo(shoeWorkBootTimber.budget!));
+      // A boot stands taller than a sneaker.
+      expect(
+        bare.toSpec().shoeH,
+        greaterThan(
+          junoDesign
+              .copyWith(shoes: 'shoe_sneaker_white_chunky')
+              .toSpec()
+              .shoeH,
+        ),
+      );
+    });
+
+    test('socks are a part of their own where they show', () {
+      final shorts = junoDesign.copyWith(socks: 'socks_crew_white');
+      expect(shorts.validate(), isEmpty);
+      final spec = shorts.toSpec();
+      expect(spec.sockPart, 'socks_crew_white');
+      final n = FacetParts.spent(spec)[PartSlot.socks]!;
+      expect(n, inInclusiveRange(24, socksCrewWhite.budget!));
+      expect(
+        FacetModel.build(spec).triangleCount,
+        FacetModel.build(juno).triangleCount + n,
+      );
+      // The plain pair builds nothing; nor do socks under trousers.
+      expect(FacetParts.spent(juno)[PartSlot.socks], 0);
+      final jeans = wardrobeOutfits.first
+          .on(junoDesign)
+          .copyWith(socks: 'socks_crew_white');
+      expect(jeans.validate(), isEmpty);
+      expect(FacetParts.spent(jeans.toSpec())[PartSlot.socks], 0);
+      // The colour is the sock channel's.
+      final red = shorts.copyWith(
+        colors: {...shorts.colors, ColorChannel.sock: 0xFFC62828},
+      );
+      expect(
+        FacetModel.build(red.toSpec()).bodyPage,
+        isNot(FacetModel.build(spec).bodyPage),
+      );
+      final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(shorts)));
+      expect(back.socks, 'socks_crew_white');
     });
   });
 }

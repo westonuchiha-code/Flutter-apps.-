@@ -2,6 +2,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'body.dart';
 import 'mesh.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 /// The layer system: a jacket worn open over a top.
@@ -28,6 +29,13 @@ import 'spec.dart';
 /// Columns of [Tex.outer] (0..1): the front edge of the shell, and from
 /// there to 1 the facing that turns in toward the body.
 const shellEdgeU = 3.5 / 4;
+
+/// Adds what the top or jacket of [s] builds besides its rings (a hood):
+/// into [outer] when it is worn open, into [body] when it is the top.
+void buildTopExtras(FacetBuilder body, FacetBuilder outer, FacetSpec s) {
+  final part = FacetParts.outerOf(s) ?? FacetParts.topOf(s);
+  part?.buildExtra?.call(s.outer.isEmpty ? body : outer, s);
+}
 
 /// Adds the shell of the jacket [s] wears open (nothing if it wears none).
 void buildOuterShell(FacetBuilder b, FacetSpec s) {
