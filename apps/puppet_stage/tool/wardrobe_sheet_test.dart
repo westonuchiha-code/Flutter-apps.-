@@ -223,7 +223,43 @@ const _batches = <String, _Batch>{
       'windbreaker_track',
     ],
   ),
+  // Fun hats: over a plain look ('<look>+<hat id>': the hat in its first
+  // colourway).
+  'fun1': (
+    looks: ['tee_and_jeans+hat_propeller_beanie', 'crew_track+hat_antennae'],
+    items: [
+      ('Propeller beanie', 'tee_and_jeans+hat_propeller_beanie', 'tallhead'),
+      ('Alien antennae', 'crew_track+hat_antennae', 'tallhead'),
+      ('Top hat', 'tee_and_jeans_night+hat_top', 'tallhead'),
+      ('Dunce cone', 'tee_and_jeans_butter+hat_dunce_cone', 'tallhead'),
+    ],
+    bodies: [
+      'tee_and_jeans+hat_propeller_beanie',
+      'crew_track+hat_antennae',
+      'tee_and_jeans_night+hat_top',
+      'tee_and_jeans_butter+hat_dunce_cone',
+    ],
+  ),
 };
+
+/// The look called [look] on [base]: an outfit's id, or one with a hat
+/// added (`outfit+hat_id`).
+CharacterDesign wear(String look, CharacterDesign base) {
+  final at = look.indexOf('+hat_');
+  if (at < 0) return wardrobeOutfit(look)!.on(base);
+  final d = wardrobeOutfit(look.substring(0, at))!.on(base);
+  final hat = FacetParts.find(PartSlot.head, look.substring(at + 1))!;
+  return d
+      .copyWith(accessories: {...d.accessories, PartSlot.head: hat.id})
+      .withColorway(hat.colorways.first);
+}
+
+String labelOf(String look) {
+  final at = look.indexOf('+hat_');
+  if (at < 0) return wardrobeOutfit(look)!.label;
+  return '${FacetParts.find(PartSlot.head, look.substring(at + 1))!.label} '
+      '(${wardrobeOutfit(look.substring(0, at))!.label})';
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -256,7 +292,7 @@ void main() {
           ColorChannel.sole: 0xFFD8B070,
         }..remove(ColorChannel.shoeShade),
       ),
-      _ => wardrobeOutfit(look)!.on(junoDesign),
+      _ => wear(look, junoDesign),
     };
     final built = <String, (FacetCharacter, FacetCharacter)>{};
     Future<(FacetCharacter, FacetCharacter)> juno(String look) async {
@@ -283,7 +319,7 @@ void main() {
             () {
               final sp = dressed(id).toSpec();
               final n = FacetParts.spent(sp);
-              return '${wardrobeOutfit(id)!.label}: '
+              return '${labelOf(id)}: '
                   '${FacetParts.triangleCount(sp)} triangles (top '
                   '${n[PartSlot.top]}, bottom ${n[PartSlot.bottom]}, shoes '
                   '${n[PartSlot.shoes]})';
@@ -354,6 +390,11 @@ void main() {
         'legs': (Vector3(0, spec0.hipsY * 0.5, 0), 2.6, 0.1),
         'feet': (Vector3(0, 0.1, 0.03), 1.05, 0.22),
         'ankles': (Vector3(0, 0.17, 0.03), 1.3, 0.2),
+        'tallhead': (
+          Vector3(0, spec0.chinY + spec0.head.height * 0.95, 0),
+          1.9,
+          0.06,
+        ),
         'head': (
           Vector3(0, spec0.chinY + spec0.head.height * 0.55, 0),
           1.25,
@@ -417,9 +458,70 @@ void main() {
       b.dispose();
     }
 
+    // Moving parts through a dance: the same step, frame after frame
+    // (the propeller turns, the antennae lag and swing back).
+    final movingLooks = [
+      for (final id in {...batch.looks, for (final i in batch.items) i.$2})
+        if (id.isNotEmpty &&
+            id != '+boots' &&
+            FacetParts.moversOf(dressed(id).toSpec()).isNotEmpty)
+          id,
+    ];
+    if (movingLooks.isNotEmpty) {
+      const frames = 8, fps = 30.0, every = 4;
+      final sheet = _Sheet(
+        frames,
+        movingLooks.length * 2,
+        'Moving parts through a dance (running man, every ${every}th frame '
+        'at ${fps.round()} a second); below it, standing still',
+      );
+      for (final (row, id) in movingLooks.indexed) {
+        final c = await buildFacet(dressed(id).toSpec(), look: FacetLook.clean);
+        final pc = Character(
+          'human',
+          c.root,
+          c.joints,
+          c.rest,
+          c.hipsY,
+          liftRef: FacetCharacter.liftRef,
+        );
+        final clip = clipsFor(pc)['runningMan']!;
+        final sp = c.model.spec;
+        for (final still in [false, true]) {
+          c.animate(-10);
+          for (var f = 0; f < frames * every; f++) {
+            final t = f / fps;
+            restPose(pc);
+            if (!still) clip.apply(t % clip.duration);
+            _turn(c, 20);
+            c.animate(t);
+            if (f % every != 0) continue;
+            _cell(
+              sheet.canvas,
+              r,
+              c.root,
+              (f ~/ every) * cellW,
+              headerH + (row * 2 + (still ? 1 : 0)) * cellH,
+              Vector3(0, sp.chinY + sp.head.height * 0.8, 0),
+              2.3,
+              cleanO,
+              lift: 0.06,
+            );
+            sheet.label(
+              '${labelOf(id)} · ${t.toStringAsFixed(2)} s',
+              f ~/ every,
+              row * 2 + (still ? 1 : 0),
+            );
+          }
+        }
+        c.dispose();
+      }
+      await sheet.save('$out/${name}_motion.png');
+    }
+
     // One cut, every body: the looks on the base set and random bodies.
     {
-      final looks = [for (final id in batch.bodies) wardrobeOutfit(id)!];
+      final looks = batch.bodies;
       final people = <(String, CharacterDesign)>[
         for (final (i, (who, d)) in [
           ('Juno', junoDesign),
@@ -431,7 +533,7 @@ void main() {
           for (final seed in [3, 8, 12, 21])
             ('Random $seed', CharacterDesign.random(seed)),
         ].indexed)
-          (who, looks[i % looks.length].on(d)),
+          (who, wear(looks[i % looks.length], d)),
       ];
       final s = _Sheet(5, 2, 'One cut on every body (clean)');
       for (final (i, (who, d)) in people.indexed) {

@@ -269,6 +269,7 @@ void _paint(Painter p, FacetSpec s) {
 }
 
 const sneakerWhiteChunky = ShoePart(
+  defaultFinish: FabricFinish.redraw,
   id: 'shoe_sneaker_white_chunky',
   label: 'Chunky sneakers',
   fit: _fit,

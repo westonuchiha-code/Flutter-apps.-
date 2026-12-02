@@ -30,8 +30,12 @@ void buildHairAndAccessories(
 }) {
   final worn = FacetParts.accessoryOf(s, PartSlot.head);
   final line = worn?.hatLine;
-  if (line == null) {
+  if (worn == null) {
     FacetParts.hairOf(s).build(hair, hat, s);
+  } else if (line == null) {
+    // Something on the head that is not a hat to press hair under (a
+    // band): the hair as it is, without a hat of its own.
+    FacetParts.hairOf(s).build(hair, FacetBuilder(hat.pageSize), s);
   } else {
     // (Hair may share a builder with other things: press only its own.)
     final own = identical(hair, hat) || identical(hair, acc)

@@ -278,6 +278,7 @@ void _paint(Painter p, FacetSpec s) {
 }
 
 const shoeWorkBootTimber = ShoePart(
+  defaultFinish: FabricFinish.redraw,
   id: 'shoe_work_boot_timber',
   label: 'Work boots',
   fit: _fit,

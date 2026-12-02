@@ -202,16 +202,29 @@ class CharacterDesign {
   final String? outer;
   final bool outerOpen;
 
-  /// The finish of the cloth in each slot that is not simply painted, by
-  /// the slot's name ('top', 'outer', 'bottom', 'shoes', 'head', 'neck').
+  /// The finish chosen for the cloth in a slot, by the slot's name
+  /// ('top', 'outer', 'bottom', 'shoes', 'head', 'neck'). A slot left out
+  /// takes its part's own ([FacetPart.defaultFinish]).
   final Map<String, FabricFinish> finishes;
 
   /// This design with every slot's cloth finished as [f].
-  CharacterDesign withFinish(FabricFinish f) => copyWith(
-    finishes: f == FabricFinish.painted
-        ? const {}
-        : {for (final slot in FabricFinish.slots) slot: f},
-  );
+  CharacterDesign withFinish(FabricFinish f) =>
+      copyWith(finishes: {for (final slot in FabricFinish.slots) slot: f});
+
+  /// The part worn in the finish slot [slot], if any.
+  FacetPart? _partIn(String slot) => switch (slot) {
+    'top' => FacetParts.top(top),
+    'outer' => FacetParts.top(outer),
+    'bottom' => FacetParts.bottom(bottom),
+    'shoes' => FacetParts.shoes(shoes),
+    'head' => FacetParts.find(PartSlot.head, accessories[PartSlot.head]),
+    'neck' => FacetParts.find(PartSlot.neck, accessories[PartSlot.neck]),
+    _ => null,
+  };
+
+  /// The finish [slot] ends up with: the one chosen, or its part's own.
+  FabricFinish finishIn(String slot) =>
+      finishes[slot] ?? _partIn(slot)?.defaultFinish ?? FabricFinish.painted;
 
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
@@ -684,8 +697,8 @@ class CharacterDesign {
       print: print,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
       finishes: {
-        for (final e in finishes.entries)
-          if (e.value != FabricFinish.painted) e.key: e.value.name,
+        for (final slot in FabricFinish.slots)
+          if (finishIn(slot) != FabricFinish.painted) slot: finishIn(slot).name,
       },
       outerPart: shell.isEmpty ? null : outer,
       outer: shell,

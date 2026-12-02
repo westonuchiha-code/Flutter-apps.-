@@ -406,6 +406,7 @@ void _band(Painter p, double front, double y0, double y1, int shade) =>
     paintBand(p, front + 0.3, y0, y1, shade, half: 0.08, soft: 0.14, max: 0.3);
 
 const jacketWindbreakerColourblock = TopPart(
+  defaultFinish: FabricFinish.photo,
   id: 'jacket_windbreaker_colourblock',
   label: 'Colour-block windbreaker',
   fit: _fit,

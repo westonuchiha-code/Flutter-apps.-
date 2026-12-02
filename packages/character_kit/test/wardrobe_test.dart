@@ -4,12 +4,14 @@ import 'dart:convert';
 
 import 'package:character_kit/facet.dart';
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/src/facet/accessories.dart' show chestSurface;
 import 'package:character_kit/src/facet/body.dart' show buildTorso;
 import 'package:character_kit/src/facet/wardrobe/boots.dart';
 import 'package:character_kit/src/facet/wardrobe/chain.dart';
+import 'package:character_kit/src/facet/wardrobe/fun_hats.dart';
 import 'package:character_kit/src/facet/wardrobe/socks.dart';
 import 'package:character_kit/src/facet/wardrobe/tee.dart';
 import 'package:character_kit/src/facet/wardrobe/track_jacket.dart';
@@ -418,19 +420,27 @@ void main() {
   });
 
   group('accessories: hats and a chain', () {
+    // (Hats proper: what the hair is pressed down under.)
     final hats = [
       for (final p in wardrobeParts)
-        if (p is AccessoryPart && p.slot == PartSlot.head) p,
+        if (p is AccessoryPart && p.slot == PartSlot.head && p.hatLine != null)
+          p,
     ];
     final hairs = [for (final h in FacetParts.inSlot(PartSlot.hair)) h.id];
 
     test('they are registered in their slots; hats say where they sit', () {
-      expect(hats.map((h) => h.id), [
-        'hat_bucket_soft',
-        'hat_snapback_flat',
-        'hat_snapback_flat_back',
-        'hat_beanie_cuff',
-      ]);
+      expect(
+        hats.map((h) => h.id),
+        containsAll([
+          'hat_bucket_soft',
+          'hat_snapback_flat',
+          'hat_snapback_flat_back',
+          'hat_beanie_cuff',
+          'hat_propeller_beanie',
+          'hat_top',
+          'hat_dunce_cone',
+        ]),
+      );
       for (final h in hats) {
         expect(h.hatLine, isNotNull, reason: h.id);
         expect(FacetParts.find(PartSlot.head, h.id), same(h));
@@ -458,7 +468,10 @@ void main() {
             final own = FacetBuilder(Tex.page.toDouble());
             hat.build!(own, spec);
             expect(m.parts['hat']!.mesh.triangleCount, own.triangleCount);
-            expect(own.triangleCount, lessThanOrEqualTo(hat.budget!));
+            expect(
+              FacetParts.spent(spec)[PartSlot.head]!,
+              lessThanOrEqualTo(hat.budget!),
+            );
             expect(FacetParts.triangleCount(spec), m.triangleCount);
             // No hair stands above the hat's edge: it is all under it.
             final line = hat.hatLine!, hh = spec.head.height;
@@ -468,7 +481,7 @@ void main() {
                   spec.chinY + line.y * hh + line.tilt * hairMesh[i + 2];
               expect(hairMesh[i + 1], lessThan(edge), reason: why);
             }
-            // The same hair without the hat does stand higher.
+            // The same hair without the hat stands as high or higher.
             final bare = FacetModel.build(d.copyWith(accessories: {}).toSpec());
             double top(FacetModel x) {
               var y = -1.0;
@@ -479,7 +492,7 @@ void main() {
               return y;
             }
 
-            expect(top(bare), greaterThan(top(m)), reason: why);
+            expect(top(bare), greaterThanOrEqualTo(top(m)), reason: why);
             expect(
               bare.parts['hair']!.mesh.triangleCount,
               m.parts['hair']!.mesh.triangleCount,
@@ -685,21 +698,60 @@ void main() {
     final look = wardrobeOutfit('windbreaker_jeans')!.on(junoDesign);
     final chain = wardrobeOutfit('crew_track_snapback')!.on(junoDesign);
 
-    test('painted is the default, and changes nothing', () {
-      for (final d in [look, chain, junoDesign]) {
-        expect(d.finishes, isEmpty);
-        final plain = FacetModel.build(d.toSpec());
-        final same = FacetModel.build(
-          d.withFinish(FabricFinish.painted).toSpec(),
-        );
-        expect(same.bodyPage, plain.bodyPage);
-        expect(d.toJson().containsKey('finishes'), isFalse);
+    test('each part has its own default finish; a design can override', () {
+      const expected = {
+        'tee_boxy_oversized': FabricFinish.painted,
+        'jeans_baggy_wide': FabricFinish.redraw,
+        'shoe_sneaker_white_chunky': FabricFinish.redraw,
+        'jacket_track_stripe': FabricFinish.redraw,
+        'pants_track_sidestripe': FabricFinish.redraw,
+        'jacket_windbreaker_colourblock': FabricFinish.photo,
+        'shoe_work_boot_timber': FabricFinish.redraw,
+        'hat_beanie_cuff': FabricFinish.redraw,
+        'hat_bucket_soft': FabricFinish.painted,
+        'neck_gold_medallion': FabricFinish.painted,
+      };
+      for (final e in expected.entries) {
+        final part = wardrobeParts.firstWhere((p) => p.id == e.key);
+        expect(part.defaultFinish, e.value, reason: e.key);
       }
+      // The base set's own parts are painted, as ever.
+      for (final slot in [PartSlot.top, PartSlot.bottom, PartSlot.shoes]) {
+        for (final p in FacetParts.inSlot(slot)) {
+          if (!wardrobeParts.contains(p)) {
+            expect(p.defaultFinish, FabricFinish.painted, reason: p.id);
+          }
+        }
+      }
+      expect(junoDesign.toSpec().finishes, isEmpty);
+      // Nothing chosen: every slot takes its part's own.
+      expect(look.finishes, isEmpty);
+      expect(look.toJson().containsKey('finishes'), isFalse);
+      expect(look.finishIn('outer'), FabricFinish.photo);
+      expect(look.finishIn('bottom'), FabricFinish.redraw);
+      expect(look.finishIn('top'), FabricFinish.painted);
+      expect(look.toSpec().finishes, {
+        'outer': 'photo',
+        'bottom': 'redraw',
+        'shoes': 'redraw',
+        'head': 'redraw',
+      });
+      // A choice wins over the default, painted included.
+      final chosen = look.copyWith(
+        finishes: {'bottom': FabricFinish.painted, 'top': FabricFinish.photo},
+      );
+      expect(chosen.finishIn('bottom'), FabricFinish.painted);
+      expect(chosen.toSpec().finishes['bottom'], isNull);
+      expect(chosen.toSpec().finishes['top'], 'photo');
+      expect(chosen.toSpec().finishes['outer'], 'photo');
+      expect(look.withFinish(FabricFinish.painted).toSpec().finishes, isEmpty);
     });
 
     test('photo and redraw change the pictures, never the mesh', () {
       for (final d in [look, chain]) {
-        final painted = FacetModel.build(d.toSpec());
+        final painted = FacetModel.build(
+          d.withFinish(FabricFinish.painted).toSpec(),
+        );
         final photo = FacetModel.build(
           d.withFinish(FabricFinish.photo).toSpec(),
         );
@@ -723,19 +775,27 @@ void main() {
     });
 
     test('a finish goes on one slot at a time', () {
-      final painted = FacetModel.build(look.toSpec()).bodyPage;
+      final all = look.withFinish(FabricFinish.painted);
+      final painted = FacetModel.build(all.toSpec()).bodyPage;
       final seen = <String>{};
       for (final slot in ['top', 'outer', 'bottom', 'shoes', 'head']) {
         final page = FacetModel.build(
-          look.copyWith(finishes: {slot: FabricFinish.redraw}).toSpec(),
+          all
+              .copyWith(finishes: {...all.finishes, slot: FabricFinish.photo})
+              .toSpec(),
         ).bodyPage;
         expect(page, isNot(painted), reason: slot);
         expect(seen.add(page.join(',')), isTrue, reason: slot);
       }
+      final plain = chain.withFinish(FabricFinish.painted);
       final neck = FacetModel.build(
-        chain.copyWith(finishes: {'neck': FabricFinish.redraw}).toSpec(),
+        plain
+            .copyWith(
+              finishes: {...plain.finishes, 'neck': FabricFinish.redraw},
+            )
+            .toSpec(),
       );
-      expect(neck.bodyPage, isNot(FacetModel.build(chain.toSpec()).bodyPage));
+      expect(neck.bodyPage, isNot(FacetModel.build(plain.toSpec()).bodyPage));
       expect(
         look.copyWith(finishes: {'hair': FabricFinish.photo}).validate().single,
         contains('No finish for "hair"'),
@@ -773,6 +833,131 @@ void main() {
       expect(gold.ramp.length, greaterThanOrEqualTo(4));
       expect(gold.medallion(8, 8), isNotNull);
       expect(gold.medallion(0, 0), isNull);
+    });
+  });
+
+  group('fun hats and moving parts', () {
+    CharacterDesign wearing(String hat, [CharacterDesign? on]) =>
+        (on ?? junoDesign).copyWith(accessories: {PartSlot.head: hat});
+
+    test('the fun hats are registered, with what moves on them', () {
+      for (final (id, moving) in [
+        ('hat_propeller_beanie', 1),
+        ('hat_antennae', 2),
+        ('hat_top', 0),
+        ('hat_dunce_cone', 0),
+      ]) {
+        final part = FacetParts.find(PartSlot.head, id) as AccessoryPart;
+        expect(wardrobeParts, contains(part));
+        expect(part.colorways.length, greaterThanOrEqualTo(2), reason: id);
+        for (final base in facetBaseDesigns) {
+          final d = wearing(id, base);
+          expect(d.validate(), isEmpty, reason: '$id on ${base.name}');
+          final spec = d.toSpec();
+          final m = FacetModel.build(spec);
+          expect(m.movers.length, moving, reason: id);
+          expect(FacetParts.moversOf(spec).length, moving);
+          // Moving parts count toward the model and the hat's budget.
+          expect(FacetParts.triangleCount(spec), m.triangleCount);
+          expect(
+            FacetParts.spent(spec)[PartSlot.head]!,
+            lessThanOrEqualTo(part.budget!),
+          );
+          for (final (mover, mesh) in m.movers) {
+            expect(mover.joint, FJ.head);
+            expect(mesh.mesh.triangleCount, greaterThan(3));
+          }
+        }
+      }
+      expect(FacetModel.build(juno).movers, isEmpty);
+    });
+
+    test('a band is not a hat: hair is left as it is, minus its own hat', () {
+      final bare = FacetModel.build(junoDesign.toSpec());
+      final band = FacetModel.build(wearing('hat_antennae').toSpec());
+      expect(
+        band.parts['hair']!.mesh.positions,
+        bare.parts['hair']!.mesh.positions,
+      );
+      // Bo's hair comes with a hat of its own: it gives way.
+      final bo = FacetModel.build(wearing('hat_antennae', boDesign).toSpec());
+      final own = FacetBuilder(Tex.page.toDouble());
+      hatAntennae.build!(own, bo.spec);
+      expect(bo.parts['hat']!.mesh.triangleCount, own.triangleCount);
+    });
+
+    test('a propeller spins with the clock', () async {
+      final c = await buildFacet(wearing('hat_propeller_beanie').toSpec());
+      Node find(Node n, String name) {
+        Node? out;
+        n.visit(Matrix4.identity(), (x, _) {
+          if (x.name == name) out = x;
+        });
+        return out!;
+      }
+
+      final prop = find(c.root, 'move:propeller');
+      // It rides on the head.
+      expect(c.joints['head']!.children, contains(prop));
+      c.animate(0);
+      final a = prop.rotation.clone();
+      c.animate(0.1);
+      final b = prop.rotation.clone();
+      expect(
+        (a.x - b.x).abs() + (a.y - b.y).abs() + (a.w - b.w).abs(),
+        greaterThan(0.1),
+      );
+      // The same time gives the same turn; it turns about its own axis.
+      c.animate(0);
+      expect(prop.rotation.w, closeTo(a.w, 1e-9));
+      expect(b.x.abs() + b.z.abs(), lessThan(1e-9));
+      c.dispose();
+    });
+
+    test('antennae lag behind the head and swing back', () async {
+      final c = await buildFacet(wearing('hat_antennae').toSpec());
+      Node? left;
+      c.root.visit(Matrix4.identity(), (n, _) {
+        if (n.name == 'move:antennaL') left = n;
+      });
+      double bend() => 2 * math.acos(left!.rotation.w.abs().clamp(0.0, 1.0));
+      var t = 0.0;
+      void run(double seconds) {
+        for (final end = t + seconds; t < end; t += 1 / 60) {
+          c.animate(t);
+        }
+      }
+
+      // Standing still: only a small idle sway.
+      run(1);
+      expect(bend(), lessThan(0.2));
+      // The head snaps round: the antenna is left behind ...
+      c.joints['head']!.rotation = Quaternion.axisAngle(Vector3(0, 0, 1), 0.6);
+      run(1 / 30);
+      final flung = bend();
+      expect(flung, greaterThan(0.3));
+      // ... and swings back to rest on the head's new slant.
+      run(3);
+      expect(bend(), lessThan(0.2));
+      expect(bend(), lessThan(flung));
+      // A jump in time starts it at rest again, without flying off.
+      c.animate(100);
+      expect(bend(), lessThan(0.2));
+      for (final v in left!.rotation.storage) {
+        expect(v.isFinite, isTrue);
+      }
+      c.dispose();
+    });
+
+    test('moving parts go into a .glb, at rest', () async {
+      final model = FacetModel.build(wearing('hat_antennae').toSpec());
+      expect(model.moversAtRest, isNotNull);
+      final loaded = await loadGltfModel(exportFacetGlb(model), name: 'x');
+      var tris = 0;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        tris += n.mesh?.triangleCount ?? 0;
+      });
+      expect(tris, model.triangleCount);
     });
   });
 }

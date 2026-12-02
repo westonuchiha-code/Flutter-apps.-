@@ -312,6 +312,7 @@ void _arm(Painter p, FacetSpec s) {
 }
 
 const jacketTrackStripe = TopPart(
+  defaultFinish: FabricFinish.redraw,
   id: 'jacket_track_stripe',
   label: 'Stripe track jacket',
   fit: _fit,

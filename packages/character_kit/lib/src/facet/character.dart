@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -32,7 +33,14 @@ enum FacetLook {
 /// A character as plain data: faceted, skinned pieces and texture pixels;
 /// the same every time for the same spec and look.
 class FacetModel {
-  FacetModel._(this.spec, this.look, this.parts, this.bodyPage, this.faces);
+  FacetModel._(
+    this.spec,
+    this.look,
+    this.parts,
+    this.bodyPage,
+    this.faces,
+    this.movers,
+  );
 
   final FacetSpec spec;
   final FacetLook look;
@@ -53,8 +61,27 @@ class FacetModel {
   int get pageSize => Tex.page * look.textureScale;
   int get faceSize => Tex.facePage * look.textureScale;
 
+  /// The moving parts of what it wears (a propeller, antennae), each
+  /// with its facets in the bind pose; they follow the body page.
+  final List<(FacetMover, FacetMesh)> movers;
+
+  /// Every moving part in one piece, at rest (for exports, which have
+  /// them standing still); null if there are none.
+  FacetMesh? get moversAtRest {
+    if (movers.isEmpty) return null;
+    final b = FacetBuilder(Tex.page.toDouble());
+    for (final (m, _) in movers) {
+      final own = FacetBuilder(Tex.page.toDouble());
+      m.build(own);
+      own.follow(Wt(m.joint));
+      b.addAll(own);
+    }
+    return b.build();
+  }
+
   int get triangleCount =>
-      parts.values.fold(0, (n, p) => n + p.mesh.triangleCount);
+      parts.values.fold(0, (n, p) => n + p.mesh.triangleCount) +
+      movers.fold(0, (n, m) => n + m.$2.mesh.triangleCount);
 
   Map<String, Vector3> get bindJoints => facetBindJoints(spec);
 
@@ -103,6 +130,14 @@ class FacetModel {
         for (final f in FacetFace.values)
           f: paintFace(spec, f, look.textureScale),
       },
+      [
+        for (final m in FacetParts.moversOf(spec))
+          () {
+            final b = FacetBuilder(Tex.page.toDouble());
+            m.build(b);
+            return (m, b.build());
+          }(),
+      ],
     );
   }
 }
@@ -117,6 +152,7 @@ class FacetCharacter {
     this._page,
     this._faces,
     this._headSurface,
+    this._movers,
   );
 
   final FacetModel model;
@@ -125,6 +161,7 @@ class FacetCharacter {
   final ui.Image _page;
   final Map<FacetFace, ui.Image> _faces;
   final Surface _headSurface;
+  final List<_Moving> _movers;
   FacetFace _face = FacetFace.neutral;
   FaceState _state = FaceState.neutral;
 
@@ -281,6 +318,19 @@ class FacetCharacter {
     return base;
   }
 
+  /// Moves the moving parts of what the character wears (a propeller
+  /// turns, antennae wobble after the head) to where they are at [time]
+  /// seconds. Call it once a frame, after posing, with a clock that runs
+  /// forward; a jump back or far ahead starts the springs again at rest.
+  void animate(double time) {
+    if (_movers.isEmpty) return;
+    final worlds = <Node, Matrix4>{};
+    root.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
+    for (final m in _movers) {
+      m.update(time, worlds[m.parent]!);
+    }
+  }
+
   /// Puts every joint back to the bind pose.
   void restPose() {
     for (final name in facetJoints) {
@@ -411,7 +461,41 @@ Future<FacetCharacter> instantiateFacet(
         ),
     );
   }
-  return FacetCharacter._(model, root, joints, page, faces, headSurface);
+  // Moving parts: rigid pieces on their joints, turning about a pivot.
+  final moving = <_Moving>[];
+  for (final (m, fm) in model.movers) {
+    final p = Float32List.fromList(fm.mesh.positions);
+    for (var i = 0; i < p.length; i += 3) {
+      p[i] -= m.pivot.x;
+      p[i + 1] -= m.pivot.y;
+      p[i + 2] -= m.pivot.z;
+    }
+    final parent = joints[facetJoints[m.joint]]!;
+    final node = Node(
+      name: 'move:${m.name}',
+      mesh: Mesh(
+        positions: p,
+        normals: Float32List.fromList(fm.mesh.normals),
+        uvs: fm.mesh.uvs,
+        indices: fm.mesh.indices,
+        colors: lit ? null : fm.mesh.colors,
+      ),
+      material: surfaces['acc'],
+      depthBias: 0.05 * k,
+      position: m.pivot - at[facetJoints[m.joint]]!,
+    );
+    parent.add(node);
+    moving.add(_Moving(m, node, parent));
+  }
+  return FacetCharacter._(
+    model,
+    root,
+    joints,
+    page,
+    faces,
+    headSurface,
+    moving,
+  );
 }
 
 /// Builds [spec] in one step.
@@ -420,3 +504,65 @@ Future<FacetCharacter> buildFacet(
   FacetLook look = FacetLook.ps1,
   bool lit = false,
 }) => instantiateFacet(FacetModel.build(spec, look), lit: lit);
+
+/// A moving part in a scene, and where its spring is.
+class _Moving {
+  _Moving(this.mover, this.node, this.parent) : rest = node.position.clone();
+  final FacetMover mover;
+  final Node node, parent;
+  final Vector3 rest;
+  double? _time;
+  Vector3 _tip = Vector3.zero(), _vel = Vector3.zero();
+
+  void update(double time, Matrix4 joint) {
+    final m = mover;
+    switch (m.kind) {
+      case MoverKind.spin:
+        node.rotation = Quaternion.axisAngle(
+          m.axis,
+          2 * math.pi * (m.rate * time + m.phase),
+        );
+      case MoverKind.bob:
+        node.position =
+            rest +
+            m.axis *
+                (m.length * math.sin(2 * math.pi * (m.rate * time + m.phase)));
+      case MoverKind.spring:
+        final turn = joint.getRotation();
+        final pivot = joint.transformed3(rest);
+        // Where its heavy end would be at rest, with a slow idle sway.
+        final side = turn.transformed(_across(m.axis));
+        final sway =
+            math.sin(2 * math.pi * (0.7 * time + m.phase)) * m.length * 0.07;
+        final home = pivot + turn.transformed(m.axis) * m.length + side * sway;
+        final last = _time;
+        final dt = last == null ? -1.0 : time - last;
+        if (dt <= 0 || dt > 0.25) {
+          _tip = home;
+          _vel = Vector3.zero();
+        } else {
+          // A soft, underdamped spring toward home, in small steps.
+          final w = 2 * math.pi * m.rate, steps = (dt / 0.008).ceil();
+          final h = dt / steps;
+          for (var i = 0; i < steps; i++) {
+            final a = (home - _tip) * (w * w) - _vel * (2 * 0.16 * w);
+            _vel += a * h;
+            _tip += _vel * h;
+          }
+          // (It is a rod: its end stays at arm's length from the pivot.)
+          final arm = _tip - pivot;
+          if (arm.length > 1e-6) _tip = pivot + arm.normalized() * m.length;
+        }
+        _time = time;
+        final local = turn.transposed().transformed(
+          (_tip - pivot).normalized(),
+        );
+        node.rotation = Quaternion.fromTwoVectors(m.axis, local);
+    }
+  }
+
+  static Vector3 _across(Vector3 axis) {
+    final a = axis.cross(Vector3(0, 0, 1));
+    return a.length < 0.1 ? Vector3(1, 0, 0) : a.normalized();
+  }
+}

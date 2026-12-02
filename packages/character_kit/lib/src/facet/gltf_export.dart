@@ -64,6 +64,8 @@ const facetMaterialOf = {
   'hat': 'body',
   'under': 'body',
   'acc': 'hair',
+  // (Moving parts, at rest on their joints.)
+  'movers': 'hair',
   // (Two-sided, on the body's page: the hair's material.)
   'outer': 'hair',
 };
@@ -195,7 +197,7 @@ FacetGlbInfo exportFacetGlbInfo(
   final meshes = <Map<String, Object?>>[];
   var vertices = 0, triangles = 0;
   var minY = double.infinity, maxY = -double.infinity;
-  for (final entry in model.parts.entries) {
+  for (final entry in {...model.parts, 'movers': ?model.moversAtRest}.entries) {
     final fm = entry.value;
     final m = fm.mesh;
     final n = m.vertexCount;

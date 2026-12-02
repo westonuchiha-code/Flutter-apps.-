@@ -15,25 +15,25 @@ Built garments are registered parts in `lib/src/facet/wardrobe/` (`wardrobeParts
 | Group 1, batch 2b | (fix) | - | Open-jacket clipping: the top's rings under a shell sit at the shell's heights, the covered part of the top is its own piece drawn first, the front edge's facing lies on the top; `apps/puppet_stage/tool/layer_clip.dart` checks layers in motion |
 | Group 1, batch 3 | `hat_bucket_soft`, `hat_snapback_flat` (+ `hat_snapback_flat_back`, worn backwards), `hat_beanie_cuff`, `neck_gold_medallion` | bucket hat 70, snapback 64 (with the peak given thickness in batch 4), beanie 70, chain 18 | Accessory slots built (`accessories.dart`): head and neck parts on their joints, in pieces of their own; hats go over every hair (`HatLine`: the hair is pressed down under the hat's edge); T8 (one cap, forward or backwards); `hat`/`metal` colour channels |
 | Group 1, batch 4 | `jacket_windbreaker_colourblock`, `shoe_work_boot_timber`, `socks_crew_white` | windbreaker zipped 290 with its seat and hood; open over the tee 350 (shell 100 + hood 22 + sleeves 132 + tee 96); boots 184 the pair (120 under track pants, 110 under baggy jeans); socks 72 the pair | T7 hood (down, behind a funnel collar: `TopPart.buildExtra`), colour blocks painted on both jacket pictures (`jacket_paint.dart`), the sock slot (a tube of its own where socks show), boots leave out what trousers hide; snapback peak given thickness, bucket hat's under side lightened |
-| Batch T (finishes) | every built garment | no triangles; no page space (tiles are laid inside each garment's own picture) | Real cloth and metal from the Fabric Lab / Metal Lab (`apps/texture_capture`): `wardrobe/fabric.dart` (`FabricFinish` painted / photo / redraw per slot, grey structure coloured from the channels), tiles brought in as data by `tool/fabric_tiles.dart`. Painted stays the default |
+| Batch T (finishes) | every built garment | no triangles; no page space (tiles are laid inside each garment's own picture) | Real cloth and metal from the Fabric Lab / Metal Lab (`apps/texture_capture`): `wardrobe/fabric.dart` (`FabricFinish` painted / photo / redraw per slot, grey structure coloured from the channels), tiles brought in as data by `tool/fabric_tiles.dart`. Each part has a default finish (`FacetPart.defaultFinish`), which a design can override per slot: redraw (B) in general (jeans, track suit, boots, sneakers, beanie with its own upright rib), photo (A) for the windbreaker's nylon, painted for the tee, the medallion and the brimmed hats |
 
 **Group 1 is complete.**
 
 ### Planned next: "Fun hats" (owner's request; head slot, original designs, every one over every hair style)
 
-Moving parts are animated (a spin, a wobble or a bob driven by time and the head's motion) so they show in dances. Built in small batches.
+Moving parts are animated (a spin, a wobble or a bob driven by time and the head's motion) so they show in dances: `FacetMover` (spin, spring, bob), rigid pieces on a joint that `FacetCharacter.animate(time)` moves. Built in small batches.
 
 | id | Hat | Notes | Status |
 |---|---|---|---|
-| `hat_propeller_beanie` | Helicopter / propeller beanie | Panelled beanie, a propeller on top that spins (a node of its own) | planned |
-| `hat_dunce_cone` | Dunce cone | Tall paper cone | planned |
+| `hat_propeller_beanie` | Helicopter / propeller beanie | Panelled beanie, a propeller on top that spins (a node of its own) | **BUILT** (fun hats 1) |
+| `hat_dunce_cone` | Dunce cone | Tall paper cone | **BUILT** (fun hats 1) |
 | `hat_wizard` | Wizard hat | Tall floppy cone, wide brim, stars and moons | planned |
-| `hat_top` | Top hat | Tall cylinder, flat brim, band | planned |
+| `hat_top` | Top hat | Tall cylinder, flat brim, band | **BUILT** (fun hats 1) |
 | `hat_hatter` | Oversized tilted top hat | Flared crown, band with a tag tucked in it (our own design) | planned |
 | `hat_fedora_band` | Fedora | Pinched crown, brim, ribbon (also in 2.2) | planned |
 | `hat_drinking` | Drinking hat | Helmet holding two soda cans, straws to the mouth | planned |
 | `hat_ufo` | UFO hat | Saucer on the head, a little dome, lights | planned |
-| `hat_antennae` | Alien antennae headband | Two bobbles on springs that wobble | planned |
+| `hat_antennae` | Alien antennae headband | Two bobbles on springs that wobble | **BUILT** (fun hats 1) |
 | `hat_cooking_pot` | Cooking pot | Worn upside down, handle sticking out | planned |
 | `hat_slime` | Slime monster | Goopy blob with eyes, drips that jiggle | planned |
 | `hat_skull_cap` | Skull cap | Fitted cap, no cuff | planned |

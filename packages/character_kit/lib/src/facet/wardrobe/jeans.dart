@@ -302,6 +302,7 @@ void _seat(Painter p, FacetSpec s, double from) {
 }
 
 const jeansBaggyWide = BottomPart(
+  defaultFinish: FabricFinish.redraw,
   id: 'jeans_baggy_wide',
   label: 'Baggy wide jeans',
   fit: _fit,

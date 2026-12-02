@@ -111,6 +111,13 @@ class FacetBuilder {
     }
   }
 
+  /// Makes every corner point so far follow [w].
+  void follow(Wt w) {
+    for (var i = 0; i < _wt.length; i++) {
+      _wt[i] = w;
+    }
+  }
+
   /// Moves every corner point so far to where [f] puts it (hair pressed
   /// down under a hat).
   void reshape(Vector3 Function(Vector3 p) f) {

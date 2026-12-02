@@ -6,6 +6,9 @@
 //   batchT_closeups.png garments close up: the three finishes, clean
 //                       and PS1
 //   batchT_pages.png    the PS1 body page (128 x 128) per finish
+//   batchT2_defaults.png all painted against each garment's default
+//   batchT2_beanie.png  the beanie's three finishes
+//   (--dart-define=DEFAULTS_ONLY=true: only the last two)
 //
 //   flutter test tool/wardrobe_finish_sheet_test.dart --dart-define=OUT=/dir
 import 'dart:io';
@@ -118,6 +121,112 @@ void main() {
       '+sneakers' => junoDesign.copyWith(shoes: 'shoe_sneaker_white_chunky'),
       _ => wardrobeOutfit(look)!.on(junoDesign),
     };
+
+    // Before and after: all painted against each garment's own default
+    // finish (FacetPart.defaultFinish), and the beanie's three finishes.
+    {
+      const looks = ['windbreaker_jeans', 'crew_track_snapback', 'beanie_tee'];
+      const cw = 200.0, ch = 300.0;
+      final w = cw * 6, h = headerH + looks.length * 2 * ch;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      canvas.drawRect(
+        ui.Rect.fromLTWH(0, 0, w, h),
+        ui.Paint()..color = const ui.Color(grey),
+      );
+      _text(canvas, 'BEFORE: everything painted', 10, 10, size: 16);
+      _text(
+        canvas,
+        'AFTER: each garment in its own default finish',
+        3 * cw + 10,
+        10,
+        size: 16,
+      );
+      for (final (li, look) in looks.indexed) {
+        for (final (fi, d) in [
+          dressed(look).withFinish(FabricFinish.painted),
+          dressed(look),
+        ].indexed) {
+          final spec = d.toSpec();
+          for (final (row, lookKind, o) in [
+            (0, FacetLook.clean, cleanO),
+            (1, FacetLook.ps1, ps1O),
+          ]) {
+            final c = await buildFacet(spec, look: lookKind);
+            for (final (vi, turn) in [0.0, 35.0, 180.0].indexed) {
+              _shot(
+                canvas,
+                r,
+                c,
+                (fi * 3 + vi) * cw,
+                headerH + (li * 2 + row) * ch,
+                cw,
+                ch - 16,
+                Vector3(0, spec.height * 0.5, 0),
+                spec.height * 2.1 + 0.4,
+                turn,
+                o,
+              );
+            }
+            _text(
+              canvas,
+              '${wardrobeOutfit(look)!.label} · ${lookKind.name}'
+              '${fi == 1 ? ' · ${spec.finishes}' : ''}',
+              fi * 3 * cw + 8,
+              headerH + (li * 2 + row + 1) * ch - 18,
+              size: 10,
+            );
+            c.dispose();
+          }
+        }
+      }
+      await _save(rec, w, h, '$out/batchT2_defaults.png');
+    }
+    {
+      const cw = 280.0, ch = 300.0;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      canvas.drawRect(
+        const ui.Rect.fromLTWH(0, 0, cw * 6, headerH + ch),
+        ui.Paint()..color = const ui.Color(grey),
+      );
+      for (final (i, t) in [
+        'painted · clean',
+        'photo (A) · clean',
+        'redraw (B, upright ribs) · clean',
+        'painted · PS1',
+        'photo (A) · PS1',
+        'redraw (B, upright ribs) · PS1',
+      ].indexed) {
+        _text(canvas, t, i * cw + 10, 12, size: 14);
+      }
+      for (final (fi, fin) in finishes.indexed) {
+        final spec = dressed('beanie_tee').withFinish(fin).toSpec();
+        for (final (k, lookKind, o) in [
+          (0, FacetLook.clean, cleanO),
+          (1, FacetLook.ps1, ps1O),
+        ]) {
+          final c = await buildFacet(spec, look: lookKind);
+          _shot(
+            canvas,
+            r,
+            c,
+            (k * 3 + fi) * cw,
+            headerH,
+            cw,
+            ch - 4,
+            Vector3(0, spec.chinY + spec.head.height * 0.62, 0),
+            0.95,
+            25,
+            o,
+            lift: 0.08,
+          );
+          c.dispose();
+        }
+      }
+      await _save(rec, cw * 6, headerH + ch, '$out/batchT2_beanie.png');
+    }
+    if (const bool.fromEnvironment('DEFAULTS_ONLY')) return;
 
     // Whole looks.
     {

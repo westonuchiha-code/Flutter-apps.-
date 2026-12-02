@@ -1,3 +1,5 @@
+import 'package:engine3d/engine3d.dart' show Vector3;
+
 import 'body.dart';
 import 'accessories.dart';
 import 'fit.dart';
@@ -6,6 +8,7 @@ import 'mesh.dart';
 import 'painter.dart';
 import 'parts_builtin.dart';
 import 'spec.dart';
+import 'wardrobe/fabric.dart';
 
 /// Where a part goes on a character. The last six are the accessory
 /// slots.
@@ -104,6 +107,7 @@ abstract class FacetPart {
     this.channels = const [],
     this.triangles,
     this.colorways = const [],
+    this.defaultFinish = FabricFinish.painted,
   });
 
   final String id;
@@ -122,6 +126,11 @@ abstract class FacetPart {
   /// The most triangles it may spend (both looks share the mesh); the
   /// slot's budget ([FacetBudget.perSlot]) if not given.
   final int? triangles;
+
+  /// How its cloth (or metal) is finished unless the design says
+  /// otherwise: what a creator shows pre-selected. See
+  /// `wardrobe/fabric.dart`.
+  final FabricFinish defaultFinish;
 
   /// Ready-made colourings of it, for a creator to offer.
   final List<Colorway> colorways;
@@ -214,6 +223,7 @@ class TopPart extends FacetPart {
     super.channels,
     super.triangles,
     super.colorways,
+    super.defaultFinish,
   }) : super(slot: PartSlot.top);
   final TopStyle style;
   final Map<String, TopFit> shapes;
@@ -250,6 +260,7 @@ class BottomPart extends FacetPart {
     super.channels,
     super.triangles,
     super.colorways,
+    super.defaultFinish,
   }) : super(slot: PartSlot.bottom);
   final LegStyle style;
   final Map<String, List<LimbRing>> shapes;
@@ -284,6 +295,7 @@ class ShoePart extends FacetPart {
     super.channels,
     super.triangles,
     super.colorways,
+    super.defaultFinish,
   }) : super(slot: PartSlot.shoes);
   final ShoeStyle style;
   final Map<String, ShoeFit> shapes;
@@ -311,6 +323,7 @@ class SockPart extends FacetPart {
     super.channels = const [ColorChannel.sock],
     super.triangles = 96,
     super.colorways,
+    super.defaultFinish,
   }) : super(slot: PartSlot.socks);
   final void Function(FacetBuilder b, FacetSpec s, double side)? build;
   final PartPaint? paint;
@@ -326,6 +339,61 @@ class HatLine {
   final double y, tilt, pad;
 }
 
+/// How a [FacetMover] moves.
+enum MoverKind {
+  /// Turns steadily about its axis (a propeller).
+  spin,
+
+  /// Stands along its axis on a spring: it lags behind the joint's
+  /// movement and wobbles back (an antenna, a tentacle), and sways a
+  /// little even when all is still.
+  spring,
+
+  /// Floats, bobbing gently along its axis (a halo).
+  bob,
+}
+
+/// A part of an accessory that moves on its own: a rigid piece on a
+/// joint, turning about [pivot]. It is a node of its own (not skinned),
+/// animated by `FacetCharacter.animate`.
+class FacetMover {
+  FacetMover({
+    required this.name,
+    required this.pivot,
+    required this.build,
+    this.joint = FJ.head,
+    this.kind = MoverKind.spin,
+    Vector3? axis,
+    this.rate = 1.5,
+    this.length = 0.1,
+    this.phase = 0,
+  }) : axis = (axis ?? Vector3(0, 1, 0)).normalized();
+  final String name;
+
+  /// The joint it rides on (an [FJ] number).
+  final int joint;
+
+  /// Where it turns, in the character's bind pose (metres).
+  final Vector3 pivot;
+
+  /// The axis it spins about, or the way it stands at rest.
+  final Vector3 axis;
+  final MoverKind kind;
+
+  /// Turns a second (spin), wobbles a second (spring) or bobs a second.
+  final double rate;
+
+  /// A spring's reach from its pivot to its heavy end; how far a bob
+  /// travels (metres).
+  final double length;
+
+  /// Sets two of a kind out of step with each other (0..1).
+  final double phase;
+
+  /// Adds its facets, in the bind pose (where it is at rest).
+  final void Function(FacetBuilder b) build;
+}
+
 /// Something worn in an accessory slot ([PartSlot.accessories]): built on
 /// the joints it follows, painted in its slot's own corner of the body
 /// page (a hat: [Tex.extra]; neckwear: [Tex.neckwear]).
@@ -337,10 +405,12 @@ class AccessoryPart extends FacetPart {
     this.build,
     this.paint,
     this.hatLine,
+    this.movers,
     super.fits,
     super.channels,
     super.triangles,
     super.colorways,
+    super.defaultFinish,
   });
 
   /// Adds its facets. A hat goes into the hat piece (one-sided, drawn
@@ -349,9 +419,12 @@ class AccessoryPart extends FacetPart {
   final void Function(FacetBuilder b, FacetSpec s)? build;
   final PartPaint? paint;
 
-  /// A hat: where it sits (the hair is pressed down under it, and the
-  /// hair style's own hat, if it has one, is left off).
+  /// A hat: where it sits (the hair is pressed down under it). Whatever
+  /// is worn on the head, a hair style's own hat is left off.
   final HatLine? hatLine;
+
+  /// Its moving parts (a propeller, bobbles on springs), if it has any.
+  final List<FacetMover> Function(FacetSpec s)? movers;
 }
 
 /// Every part a character can be made from. The built-in ones are in
@@ -420,6 +493,11 @@ abstract final class FacetParts {
   static AccessoryPart? accessoryOf(FacetSpec s, PartSlot slot) =>
       _as(slot, s.accessories[slot.name]);
 
+  /// The moving parts of everything [s] wears.
+  static List<FacetMover> moversOf(FacetSpec s) => [
+    for (final a in accessoriesOf(s)) ...?a.movers?.call(s),
+  ];
+
   /// Everything [s] wears in its accessory slots.
   static List<AccessoryPart> accessoriesOf(FacetSpec s) => [
     for (final slot in PartSlot.accessories) ?accessoryOf(s, slot),
@@ -445,6 +523,9 @@ abstract final class FacetParts {
     final skull = FacetBuilder(Tex.page.toDouble());
     buildHead(head, s, skull);
     buildHairAndAccessories(b, hat, b, s);
+    for (final m in moversOf(s)) {
+      m.build(b);
+    }
     return b.triangleCount +
         hat.triangleCount +
         head.triangleCount +
@@ -465,7 +546,12 @@ abstract final class FacetParts {
         (b, hat) => buildHairAndAccessories(b, hat, b, s, accessories: false),
       ),
       for (final a in accessoriesOf(s))
-        a.slot: count((b, _) => a.build?.call(b, s)),
+        a.slot: count((b, _) {
+          a.build?.call(b, s);
+          for (final m in a.movers?.call(s) ?? const <FacetMover>[]) {
+            m.build(b);
+          }
+        }),
       PartSlot.top: count((b, _) {
         buildTorso(b, s);
         buildOuterShell(b, s);

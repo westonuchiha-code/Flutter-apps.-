@@ -12,19 +12,19 @@ import 'fabric.dart';
 import 'patterns.dart';
 
 const _white = 0xFFFFFFFF;
-const _w = Wt(FJ.head);
+const hatWt = Wt(FJ.head);
 
 /// Hats (the head slot). Each is a few rings round the head's own
 /// outline, on the head joint, painted in [Tex.extra]: the crown wraps
-/// the picture's top (the middle of the front at [_front] across it),
+/// the picture's top (the middle of the front at [hatFront] across it),
 /// then a brim's top, then its under side.
-const _front = 0.5 - 0.5 / 8;
+const hatFront = 0.5 - 0.5 / 8;
 
 /// Rows of the hat picture (0..1 down it).
-const _vBand = 0.62, _vBrim0 = 0.64, _vBrim1 = 0.86, _vUnder = 0.94;
+const hatVBand = 0.62, hatVBrim0 = 0.64, hatVBrim1 = 0.86, hatVUnder = 0.94;
 
-class _Hat {
-  _Hat(this.b, this.s, {this.turned = false});
+class HatBuilder {
+  HatBuilder(this.b, this.s, {this.turned = false});
   final FacetBuilder b;
   final FacetSpec s;
 
@@ -57,7 +57,7 @@ class _Hat {
         ((turned ? f : bk) + e) * k,
         square: square,
       ))
-        b.vert(_place(p, tilt), _w),
+        b.vert(_place(p, tilt), hatWt),
     ];
   }
 
@@ -72,13 +72,13 @@ class _Hat {
       final u0 = k / 8, u1 = (k + 1) / 8;
       final q = [band[k], band[k1], edge[k1], edge[k]];
       b.polyFacing(q, [
-        rect.at(u0, _vBrim0),
-        rect.at(u1, _vBrim0),
-        rect.at(u1, _vBrim1),
-        rect.at(u0, _vBrim1),
+        rect.at(u0, hatVBrim0),
+        rect.at(u1, hatVBrim0),
+        rect.at(u1, hatVBrim1),
+        rect.at(u0, hatVBrim1),
       ], centre - Vector3(0, 0.6 * hh, 0));
       b.polyFacing(q, [
-        for (final _ in q) rect.at((u0 + u1) / 2, _vUnder),
+        for (final _ in q) rect.at((u0 + u1) / 2, hatVUnder),
       ], centre + Vector3(0, 0.6 * hh, 0));
     }
   }
@@ -92,25 +92,25 @@ const _bucketLine = HatLine(0.8, tilt: 0.04, pad: 0.04);
 /// A soft bucket hat: a low crown, and a brim that droops all round, worn
 /// level and low over the brow.
 void _buildBucket(FacetBuilder b, FacetSpec s) {
-  final h = _Hat(b, s);
+  final h = HatBuilder(b, s);
   final t = _bucketLine.tilt;
   final band = h.ring(0.8, 1, 0.045, tilt: t);
   final crown = h.ring(1.0, 0.9, 0.045, tilt: t);
   final top = h.ring(1.09, 0.62, 0.045, tilt: t);
   // (Unstructured: the brim hangs, a little lower at the sides.)
   final edge = h.ring(0.69, 1.46, 0.045, tilt: t + 0.04, square: 0.05);
-  b.tube([band, crown, top], Tex.extra, [_vBand, 0.24, 0.04], capEnd: true);
+  b.tube([band, crown, top], Tex.extra, [hatVBand, 0.24, 0.04], capEnd: true);
   h.brim(band, edge);
 }
 
-void _crownBase(Painter p, FacetPalette c, {int panels = 6}) {
+void paintCrownBase(Painter p, FacetPalette c, {int panels = 6}) {
   final w = p.w, h = p.h;
-  final band = _vBand * h;
+  final band = hatVBand * h;
   p.fill(c.hat);
-  paintSideShade(p, _front, 0, h * _vBrim1, c.hatShade);
+  paintSideShade(p, hatFront, 0, h * hatVBrim1, c.hatShade);
   // Panels meeting at the top, a seam between each two.
   for (var i = 0; i < panels; i++) {
-    final x = (_front * w + (i + 0.5) * w / panels) % w;
+    final x = (hatFront * w + (i + 0.5) * w / panels) % w;
     p.rect(x - 0.5, 0, x + 0.5, band, c.hatShade);
     p.rect(
       x + 0.5,
@@ -125,7 +125,7 @@ void _crownBase(Painter p, FacetPalette c, {int panels = 6}) {
   p.rect(0, h * 0.2, w, h * 0.27, mixColor(c.hat, _white, 0.35), opacity: 0.5);
   for (final side in [-1.0, 1.0]) {
     for (final dx in [-1.6, 1.6]) {
-      final x = (_front + side * 0.25) * w + dx;
+      final x = (hatFront + side * 0.25) * w + dx;
       paintWrapped(p, (o) {
         p.rect(o + x - 0.6, h * 0.36, o + x + 0.6, h * 0.36 + 1.2, c.line);
       });
@@ -137,8 +137,8 @@ void _paintBucket(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
-  final fx = _front * w, band = _vBand * h;
-  _crownBase(p, c);
+  final fx = hatFront * w, band = hatVBand * h;
+  paintCrownBase(p, c);
   denimSpeckle(p, 0, 0, w, h * 0.9, mixColor(c.hat, _white, 0.4));
   // A woven label on the front.
   p.rect(
@@ -162,10 +162,16 @@ void _paintBucket(Painter p, FacetSpec s) {
   for (final v in [0.71, 0.77, 0.83]) {
     paintStitch(p, 0, v * h, w, v * h, c.hatShade, on: 1.5);
   }
-  p.rect(0, h * _vBrim1 - 0.8, w, h * _vBrim1, mixColor(c.hat, _white, 0.3));
+  p.rect(
+    0,
+    h * hatVBrim1 - 0.8,
+    w,
+    h * hatVBrim1,
+    mixColor(c.hat, _white, 0.3),
+  );
   // The under side, in shadow.
   // The under side: the cloth again, a shade down (not a dark hole).
-  p.rect(0, h * _vBrim1, w, h, mixColor(c.hat, c.hatShade, 0.6));
+  p.rect(0, h * hatVBrim1, w, h, mixColor(c.hat, c.hatShade, 0.6));
 }
 
 const hatBucketSoft = AccessoryPart(
@@ -193,24 +199,24 @@ const _capLineTurned = HatLine(0.79, tilt: -0.04, pad: 0.04);
 /// on top and a snap strap across an opening behind. [turned]: worn back
 /// to front (the opening on the forehead, the peak over the nape).
 void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
-  final h = _Hat(b, s, turned: turned);
+  final h = HatBuilder(b, s, turned: turned);
   final hh = s.head.height;
   final t = (turned ? _capLineTurned : _capLine).tilt;
   final band = h.ring(0.79, 1, 0.045, tilt: t);
   final crown = h.ring(0.99, 0.95, 0.045, tilt: t, square: 0.25);
   final top = h.ring(1.12, 0.6, 0.045, tilt: t);
-  b.tube([band, crown, top], Tex.extra, [_vBand, 0.24, 0.04], capEnd: true);
+  b.tube([band, crown, top], Tex.extra, [hatVBand, 0.24, 0.04], capEnd: true);
   // The button.
   final mid = (b.pos(top[0]) + b.pos(top[4])) / 2.0;
-  final tip = b.vert(mid + Vector3(0, 0.035 * hh, 0), _w);
+  final tip = b.vert(mid + Vector3(0, 0.035 * hh, 0), hatWt);
   final foot = [
     for (final (dx, dz) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)])
-      b.vert(mid + Vector3(dx * 0.05 * hh, 0.004 * hh, dz * 0.05 * hh), _w),
+      b.vert(mid + Vector3(dx * 0.05 * hh, 0.004 * hh, dz * 0.05 * hh), hatWt),
   ];
   for (var k = 0; k < 4; k++) {
     b.polyFacing(
       [foot[k], foot[(k + 1) % 4], tip],
-      [for (var i = 0; i < 3; i++) Tex.extra.at(0.96, _vBrim0 + 0.03)],
+      [for (var i = 0; i < 3; i++) Tex.extra.at(0.96, hatVBrim0 + 0.03)],
       mid - Vector3(0, 0.1 * hh, 0),
     );
   }
@@ -233,7 +239,7 @@ void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
   ];
   final poly = [
     for (final k in [2, 3, 4, 5]) band[k],
-    for (final p in outer.reversed) b.vert(p, _w),
+    for (final p in outer.reversed) b.vert(p, hatWt),
   ];
   // Seen from above: across the picture by x, down the brim's rows by
   // how far out.
@@ -241,19 +247,19 @@ void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
     final p = b.pos(i);
     final far = ((p.z - frontZ) * sign / reach).clamp(0.0, 1.0);
     return Tex.extra.at(
-      (_front + p.x * sign / (half * 2) * 0.36).clamp(0.0, 1.0),
+      (hatFront + p.x * sign / (half * 2) * 0.36).clamp(0.0, 1.0),
       v0 + (v1 - v0) * far,
     );
   }
 
   final c = h.centre;
   b.polyFacing(poly, [
-    for (final i in poly) tx(i, _vBrim0, _vBrim1),
+    for (final i in poly) tx(i, hatVBrim0, hatVBrim1),
   ], c - Vector3(0, 0.7 * hh, 0));
   // The peak is a stiff board: an under side a little lower, and an edge
   // between the two round the outside.
   final thick = Vector3(0, -0.028 * hh, 0);
-  final below = [for (final i in poly) b.vert(b.pos(i) + thick, _w)];
+  final below = [for (final i in poly) b.vert(b.pos(i) + thick, hatWt)];
   b.polyFacing(below, [
     for (final i in poly) tx(i, 0.9, 0.99),
   ], c + Vector3(0, 0.7 * hh, 0));
@@ -262,10 +268,10 @@ void _cap(FacetBuilder b, FacetSpec s, {required bool turned}) {
     b.polyFacing(
       [poly[k], poly[k1], below[k1], below[k]],
       [
-        tx(poly[k], _vBrim1 - 0.03, _vBrim1 - 0.03),
-        tx(poly[k1], _vBrim1 - 0.03, _vBrim1 - 0.03),
-        tx(poly[k1], _vBrim1, _vBrim1),
-        tx(poly[k], _vBrim1, _vBrim1),
+        tx(poly[k], hatVBrim1 - 0.03, hatVBrim1 - 0.03),
+        tx(poly[k1], hatVBrim1 - 0.03, hatVBrim1 - 0.03),
+        tx(poly[k1], hatVBrim1, hatVBrim1),
+        tx(poly[k], hatVBrim1, hatVBrim1),
       ],
       (b.pos(poly[1]) + b.pos(poly[2])) / 2.0 + thick / 2.0,
     );
@@ -279,12 +285,12 @@ void _paintCap(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
-  final fx = _front * w, bx = (_front + 0.5) * w, band = _vBand * h;
-  _crownBase(p, c);
+  final fx = hatFront * w, bx = (hatFront + 0.5) * w, band = hatVBand * h;
+  paintCrownBase(p, c);
   // The stiff front: two panels, a shade lighter.
   p.rect(fx - 10.5, 2, fx + 10.5, band, mixColor(c.hat, _white, 0.12));
   p.rect(fx - 0.4, 0, fx + 0.4, band, c.hatShade);
-  paintSideShade(p, _front, 0, band, c.hatShade, width: 0.05, max: 0.7);
+  paintSideShade(p, hatFront, 0, band, c.hatShade, width: 0.05, max: 0.7);
   // The badge (original): a crown under a star.
   final a = c.accent, hi = mixColor(a, _white, 0.6);
   final by = band - 5;
@@ -323,8 +329,8 @@ void _paintCap(Painter p, FacetSpec s) {
   p.rect(0, band - 0.8, w, band + 0.4, c.hatShade);
   // The peak: its top in the accent colour, stitched; a green under side,
   // as caps had.
-  p.rect(0, band + 0.4, w, h * _vBrim1 + 1, a);
-  p.rect(0, h * (_vBrim1 - 0.03), w, h * _vBrim1 + 1, c.accentShade);
+  p.rect(0, band + 0.4, w, h * hatVBrim1 + 1, a);
+  p.rect(0, h * (hatVBrim1 - 0.03), w, h * hatVBrim1 + 1, c.accentShade);
   for (final v in [0.7, 0.76, 0.82]) {
     paintStitch(p, 0, v * h, w, v * h, c.accentShade, on: 1.5);
   }
@@ -381,7 +387,7 @@ const _beanieLine = HatLine(0.72, tilt: 0.16, pad: 0.035);
 /// A knit beanie with a turned-up cuff, pulled down to the brows and the
 /// tops of the ears.
 void _buildBeanie(FacetBuilder b, FacetSpec s) {
-  final h = _Hat(b, s);
+  final h = HatBuilder(b, s);
   final t = _beanieLine.tilt;
   final cuff0 = h.ring(0.72, 1, 0.06, tilt: t);
   final cuff1 = h.ring(0.88, 0.99, 0.06, tilt: t);
@@ -398,14 +404,14 @@ void _paintBeanie(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
-  final fx = _front * w;
+  final fx = hatFront * w;
   final light = mixColor(c.hat, _white, 0.3);
   p.fill(c.hat);
   final cloth = clothOver(
     p,
     s,
     'head',
-    'rib_navy',
+    'rib_upright',
     0,
     0,
     w,
@@ -418,7 +424,7 @@ void _paintBeanie(Painter p, FacetSpec s) {
   if (!cloth) ribKnit(p, 0, h, c.hatShade, max: 0.5);
   p.tint(0, 0, w, h * 0.2, c.hatShade, (x, y) => 1 - y / (h * 0.2), max: 0.6);
   p.rect(0, h * 0.26, w, h * 0.34, light, opacity: 0.5);
-  paintSideShade(p, _front, 0, h, c.hatShade, max: 0.8);
+  paintSideShade(p, hatFront, 0, h, c.hatShade, max: 0.8);
   // The cuff: a shade lighter, its shadow on the hat above it.
   final cuff = h * 0.68;
   p.tint(0, cuff - 3, w, cuff, c.hatShade, (x, y) => (y - cuff + 3) / 3);
@@ -427,7 +433,7 @@ void _paintBeanie(Painter p, FacetSpec s) {
     p,
     s,
     'head',
-    'rib_navy',
+    'rib_upright',
     0,
     cuff,
     w,
@@ -439,7 +445,7 @@ void _paintBeanie(Painter p, FacetSpec s) {
     ribKnit(p, cuff, h, c.hatShade, max: 0.45);
   }
   p.rect(0, cuff, w, cuff + 0.9, light);
-  paintSideShade(p, _front, cuff, h, c.hatShade, max: 0.7);
+  paintSideShade(p, hatFront, cuff, h, c.hatShade, max: 0.7);
   p.rect(0, h - 1.2, w, h, c.hatShade);
   // A woven tag on the cuff.
   p.rect(fx + 5, cuff + 2.5, fx + 10, cuff + 7.5, c.accent);
@@ -454,6 +460,8 @@ void _paintBeanie(Painter p, FacetSpec s) {
 }
 
 const hatBeanieCuff = AccessoryPart(
+  // (Knit ribs drawn upright read better than painted ones.)
+  defaultFinish: FabricFinish.redraw,
   id: 'hat_beanie_cuff',
   slot: PartSlot.head,
   label: 'Cuffed beanie',

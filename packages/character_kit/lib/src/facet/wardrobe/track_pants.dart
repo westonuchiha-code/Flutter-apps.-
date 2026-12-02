@@ -181,6 +181,7 @@ void _seat(Painter p, FacetSpec s, double from) {
 }
 
 const pantsTrackSidestripe = BottomPart(
+  defaultFinish: FabricFinish.redraw,
   id: 'pants_track_sidestripe',
   label: 'Stripe track pants',
   fit: _fit,

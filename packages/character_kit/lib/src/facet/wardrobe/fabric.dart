@@ -92,13 +92,35 @@ double _sqrt(double v) {
 
 final _tiles = <String, _Tile>{};
 
+/// Cloth drawn here, not cut from a photo: its redraw, as rows of text
+/// ('0' darkest .. '9' lightest). (The lab's own rib runs on the slant;
+/// a hat's ribs stand upright.)
+const _drawn = {
+  // Knit ribs: a raised column two stitches wide, lit on one side, a
+  // dark furrow between; each stitch a shade darker at its foot.
+  'rib_upright': ['7952', '6841', '7952', '5841'],
+};
+
 _Tile? _tile(String material, FabricFinish f) {
-  final d = fabricTileData[material];
+  final rows = _drawn[material];
+  if (rows != null && f == FabricFinish.redraw) {
+    return _tiles[material] ??= _Tile(
+      base64Encode([
+        for (final r in rows)
+          for (final ch in r.codeUnits) (ch - 48) * 28,
+      ]),
+      rows.length,
+    );
+  }
+  final d = fabricTileData[rows == null ? material : _photoOf[material]];
   if (d == null || f == FabricFinish.painted) return null;
   return _tiles['$material ${f.name}'] ??= f == FabricFinish.photo
       ? _Tile(d.$1, d.$2)
       : _Tile(d.$3, d.$4);
 }
+
+/// The lab's cloth a drawn one stands in for (its photo finish).
+const _photoOf = {'rib_upright': 'rib_navy'};
 
 /// The cloths there are tiles for.
 Iterable<String> get fabricMaterials => fabricTileData.keys;
