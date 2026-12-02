@@ -259,6 +259,30 @@ const _batches = <String, _Batch>{
       'crew_track+hat_antennae',
     ],
   ),
+  'fun3': (
+    looks: ['tee_and_jeans+hat_rat_ears', 'crew_track+hat_crown_king'],
+    items: [
+      ('Skull cap', 'tee_and_jeans_night+hat_skull_cap', 'head'),
+      ('Tied bandana', 'tee_and_jeans+hat_bandana_tied', 'head'),
+      (
+        'Cat-ear beanie',
+        'tee_and_jeans_butter+hat_beanie_cat_ears',
+        'tallhead',
+      ),
+      ('Rat ears', 'tee_and_jeans+hat_rat_ears', 'tallhead'),
+      ("King's crown", 'crew_track+hat_crown_king', 'tallhead'),
+      ("Queen's tiara", 'tee_and_jeans_night+hat_tiara_queen', 'tallhead'),
+      ('UFO (lights on the rim)', 'tee_and_jeans_butter+hat_ufo', 'tallhead'),
+    ],
+    bodies: [
+      'tee_and_jeans_night+hat_skull_cap',
+      'tee_and_jeans+hat_bandana_tied',
+      'tee_and_jeans_butter+hat_beanie_cat_ears',
+      'tee_and_jeans+hat_rat_ears',
+      'crew_track+hat_crown_king',
+      'tee_and_jeans_night+hat_tiara_queen',
+    ],
+  ),
 };
 
 /// The look called [look] on [base]: an outfit's id, or one with a hat

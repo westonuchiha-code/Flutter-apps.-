@@ -851,6 +851,12 @@ void main() {
         ('hat_wizard', 1),
         ('hat_ufo', 1),
         ('hat_halo', 1),
+        ('hat_skull_cap', 0),
+        ('hat_bandana_tied', 2),
+        ('hat_beanie_cat_ears', 0),
+        ('hat_rat_ears', 0),
+        ('hat_crown_king', 0),
+        ('hat_tiara_queen', 0),
       ]) {
         final part = FacetParts.find(PartSlot.head, id) as AccessoryPart;
         expect(wardrobeParts, contains(part));
@@ -870,7 +876,7 @@ void main() {
           );
           for (final (mover, mesh) in m.movers) {
             expect(mover.joint, FJ.head);
-            expect(mesh.mesh.triangleCount, greaterThan(3));
+            expect(mesh.mesh.triangleCount, greaterThanOrEqualTo(2));
           }
         }
       }

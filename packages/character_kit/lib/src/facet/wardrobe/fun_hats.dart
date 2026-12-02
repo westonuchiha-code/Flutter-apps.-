@@ -8,6 +8,7 @@ import '../paint.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'fabric.dart';
 import 'hats.dart';
 
 const _white = 0xFFFFFFFF;
@@ -939,13 +940,17 @@ List<FacetMover> _ufoMovers(FacetSpec s) {
         // (Tipped forward a little, so its lights show from in front.)
         const t = -0.14;
         final belly = h.ring(0.95, 0.5, 0, square: 0, tilt: t);
-        final rim = h.ring(1.04, 1.55, 0, square: 0, tilt: t);
+        final keel = h.ring(1.01, 1.5, 0, square: 0, tilt: t);
+        final rim = h.ring(1.07, 1.55, 0, square: 0, tilt: t);
         final deck = h.ring(1.14, 0.62, 0, square: 0, tilt: t);
         final glass = h.ring(1.27, 0.5, 0, square: 0, tilt: t);
         final cap = h.ring(1.4, 0.2, 0, square: 0, tilt: t);
         // The hull: under side, rim, upper side; then the dome.
-        b.tube([belly, rim], Tex.extra, [0.99, 0.9], capStart: true);
-        b.tube([rim, deck], Tex.extra, [hatVBrim0, hatVBrim1 - 0.02]);
+        // (The rim has an edge: its lights go round it, where they show
+        // from eye level.)
+        b.tube([belly, keel], Tex.extra, [0.99, 0.94], capStart: true);
+        b.tube([keel, rim], Tex.extra, [0.92, 0.87]);
+        b.tube([rim, deck], Tex.extra, [hatVBrim0, hatVBrim1 - 0.03]);
         b.tube([deck, glass, cap], Tex.extra, [0.5, 0.26, 0.04], capEnd: true);
       },
     ),
@@ -967,21 +972,23 @@ void _paintUfo(Painter p, FacetSpec s) {
     p.ellipse(o + fx + 1, h * 0.4, 3, 3.4, c.hatAccentShade);
   });
   p.rect(0, h * 0.5, w, hatVBand * h + 1, c.hatShade);
-  // The hull's top: metal, a ring of lights near the rim.
-  final y0 = hatVBrim0 * h, y1 = hatVBrim1 * h;
+  // The hull's top: plain metal, lit along the rim.
+  final y0 = hatVBrim0 * h, y1 = (hatVBrim1 - 0.03) * h;
   p.rect(0, y0, w, y1 + 1, c.hat);
-  p.rect(0, y1 - 2, w, y1 + 1, mixColor(c.hat, _white, 0.5));
-  p.rect(0, y0, w, y0 + 2, c.hatShade);
+  p.rect(0, y0, w, y0 + 1.6, mixColor(c.hat, _white, 0.5));
+  p.rect(0, y1 - 1.5, w, y1 + 1, c.hatShade);
   paintSideShade(p, hatFront, y0, y1, c.hatShade, max: 0.7);
+  // The rim's edge: a dark band with a light on each side.
+  final e0 = h * 0.855, e1 = h * 0.935;
+  p.rect(0, e0, w, e1, mixColor(c.hatShade, c.line, 0.55));
   for (var i = 0; i < 8; i++) {
     final x = (i + 0.5) * w / 8;
-    p.rect(x - 1.6, y0 + 3, x + 1.6, y0 + 6, c.line, opacity: 0.5);
-    p.rect(x - 1.2, y0 + 3.3, x + 1.2, y0 + 5.6, c.hatTrim);
-    p.rect(x - 1.2, y0 + 3.3, x, y0 + 4.2, _white);
+    p.rect(x - 2.2, e0 + 0.4, x + 2.2, e1 - 0.3, c.hatTrim);
+    p.rect(x - 2.2, e0 + 0.4, x - 0.4, e0 + 1.3, _white);
   }
   // The under side, in shadow, with a glow in the middle.
-  p.rect(0, h * 0.88, w, h, mixColor(c.hatShade, c.line, 0.3));
-  p.rect(0, h * 0.96, w, h, c.hatTrim);
+  p.rect(0, e1, w, h, mixColor(c.hatShade, c.line, 0.3));
+  p.rect(0, h * 0.975, w, h, c.hatTrim);
 }
 
 final hatUfo = AccessoryPart(
@@ -1074,6 +1081,643 @@ final hatHalo = AccessoryPart(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// Small shared things.
+
+/// A polygon that shows from both sides (the hat piece is one-sided).
+void _both(FacetBuilder b, List<int> q, List<(double, double)> tx) {
+  b.poly(q, tx);
+  b.poly(q.reversed.toList(), tx.reversed.toList());
+}
+
+// ---------------------------------------------------------------------------
+// hat_skull_cap
+
+const _skullLine = HatLine(0.75, tilt: 0.14, pad: 0.03);
+
+/// A skull cap: a close knit cap with no cuff, pulled down to the brows.
+void _buildSkullCap(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final t = _skullLine.tilt;
+  final edge = h.ring(0.75, 1, 0.035, tilt: t);
+  final mid = h.ring(0.98, 0.9, 0.035, tilt: t * 0.9);
+  final top = h.ring(1.09, 0.5, 0.035, tilt: t * 0.6);
+  b.tube([edge, mid, top], Tex.extra, [0.98, 0.42, 0.04], capEnd: true);
+}
+
+void _paintSkullCap(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final light = mixColor(c.hat, _white, 0.3);
+  p.fill(c.hat);
+  if (!clothOver(
+    p,
+    s,
+    'head',
+    'rib_upright',
+    0,
+    0,
+    w,
+    h,
+    c.hat,
+    c.hatShade,
+    light,
+  )) {
+    for (var x = 0.5; x < w; x += 2) {
+      p.rect(x, 0, x + 1, h, c.hatShade, opacity: 0.5);
+    }
+  }
+  p.tint(0, 0, w, h * 0.2, c.hatShade, (x, y) => 1 - y / (h * 0.2), max: 0.6);
+  p.rect(0, h * 0.34, w, h * 0.42, light, opacity: 0.5);
+  paintSideShade(p, hatFront, 0, h, c.hatShade, max: 0.8);
+  // A rolled edge, and a small woven tab at the side.
+  p.rect(0, h - 3, w, h, c.hatShade);
+  p.rect(0, h - 3, w, h - 2.2, light);
+  final x = (hatFront + 0.2) * w;
+  p.rect(x, h - 8, x + 3, h - 4, c.hatAccent);
+}
+
+const hatSkullCap = AccessoryPart(
+  id: 'hat_skull_cap',
+  slot: PartSlot.head,
+  label: 'Skull cap',
+  build: _buildSkullCap,
+  paint: _paintSkullCap,
+  hatLine: _skullLine,
+  defaultFinish: FabricFinish.redraw,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: [
+    Colorway('Black', {
+      ColorChannel.hat: 0xFF25252C,
+      ColorChannel.hatAccent: 0xFFD02A2A,
+    }),
+    Colorway('Navy', {
+      ColorChannel.hat: 0xFF1D2A4F,
+      ColorChannel.hatAccent: 0xFFF1E6CF,
+    }),
+    Colorway('Olive', {
+      ColorChannel.hat: 0xFF5E6B3A,
+      ColorChannel.hatAccent: 0xFFF07A25,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_bandana_tied
+
+const _bandanaLine = HatLine(0.74, tilt: 0.2, pad: 0.03);
+
+/// Where the bandana's knot is: at the back of its edge.
+Vector3 _knot(FacetSpec s) {
+  final hh = s.head.height;
+  final (_, _, bk) = headOutline(s, 0.6);
+  final z = -(bk + 0.07 * hh);
+  return Vector3(0, s.chinY + 0.74 * hh + _bandanaLine.tilt * z, z);
+}
+
+/// A bandana tied over the head: folded across the brow, knotted behind,
+/// its two tails hanging.
+void _buildBandana(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final hh = s.head.height;
+  final t = _bandanaLine.tilt;
+  final fold0 = h.ring(0.74, 1, 0.045, tilt: t);
+  final fold1 = h.ring(0.84, 1, 0.045, tilt: t);
+  final mid = h.ring(1.0, 0.86, 0.03, tilt: t * 0.8);
+  final top = h.ring(1.08, 0.45, 0.03, tilt: t * 0.6);
+  b.tube(
+    [fold0, fold1, mid, top],
+    Tex.extra,
+    [hatVBand, 0.5, 0.2, 0.04],
+    capEnd: true,
+  );
+  // The knot: a little lump.
+  final k = _knot(s), r = 0.065 * hh;
+  final eq = [
+    for (final (dx, dy) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)])
+      b.vert(k + Vector3(dx * r, dy * r * 0.8, 0), hatWt),
+  ];
+  final out = b.vert(k + Vector3(0, 0, -r * 0.9), hatWt);
+  for (var i = 0; i < 4; i++) {
+    b.polyFacing(
+      [eq[i], eq[(i + 1) % 4], out],
+      [
+        Tex.extra.at(0.9, hatVBrim0 + 0.02),
+        Tex.extra.at(0.98, hatVBrim0 + 0.02),
+        Tex.extra.at(0.94, hatVBrim1),
+      ],
+      k + Vector3(0, 0, r),
+    );
+  }
+}
+
+List<FacetMover> _bandanaMovers(FacetSpec s) {
+  final hh = s.head.height;
+  final k = _knot(s);
+  return [
+    for (final (i, side) in [1.0, -1.0].indexed)
+      () {
+        final dir = Vector3(side * 0.35, -1, -0.3).normalized();
+        final len = (0.34 - i * 0.05) * hh;
+        return FacetMover(
+          name: 'bandanaTail${i == 0 ? 'L' : 'R'}',
+          pivot: k,
+          axis: dir,
+          kind: MoverKind.spring,
+          rate: 1.9,
+          length: len,
+          phase: i * 0.4,
+          build: (b) {
+            // A tapering tail of cloth.
+            final across = Vector3(1, 0.3 * side, 0).normalized();
+            final end = k + dir * len;
+            final q = [
+              b.vert(k - across * (0.03 * hh), hatWt),
+              b.vert(k + across * (0.03 * hh), hatWt),
+              b.vert(end + across * (0.075 * hh), hatWt),
+              b.vert(end - across * (0.06 * hh) + dir * (0.05 * hh), hatWt),
+            ];
+            b.poly(q, [
+              Tex.extra.at(0.05, hatVBrim0 + 0.02),
+              Tex.extra.at(0.25, hatVBrim0 + 0.02),
+              Tex.extra.at(0.3, hatVBrim1),
+              Tex.extra.at(0.0, hatVBrim1),
+            ]);
+          },
+        );
+      }(),
+  ];
+}
+
+void _paintBandana(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h;
+  final a = c.hatAccent;
+  p.fill(c.hat);
+  // The print (our own): rows of dots and little diamonds, a border.
+  void motif(double x0, double y0, double x1, double y1) {
+    for (var y = y0 + 2; y < y1 - 1; y += 5) {
+      final shift = ((y - y0) / 5).floor().isEven ? 0.0 : 3.0;
+      for (var x = x0 + shift; x < x1; x += 6) {
+        p.poly([(x, y - 1.4), (x + 1.4, y), (x, y + 1.4), (x - 1.4, y)], a);
+        p.rect(x + 2.6, y - 0.5, x + 3.6, y + 0.5, a);
+      }
+    }
+  }
+
+  motif(0, 0, w, h * 0.5);
+  paintSideShade(p, hatFront, 0, h * hatVBrim1, c.hatShade);
+  p.tint(0, 0, w, 5, c.hatShade, (x, y) => 1 - y / 5, max: 0.6);
+  // The fold across the brow: a border of two lines, a shadow above it.
+  final fold = h * 0.5;
+  p.rect(0, fold - 0.8, w, fold, c.hatShade);
+  p.rect(0, fold, w, band + 1, mixColor(c.hat, _white, 0.1));
+  p.rect(0, fold + 1.2, w, fold + 2, a);
+  p.rect(0, band - 2, w, band - 1.2, a);
+  for (var x = 1.5; x < w; x += 4) {
+    p.rect(x, fold + 2.8, x + 1.2, fold + 4, a);
+  }
+  paintSideShade(p, hatFront, fold, band + 1, c.hatShade, max: 0.8);
+  // The tails and the knot.
+  final y0 = hatVBrim0 * h;
+  p.rect(0, y0, w, h, c.hat);
+  motif(0, y0, w * 0.4, h * hatVBrim1);
+  p.rect(0, h * hatVBrim1 - 1.4, w * 0.4, h * hatVBrim1 - 0.6, a);
+  p.rect(w * 0.86, y0, w, h * hatVBrim1 + 1, c.hatShade);
+  p.rect(w * 0.9, y0 + 1, w * 0.96, y0 + 2, mixColor(c.hat, _white, 0.3));
+}
+
+final hatBandanaTied = AccessoryPart(
+  id: 'hat_bandana_tied',
+  slot: PartSlot.head,
+  label: 'Tied bandana',
+  build: _buildBandana,
+  paint: _paintBandana,
+  movers: _bandanaMovers,
+  hatLine: _bandanaLine,
+  channels: const [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: const [
+    Colorway('Red', {
+      ColorChannel.hat: 0xFFC42B2B,
+      ColorChannel.hatAccent: 0xFFF4F2EA,
+    }),
+    Colorway('Navy', {
+      ColorChannel.hat: 0xFF1F2F5E,
+      ColorChannel.hatAccent: 0xFFF0F0F0,
+    }),
+    Colorway('Black', {
+      ColorChannel.hat: 0xFF22222A,
+      ColorChannel.hatAccent: 0xFFC0C4CC,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_beanie_cat_ears
+
+/// A cuffed beanie with two cat ears knitted on top.
+void _buildCatBeanie(FacetBuilder b, FacetSpec s) {
+  buildBeanie(b, s);
+  final hh = s.head.height;
+  final (w, _, _) = headOutline(s, 0.6);
+  for (final side in [1.0, -1.0]) {
+    // Each ear: a pointed tent, its inside facing front.
+    final foot = Vector3(side * w * 0.62, s.chinY + 1.0 * hh, 0.02 * hh);
+    final out = Vector3(side * 0.34, 1, 0).normalized();
+    final across = Vector3(side * 0.94, -0.34 * side * side, 0)..normalize();
+    final a = b.vert(
+      foot - across * (0.2 * hh) + Vector3(0, 0.02 * hh, 0),
+      hatWt,
+    );
+    final c = b.vert(
+      foot + across * (0.18 * hh) - Vector3(0, 0.07 * hh, 0),
+      hatWt,
+    );
+    final tip = b.vert(foot + out * (0.38 * hh), hatWt);
+    final back = b.vert(foot - Vector3(0, 0.04 * hh, 0.16 * hh), hatWt);
+    final inside = foot + Vector3(0, 0, -0.05 * hh);
+    // The front: the pink inside of the ear, in a knit border.
+    b.polyFacing(
+      [a, c, tip],
+      [
+        Tex.extra.at(0.86, 0.035),
+        Tex.extra.at(0.99, 0.035),
+        Tex.extra.at(0.925, 0.0),
+      ],
+      inside,
+    );
+    for (final (p, q) in [(a, back), (back, c)]) {
+      b.polyFacing(
+        [p, q, tip],
+        [
+          Tex.extra.at(0.3, 0.6),
+          Tex.extra.at(0.4, 0.6),
+          Tex.extra.at(0.35, 0.42),
+        ],
+        inside,
+      );
+    }
+  }
+}
+
+void _paintCatBeanie(Painter p, FacetSpec s) {
+  paintBeanie(p, s);
+  final c = s.palette;
+  // The inside of the ears (a corner the crown never reaches).
+  p.rect(p.w * 0.84, 0, p.w, 1.5, c.hat);
+  p.rect(p.w * 0.87, 0, p.w * 0.98, 1.5, c.hatTrim);
+}
+
+const hatBeanieCatEars = AccessoryPart(
+  id: 'hat_beanie_cat_ears',
+  slot: PartSlot.head,
+  label: 'Cat-ear beanie',
+  build: _buildCatBeanie,
+  paint: _paintCatBeanie,
+  hatLine: beanieLine,
+  defaultFinish: FabricFinish.redraw,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent, ColorChannel.hatTrim],
+  colorways: [
+    Colorway('Black, pink ears', {
+      ColorChannel.hat: 0xFF25252C,
+      ColorChannel.hatAccent: 0xFFF27AA8,
+      ColorChannel.hatTrim: 0xFFF27AA8,
+    }),
+    Colorway('Lilac, cream ears', {
+      ColorChannel.hat: 0xFFB9A2DD,
+      ColorChannel.hatAccent: 0xFF5A3B82,
+      ColorChannel.hatTrim: 0xFFF1E6CF,
+    }),
+    Colorway('Orange tabby', {
+      ColorChannel.hat: 0xFFF07A25,
+      ColorChannel.hatAccent: 0xFFF1E6CF,
+      ColorChannel.hatTrim: 0xFFF2A6C0,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_rat_ears
+
+/// Rat ears (a nod to Rat Quest; our own design): a band over the head
+/// with two big round ears, pink inside.
+void _buildRatEars(FacetBuilder b, FacetSpec s) {
+  _buildAntennae(b, s);
+  final hh = s.head.height;
+  for (final deg in [38.0, -38.0]) {
+    final (foot, out) = _onBand(s, deg);
+    final r = 0.21 * hh;
+    final c = foot + out * (r * 0.8);
+    // A disc facing front, cupped a little toward the middle.
+    final side = Vector3(out.y, -out.x, 0);
+    final rim = [
+      for (var k = 0; k < 8; k++)
+        () {
+          final a = 2 * math.pi * (k + 0.5) / 8;
+          return b.vert(
+            c +
+                out * (math.cos(a) * r) +
+                side * (math.sin(a) * r * 0.92) +
+                Vector3(0, 0, 0.03 * hh * math.cos(a)),
+            hatWt,
+          );
+        }(),
+    ];
+    (double, double) tx(int k, double v0, double v1) {
+      final a = 2 * math.pi * (k + 0.5) / 8;
+      return Tex.extra.at(
+        0.14 + math.sin(a) * 0.115,
+        (v0 + v1) / 2 - math.cos(a) * (v1 - v0) / 2,
+      );
+    }
+
+    // Front: the inside of the ear. Back: plain fur.
+    b.polyFacing(rim, [
+      for (var k = 0; k < 8; k++) tx(k, hatVBrim0, hatVBrim1 + 0.02),
+    ], c - Vector3(0, 0, 1));
+    b.polyFacing(rim, [
+      for (var k = 0; k < 8; k++) Tex.extra.at(0.6 + 0.02 * k, 0.3),
+    ], c + Vector3(0, 0, 1));
+  }
+}
+
+void _paintRatEars(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  // The band, in fur.
+  p.rect(0, 0, w, hatVBand * h + 1, c.hat);
+  p.shape(
+    0,
+    0,
+    w,
+    hatVBand * h + 1,
+    (x, y) => (x.floor() * 3 + y.floor() * 5) % 7 == 0,
+    c.hatShade,
+    opacity: 0.6,
+  );
+  p.rect(0, h * 0.14, w, h * 0.2, mixColor(c.hat, _white, 0.3), opacity: 0.5);
+  // An ear: a fur rim round a pink inside, shaded low.
+  final y0 = hatVBrim0 * h, y1 = (hatVBrim1 + 0.02) * h;
+  p.rect(0, y0, w * 0.3, y1 + 0.5, c.hat);
+  final cx = w * 0.14, cy = (y0 + y1) / 2, r = (y1 - y0) / 2;
+  p.ellipse(cx, cy, r * 1.6, r, c.hat);
+  p.ellipse(cx, cy + 0.3, r * 1.6 - 1.6, r - 1.1, c.hatAccent);
+  p.ellipse(cx, cy + 1.6, r * 1.1, r * 0.45, c.hatAccentShade, opacity: 0.5);
+  p.rect(
+    cx - 3,
+    cy - r + 1.6,
+    cx - 1,
+    cy - r + 2.4,
+    mixColor(c.hatAccent, _white, 0.6),
+  );
+  p.rect(0, h * 0.89, w, h, c.hatShade);
+}
+
+final hatRatEars = AccessoryPart(
+  id: 'hat_rat_ears',
+  slot: PartSlot.head,
+  label: 'Rat ears',
+  build: _buildRatEars,
+  paint: _paintRatEars,
+  pressHair: _pressUnderBand,
+  channels: const [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: const [
+    // (The hero rat's own fur and ears, from Rat Quest.)
+    Colorway('Quest brown', {
+      ColorChannel.hat: 0xFF9A8166,
+      ColorChannel.hatAccent: 0xFFD8908A,
+    }),
+    Colorway('Grey', {
+      ColorChannel.hat: 0xFF8D93A0,
+      ColorChannel.hatAccent: 0xFFF2A6C0,
+    }),
+    Colorway('White', {
+      ColorChannel.hat: 0xFFF2F0E8,
+      ColorChannel.hatAccent: 0xFFF27AA8,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_crown_king
+
+const _crownLine = HatLine(0.92, tilt: 0.03, pad: 0.0);
+
+/// A king's crown: a tall gold band rising to eight points, jewels round
+/// it, a velvet cap inside.
+void _buildCrown(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final hh = s.head.height;
+  final t = _crownLine.tilt;
+  final foot = h.ring(0.92, 0.8, 0, tilt: t, square: 0);
+  final brow = h.ring(1.16, 0.86, 0, tilt: t, square: 0);
+  final tips = h.ring(1.42, 0.98, 0, tilt: t, square: 0);
+  final c = h.centre + Vector3(0, 0.3 * hh, 0);
+  for (var k = 0; k < 8; k++) {
+    final k1 = (k + 1) % 8;
+    final u0 = k / 8, u1 = (k + 1) / 8;
+    // The band, then a point over each of its sides; all seen from
+    // inside too.
+    _both(
+      b,
+      [foot[k], foot[k1], brow[k1], brow[k]],
+      [
+        Tex.extra.at(u0, hatVBand),
+        Tex.extra.at(u1, hatVBand),
+        Tex.extra.at(u1, 0.28),
+        Tex.extra.at(u0, 0.28),
+      ],
+    );
+    final tip = b.vert((b.pos(tips[k]) + b.pos(tips[k1])) / 2.0, hatWt);
+    _both(
+      b,
+      [brow[k], brow[k1], tip],
+      [
+        Tex.extra.at(u0, 0.28),
+        Tex.extra.at(u1, 0.28),
+        Tex.extra.at((u0 + u1) / 2, 0.02),
+      ],
+    );
+  }
+  // The velvet cap.
+  final top = b.vert(c, hatWt);
+  for (var k = 0; k < 8; k++) {
+    b.polyFacing(
+      [brow[k], brow[(k + 1) % 8], top],
+      [
+        Tex.extra.at(k / 8, hatVBrim1),
+        Tex.extra.at((k + 1) / 8, hatVBrim1),
+        Tex.extra.at((k + 0.5) / 8, hatVBrim0),
+      ],
+      h.centre,
+    );
+  }
+}
+
+void _paintCrown(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h, brow = 0.28 * h;
+  final gold = c.hat, glint = mixColor(c.hat, _white, 0.6);
+  p.fill(gold);
+  paintSideShade(p, hatFront, 0, band + 1, c.hatShade);
+  // Each point: lit down one edge, a pearl at its tip.
+  for (var i = 0; i < 8; i++) {
+    final x = i * w / 8;
+    p.line(x + 1, brow, x + 4, 1.5, glint);
+    p.rect(x + 3.2, 0, x + 4.8, 1.6, _white);
+  }
+  // The band: two rims, and a jewel on each side, by turns.
+  p.rect(0, brow, w, brow + 1, c.hatShade);
+  p.rect(0, brow + 1, w, brow + 2, glint);
+  p.rect(0, band - 2.2, w, band - 1.2, glint);
+  p.rect(0, band - 1.2, w, band + 1, c.hatShade);
+  for (var i = 0; i < 8; i++) {
+    final x = (i + 0.5) * w / 8, y = (brow + band) / 2 + 0.4;
+    final gem = i.isEven ? c.hatAccent : c.hatTrim;
+    p.poly([(x, y - 3), (x + 2.4, y), (x, y + 3), (x - 2.4, y)], c.hatShade);
+    p.poly([(x, y - 2.2), (x + 1.7, y), (x, y + 2.2), (x - 1.7, y)], gem);
+    p.rect(x - 0.9, y - 1.2, x, y - 0.3, _white);
+  }
+  // The velvet inside.
+  final y0 = hatVBrim0 * h;
+  p.rect(0, y0, w, h, c.hatAccent);
+  p.tint(
+    0,
+    y0,
+    w,
+    h * hatVBrim1 + 1,
+    c.hatAccentShade,
+    (x, y) => (y - y0) / 8,
+    max: 0.7,
+  );
+}
+
+const hatCrownKing = AccessoryPart(
+  id: 'hat_crown_king',
+  slot: PartSlot.head,
+  label: "King's crown",
+  build: _buildCrown,
+  paint: _paintCrown,
+  hatLine: _crownLine,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent, ColorChannel.hatTrim],
+  colorways: [
+    Colorway('Gold, ruby and sapphire', {
+      ColorChannel.hat: 0xFFE8B830,
+      ColorChannel.hatAccent: 0xFFB0222E,
+      ColorChannel.hatTrim: 0xFF2F5FC4,
+    }),
+    Colorway('Silver, emerald and amethyst', {
+      ColorChannel.hat: 0xFFC8CCD6,
+      ColorChannel.hatAccent: 0xFF1F6B52,
+      ColorChannel.hatTrim: 0xFF7A3FB8,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// hat_tiara_queen
+
+const _tiaraLine = HatLine(0.95, tilt: 0.1, pad: 0.0);
+
+/// A queen's tiara: a slim circlet, rising in front to three slender
+/// arches with a jewel in each.
+void _buildTiara(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final t = _tiaraLine.tilt;
+  final foot = h.ring(0.95, 0.74, 0, tilt: t, square: 0);
+  final rim = h.ring(1.01, 0.75, 0, tilt: t, square: 0);
+  final arch = h.ring(1.2, 0.8, 0, tilt: t, square: 0);
+  final peak = h.ring(1.34, 0.84, 0, tilt: t, square: 0);
+  for (var k = 0; k < 8; k++) {
+    final k1 = (k + 1) % 8;
+    final u0 = k / 8, u1 = (k + 1) / 8;
+    _both(
+      b,
+      [foot[k], foot[k1], rim[k1], rim[k]],
+      [
+        Tex.extra.at(u0, hatVBand),
+        Tex.extra.at(u1, hatVBand),
+        Tex.extra.at(u1, 0.5),
+        Tex.extra.at(u0, 0.5),
+      ],
+    );
+    // The arches: over the front and the two sides beside it, the middle
+    // one tallest.
+    if (k < 2 || k > 4) continue;
+    final from = k == 3 ? peak : arch;
+    final tip = b.vert((b.pos(from[k]) + b.pos(from[k1])) / 2.0, hatWt);
+    _both(
+      b,
+      [rim[k], rim[k1], tip],
+      [
+        Tex.extra.at(u0, 0.5),
+        Tex.extra.at(u1, 0.5),
+        Tex.extra.at((u0 + u1) / 2, 0.02),
+      ],
+    );
+  }
+}
+
+void _paintTiara(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h, rim = 0.5 * h;
+  final glint = mixColor(c.hat, _white, 0.7);
+  p.fill(c.hat);
+  paintSideShade(p, hatFront, 0, band + 1, c.hatShade);
+  // The circlet: a bright wire, set with tiny stones all round.
+  p.rect(0, rim, w, rim + 1, glint);
+  p.rect(0, band - 1, w, band + 1, c.hatShade);
+  for (var x = 2.0; x < w; x += 4) {
+    p.rect(x, rim + 1.6, x + 1, rim + 2.6, c.hatTrim);
+  }
+  // Each arch: a fine outline, a drop jewel hanging in it.
+  for (final k in [2, 3, 4]) {
+    final x0 = k * w / 8, x1 = (k + 1) * w / 8, cx = (x0 + x1) / 2;
+    p.line(x0 + 0.5, rim, cx, 1, glint);
+    p.line(x1 - 0.5, rim, cx, 1, c.hatShade);
+    final y = rim - (k == 3 ? 8 : 6);
+    p.ellipse(cx, y, 1.7, 2.3, c.hatShade);
+    p.ellipse(cx, y, 1.2, 1.8, k == 3 ? c.hatAccent : c.hatTrim);
+    p.rect(cx - 0.8, y - 1.2, cx, y - 0.4, _white);
+    p.rect(cx - 0.6, 0, cx + 0.6, 1.4, _white);
+  }
+}
+
+const hatTiaraQueen = AccessoryPart(
+  id: 'hat_tiara_queen',
+  slot: PartSlot.head,
+  label: "Queen's tiara",
+  build: _buildTiara,
+  paint: _paintTiara,
+  hatLine: _tiaraLine,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent, ColorChannel.hatTrim],
+  colorways: [
+    Colorway('Silver, sapphire', {
+      ColorChannel.hat: 0xFFD0D4DC,
+      ColorChannel.hatAccent: 0xFF2F5FC4,
+      ColorChannel.hatTrim: 0xFF9CC7E8,
+    }),
+    Colorway('Gold, ruby', {
+      ColorChannel.hat: 0xFFE8B830,
+      ColorChannel.hatAccent: 0xFFB0222E,
+      ColorChannel.hatTrim: 0xFFF2A6C0,
+    }),
+    Colorway('Rose gold, pearl', {
+      ColorChannel.hat: 0xFFE0A088,
+      ColorChannel.hatAccent: 0xFFF4F2EA,
+      ColorChannel.hatTrim: 0xFFF4F2EA,
+    }),
+  ],
+);
+
 /// The fun hats.
 final List<FacetPart> funHats = [
   hatPropellerBeanie,
@@ -1085,4 +1729,10 @@ final List<FacetPart> funHats = [
   hatWizard,
   hatUfo,
   hatHalo,
+  hatSkullCap,
+  hatBandanaTied,
+  hatBeanieCatEars,
+  hatRatEars,
+  hatCrownKing,
+  hatTiaraQueen,
 ];

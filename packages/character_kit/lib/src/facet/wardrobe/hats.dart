@@ -388,13 +388,13 @@ const hatSnapbackTurned = AccessoryPart(
 // ---------------------------------------------------------------------------
 // hat_beanie_cuff
 
-const _beanieLine = HatLine(0.72, tilt: 0.16, pad: 0.035);
+const beanieLine = HatLine(0.72, tilt: 0.16, pad: 0.035);
 
 /// A knit beanie with a turned-up cuff, pulled down to the brows and the
 /// tops of the ears.
-void _buildBeanie(FacetBuilder b, FacetSpec s) {
+void buildBeanie(FacetBuilder b, FacetSpec s) {
   final h = HatBuilder(b, s);
-  final t = _beanieLine.tilt;
+  final t = beanieLine.tilt;
   final cuff0 = h.ring(0.72, 1, 0.06, tilt: t);
   final cuff1 = h.ring(0.88, 0.99, 0.06, tilt: t);
   final dome0 = h.ring(0.885, 0.97, 0.035, tilt: t);
@@ -406,7 +406,7 @@ void _buildBeanie(FacetBuilder b, FacetSpec s) {
   b.tube([cuff1, dome0], Tex.extra, [0.69, 0.66]);
 }
 
-void _paintBeanie(Painter p, FacetSpec s) {
+void paintBeanie(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
@@ -471,9 +471,9 @@ const hatBeanieCuff = AccessoryPart(
   id: 'hat_beanie_cuff',
   slot: PartSlot.head,
   label: 'Cuffed beanie',
-  build: _buildBeanie,
-  paint: _paintBeanie,
-  hatLine: _beanieLine,
+  build: buildBeanie,
+  paint: paintBeanie,
+  hatLine: beanieLine,
   channels: [ColorChannel.hat, ColorChannel.hatAccent],
   colorways: [
     Colorway('White', {ColorChannel.hat: 0xFFEDEDEA}),
