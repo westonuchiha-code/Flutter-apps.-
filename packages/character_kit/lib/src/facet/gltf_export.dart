@@ -63,6 +63,7 @@ const facetMaterialOf = {
   'hair': 'hair',
   'hat': 'body',
   'under': 'body',
+  'acc': 'hair',
   // (Two-sided, on the body's page: the hair's material.)
   'outer': 'hair',
 };

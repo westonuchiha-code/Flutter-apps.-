@@ -100,6 +100,25 @@ class FacetBuilder {
 
   Vector3 pos(int i) => _pos[i];
 
+  /// Adds everything in [o] (built for the same page).
+  void addAll(FacetBuilder o) {
+    final at = _pos.length;
+    _pos.addAll(o._pos);
+    _wt.addAll(o._wt);
+    _shade.addAll(o._shade);
+    for (final p in o._polys) {
+      _polys.add(_Poly([for (final i in p.idx) i + at], p.uv, p.normals));
+    }
+  }
+
+  /// Moves every corner point so far to where [f] puts it (hair pressed
+  /// down under a hat).
+  void reshape(Vector3 Function(Vector3 p) f) {
+    for (var i = 0; i < _pos.length; i++) {
+      _pos[i] = f(_pos[i]).clone();
+    }
+  }
+
   /// A flat polygon (3 or more corners, counter-clockwise from outside)
   /// with a texel per corner. [normals] replace the flat normal (faces
   /// that must not show a lighting crease).

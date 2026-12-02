@@ -6,11 +6,13 @@ import 'package:character_kit/facet.dart';
 
 import 'dart:typed_data';
 
+import 'package:character_kit/src/facet/accessories.dart' show chestSurface;
 import 'package:character_kit/src/facet/body.dart' show buildTorso;
+import 'package:character_kit/src/facet/wardrobe/chain.dart';
 import 'package:character_kit/src/facet/wardrobe/tee.dart';
 import 'package:character_kit/src/facet/wardrobe/track_jacket.dart';
 import 'package:engine3d/engine3d.dart'
-    show Matrix4, Quaternion, Vector3, loadGltfModel, updateSkins;
+    show Matrix4, Node, Quaternion, Vector3, loadGltfModel, updateSkins;
 import 'package:flutter_test/flutter_test.dart';
 
 CharacterDesign _baseOf(String body) =>
@@ -57,7 +59,7 @@ void main() {
       PartSlot.top => d.copyWith(top: part.id),
       PartSlot.bottom => d.copyWith(bottom: part.id),
       PartSlot.shoes => d.copyWith(shoes: part.id),
-      _ => d,
+      _ => d.copyWith(accessories: {part.slot: part.id}),
     };
   }
 
@@ -166,7 +168,8 @@ void main() {
           ),
           PartSlot.top => d.copyWith(top: p.id),
           PartSlot.bottom => d.copyWith(bottom: p.id),
-          _ => d.copyWith(shoes: p.id),
+          PartSlot.shoes => d.copyWith(shoes: p.id),
+          _ => d.copyWith(accessories: {p.slot: p.id}),
         };
         expect(mixed.validate(), isEmpty, reason: '${p.id} on $body');
         FacetModel.build(mixed.toSpec());
@@ -207,7 +210,7 @@ void main() {
       expect(b.parts['body']!.mesh.positions, a.parts['body']!.mesh.positions);
     }
     for (final p in wardrobeParts) {
-      final worn = wardrobeOutfit('crew_track')!.on(junoDesign);
+      final worn = wardrobeOutfit('crew_track_snapback')!.on(junoDesign);
       final pages = {
         for (final c in p.colorways)
           FacetModel.build(worn.withColorway(c).toSpec()).bodyPage.join(','),
@@ -398,6 +401,183 @@ void main() {
         tris += n.mesh?.triangleCount ?? 0;
       });
       expect(tris, model.triangleCount);
+    });
+  });
+
+  group('accessories: hats and a chain', () {
+    final hats = [
+      for (final p in wardrobeParts)
+        if (p is AccessoryPart && p.slot == PartSlot.head) p,
+    ];
+    final hairs = [for (final h in FacetParts.inSlot(PartSlot.hair)) h.id];
+
+    test('they are registered in their slots; hats say where they sit', () {
+      expect(hats.map((h) => h.id), [
+        'hat_bucket_soft',
+        'hat_snapback_flat',
+        'hat_snapback_flat_back',
+        'hat_beanie_cuff',
+      ]);
+      for (final h in hats) {
+        expect(h.hatLine, isNotNull, reason: h.id);
+        expect(FacetParts.find(PartSlot.head, h.id), same(h));
+      }
+      expect(
+        FacetParts.find(PartSlot.neck, 'neck_gold_medallion'),
+        same(neckGoldMedallion),
+      );
+      expect(neckGoldMedallion.hatLine, isNull);
+    });
+
+    test('every hat goes over every hair, on every body', () {
+      for (final base in facetBaseDesigns) {
+        for (final hair in hairs) {
+          for (final hat in hats) {
+            final d = wardrobeOutfits.first
+                .on(base)
+                .copyWith(hair: hair, accessories: {PartSlot.head: hat.id});
+            final why = '${hat.id} over $hair on ${base.name}';
+            expect(d.validate(), isEmpty, reason: why);
+            final spec = d.toSpec();
+            final m = FacetModel.build(spec);
+            // The hat piece is the accessory alone (a hair style's own hat
+            // is left off), within its budget.
+            final own = FacetBuilder(Tex.page.toDouble());
+            hat.build!(own, spec);
+            expect(m.parts['hat']!.mesh.triangleCount, own.triangleCount);
+            expect(own.triangleCount, lessThanOrEqualTo(hat.budget!));
+            expect(FacetParts.triangleCount(spec), m.triangleCount);
+            // No hair stands above the hat's edge: it is all under it.
+            final line = hat.hatLine!, hh = spec.head.height;
+            final hairMesh = m.parts['hair']!.mesh.positions;
+            for (var i = 0; i < hairMesh.length; i += 3) {
+              final edge =
+                  spec.chinY + line.y * hh + line.tilt * hairMesh[i + 2];
+              expect(hairMesh[i + 1], lessThan(edge), reason: why);
+            }
+            // The same hair without the hat does stand higher.
+            final bare = FacetModel.build(d.copyWith(accessories: {}).toSpec());
+            double top(FacetModel x) {
+              var y = -1.0;
+              final p = x.parts['hair']!.mesh.positions;
+              for (var i = 1; i < p.length; i += 3) {
+                if (p[i] > y) y = p[i];
+              }
+              return y;
+            }
+
+            expect(top(bare), greaterThan(top(m)), reason: why);
+            expect(
+              bare.parts['hair']!.mesh.triangleCount,
+              m.parts['hair']!.mesh.triangleCount,
+            );
+          }
+        }
+      }
+    });
+
+    test('a snapback worn backwards has its peak behind', () {
+      double reach(String id, double sign) {
+        final spec = junoDesign
+            .copyWith(accessories: {PartSlot.head: id})
+            .toSpec();
+        final p = FacetModel.build(spec).parts['hat']!.mesh.positions;
+        var far = 0.0;
+        for (var i = 2; i < p.length; i += 3) {
+          if (p[i] * sign > far) far = p[i] * sign;
+        }
+        return far;
+      }
+
+      final hh = juno.head.height;
+      expect(reach('hat_snapback_flat', 1), greaterThan(0.7 * hh));
+      expect(reach('hat_snapback_flat', -1), lessThan(0.62 * hh));
+      expect(reach('hat_snapback_flat_back', -1), greaterThan(0.8 * hh));
+      expect(reach('hat_snapback_flat_back', 1), lessThan(0.52 * hh));
+    });
+
+    test('the chain lies on whatever the torso wears', () {
+      for (final look in ['bucket_tee', 'crew_track_snapback']) {
+        for (final base in facetBaseDesigns) {
+          for (final open in [true, false]) {
+            final d = wardrobeOutfit(look)!.on(base).copyWith(outerOpen: open);
+            expect(d.validate(), isEmpty);
+            final spec = d.toSpec();
+            final b = FacetBuilder(Tex.page.toDouble());
+            neckGoldMedallion.build!(b, spec);
+            expect(
+              b.triangleCount,
+              lessThanOrEqualTo(neckGoldMedallion.budget!),
+            );
+            final p = b.build().mesh.positions;
+            var onChest = 0;
+            for (var i = 0; i < p.length; i += 3) {
+              // (Its two ends sit on the shoulders, beside the neck.)
+              if (p[i + 1] > spec.neckY) continue;
+              onChest++;
+              expect(
+                p[i + 2],
+                greaterThan(chestSurface(spec, p[i], p[i + 1]) + 0.005),
+                reason: '$look on ${base.name}, open $open',
+              );
+            }
+            expect(onChest, greaterThan(12));
+          }
+        }
+      }
+    });
+
+    test(
+      'they follow their joints: a hat the head, a chain the chest',
+      () async {
+        final c = await buildFacet(
+          wardrobeOutfit('crew_track_snapback')!.on(junoDesign).toSpec(),
+        );
+        Node piece(String n) =>
+            c.root.children.firstWhere((x) => x.name == 'skin:$n');
+        updateSkins(c.root);
+        final hat0 = Float32List.fromList(piece('hat').mesh!.positions);
+        final acc0 = Float32List.fromList(piece('acc').mesh!.positions);
+        c.joints['head']!.rotation = Quaternion.axisAngle(
+          Vector3(0, 1, 0),
+          0.6,
+        );
+        updateSkins(c.root);
+        expect(piece('hat').mesh!.positions, isNot(hat0));
+        expect(piece('acc').mesh!.positions, acc0);
+        c.joints['chest']!.rotation = Quaternion.axisAngle(
+          Vector3(1, 0, 0),
+          0.4,
+        );
+        updateSkins(c.root);
+        expect(piece('acc').mesh!.positions, isNot(acc0));
+        // Drawn over what they lie on.
+        expect(piece('acc').depthBias, greaterThan(piece('body').depthBias));
+        expect(piece('hat').depthBias, greaterThan(piece('hair').depthBias));
+        c.dispose();
+      },
+    );
+
+    test('designs with accessories survive JSON and export to .glb', () async {
+      final d = wardrobeOutfit('crew_track_snapback')!.on(keiDesign);
+      final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+      expect(back.accessories, d.accessories);
+      expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+      final model = FacetModel.build(back.toSpec());
+      expect(model.parts.keys, containsAll(['hat', 'acc', 'outer', 'under']));
+      final loaded = await loadGltfModel(exportFacetGlb(model), name: 'x');
+      var tris = 0;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        tris += n.mesh?.triangleCount ?? 0;
+      });
+      expect(tris, model.triangleCount);
+      expect(model.triangleCount, lessThanOrEqualTo(FacetBudget.full));
+      // Nothing worn: no pieces for it.
+      expect(FacetModel.build(juno).parts.containsKey('acc'), isFalse);
+      expect(
+        junoDesign.copyWith(accessories: {PartSlot.neck: 'nope'}).validate(),
+        isNotEmpty,
+      );
     });
   });
 }

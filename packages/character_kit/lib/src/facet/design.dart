@@ -459,6 +459,12 @@ class CharacterDesign {
         );
       }
       final spent = FacetParts.spent(spec);
+      for (final a in FacetParts.accessoriesOf(spec)) {
+        final most = a.budget;
+        if (most != null && (spent[a.slot] ?? 0) > most) {
+          out.add('${a.label}: ${spent[a.slot]} triangles (its budget: $most)');
+        }
+      }
       for (final p in [
         FacetParts.hair(hair)!,
         topPart!,
@@ -541,6 +547,14 @@ class CharacterDesign {
       outerShade: colors.containsKey(ColorChannel.outer)
           ? shade(ColorChannel.outerShade, ColorChannel.outer)
           : colors[ColorChannel.outerShade] ?? d.outerShade,
+      hat: colors[ColorChannel.hat] ?? d.hat,
+      hatShade: colors.containsKey(ColorChannel.hat)
+          ? shade(ColorChannel.hatShade, ColorChannel.hat)
+          : colors[ColorChannel.hatShade] ?? d.hatShade,
+      metal: colors[ColorChannel.metal] ?? d.metal,
+      metalShade: colors.containsKey(ColorChannel.metal)
+          ? shade(ColorChannel.metalShade, ColorChannel.metal, 0.1)
+          : colors[ColorChannel.metalShade] ?? d.metalShade,
       trim: colors[ColorChannel.trim] ?? d.trim,
       trimShade: colors.containsKey(ColorChannel.trim)
           ? shade(ColorChannel.trimShade, ColorChannel.trim)
@@ -640,6 +654,7 @@ class CharacterDesign {
       print: print,
       outerPart: shell.isEmpty ? null : outer,
       outer: shell,
+      accessories: {for (final e in accessories.entries) e.key.name: e.value},
       neckY: b.neckY,
       neckR: b.neckR,
       shoulderY: b.shoulderY,
@@ -797,6 +812,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     legPart: s.legPart,
     shoePart: s.shoePart,
     print: s.print,
+    accessories: s.accessories,
     outerPart: s.outerPart,
     outer: [
       for (final r in s.outer)

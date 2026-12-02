@@ -64,3 +64,21 @@ void nylonSheen(
     levels: 2,
   );
 }
+
+/// A cotton twill's slubs: scattered single texels of [light].
+void denimSpeckle(
+  Painter p,
+  double x0,
+  double y0,
+  double x1,
+  double y1,
+  int light,
+) => p.shape(
+  x0,
+  y0,
+  x1,
+  y1,
+  (x, y) => (x.floor() * 5 + y.floor() * 3) % 7 == 0,
+  light,
+  opacity: 0.3,
+);

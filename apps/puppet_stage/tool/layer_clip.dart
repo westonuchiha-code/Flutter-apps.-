@@ -145,7 +145,7 @@ ClipReport layerClips(
         'body' => bodyKinds[t],
         'under' => 0,
         'outer' => 7,
-        'hair' || 'hat' => 6,
+        'hair' || 'hat' || 'acc' => 6,
         _ => 5,
       });
     }

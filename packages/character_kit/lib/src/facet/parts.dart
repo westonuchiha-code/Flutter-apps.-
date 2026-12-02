@@ -1,4 +1,5 @@
 import 'body.dart';
+import 'accessories.dart';
 import 'fit.dart';
 import 'layer.dart';
 import 'mesh.dart';
@@ -39,11 +40,14 @@ abstract final class ColorChannel {
   static const sock = 'sock', sockShade = 'sockShade';
   static const outer = 'outer', outerShade = 'outerShade';
   static const trim = 'trim', trimShade = 'trimShade';
+  static const hat = 'hat', hatShade = 'hatShade';
+  static const metal = 'metal', metalShade = 'metalShade';
 
   static const all = [
     skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
-    blush, line, sock, sockShade, outer, outerShade, trim, trimShade,
+    blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
+    hat, hatShade, metal, metalShade,
   ];
 }
 
@@ -63,6 +67,12 @@ abstract final class FacetBudget {
     PartSlot.top: 290,
     PartSlot.bottom: 260,
     PartSlot.shoes: 150,
+    PartSlot.head: 150,
+    PartSlot.face: 60,
+    PartSlot.neck: 80,
+    PartSlot.wrists: 40,
+    PartSlot.back: 120,
+    PartSlot.held: 200,
   };
 }
 
@@ -289,8 +299,19 @@ class SockPart extends FacetPart {
     : super(slot: PartSlot.socks, channels: const [ColorChannel.sock]);
 }
 
-/// Something worn in an accessory slot. None are designed yet: this is
-/// the shape they will register in.
+/// Where a hat sits on the head, for the hair under it: its edge is [y]
+/// head heights above the chin at the middle of the head, rising [tilt]
+/// metres per metre toward the front; its inside stands [pad] head
+/// heights off the skull. Hair above the edge is pressed down inside the
+/// hat (see `accessories.dart`), so a hat goes over every hair style.
+class HatLine {
+  const HatLine(this.y, {this.tilt = 0, this.pad = 0.03});
+  final double y, tilt, pad;
+}
+
+/// Something worn in an accessory slot ([PartSlot.accessories]): built on
+/// the joints it follows, painted in its slot's own corner of the body
+/// page (a hat: [Tex.extra]; neckwear: [Tex.neckwear]).
 class AccessoryPart extends FacetPart {
   const AccessoryPart({
     required super.id,
@@ -298,14 +319,22 @@ class AccessoryPart extends FacetPart {
     required super.label,
     this.build,
     this.paint,
+    this.hatLine,
     super.fits,
     super.channels,
     super.triangles,
+    super.colorways,
   });
 
-  /// Adds its facets (one-sided, on the body page).
+  /// Adds its facets. A hat goes into the hat piece (one-sided, drawn
+  /// over the hair); everything else into the accessories piece
+  /// (two-sided, drawn just over the body).
   final void Function(FacetBuilder b, FacetSpec s)? build;
   final PartPaint? paint;
+
+  /// A hat: where it sits (the hair is pressed down under it, and the
+  /// hair style's own hat, if it has one, is left off).
+  final HatLine? hatLine;
 }
 
 /// Every part a character can be made from. The built-in ones are in
@@ -368,6 +397,15 @@ abstract final class FacetParts {
   /// The parts [s] names in place of its built-in styles (null: none).
   static TopPart? topOf(FacetSpec s) => top(s.topPart);
   static TopPart? outerOf(FacetSpec s) => top(s.outerPart);
+
+  /// What [s] wears in the accessory slot [slot], if anything.
+  static AccessoryPart? accessoryOf(FacetSpec s, PartSlot slot) =>
+      _as(slot, s.accessories[slot.name]);
+
+  /// Everything [s] wears in its accessory slots.
+  static List<AccessoryPart> accessoriesOf(FacetSpec s) => [
+    for (final slot in PartSlot.accessories) ?accessoryOf(s, slot),
+  ];
   static BottomPart? bottomOf(FacetSpec s) => bottom(s.legPart);
   static ShoePart? shoeOf(FacetSpec s) => shoes(s.shoePart);
 
@@ -386,7 +424,7 @@ abstract final class FacetParts {
     final head = FacetBuilder(Tex.facePage.toDouble());
     final skull = FacetBuilder(Tex.page.toDouble());
     buildHead(head, s, skull);
-    hairOf(s).build(b, hat, s);
+    buildHairAndAccessories(b, hat, b, s);
     return b.triangleCount +
         hat.triangleCount +
         head.triangleCount +
@@ -403,7 +441,11 @@ abstract final class FacetParts {
     }
 
     return {
-      PartSlot.hair: count((b, hat) => hairOf(s).build(b, hat, s)),
+      PartSlot.hair: count(
+        (b, hat) => buildHairAndAccessories(b, hat, b, s, accessories: false),
+      ),
+      for (final a in accessoriesOf(s))
+        a.slot: count((b, _) => a.build?.call(b, s)),
       PartSlot.top: count((b, _) {
         buildTorso(b, s);
         buildOuterShell(b, s);

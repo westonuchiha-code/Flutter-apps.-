@@ -170,6 +170,9 @@ List<TorsoRing> underShell(List<TorsoRing> inner, List<TorsoRing> shell) {
 
 /// The outline of [torso] at height [y] (the widest, where a hem doubles
 /// back), or null above and below it.
+TorsoRing? torsoOutlineAt(List<TorsoRing> torso, double y) =>
+    _outlineAt(torso, y);
+
 TorsoRing? _outlineAt(List<TorsoRing> torso, double y) {
   TorsoRing? best;
   for (var i = 0; i + 1 < torso.length; i++) {

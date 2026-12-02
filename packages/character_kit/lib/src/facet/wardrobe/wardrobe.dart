@@ -1,4 +1,6 @@
 import '../parts.dart';
+import 'chain.dart';
+import 'hats.dart';
 import 'jeans.dart';
 import 'sneakers.dart';
 import 'tee.dart';
@@ -14,4 +16,9 @@ const List<FacetPart> wardrobeParts = [
   sneakerWhiteChunky,
   jacketTrackStripe,
   pantsTrackSidestripe,
+  hatBucketSoft,
+  hatSnapbackFlat,
+  hatSnapbackTurned,
+  hatBeanieCuff,
+  neckGoldMedallion,
 ];

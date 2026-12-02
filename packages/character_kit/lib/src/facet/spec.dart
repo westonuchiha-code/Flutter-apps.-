@@ -135,6 +135,10 @@ class FacetPalette {
     this.outerShade = 0xFF14606E,
     this.trim = 0xFFF1E6CF,
     this.trimShade = 0xFFC2B49C,
+    this.hat = 0xFF4A6FA5,
+    this.hatShade = 0xFF2F4A78,
+    this.metal = 0xFFD8A83A,
+    this.metalShade = 0xFF9A6A1E,
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
   final int top, topShade, accent, accentShade, under;
@@ -143,6 +147,9 @@ class FacetPalette {
 
   /// Outerwear (jackets, coats) and its stripes, piping and ribs.
   final int outer, outerShade, trim, trimShade;
+
+  /// Headwear, and jewellery (chains, buckles).
+  final int hat, hatShade, metal, metalShade;
 }
 
 /// The head: sizes are in head heights.
@@ -230,6 +237,7 @@ class FacetSpec {
     this.print,
     this.outerPart,
     this.outer = const [],
+    this.accessories = const {},
   });
 
   final String name;
@@ -256,6 +264,10 @@ class FacetSpec {
   /// rings, hem to collar (the arms are then the jacket's sleeves).
   final String? outerPart;
   final List<TorsoRing> outer;
+
+  /// What is worn in the accessory slots: `AccessoryPart` ids by the
+  /// slot's name ('head', 'neck' ...).
+  final Map<String, String> accessories;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

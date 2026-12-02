@@ -14,6 +14,7 @@ class Outfit {
     this.print,
     this.outer,
     this.outerOpen = true,
+    this.accessories = const {},
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
@@ -22,6 +23,10 @@ class Outfit {
   /// Outerwear over the top, and whether it is worn open.
   final String? outer;
   final bool outerOpen;
+
+  /// What goes in the accessory slots (the character's own stay in the
+  /// slots this leaves empty).
+  final Map<PartSlot, String> accessories;
 
   /// Clothes colours by [ColorChannel].
   final Map<String, int> colors;
@@ -37,7 +42,7 @@ class Outfit {
     bottom: bottom,
     shoes: shoes,
     socks: d.socks,
-    accessories: d.accessories,
+    accessories: {...d.accessories, ...accessories},
     colors: {
       for (final e in d.colors.entries)
         // (Shades are worked out again from the new colours.)
@@ -56,6 +61,8 @@ class Outfit {
     ColorChannel.shoeShade,
     ColorChannel.outerShade,
     ColorChannel.trimShade,
+    ColorChannel.hatShade,
+    ColorChannel.metalShade,
   ];
 }
 
@@ -167,6 +174,96 @@ const wardrobeOutfits = [
       ColorChannel.bottom: 0xFF7C9CC2,
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFC79A57,
+    },
+  ),
+  // The hats and the chain (`look_crew_track` with its snapback and
+  // medallion; the bucket-hat tee and jeans; the beanie).
+  Outfit(
+    id: 'bucket_tee',
+    label: 'Bucket hat, medallion, tee and jeans',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    accessories: {
+      PartSlot.head: 'hat_bucket_soft',
+      PartSlot.neck: 'neck_gold_medallion',
+    },
+    colors: {
+      ColorChannel.top: 0xFFF2C230,
+      ColorChannel.accent: 0xFFF46A2C,
+      ColorChannel.under: 0xFF1F2B5A,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+      ColorChannel.hat: 0xFF6C8EBF,
+      ColorChannel.metal: 0xFFD8A83A,
+    },
+  ),
+  Outfit(
+    id: 'crew_track_snapback',
+    label: 'Track suit, snapback and medallion',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_track_stripe',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    accessories: {
+      PartSlot.head: 'hat_snapback_flat',
+      PartSlot.neck: 'neck_gold_medallion',
+    },
+    colors: {
+      ColorChannel.outer: 0xFF1F8F8F,
+      ColorChannel.trim: 0xFFF1E6CF,
+      ColorChannel.top: 0xFFF1E6CF,
+      ColorChannel.accent: 0xFFF1E6CF,
+      ColorChannel.under: 0xFF1F2B5A,
+      ColorChannel.bottom: 0xFF1F8F8F,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+      ColorChannel.hat: 0xFFCF3030,
+      ColorChannel.metal: 0xFFD8A83A,
+    },
+  ),
+  Outfit(
+    id: 'crew_track_snapback_back',
+    label: 'Tangerine track top, snapback backwards',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_track_stripe',
+    outerOpen: false,
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    accessories: {
+      PartSlot.head: 'hat_snapback_flat_back',
+      PartSlot.neck: 'neck_gold_medallion',
+    },
+    colors: {
+      ColorChannel.outer: 0xFFF37B28,
+      ColorChannel.trim: 0xFFF6F1E4,
+      ColorChannel.top: 0xFFF6F1E4,
+      ColorChannel.accent: 0xFFD8A83A,
+      ColorChannel.under: 0xFFD02A2A,
+      ColorChannel.bottom: 0xFF1F2B5A,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFF1F2B5A,
+      ColorChannel.hat: 0xFF1D2A4F,
+      ColorChannel.metal: 0xFFD8A83A,
+    },
+  ),
+  Outfit(
+    id: 'beanie_tee',
+    label: 'Beanie, number tee and jeans',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'bigNumber',
+    accessories: {PartSlot.head: 'hat_beanie_cuff'},
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.accent: 0xFFD8A83A,
+      ColorChannel.under: 0xFFD02A2A,
+      ColorChannel.bottom: 0xFF2C3C70,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFC79A57,
+      ColorChannel.hat: 0xFF7E1F2E,
     },
   ),
 ];

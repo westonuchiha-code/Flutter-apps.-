@@ -189,6 +189,22 @@ const _batches = <String, _Batch>{
     ],
     bodies: ['crew_track_tangerine', 'crew_track_night', 'crew_track'],
   ),
+  'batch3': (
+    looks: ['bucket_tee', 'crew_track_snapback'],
+    items: [
+      ('Bucket hat', 'bucket_tee', 'head'),
+      ('Snapback', 'crew_track_snapback', 'head'),
+      ('Snapback, backwards', 'crew_track_snapback_back', 'head'),
+      ('Beanie', 'beanie_tee', 'head'),
+      ('Medallion chain', 'bucket_tee', 'torso'),
+    ],
+    bodies: [
+      'crew_track_snapback',
+      'beanie_tee',
+      'bucket_tee',
+      'crew_track_snapback_back',
+    ],
+  ),
 };
 
 void main() {
@@ -309,6 +325,11 @@ void main() {
         ),
         'legs': (Vector3(0, spec0.hipsY * 0.5, 0), 2.6, 0.1),
         'feet': (Vector3(0, 0.1, 0.03), 1.05, 0.22),
+        'head': (
+          Vector3(0, spec0.chinY + spec0.head.height * 0.55, 0),
+          1.25,
+          0.06,
+        ),
       };
       for (final (row, (what, look, view)) in batch.items.indexed) {
         final (cc, pp) = await juno(look);
@@ -371,17 +392,17 @@ void main() {
     {
       final looks = [for (final id in batch.bodies) wardrobeOutfit(id)!];
       final people = <(String, CharacterDesign)>[
-        ('Juno', looks[0].on(junoDesign)),
-        ('Juno', looks[1].on(junoDesign)),
-        ('Kei', looks[2].on(keiDesign)),
-        ('Kei', looks[0].on(keiDesign)),
-        ('Bo', looks[1].on(boDesign)),
-        ('Bo', looks[2].on(boDesign)),
-        for (final (i, seed) in [3, 8, 12, 21].indexed)
-          (
-            'Random $seed',
-            looks[i % looks.length].on(CharacterDesign.random(seed)),
-          ),
+        for (final (i, (who, d)) in [
+          ('Juno', junoDesign),
+          ('Juno', junoDesign),
+          ('Kei', keiDesign),
+          ('Kei', keiDesign),
+          ('Bo', boDesign),
+          ('Bo', boDesign),
+          for (final seed in [3, 8, 12, 21])
+            ('Random $seed', CharacterDesign.random(seed)),
+        ].indexed)
+          (who, looks[i % looks.length].on(d)),
       ];
       final s = _Sheet(5, 2, 'One cut on every body (clean)');
       for (final (i, (who, d)) in people.indexed) {
@@ -402,7 +423,8 @@ void main() {
           lift: 0.15,
         );
         s.label(
-          '$who (${d.body}) · ${c.model.triangleCount} triangles',
+          '$who (${d.body}, hair ${d.hair}) · '
+          '${c.model.triangleCount} triangles',
           i % 5,
           i ~/ 5,
         );

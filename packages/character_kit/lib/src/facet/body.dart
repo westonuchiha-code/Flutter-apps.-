@@ -23,6 +23,10 @@ abstract final class Tex {
   /// facing at the right; the other half is its mirror image.
   static const outer = TexRect(0, 88, 32, 40);
 
+  /// What is worn round the neck (a chain and its pendant). Hats take
+  /// [extra].
+  static const neckwear = TexRect(104, 104, 24, 24);
+
   /// The head seen from its side: the face's edge at the left, the back
   /// of the head at the right, crown at the top.
   static const side = TexRect(64, 104, 40, 24);

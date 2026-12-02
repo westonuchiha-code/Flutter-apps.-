@@ -12,8 +12,10 @@ Built garments are registered parts in `lib/src/facet/wardrobe/` (`wardrobeParts
 |---|---|---|---|
 | Group 1, batch 1 | `tee_boxy_oversized`, `jeans_baggy_wide`, `shoe_sneaker_white_chunky` | tee 252 (torso 120 + arms 132), jeans 208, sneakers 152 (110 under long trousers) | T3 (`fit.dart`: `BodyForm`, garments cut from any body's form), first pieces of T10 (`patterns.dart`: denim weave, rib knit) and T11 (`prints.dart`: ringed planet, pixel ghost, big number 23), colourways per part, `Outfit` presets, shoes drop what long trousers hide |
 | Group 1, batch 2 | `jacket_track_stripe`, `pants_track_sidestripe` | jacket zipped 284 with its seat (torso 152 + arms 132); open over the tee 322 (shell 100 + tee's visible part 90 + sleeves 132); pants 160 | T1 (`layer.dart`: an open jacket is a two-sided shell over the top, clear of it, drawn after the body; the covered part of the top is not built; zipped it is the whole top), T7 stand collar, T10 nylon sheen, `outer`/`trim` colour channels, `CharacterDesign.outer` + `outerOpen` |
+| Group 1, batch 2b | (fix) | - | Open-jacket clipping: the top's rings under a shell sit at the shell's heights, the covered part of the top is its own piece drawn first, the front edge's facing lies on the top; `apps/puppet_stage/tool/layer_clip.dart` checks layers in motion |
+| Group 1, batch 3 | `hat_bucket_soft`, `hat_snapback_flat` (+ `hat_snapback_flat_back`, worn backwards), `hat_beanie_cuff`, `neck_gold_medallion` | bucket hat 70, snapback 54, beanie 70, chain 18 | Accessory slots built (`accessories.dart`): head and neck parts on their joints, in pieces of their own; hats go over every hair (`HatLine`: the hair is pressed down under the hat's edge); T8 (one cap, forward or backwards); `hat`/`metal` colour channels |
 
-Not yet built from Group 1: `hat_bucket_soft`, `hat_snapback_flat`, `neck_gold_medallion`, `jacket_windbreaker_colourblock`, `socks_crew_white`, `shoe_work_boot_timber`, `hat_beanie_cuff` (these need T1 layers, T7 collars/hoods, T8 brims and the accessory slots).
+Not yet built from Group 1: `jacket_windbreaker_colourblock`, `socks_crew_white`, `shoe_work_boot_timber` (hood: T7).
 
 ## 0. How to read this
 
@@ -153,13 +155,13 @@ Caps need a "worn backwards" flag and a "brim up/down" tilt where noted. Hair in
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `hat_bucket_soft` **(researched)** | Soft bucket hat | B1-1 (red), B1-7 (denim), B2-3 (black), B1-6 | Six-panel crown, low (about 0.4 head), brim ~0.25 head wide all round, sloping down; unstructured so the brim droops 10-20 degrees; two eyelets each side (painted). Existing `bucketHat` can be the base. | Denim `#6C8EBF` with white patch; black `#15151A` with silver pin dots; red `#C73A32`. | Over hair tufts/bobs. S/L/K. | A / E |
-| `hat_snapback_flat` | Flat-brim snapback | B1-1, B1-6, B1-14, B1-5, B3-13 | Structured high front panel, flat/slightly curved wide brim, plastic snap strap at the back (painted). Option: backwards. Brim 0.3 head. | Wool/twill; red `#CF3030`, navy `#1D2A4F`, blue/orange. Embroidery = original: "crown + star" badge. | Over short hair/braids. | A / E |
+| `hat_bucket_soft` **(researched)** **BUILT** | Soft bucket hat | B1-1 (red), B1-7 (denim), B2-3 (black), B1-6 | Six-panel crown, low (about 0.4 head), brim ~0.25 head wide all round, sloping down; unstructured so the brim droops 10-20 degrees; two eyelets each side (painted). Existing `bucketHat` can be the base. | Denim `#6C8EBF` with white patch; black `#15151A` with silver pin dots; red `#C73A32`. | Over hair tufts/bobs. S/L/K. | A / E |
+| `hat_snapback_flat` **BUILT** | Flat-brim snapback | B1-1, B1-6, B1-14, B1-5, B3-13 | Structured high front panel, flat/slightly curved wide brim, plastic snap strap at the back (painted). Option: backwards. Brim 0.3 head. | Wool/twill; red `#CF3030`, navy `#1D2A4F`, blue/orange. Embroidery = original: "crown + star" badge. | Over short hair/braids. | A / E |
 | `hat_dad_curved` | Curved-brim dad cap | B1-5, B1-14 (blue), B3-13 | Soft unstructured crown, strongly curved brim, strap/buckle back. | Faded navy `#27335F`, red brim `#B83030`. | | B / E |
 | `hat_trucker_5panel` | Mesh trucker / 5-panel cap | B2-4, B1-17 | Foam front panel (white/blue) + mesh back, curved brim, snap back; B1-17 variant: flat-top camp-style 5-panel with short brim, green. | Panel `#F4F4F0` with blue brim `#2B6FD6`; green `#3F8F58` + navy brim. Print: original "wave and sun" badge. | | B / E |
 | `hat_flat_cap_8panel` **(researched)** | Flat / newsboy cap | B1-15 | Eight wedge panels meeting at a top button, fuller soft crown pulled forward, short stiff peak, sits slightly tilted. Olive wool. | Olive `#5A6334` wool; also camel, grey herringbone. | Hair flips out under edge (mid hair). | B / M (round crown) |
 | `hat_beret_banded` | Beret with check band | B2-5 | Flat disc crown, overhang on one side, tiny stalk, painted check band at the edge. | Black `#18181C` + grey check band. | | B / E |
-| `hat_beanie_cuff` | Cuffed knit beanie | B1-20 (white), B2-13 (maroon, short), B3-5 (yellow), B3-17 (black, grey), B1-5 (black), B2-2 (grey) | Skull-hugging dome + folded cuff ring (separate band 8-10 tris); two heights (short "docker" and long). Painted rib lines. | White `#EDEDEA`, maroon `#7E1F2E`, yellow `#F1C21B`, black, grey `#8F949B`. | S/L/K. Hides hair top, hair flares at edge. | A / E |
+| `hat_beanie_cuff` **BUILT** | Cuffed knit beanie | B1-20 (white), B2-13 (maroon, short), B3-5 (yellow), B3-17 (black, grey), B1-5 (black), B2-2 (grey) | Skull-hugging dome + folded cuff ring (separate band 8-10 tris); two heights (short "docker" and long). Painted rib lines. | White `#EDEDEA`, maroon `#7E1F2E`, yellow `#F1C21B`, black, grey `#8F949B`. | S/L/K. Hides hair top, hair flares at edge. | A / E |
 | `hat_beanie_pattern_slouch` | Crochet/pattern slouchy beanie | B1-12 (green/white crochet), B2-6 (lime with pink dots) | Taller dome that slumps back a bit; painted pattern: crochet blocks, polka dots. | Lime `#8EDB4A` + pink dots `#F0527F`; mint/white crochet. | Pigtails/ties hang below | B / E |
 | `hat_wrap_fuzzy` | Fuzzy head wrap | B3-11 | Chunky fabric wrap, wide band + knot at the front; blue textured. | Cobalt mixed `#2D55B8` | Long straight hair below | C / M |
 | `hat_durag_bandana` | Durag / bandana cap | B3-4 (black durag with long tails), B1-9 (striped cap tied back) | Smooth cap hugging skull with a seam line and two ties/tail flaps at the back; B1-9 variant is a folded striped band at the brow. | Black `#16161A`; navy/white stripe `#1F2F5E` + `#F0F0F0`. | Hair hidden | B / E |
@@ -197,7 +199,7 @@ Lenses are flat quads with painted frame and gloss; no transparency (the engine 
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `neck_gold_medallion` | Thick gold chain with medallion | B1-1 (many), B1-5 | Chunky link ring around the neck draped to the chest, round medallion (0.15 head) hanging on it; 12-16 tris. Original medallion: a sun with a face. | Gold `#D8A83A` + highlight | Drapes over tops; clip to ring of torso | A / M (drape follows chest) |
+| `neck_gold_medallion` **BUILT** | Thick gold chain with medallion | B1-1 (many), B1-5 | Chunky link ring around the neck draped to the chest, round medallion (0.15 head) hanging on it; 12-16 tris. Original medallion: a sun with a face. | Gold `#D8A83A` + highlight | Drapes over tops; clip to ring of torso | A / M (drape follows chest) |
 | `neck_nameplate` | Nameplate chain | B1-8, B1-11 | Thin chain + wide plate (text block painted). | Gold; original name: "NOVA" / "RIO" etc. | | B / E |
 | `neck_long_pendant_cross` | Long chain with cross | B1-10, B2-11, B3-8, B3-... | Long chain reaching sternum/belly, cross pendant. | Silver `#C0C4CC`, gold | | A / E |
 | `neck_silver_links` | Silver link chain (single or layered) | B2-14, B3-16, B1-2 | Chain 8-10 tris, 2-3 layers at different lengths. | Silver | | A / E |
@@ -616,7 +618,7 @@ Principle: each group is ~8-12 items that produce at least two complete outfits 
 - **T11 - Print system.** A 40x40 paint region for chest prints, with original designs from section 3.
 
 ### Group 1 - "Crew core" (hip hop basics; tests T1, T3, T10) - 12 items
-1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` (built) 3. `pants_track_sidestripe` (built) 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` 6. `hat_snapback_flat` 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff`
+1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` (built) 3. `pants_track_sidestripe` (built) 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` (built) 6. `hat_snapback_flat` (built) 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` (built) 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff` (built)
 Outfits: track crew; windbreaker + baggy jeans + beanie; bucket-hat tee + jeans.
 
 ### Group 2 - "Overalls and layers" (T1, T2) - 10 items

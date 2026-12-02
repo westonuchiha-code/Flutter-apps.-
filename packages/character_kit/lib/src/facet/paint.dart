@@ -24,7 +24,12 @@ Uint32List paintBody(FacetSpec s, int scale) {
   _hand(p, s);
   _neck(p, s);
   _hair(p, s);
-  FacetParts.hairOf(s).paintExtra?.call(p, s);
+  // (A hat worn as an accessory takes the place of the hair style's own.)
+  final hat = FacetParts.accessoryOf(s, PartSlot.head);
+  if (hat?.hatLine == null) FacetParts.hairOf(s).paintExtra?.call(p, s);
+  for (final a in FacetParts.accessoriesOf(s)) {
+    a.paint?.call(p, s);
+  }
   if (s.head.sidePaint) _side(p, s);
   if (scale == 1) p.to15Bit();
   return p.px;

@@ -6,7 +6,7 @@ import 'package:engine3d/engine3d.dart';
 import 'body.dart';
 import 'emotion.dart';
 import 'face.dart';
-import 'hair.dart';
+import 'accessories.dart';
 import 'layer.dart';
 import 'mesh.dart';
 import 'paint.dart';
@@ -38,7 +38,8 @@ class FacetModel {
 
   /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
   /// 'outer' (the shell of a jacket worn open over the top) and 'under'
-  /// (what shows of the top under it),
+  /// (what shows of the top under it), 'acc' (accessories other than
+  /// hats),
   /// and 'skull' (the head's sides and back) if they have their own paint.
   final Map<String, FacetMesh> parts;
 
@@ -77,7 +78,8 @@ class FacetModel {
     buildHead(head, spec, skull);
     final hair = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
-    buildHair(hair, hat, spec);
+    final acc = FacetBuilder(Tex.page.toDouble());
+    buildHairAndAccessories(hair, hat, acc, spec);
     final outer = FacetBuilder(Tex.page.toDouble());
     buildOuterShell(outer, spec);
     return FacetModel._(
@@ -89,6 +91,7 @@ class FacetModel {
         if (skull.triangleCount > 0) 'skull': skull.build(),
         'hair': hair.build(),
         if (hat.triangleCount > 0) 'hat': hat.build(),
+        if (acc.triangleCount > 0) 'acc': acc.build(),
         if (under.triangleCount > 0) 'under': under.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
       },
@@ -361,6 +364,7 @@ Future<FacetCharacter> instantiateFacet(
     'hair': Surface(texture: page, lit: lit, doubleSided: true, name: 'hair'),
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
     'under': Surface(texture: page, lit: lit, name: 'under'),
+    'acc': Surface(texture: page, lit: lit, doubleSided: true, name: 'acc'),
     // (An open jacket shows its inside too.)
     'outer': Surface(texture: page, lit: lit, doubleSided: true, name: 'outer'),
   };
@@ -370,6 +374,8 @@ Future<FacetCharacter> instantiateFacet(
     'skull': 0.012,
     'hair': 0.03,
     'hat': 0.045,
+    // (Chains and the like lie on the clothes.)
+    'acc': 0.02,
     // (What an open jacket covers of the top always loses to the jacket
     // and its sleeves; the jacket itself sorts with the body.)
     'under': -0.03,
