@@ -125,6 +125,13 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   writing into the Cross-Save checkout. Apps change saves only through the
   sync's safety (backup, temp write, read back, swap; emulator closed).
 
+- **Characters get a full range of emotions** (owner's rule): once a new
+  character model's look is approved, give it a wide set of face expressions
+  by default (angry, sad, crying, surprised, scared, worried, determined,
+  smirk, winks, laughing, pout, sleepy, embarrassed, disgusted, excited,
+  thinking, plus lip-sync mouth shapes), not just a few. Don't spend that
+  work before the look is approved.
+
 - **Creative work uses only this repo's tools** (owner's rule): music,
   voices, pictures and video are made with our packages and apps (chip_synth,
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,
