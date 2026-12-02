@@ -14,3 +14,4 @@ here with what it's for and its status, so we gradually get to them.
 | 80s/90s anime faces + low-poly anime models (20) | face parts for the creator: eye styles, under-eye line detail, noses, mouths, brows (make our own variations); also colour and clothes reference | waiting; next after wardrobe batches |
 | PS1/PS2/Dreamcast-era game art (16) | atmosphere and environments, how textures are used, character models, faces and hair, art direction and colour | waiting; for sets/environments and the creator's look |
 | Grunge, punk, alt and plaid looks + sculpted trousers model (15) | clothing design and modelling reference | waiting; next wardrobe groups (grunge/thrift, gothic/punk) |
+| 80s/90s anime hair (20) + a cel-colouring guide | hair styles for the creator (big volume, mullets, bobs, curls, bangs, spikes, long manes), hair shading/shine, cel colouring | waiting; hair batch after face parts |
