@@ -8,7 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const library = ['mane80s', 'bluntBob', 'himeCut', 'heroSpikes'];
+  const library = [
+    'mane80s',
+    'bluntBob',
+    'himeCut',
+    'heroSpikes',
+    'wavyMane',
+    'tomboyCrop',
+    'mullet',
+    'highPonytail',
+  ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
   group('hair library', () {
@@ -121,6 +130,40 @@ void main() {
         expect(moved, greaterThan(at.length ~/ 3), reason: id);
         c.dispose();
       }
+    });
+
+    test('long hair lies down the back: its ends follow the chest', () async {
+      // (How many of the hair's points a turn of the chest alone moves
+      // differently from a turn of the whole head with it.)
+      Future<int> held(String id) async {
+        final c = await buildFacet(on(junoDesign, id).toSpec());
+        final hair = c.root.children.firstWhere((x) => x.name == 'skin:hair');
+        updateSkins(c.root);
+        final at = Float32List.fromList(hair.mesh!.positions);
+        c.joints['head']!.rotation = Quaternion.axisAngle(
+          Vector3(1, 0, 0),
+          0.5,
+        );
+        updateSkins(c.root);
+        final p = hair.mesh!.positions;
+        // A point all on the head swings by the head's whole turn; one
+        // partly on the chest by less.
+        final spec = c.model.spec;
+        var n = 0;
+        for (var i = 0; i < at.length; i += 3) {
+          if (at[i + 1] > spec.chinY - 0.3 * spec.head.height) continue;
+          final dz = (p[i + 2] - at[i + 2]).abs();
+          final full = (spec.neckY - at[i + 1]).abs() * 0.479; // sin(0.5)
+          if (dz < full * 0.8) n++;
+        }
+        c.dispose();
+        return n;
+      }
+
+      for (final id in ['himeCut', 'wavyMane', 'highPonytail']) {
+        expect(await held(id), greaterThan(8), reason: id);
+      }
+      expect(await held('bluntBob'), 0);
     });
 
     test('each tucks under a hat: nothing of it stands above the edge', () {
