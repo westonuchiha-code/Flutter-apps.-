@@ -231,6 +231,24 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
 - ⬜ **Later (note):** the XMB should support custom controllers and arcade sticks / fight pads
   (owner plans to buy a good arcade stick).
 
+## Proposed · a game that feels like its data is dying (owner's idea, 2026-12-02)
+
+- ⬜ **Atmospheric glitch game.** A modern-playing game whose look and sound come
+  from our own odd tools, so it looks and sounds like nothing else: otherworldly,
+  falling apart, data decaying. Not a whole game turned into noise: certain
+  textures, items, places or creatures are pushed through the strange processing
+  while the rest stays normal, so the strangeness means something.
+  Ideas from what we have: video_kit's 19 hardware/signal effects and Texture
+  Capture's console formats (CLUT, S3TC, VQ) as per-object "corruption" (an item
+  whose palette rots, a wall stuck in VQ artefacts, a creature that only exists
+  as a bad NTSC signal); engine3d's PS1 wobble/affine pushed past sane limits;
+  chip_synth's register quirks, speech chips and fx_kit for sound that degrades
+  with the world (pitch tables slipping, a chip losing channels, voices breaking
+  into SP0256 phonemes); decay as a game mechanic (things you rely on slowly
+  corrupt). Next step: a design pitch (story/setting left to the owner) and a
+  small "corruption kit" test scene before any game. Game engine work lives in
+  the Game Prototypes session, so plan it with that session.
+
 ## On hold · needs AI (voices or a language model)
 
 The owner won't pay a per-minute voice or AI service. These wait until voices can
