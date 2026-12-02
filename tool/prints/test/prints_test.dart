@@ -33,6 +33,13 @@ void main() {
         'slackr_brb_never',
         'slackr_not_trying',
         'slackr_skate_back',
+        'parody_starbugs',
+        'parody_spotifly',
+        'parody_apple_worm',
+        'parody_amazoff',
+        'parody_cringles',
+        'parody_nope',
+        'parody_roast_bird',
       ]) {
         expect(ids, contains(want));
       }
@@ -112,6 +119,7 @@ void main() {
             'cloth',
             'cloth_dark',
             'cloth_light',
+            'contrast',
           ], contains(i.role));
         }
       });

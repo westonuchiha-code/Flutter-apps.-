@@ -57,7 +57,7 @@ final _comets = PrintDesign(
   width: 32,
   height: 32,
   inks: const [
-    Ink('white', 0xF8F6EE),
+    Ink('white', 0xF8F6EE, 'contrast'),
     Ink('gold', 0xFFB81C),
     Ink('goldD', 0xB87408),
     Ink('trim', 0x12183A, 'cloth_dark'),
@@ -107,7 +107,7 @@ final _riverRats = PrintDesign(
   width: 32,
   height: 32,
   inks: const [
-    Ink('white', 0xF8F6EE),
+    Ink('white', 0xF8F6EE, 'contrast'),
     Ink('teal', 0x16A6A0),
     Ink('tealD', 0x0B6670),
     Ink('wave', 0x7FE0D8),
@@ -322,7 +322,7 @@ final _backNumber = PrintDesign(
   width: 40,
   height: 24,
   inks: const [
-    Ink('white', 0xF8F6EE),
+    Ink('white', 0xF8F6EE, 'contrast'),
     Ink('gold', 0xFFB81C),
     Ink('goldD', 0xB87408),
     Ink('trim', 0x12183A, 'cloth_dark'),

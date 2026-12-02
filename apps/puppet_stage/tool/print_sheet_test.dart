@@ -84,7 +84,12 @@ const _lav = 0xFF9AA0D6, _butter = 0xFFF2C230;
 /// (who, outfit, chest print, back print, cloth colour, extra).
 typedef _Look = (String, String, String?, String?, int, String);
 
-const _accents = {0xFFF4F2EA: 0xFF1B2452, 0xFF5A3B82: 0xFF2BA58A};
+const _accents = {
+  0xFFF4F2EA: 0xFF1B2452,
+  0xFF5A3B82: 0xFF2BA58A,
+  0xFF1A1C24: 0xFFF2B21C,
+  0xFFF1E6CF: 0xFF16A6A0,
+};
 
 const _sheets = <String, List<_Look>>{
   'tees_a': [
@@ -136,6 +141,28 @@ const _sheets = <String, List<_Look>>{
     ('kei', 'shooting_river_rats', null, null, 0, 'views'),
     ('juno', 'jersey_comets', null, null, 0, 'move'),
     ('kei', 'shooting_river_rats', null, null, 0, 'move'),
+  ],
+  // P3: the hockey jersey; crests on pale cloth.
+  'hockey': [
+    ('juno', 'jersey_walrus', null, null, 0, ''),
+    ('kei', 'jersey_walrus_navy', null, null, 0, ''),
+    ('bo', 'jersey_walrus', null, null, 0xFF1A1C24, 'black'),
+    ('juno', 'jersey_walrus', null, null, 0, 'views'),
+    ('bo', 'jersey_walrus_navy', null, null, 0, 'views'),
+    ('kei', 'jersey_walrus', null, null, 0, 'move'),
+    ('bo', 'jersey_comets', null, null, 0xFFF4F2EA, 'away white'),
+    ('kei', 'jersey_river_rats', null, null, 0xFFF1E6CF, 'cream'),
+  ],
+  // The Parody Pack (a group of its own).
+  'parody': [
+    ('juno', 'parody_starbugs', null, null, 0, ''),
+    ('kei', 'parody_spotifly', null, null, 0, ''),
+    ('bo', 'parody_apple_worm', null, null, 0, ''),
+    ('juno', 'parody_amazoff', null, null, 0, ''),
+    ('kei', 'parody_cringles', null, null, 0, ''),
+    ('bo', 'parody_nope', null, null, 0, ''),
+    ('juno', 'parody_roast_bird', null, null, 0, ''),
+    ('kei', 'parody_nope', null, null, 0xFFF4F2EA, 'white'),
   ],
   'slackr': [
     ('juno', 'slackr_purple', null, null, 0, ''),

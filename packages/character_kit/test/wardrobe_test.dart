@@ -27,6 +27,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('big prints', bigPrintTests);
   group('jerseys', jerseyTests);
+  group('hockey, pale cloth, the parody pack', p3Tests);
 
   // A body type no garment was ever looked at on: its form is estimated
   // from its joints.
@@ -1366,5 +1367,61 @@ void jerseyTests() {
       }
     }
     expect(bare, greaterThan(36 * 28 * 0.9));
+  });
+}
+
+void p3Tests() {
+  test('the hockey jersey: long sleeves, a name and number behind', () {
+    for (final id in ['jersey_walrus', 'jersey_walrus_navy']) {
+      for (final base in [...facetBaseDesigns, CharacterDesign.random(5)]) {
+        final d = wardrobeOutfit(id)!.on(base);
+        expect(d.validate(), isEmpty, reason: '$id on ${base.name}');
+        final spec = d.toSpec();
+        expect(spec.backPrint, jerseyBack);
+        expect(frontArtOf(spec)!.id, 'crest_walrus');
+        // The sleeve reaches the wrist: wider than the bare arm there.
+        final form = FacetParts.body(d.body)!.form;
+        final low = spec.arm.where((r) => r.t > 1.5 && r.t < 1.9);
+        expect(low, isNotEmpty);
+        expect(low.first.rx, greaterThan(form.wristR * 1.5));
+        FacetModel.build(spec);
+      }
+    }
+    final part = FacetParts.top('jersey_hockey')!;
+    expect(part.defaultFinish, FabricFinish.redraw);
+    expect(part.colorways.length, greaterThanOrEqualTo(4));
+  });
+
+  test('white letters turn dark on pale cloth', () {
+    final a = printArt('crest_comets_23')!;
+    final white = a.roles.indexOf('k');
+    expect(white, greaterThanOrEqualTo(0));
+    expect(a.colorOn(white, 0xFF1B2452), a.palette[white]);
+    final onWhite = a.colorOn(white, 0xFFF4F2EA);
+    expect(onWhite, isNot(a.palette[white]));
+    expect((onWhite >> 16) & 255, lessThan(80));
+    // Plain inks never change.
+    final ink = a.roles.indexOf('i');
+    expect(a.colorOn(ink, 0xFFF4F2EA), a.palette[ink]);
+  });
+
+  test('the parody pack is a group of its own', () {
+    expect(parodyPrints.length, 7);
+    for (final id in parodyPrints) {
+      expect(isParodyPrint(id), isTrue);
+      expect(printArt(id), isNotNull, reason: id);
+    }
+    // Every parody print is in the pack, and nothing else is.
+    expect(printArtIds.where(isParodyPrint).toSet(), parodyPrints.toSet());
+    expect(parodyOutfits.map((o) => o.print).toSet(), parodyPrints.toSet());
+    for (final o in wardrobeOutfits) {
+      expect(isParodyPrint(o.print), isFalse, reason: o.id);
+      expect(isParodyPrint(o.backPrint), isFalse, reason: o.id);
+    }
+    for (final o in parodyOutfits) {
+      final d = wardrobeOutfit(o.id)!.on(junoDesign);
+      expect(d.validate(), isEmpty, reason: o.id);
+      FacetModel.build(d.toSpec());
+    }
   });
 }

@@ -539,7 +539,7 @@ Source: 24 more reference photos (reference only, not copied into the repo). Sev
 | id | Garment | Build | P/D |
 |---|---|---|---|
 | `jersey_basketball_tank` **(built, P2)** | Basketball tank jersey | Sleeveless, deep armholes and a scoop or V neck with contrast trim bands, long loose body; a big number, an arched team word above it, a number on the back. Our team: e.g. "COMETS" 23, "RIVER RATS" 7 | A / E |
-| `jersey_hockey` | Hockey jersey | Very wide body and sleeves to the wrist, laced V collar, a big chest crest, two or three stripes round the sleeves and hem, number on the back and shoulders. Our crest: e.g. a snarling walrus in a ring | A / M (laced collar, width) |
+| `jersey_hockey` **(built, P3)** | Hockey jersey | Very wide body and sleeves to the wrist, laced V collar, a big chest crest, two or three stripes round the sleeves and hem, number on the back and shoulders. Our crest: e.g. a snarling walrus in a ring | A / M (laced collar, width) |
 | `shirt_shooting_warmup` **(built, P2)** | 90s warm-up shooting shirt | Loose short-sleeved pullover in two colour blocks: body one colour, V-neck and wide side panels (running into the sleeves) another, piped between; a quarter-zip or plain V. Our team word on the chest | A / E |
 
 ### Patterned knits (chunky sweaters as knit pattern tiles)
@@ -578,14 +578,21 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - **Clip check** (`layer_clip_scan_test.dart`, now takes `outfit^top`): both tops under the track jacket and the windbreaker scan like the tee does (no new pokes; shell sorts within the tee's range, a little more under the track jacket on Bo with the shooting shirt).
 - **Known limits:** the crests' inks are fixed (white and gold, white and teal), so they are weak on a white jersey; the hockey jersey's shoulder numbers and sleeve stripes are still to come.
 
+### Hockey jersey, pale cloth, the Parody Pack (P3, built)
+
+- **`jersey_hockey`** (`wardrobe/jersey_hockey.dart`): very wide body and sleeves to the wrist, a yoke over the shoulders in the trim colour, three stripes round each forearm and the hem, ribbed cuffs, a ribbed collar with a V in front laced across a dark placket (painted; the lace ends hang). Redraw knit by default. The walrus crest on the chest (`crest_walrus`), the wearer's name and number behind. Colourways: walrus white, walrus navy, black and gold, forest and cream. Outfits `jersey_walrus` (31), `jersey_walrus_navy` (8).
+  - Clip check: clean on its own. Under an open jacket it sorts through the shell about twice as often as the tee does (it is far wider than a jacket is cut for): wear it as the top layer.
+  - Not built: numbers on the shoulders. Both arms share one picture (the right arm's is the left's mirrored), so a number would read backwards on one of them; it needs a picture per arm.
+- **Crests on pale jerseys:** prints have a fifth colour role, `contrast` (its own colour on dark cloth, a dark ink on pale cloth). The white of `crest_comets_23`, `crest_river_rats_7` and `back_number_23` uses it, so they show on the away-white jersey.
+- **The Parody Pack** (the owner's decision: "Parody Pack exception" in CLAUDE.md; everything else keeps the no-brands rule). Seven joke tees after well-known brands, redrawn by us, names changed, the gag in the picture: `parody_starbugs` (a beetle in the green coffee badge), `parody_spotifly` (a fly and its buzz lines in the green circle), `parody_apple_worm` (a worm out of the bitten apple), `parody_amazoff` (the smile arrow as a frown, on a cardboard box), `parody_cringles` (the moustached can man cringing), `parody_nope` (the tick gone limp), `parody_roast_bird` (the blue bird served on a plate, an X flag in it). Black die-cut sticker edges except NOPE.
+  - **A group of its own:** ids `parody_*`; prints in `tool/prints/lib/src/designs/tees_parody.dart`; `parodyPrints`, `parodyOutfits` and `isParodyPrint` in `wardrobe/parody_pack.dart` (not in `wardrobeOutfits`). To remove: delete those two files and their lines in `tool/prints/lib/prints.dart`, `outfits.dart` and `facet.dart`, and run `make_print_data.dart`.
+
 ### Queue (from the later references; all our own, none built)
 
 - Front + back pairs: a small chest mark with a big back print; our own city-corner back print; a drink-label print with invented text; a one-ink collage; a pocket long-sleeve tee variant.
 - Fighting-game character-select grid ("SELECT YOUR FIGHTER", our own cast); a big-hat B-boy back print ("NO WORRIES"); an all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a "CYBERSPACE" keyboard-surfer airbrush; a cereal-mascot kids' club tee; a loud all-over sports graphic with a giant word across the back; "NO RULES" sticker letters with three skaters.
 - Rainforest souvenir tees (generic eco slogans only): a framed jungle scene with a jagged neon border; a 2 x 3 pop-art bird grid; a globe with trees and curved text; a three-panel jungle back print; a tribal border frame with a hem band.
 - Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs; a naive-painted tree and a folk-art jungle panel, on a **raglan crewneck sweatshirt** (ribbed cuffs and hem: a garment to build).
-
-- **Parody Pack** (asked for, not started): joke-brand sticker tees that lean on real brands' colours and lettering. This goes against this catalogue's own rule above ("no brands, logos") and CLAUDE.md's ("never copy logos, brands"), so it waits for the owner to change the rule in writing; if it goes ahead, the prints get a `parody` group of their own so they can be taken out in one step.
 
 ### Still to do for the jerseys and knits
 

@@ -20,7 +20,7 @@ Pixel Forge to edit them.
 * PS1 versions use at most 16 colours (a 4-bit CLUT); the tests check it,
   and that every pixel is in the declared palette. Clean versions stay under
   64 colours.
-* Palette roles: `ink` fixed colour; `cloth` the garment colour shows through
+* Palette roles: `ink` fixed colour; `contrast` its own colour on dark cloth and a dark ink on pale cloth; `cloth` the garment colour shows through
   (knock-out); `cloth_dark` / `cloth_light` the garment colour darker /
   lighter. `sheet.dart`'s `clothMapper` applies them.
 * A design is a `PrintDesign` (`lib/src/designs/*.dart`): a palette plus one
