@@ -17,7 +17,7 @@ const _white = 0xFFFFFFFF;
 /// are rings round the head's own outline, painted in [Tex.extra]; their
 /// moving parts are [FacetMover]s.
 
-Vector3 _mid(FacetBuilder b, List<int> ring) {
+Vector3 ringMid(FacetBuilder b, List<int> ring) {
   final c = Vector3.zero();
   for (final i in ring) {
     c.add(b.pos(i));
@@ -46,7 +46,7 @@ void _buildPropeller(FacetBuilder b, FacetSpec s) {
   final top = h.ring(1.09, 0.5, 0.04, tilt: t * 0.6);
   b.tube([edge, mid, top], Tex.extra, [hatVBand, 0.28, 0.04], capEnd: true);
   // The post.
-  final foot = _mid(b, top), tip = _propPivot(s);
+  final foot = ringMid(b, top), tip = _propPivot(s);
   final r = 0.022 * hh;
   final lo = <int>[], hi = <int>[];
   for (var k = 0; k < 3; k++) {
@@ -189,10 +189,10 @@ final hatPropellerBeanie = AccessoryPart(
 (double, double) _bandRadii(FacetSpec s) {
   final hh = s.head.height;
   final (w, _, _) = headOutline(s, 0.6);
-  return (w + 0.11 * hh, 0.71 * hh);
+  return (w + 0.12 * hh, 0.74 * hh);
 }
 
-const _bandZ = -0.03;
+const _bandZ = 0.04;
 
 /// Hair that would come through the band is tucked under it: points
 /// within the band's width, further out than the band, come in to it.
@@ -228,7 +228,7 @@ Vector3 _pressUnderBand(FacetSpec s, Vector3 p) {
 /// springs.
 void _buildAntennae(FacetBuilder b, FacetSpec s) {
   final hh = s.head.height;
-  final half = Vector3(0, 0, 0.045 * hh);
+  final half = Vector3(0, 0, 0.05 * hh);
   const steps = [-82.0, -55.0, -28.0, 0.0, 28.0, 55.0, 82.0];
   final rows = [
     for (final d in steps)
@@ -238,6 +238,15 @@ void _buildAntennae(FacetBuilder b, FacetSpec s) {
       }(),
   ];
   final inside = Vector3(0, s.chinY + 0.5 * hh, 0);
+  // (The band has some thickness: a rim along its front edge, so it shows
+  // from in front, not only from above.)
+  final rim = [
+    for (final d in steps)
+      () {
+        final (p, out) = _onBand(s, d);
+        return b.vert(p + half - out * (0.06 * hh), hatWt);
+      }(),
+  ];
   for (var i = 0; i + 1 < rows.length; i++) {
     final u0 = i / 6, u1 = (i + 1) / 6;
     b.polyFacing(
@@ -249,6 +258,16 @@ void _buildAntennae(FacetBuilder b, FacetSpec s) {
         Tex.extra.at(u1, 0.1),
       ],
       inside,
+    );
+    b.polyFacing(
+      [rows[i][1], rows[i + 1][1], rim[i + 1], rim[i]],
+      [
+        Tex.extra.at(u0, 0.12),
+        Tex.extra.at(u1, 0.12),
+        Tex.extra.at(u1, 0.3),
+        Tex.extra.at(u0, 0.3),
+      ],
+      inside - Vector3(0, 0, hh),
     );
   }
 }
@@ -462,7 +481,7 @@ void _buildCone(FacetBuilder b, FacetSpec s) {
   }
   final tip = b.vert(Vector3(0, s.chinY + 1.95 * hh, -0.13 * hh), hatWt);
   b.tube([base, mid], Tex.extra, [hatVBand, 0.3]);
-  final c = _mid(b, mid);
+  final c = ringMid(b, mid);
   for (var k = 0; k < 8; k++) {
     final k1 = (k + 1) % 8;
     b.polyFacing(
@@ -687,7 +706,7 @@ void _buildFedora(FacetBuilder b, FacetSpec s) {
   }
   b.tube([band, crown, top], Tex.extra, [hatVBand, 0.26, 0.08]);
   // The dent: the top sinks to a crease along its middle.
-  final c = b.vert(_mid(b, top) - Vector3(0, 0.07 * hh, 0), hatWt);
+  final c = b.vert(ringMid(b, top) - Vector3(0, 0.07 * hh, 0), hatWt);
   for (var k = 0; k < 8; k++) {
     b.polyFacing(
       [top[k], top[(k + 1) % 8], c],
@@ -1085,7 +1104,7 @@ final hatHalo = AccessoryPart(
 // Small shared things.
 
 /// A polygon that shows from both sides (the hat piece is one-sided).
-void _both(FacetBuilder b, List<int> q, List<(double, double)> tx) {
+void bothSides(FacetBuilder b, List<int> q, List<(double, double)> tx) {
   b.poly(q, tx);
   b.poly(q.reversed.toList(), tx.reversed.toList());
 }
@@ -1522,7 +1541,7 @@ void _buildCrown(FacetBuilder b, FacetSpec s) {
     final u0 = k / 8, u1 = (k + 1) / 8;
     // The band, then a point over each of its sides; all seen from
     // inside too.
-    _both(
+    bothSides(
       b,
       [foot[k], foot[k1], brow[k1], brow[k]],
       [
@@ -1533,7 +1552,7 @@ void _buildCrown(FacetBuilder b, FacetSpec s) {
       ],
     );
     final tip = b.vert((b.pos(tips[k]) + b.pos(tips[k1])) / 2.0, hatWt);
-    _both(
+    bothSides(
       b,
       [brow[k], brow[k1], tip],
       [
@@ -1623,21 +1642,55 @@ const hatCrownKing = AccessoryPart(
 // ---------------------------------------------------------------------------
 // hat_tiara_queen
 
-const _tiaraLine = HatLine(0.95, tilt: 0.1, pad: 0.0);
+/// Where the tiara lies: across the hairline, from behind one ear over
+/// the brow to behind the other (head heights above the chin at the
+/// middle of the head, the slope that lifts its front, and how far off
+/// the skull).
+const _tiaraY = 0.9, _tiaraTilt = -0.28, _tiaraPad = 0.085;
 
-/// A queen's tiara: a slim circlet, rising in front to three slender
-/// arches with a jewel in each.
+/// Hair in the tiara's way is tucked under it.
+Vector3 _pressUnderTiara(FacetSpec s, Vector3 p) {
+  final hh = s.head.height;
+  if (p.z < -0.05 * hh) return p;
+  final line = s.chinY + _tiaraY * hh + _tiaraTilt * p.z;
+  if ((p.y - line).abs() > 0.09 * hh) return p;
+  final (w, f, _) = headOutline(s, 0.6);
+  final rx = w + (_tiaraPad - 0.02) * hh, rz = f + (_tiaraPad - 0.02) * hh;
+  final d = math.sqrt(p.x * p.x / (rx * rx) + p.z * p.z / (rz * rz));
+  return d <= 1 ? p : Vector3(p.x / d, p.y, p.z / d);
+}
+
+/// A queen's tiara: a fine band across the hairline, rising over the
+/// brow to three slender arches with a drop jewel in each.
 void _buildTiara(FacetBuilder b, FacetSpec s) {
   final h = HatBuilder(b, s);
-  final t = _tiaraLine.tilt;
-  final foot = h.ring(0.95, 0.74, 0, tilt: t, square: 0);
-  final rim = h.ring(1.01, 0.75, 0, tilt: t, square: 0);
-  final arch = h.ring(1.2, 0.8, 0, tilt: t, square: 0);
-  final peak = h.ring(1.34, 0.84, 0, tilt: t, square: 0);
-  for (var k = 0; k < 8; k++) {
-    final k1 = (k + 1) % 8;
+  final foot = h.ring(_tiaraY, 1, _tiaraPad, tilt: _tiaraTilt, square: 0);
+  final rim = h.ring(
+    _tiaraY + 0.045,
+    1,
+    _tiaraPad,
+    tilt: _tiaraTilt,
+    square: 0,
+  );
+  final arch = h.ring(
+    _tiaraY + 0.17,
+    1.02,
+    _tiaraPad,
+    tilt: _tiaraTilt,
+    square: 0,
+  );
+  final peak = h.ring(
+    _tiaraY + 0.27,
+    1.04,
+    _tiaraPad,
+    tilt: _tiaraTilt,
+    square: 0,
+  );
+  // (Only its front: from the side of the head round the brow.)
+  for (var k = 1; k < 6; k++) {
+    final k1 = k + 1;
     final u0 = k / 8, u1 = (k + 1) / 8;
-    _both(
+    bothSides(
       b,
       [foot[k], foot[k1], rim[k1], rim[k]],
       [
@@ -1647,12 +1700,10 @@ void _buildTiara(FacetBuilder b, FacetSpec s) {
         Tex.extra.at(u0, 0.5),
       ],
     );
-    // The arches: over the front and the two sides beside it, the middle
-    // one tallest.
     if (k < 2 || k > 4) continue;
     final from = k == 3 ? peak : arch;
     final tip = b.vert((b.pos(from[k]) + b.pos(from[k1])) / 2.0, hatWt);
-    _both(
+    bothSides(
       b,
       [rim[k], rim[k1], tip],
       [
@@ -1697,7 +1748,7 @@ const hatTiaraQueen = AccessoryPart(
   label: "Queen's tiara",
   build: _buildTiara,
   paint: _paintTiara,
-  hatLine: _tiaraLine,
+  pressHair: _pressUnderTiara,
   channels: [ColorChannel.hat, ColorChannel.hatAccent, ColorChannel.hatTrim],
   colorways: [
     Colorway('Silver, sapphire', {

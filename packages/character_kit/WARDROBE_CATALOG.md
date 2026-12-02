@@ -31,23 +31,23 @@ Moving parts are animated (a spin, a wobble or a bob driven by time and the head
 | `hat_top` | Top hat | Tall cylinder, flat brim, band | **BUILT** (fun hats 1) |
 | `hat_hatter` | Oversized tilted top hat | Flared crown, band with a tag tucked in it (our own design) | **BUILT** (fun hats 2) |
 | `hat_fedora_band` | Fedora | Pinched crown, brim, ribbon (also in 2.2) | **BUILT** (fun hats 2) |
-| `hat_drinking` | Drinking hat | Helmet holding two soda cans, straws to the mouth | planned |
+| `hat_drinking` | Drinking hat | Helmet holding two soda cans, straws to the mouth | **BUILT** (fun hats 4) |
 | `hat_ufo` | UFO hat | Saucer on the head, a little dome, lights | **BUILT** (fun hats 2) |
 | `hat_antennae` | Alien antennae headband | Two bobbles on springs that wobble | **BUILT** (fun hats 1) |
-| `hat_cooking_pot` | Cooking pot | Worn upside down, handle sticking out | planned |
-| `hat_slime` | Slime monster | Goopy blob with eyes, drips that jiggle | planned |
+| `hat_cooking_pot` | Cooking pot | Worn upside down, handle sticking out | **BUILT** (fun hats 4) |
+| `hat_slime` | Slime monster | Goopy blob with eyes, drips that jiggle | **BUILT** (fun hats 4) |
 | `hat_skull_cap` | Skull cap | Fitted cap, no cuff | **BUILT** (fun hats 3) |
 | `hat_bandana_tied` | Bandana | Tied on the head, knot and tails behind | **BUILT** (fun hats 3) |
 | `hat_crown_king` | King's crown | Tall, points, gems | **BUILT** (fun hats 3) |
 | `hat_tiara_queen` | Queen's crown / tiara | Daintier, arched | **BUILT** (fun hats 3) |
 | `hat_beanie_cat_ears` | Cat-ear beanie | Knit beanie with two cat ears on top | **BUILT** (fun hats 3) |
-| `hat_squid` | Squid hat | A squid draped over the head, tentacles hanging and wobbling | planned |
+| `hat_squid` | Squid hat | A squid draped over the head, tentacles hanging and wobbling | **BUILT** (fun hats 4) |
 | `hat_rat_ears` | Rat ears | Round rat ears on a band or beanie (a nod to Rat Quest; our own design) | **BUILT** (fun hats 3) |
-| `hat_rice_cone` | Conical straw hat | Wide straw cone with a chin strap | planned |
-| `hat_bow_big` | Big hair bow | | planned |
-| `hat_horns` | Horns | Devil pair or curling ram pair | planned |
+| `hat_rice_cone` | Conical straw hat | Wide straw cone with a chin strap | **BUILT** (fun hats 4) |
+| `hat_bow_big` | Big hair bow | | **BUILT** (fun hats 4) |
+| `hat_horns`, `hat_horns_ram` | Horns | Devil pair or curling ram pair | **BUILT** (fun hats 4) |
 | `hat_halo` | Halo | Floats above the head, bobbing gently | **BUILT** (fun hats 2) |
-| `hat_brain` | Exposed brain | Cartoon brain on top of the head, comic not gory | planned |
+| `hat_brain` | Exposed brain | Cartoon brain on top of the head, comic not gory | **BUILT** (fun hats 4) |
 
 ## 0. How to read this
 

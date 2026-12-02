@@ -283,6 +283,47 @@ const _batches = <String, _Batch>{
       'tee_and_jeans_night+hat_tiara_queen',
     ],
   ),
+  'fun4': (
+    looks: ['tee_and_jeans+hat_drinking', 'crew_track+hat_horns_ram'],
+    items: [
+      ('Cooking pot', 'tee_and_jeans_night+hat_cooking_pot', 'tallhead'),
+      ('Conical straw hat', 'tee_and_jeans+hat_rice_cone', 'tallhead'),
+      ('Big bow', 'tee_and_jeans_butter+hat_bow_big', 'tallhead'),
+      ("Devil's horns", 'tee_and_jeans_night+hat_horns', 'tallhead'),
+      ("Ram's horns", 'crew_track+hat_horns_ram', 'tallhead'),
+      ('Drinking hat', 'tee_and_jeans+hat_drinking', 'tallhead'),
+      (
+        'Tiara (across the hairline)',
+        'tee_and_jeans_night+hat_tiara_queen',
+        'head',
+      ),
+      ('Rat ears (band shows)', 'tee_and_jeans+hat_rat_ears', 'tallhead'),
+      ('Antennae (band shows)', 'crew_track+hat_antennae', 'tallhead'),
+    ],
+    bodies: [
+      'tee_and_jeans_night+hat_cooking_pot',
+      'tee_and_jeans+hat_rice_cone',
+      'tee_and_jeans_butter+hat_bow_big',
+      'tee_and_jeans_night+hat_horns',
+      'crew_track+hat_horns_ram',
+      'tee_and_jeans+hat_drinking',
+    ],
+  ),
+  'fun5': (
+    looks: ['tee_and_jeans+hat_squid', 'tee_and_jeans_night+hat_slime'],
+    items: [
+      ('Slime monster', 'tee_and_jeans_night+hat_slime', 'tallhead'),
+      ('Squid', 'tee_and_jeans+hat_squid', 'tallhead'),
+      ('Brain', 'tee_and_jeans_butter+hat_brain', 'tallhead'),
+    ],
+    bodies: [
+      'tee_and_jeans_night+hat_slime',
+      'tee_and_jeans+hat_squid',
+      'tee_and_jeans_butter+hat_brain',
+      'crew_track+hat_squid',
+      'tee_and_jeans+hat_brain',
+    ],
+  ),
 };
 
 /// The look called [look] on [base]: an outfit's id, or one with a hat

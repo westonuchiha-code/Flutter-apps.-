@@ -857,6 +857,15 @@ void main() {
         ('hat_rat_ears', 0),
         ('hat_crown_king', 0),
         ('hat_tiara_queen', 0),
+        ('hat_cooking_pot', 0),
+        ('hat_rice_cone', 0),
+        ('hat_bow_big', 0),
+        ('hat_horns', 0),
+        ('hat_horns_ram', 0),
+        ('hat_drinking', 0),
+        ('hat_slime', 3),
+        ('hat_squid', 6),
+        ('hat_brain', 1),
       ]) {
         final part = FacetParts.find(PartSlot.head, id) as AccessoryPart;
         expect(wardrobeParts, contains(part));
@@ -909,9 +918,9 @@ void main() {
           // ... and none of it stands through the band: within the
           // band's width nothing is higher than the band's top.
           final hh = m.spec.head.height;
-          final top = m.spec.chinY + (0.5 + 0.71) * hh;
+          final top = m.spec.chinY + (0.5 + 0.74) * hh;
           for (var i = 0; i < a.length; i += 3) {
-            if ((a[i + 2] + 0.03 * hh).abs() < 0.1 * hh) {
+            if ((a[i + 2] - 0.04 * hh).abs() < 0.1 * hh) {
               expect(a[i + 1], lessThanOrEqualTo(top), reason: hair);
             }
           }
