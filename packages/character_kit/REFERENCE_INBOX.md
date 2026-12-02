@@ -15,3 +15,7 @@ here with what it's for and its status, so we gradually get to them.
 | PS1/PS2/Dreamcast-era game art (16) | atmosphere and environments, how textures are used, character models, faces and hair, art direction and colour | waiting; for sets/environments and the creator's look |
 | Grunge, punk, alt and plaid looks + sculpted trousers model (15) | clothing design and modelling reference | waiting; next wardrobe groups (grunge/thrift, gothic/punk) |
 | 80s/90s anime hair (20) + a cel-colouring guide | hair styles for the creator (big volume, mullets, bobs, curls, bangs, spikes, long manes), hair shading/shine, cel colouring | waiting; hair batch after face parts |
+| More hair (6), Harajuku punk/decora + otaku + 80s idol fashion (8) | added to hair1 and batch5 | waiting |
+| Tees: drink-label, collage, front+back city print, pocket long-sleeve (5) | print styles | passed to the prints agent |
+| Jackets (5): bomber, cord work jacket, fur-hood sherpa parkas, varsity | Group 2 outerwear | waiting |
+| Jeans (16): giant 90s raver/skater flares, side stripes, embroidered back pockets, cargo, ripped, painted, bondage | bottoms batch: upgrade the baggy jeans + variants | waiting |
