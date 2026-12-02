@@ -44,6 +44,34 @@ def fill(x, bad):
     return flat.reshape(x.shape)
 
 
+PAIRS = [(1, 4), (2, 5), (3, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16), (17, 18),
+         (19, 20), (21, 22), (23, 24), (25, 26), (27, 28), (29, 30), (31, 32)]
+
+
+def side_bias(w):
+    """How far each landmark's mean sits from a left-right even body."""
+    m = np.nanmean(w, axis=0); b = np.zeros_like(m); M = np.array([-1.0, 1.0, 1.0])
+    b[0] = m[0] * np.array([1.0, 0.0, 0.0])
+    for l, r in PAIRS:
+        sym = (m[l] + m[r] * M) / 2; b[l] = m[l] - sym; b[r] = m[r] - sym * M
+    return b
+
+
+# The tracker's 3D landmarks lean to one side (the left shoulder and knee a
+# few cm lower than the right, in every video and dancer).  "bias":
+# "estimate" measures that over a long stretch of varied dancing ("biasRange",
+# seconds) and saves it as bias.json; a path uses one measured before.
+bias = np.zeros((33, 3))
+if cfg.get('bias') == 'estimate':
+    t0, t1 = cfg.get('biasRange', [0, 1e9]); parts = []
+    for name in cfg.get('biasTracks', list(cfg['tracks'])):
+        d = np.load(os.path.join(base, cfg['tracks'][name]['file'])); f = float(d['fps'])
+        parts.append(side_bias(d['world'][int(t0 * f):int(min(t1 * f, len(d['world']))), 0]))
+    bias = np.mean(parts, axis=0)
+    json.dump(np.round(bias, 4).tolist(), open(os.path.join(base, 'bias.json'), 'w'))
+elif cfg.get('bias'):
+    bias = np.array(json.load(open(os.path.join(base, cfg['bias']))))
+
 tracks = {}
 vid = cv2.VideoCapture(os.path.join(base, cfg['video']))
 size = [int(vid.get(cv2.CAP_PROP_FRAME_WIDTH)), int(vid.get(cv2.CAP_PROP_FRAME_HEIGHT))]
@@ -51,7 +79,7 @@ mincut, beta = cfg.get('smooth', [2.2, 5.0])
 for name, tr in cfg['tracks'].items():
     d = np.load(os.path.join(base, tr['file']))
     fps = float(d['fps'])
-    img = d['img'][:, 0]; world = d['world'][:, 0]; vis = d['vis'][:, 0]
+    img = d['img'][:, 0]; world = d['world'][:, 0] - bias; vis = d['vis'][:, 0]
     hip = img[:, [23, 24], 0].mean(axis=1)
     bad = np.isnan(hip)
     # The track belongs to this dancer while its hips stay in its strip.

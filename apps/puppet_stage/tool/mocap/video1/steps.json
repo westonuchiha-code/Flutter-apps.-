@@ -255,5 +255,14 @@
  "sheetRows": [
   150,
   1000
+ ],
+ "bias": "estimate",
+ "biasRange": [
+  5.5,
+  52
+ ],
+ "biasTracks": [
+  "A",
+  "B"
  ]
 }

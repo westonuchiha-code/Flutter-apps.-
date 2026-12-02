@@ -19,7 +19,11 @@ measuring.
 2. **Prepare** (`prep.py STEPS.json OUTDIR [--sheets]`): drops frames where
    a track left its dancer or the camera cut, fills the gaps, smooths
    (One-Euro filter run forwards and backwards: no lag, snaps stay), turns
-   the landmarks upright (a camera looking down tips them forward) and
+   the landmarks upright (a camera looking down tips them forward), takes
+   out the tracker's lean to one side (`"bias": "estimate"` measures it
+   over `biasRange` seconds of varied dancing and saves `bias.json`; the
+   3D landmarks had the left shoulder and knee a few cm low in every
+   video, which twisted the chest and pulled one arm into the body) and
    writes one JSON per step and dancer. `--sheets` draws the skeleton over
    frames of each step: look at them before going on. `shots.py` lists a
    video's shots and who is in them full-body (pick wide shots, skip
@@ -37,7 +41,19 @@ measuring.
    front; exaggeration; then the legs: which feet stand on the floor,
    which stand still (planted) and which slide, the hips' height, sway
    and travel from that, planted feet locked, and two-bone leg IK for
-   Juno's own leg lengths. It checks on the real character that the keys
+   Juno's own leg lengths. Last, the **self-collision pass**
+   (`tool/self_collision.dart`: capsules and balls on Juno's joints,
+   sized from her spec): every key and seven poses on the way to the next
+   are checked on the real character, and what goes through something is
+   pushed out and solved again until nothing over a few mm is left: a foot
+   or shin away from the other leg (the planted foot stays, the other gives
+   way; a planted foot moves by one amount for as long as it stands), knees
+   apart, a hand or fore arm out of the torso, hips, head or thigh along
+   the surface's normal (arm IK from the shoulder), elbows out of the chest,
+   two crossing arms apart. Pushes ease in and out over neighbouring keys.
+   The run prints the deepest overlap before and after per step
+   (`"collide": false` skips the pass, `collideRounds` limits it). It
+   checks on the real character that the keys
    put the ankles where intended, and writes the keys (8 per beat) to
    `lib/src/moves_dance_data.dart` plus `cycles.json` beside each
    `steps.json`. Moves not made again in a run stay in the data file.
@@ -78,7 +94,10 @@ dancer faces), `image` (pixels), `lost` (frames to keep out of a cycle).
 First the step settings (which shot and cycle, gains), then by hand in
 `moves_dance.dart` (`_polish`, upper body only: the legs are solved for
 planted feet). `test/moves_more_test.dart` checks loops, beats, that the
-whole body moves and that planted feet stay put.
+whole body moves and that planted feet stay put;
+`test/dance_collision_test.dart` scans every step at 60 fps for parts going
+through each other (nothing over 1.2 cm). `tool/juno_clips_test.dart` prints
+the same check for every clip it renders, crossfades included.
 
 ## Scripts in the repo
 

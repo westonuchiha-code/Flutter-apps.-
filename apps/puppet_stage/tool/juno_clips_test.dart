@@ -18,6 +18,8 @@ import 'package:puppet_stage/src/moves_dance.dart';
 import 'package:puppet_stage/src/moves_more.dart' show jumpTimings;
 import 'package:puppet_stage/src/moves.dart';
 
+import 'self_collision.dart';
+
 import 'gif_writer.dart';
 
 /// One move (or part of one) in a clip. It fades in over [fade] seconds
@@ -186,7 +188,7 @@ final clips = <ClipSpec>[
   ClipSpec(
     '07_dance_long',
     routine([
-      'runningMan', 'rogerRabbit', 'smurf', 'wop', 'roboCop', 'cabbagePatch', //
+      'runningMan', 'rogerRabbit', 'smurf', 'wop', 'cabbagePatch', 'roboCop', //
     ]),
     delay: 4,
     size: 400,
@@ -577,6 +579,7 @@ void main() {
         b.hipsY,
         liftRef: FacetCharacter.liftRef,
       );
+      final shape = BodyShape.facet(juno)..calibrate(jointWorlds(b.root));
       final cl = clipsFor(c);
       for (final s in spec.segs) {
         expect(cl.containsKey(s.move), isTrue, reason: s.move);
@@ -587,12 +590,26 @@ void main() {
       final dt = spec.delay / 100;
       final n = (spec.total / dt).round();
 
-      // Pass 1: poses, floor and foot checks.
+      // Pass 1: poses, floor and foot checks, and whether any part of her
+      // goes through another (frame by frame, crossfades included).
       final frames = <Frame>[];
+      final clipping = <String, (double, double)>{};
       for (var k = 0; k < n; k++) {
         poseAt(c, cl, spec, k * dt);
         frames.add(measure(b));
+        for (final h in shape.check(jointWorlds(b.root), over: 0.005)) {
+          if (h.depth > (clipping[h.pair]?.$1 ?? 0)) {
+            clipping[h.pair] = (h.depth, k * dt);
+          }
+        }
       }
+      final deep = clipping.entries.toList()
+        ..sort((p, q) => q.value.$1.compareTo(p.value.$1));
+      // ignore: avoid_print
+      print(
+        '${spec.file} self-collision: '
+        '${deep.isEmpty ? 'none over 0.5 cm' : deep.take(6).map((e) => '${e.key} ${(e.value.$1 * 100).toStringAsFixed(1)} cm at ${e.value.$2.toStringAsFixed(2)} s').join(', ')}',
+      );
       var worst = 9.0;
       var worstK = 0;
       for (final (k, f) in frames.indexed) {

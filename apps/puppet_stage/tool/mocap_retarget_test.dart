@@ -21,6 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puppet_stage/src/cast.dart' show euler;
 import 'package:puppet_stage/src/movie.dart' show toEuler;
 
+import 'self_collision.dart';
+
 // MediaPipe pose landmark numbers.
 const _nose = 0, _earL = 7, _earR = 8;
 const _shL = 11, _shR = 12, _elL = 13, _elR = 14, _wrL = 15, _wrR = 16;
@@ -165,7 +167,7 @@ double _smooth(double x) {
 
 /// The puppet the motion is fitted to.
 class Skeleton {
-  Skeleton(this.bind, this.liftRef) {
+  Skeleton(this.bind, this.liftRef, {this.toe = 0.15, this.heel = 0.065}) {
     for (final s in ['L', 'R']) {
       hipOffset[s] = bind['upperLeg$s']! - bind['hips']!;
       thigh[s] = bind['lowerLeg$s']! - bind['upperLeg$s']!;
@@ -183,7 +185,7 @@ class Skeleton {
   double get size => hipsY / liftRef;
 
   /// How far in front of / behind the ankle the sole reaches.
-  static const toe = 0.15, heel = 0.065;
+  final double toe, heel;
 
   /// Height of the ankle when the foot, pitched by [p], rests on the floor.
   double ankleOnFloor(double p) =>
@@ -583,7 +585,27 @@ List<double> _circSmooth(List<double> a, int passes) {
   return x;
 }
 
-Result retarget(Track t, StepCfg c, Skeleton sk, double beatFrames) {
+/// Puts [k] on the real character.
+void posePuppet(FacetCharacter b, Skeleton sk, Key k) {
+  for (final name in dataJoints) {
+    final e = k.rot[name]!;
+    b.joints[name]!.rotation = euler(e.$1, e.$2, e.$3);
+  }
+  b.joints['hips']!.position = Vector3(
+    k.slideX * sk.size,
+    sk.hipsY + k.lift * sk.size,
+    k.slideZ * sk.size,
+  );
+}
+
+Result retarget(
+  Track t,
+  StepCfg c,
+  Skeleton sk,
+  double beatFrames, {
+  FacetCharacter? puppet,
+  BodyShape? shape,
+}) {
   final cyc = findCycle(t, c, beatFrames);
   final m = Measurer(t, sk, c);
   final first = math.max(0, cyc.t0.floor() - 1);
@@ -884,108 +906,367 @@ Result retarget(Track t, StepCfg c, Skeleton sk, double beatFrames) {
     }
   }
 
-  // The legs must reach: lower the hips where a foot on the floor is too
-  // far, pull a foot in the air closer.
-  final reach = sk.leg * c.n('reach', 0.985);
-  final deficit = List<double>.filled(n, 0);
-  for (var j = 0; j < n; j++) {
-    for (var s = 0; s < 2; s++) {
-      if (!grounded[s][j]) continue;
-      final o = _rot(cycle[j].q[_qPelvis], sk.hipOffset[s == 0 ? 'L' : 'R']!);
-      final h = Vector3(rootX[j], rootY[j], rootZ[j]) + o;
-      final tg = target[s][j];
-      final dx = tg.x - h.x, dz = tg.z - h.z;
-      final r2 = dx * dx + dz * dz;
-      final maxDy = math.sqrt(math.max(0.0004, reach * reach - r2));
-      final over = (h.y - tg.y) - maxDy;
-      if (over > deficit[j]) deficit[j] = over;
-    }
-  }
-  var low = [
-    for (var j = 0; j < n; j++)
-      [
-        deficit[(j + n - 1) % n],
-        deficit[j],
-        deficit[(j + 1) % n],
-      ].reduce(math.max),
+  // ---- Solving the keys, and keeping her out of herself ----
+  // Pushes found by the self-collision check, per key: the ankles (over
+  // the floor), the knees' direction, the wrists and the elbows.
+  List<List<Vector3>> zeros() => [
+    for (var s = 0; s < 2; s++) [for (var j = 0; j < n; j++) Vector3.zero()],
   ];
-  low = _circSmooth(low, 1);
-  for (var j = 0; j < n; j++) {
-    rootY[j] -= math.max(low[j], deficit[j]);
+  final ankleOff = zeros(), poleOff = zeros();
+  final wristOff = zeros(), elbowOff = zeros();
+  final rootYOut = List<double>.of(rootY);
+  var worst = 0.0;
+  final armA = sk.bind['lowerArmL']!.distanceTo(sk.bind['upperArmL']!);
+  final armB = sk.bind['handL']!.distanceTo(sk.bind['lowerArmL']!);
+
+  List<Key> build() {
+    // The legs must reach: lower the hips where a foot on the floor is too
+    // far, pull a foot in the air closer.
+    final tg = [
+      for (var s = 0; s < 2; s++)
+        [for (var j = 0; j < n; j++) target[s][j] + ankleOff[s][j]],
+    ];
+    final ry = List<double>.of(rootY);
+    final reach = sk.leg * c.n('reach', 0.985);
+    final deficit = List<double>.filled(n, 0);
+    for (var j = 0; j < n; j++) {
+      for (var s = 0; s < 2; s++) {
+        if (!grounded[s][j]) continue;
+        final o = _rot(cycle[j].q[_qPelvis], sk.hipOffset[s == 0 ? 'L' : 'R']!);
+        final h = Vector3(rootX[j], ry[j], rootZ[j]) + o;
+        // (Before any push from the collision pass: a foot pushed aside
+        // is pulled in by its leg rather than dropping the hips.)
+        final at = planted[s][j] ? tg[s][j] : target[s][j];
+        final dx = at.x - h.x, dz = at.z - h.z;
+        final r2 = dx * dx + dz * dz;
+        final maxDy = math.sqrt(math.max(0.0004, reach * reach - r2));
+        final over = (h.y - at.y) - maxDy;
+        if (over > deficit[j]) deficit[j] = over;
+      }
+    }
+    var low = [
+      for (var j = 0; j < n; j++)
+        [
+          deficit[(j + n - 1) % n],
+          deficit[j],
+          deficit[(j + 1) % n],
+        ].reduce(math.max),
+    ];
+    low = _circSmooth(low, 1);
+    for (var j = 0; j < n; j++) {
+      ry[j] -= math.max(low[j], deficit[j]);
+      rootYOut[j] = ry[j];
+    }
+
+    final keys = <Key>[];
+    worst = 0.0;
+    for (var j = 0; j < n; j++) {
+      final f = cycle[j];
+      final pelvis = f.q[_qPelvis];
+      final chest = f.q[_qChest];
+      final spine = slerp(pelvis, chest, 0.5);
+      final head = f.q[_qHead];
+      final neck = slerp(chest, head, 0.5);
+      final rot = <String, (double, double, double)>{};
+      void put(String name, Quaternion parent, Quaternion world) {
+        rot[name] = toEuler(_inv(parent) * world);
+      }
+
+      put('hips', Quaternion.identity(), pelvis);
+      put('spine', pelvis, spine);
+      put('chest', spine, chest);
+      put('neck', chest, neck);
+      put('head', neck, head);
+      final root = Vector3(rootX[j], ry[j], rootZ[j]);
+      // Arms: as measured, unless a push asks for another place for the
+      // wrist or the elbow; then the arm is solved again from the shoulder.
+      final chestAt =
+          root +
+          _rot(pelvis, sk.bind['spine']! - sk.bind['hips']!) +
+          _rot(spine, sk.bind['chest']! - sk.bind['spine']!);
+      for (final (s, side, qa0, qf0) in [
+        (0, 'L', f.q[_qUaL], f.q[_qFaL]),
+        (1, 'R', f.q[_qUaR], f.q[_qFaR]),
+      ]) {
+        var qa = qa0, qf = qf0;
+        if (wristOff[s][j].length2 > 0 || elbowOff[s][j].length2 > 0) {
+          final sh =
+              chestAt +
+              _rot(chest, sk.bind['upperArm$side']! - sk.bind['chest']!);
+          final d1 = _rot(qa0, Vector3(0, -1, 0));
+          final d2 = _rot(qf0, Vector3(0, -1, 0));
+          final elbow0 = sh + d1 * armA;
+          var w = elbow0 + d2 * armB + wristOff[s][j];
+          var d = (w - sh).length;
+          final far = (armA + armB) * 0.999, near = (armA - armB).abs() + 0.03;
+          if (d > far || d < near) {
+            w = sh + _unit(w - sh, d1) * d.clamp(near, far);
+            d = d.clamp(near, far);
+          }
+          final axis = _unit(w - sh, d1);
+          final oldFwd = _rot(qa0, Vector3(0, 0, 1));
+          final pole = _unit(
+            _perp(elbow0 - sh + elbowOff[s][j], axis),
+            _unit(_perp(-oldFwd, axis)),
+          );
+          final cosA = ((armA * armA + d * d - armB * armB) / (2 * armA * d))
+              .clamp(-1.0, 1.0);
+          final elbow =
+              sh +
+              axis * (armA * cosA) +
+              pole * (armA * math.sqrt(1 - cosA * cosA));
+          final n1 = _unit(elbow - sh, d1), n2 = _unit(w - elbow, d2);
+          final bend = _perp(n2, n1);
+          final rest = _unit(_perp(oldFwd, n1));
+          final wgt = _smooth((bend.length - 0.15) / 0.3);
+          final fwd = _unit(rest * (1 - wgt) + _unit(bend, rest) * wgt, rest);
+          qa = _frame(-n1, fwd);
+          final hinge = (-n1).cross(fwd);
+          qf = _frame(-n2, _unit(_perp(hinge, -n2), hinge).cross(-n2));
+        }
+        put('upperArm$side', chest, qa);
+        put('lowerArm$side', qa, qf);
+      }
+      final ankles = <Vector3>[];
+      for (final (s, side) in [(0, 'L'), (1, 'R')]) {
+        final h = root + _rot(pelvis, sk.hipOffset[side]!);
+        var t2 = tg[s][j].clone();
+        final a = sk.thigh[side]!.length, b = sk.shin[side]!.length;
+        var d = (t2 - h).length;
+        final far = (a + b) * 0.995;
+        if (d > far) {
+          worst = math.max(worst, d - far);
+          t2 = h + (t2 - h) * (far / d);
+          d = far;
+        }
+        d = math.max(d, (a - b).abs() + 0.02);
+        ankles.add(t2);
+        final axis = _unit(t2 - h, Vector3(0, -1, 0));
+        final pole = _unit(
+          _perp(f.v[2 + s] + poleOff[s][j], axis),
+          _perp(_rot(pelvis, Vector3(0, 0, 1)), axis),
+        );
+        final cosA = ((a * a + d * d - b * b) / (2 * a * d)).clamp(-1.0, 1.0);
+        final knee =
+            h + axis * (a * cosA) + pole * (a * math.sqrt(1 - cosA * cosA));
+        final thigh = _aim(sk.thigh[side]!, _unit(knee - h), pole);
+        final shin = _aim(sk.shin[side]!, _unit(t2 - knee), pole);
+        put('upperLeg$side', pelvis, thigh);
+        put('lowerLeg$side', thigh, shin);
+        // The foot: flat on the floor when planted, else as measured.
+        final fq = f.q[s == 0 ? _qFootL : _qFootR];
+        final e = toEuler(fq); // yaw in y
+        final foot =
+            Quaternion.axisAngle(Vector3(0, 1, 0), e.$2 * math.pi / 180) *
+            Quaternion.axisAngle(Vector3(1, 0, 0), pitch[s][j]);
+        put('foot$side', shin, foot);
+      }
+      keys.add(
+        Key(
+          (root.y - hipsY) / sk.size,
+          root.x / sk.size,
+          root.z / sk.size,
+          rot,
+          planted[0][j],
+          planted[1][j],
+          ankles,
+        ),
+      );
+    }
+    return keys;
   }
 
-  // Solve the legs and write the keys.
-  final keys = <Key>[];
-  var worst = 0.0;
-  for (var j = 0; j < n; j++) {
-    final f = cycle[j];
-    final pelvis = f.q[_qPelvis];
-    final chest = f.q[_qChest];
-    final spine = slerp(pelvis, chest, 0.5);
-    final head = f.q[_qHead];
-    final neck = slerp(chest, head, 0.5);
-    final rot = <String, (double, double, double)>{};
-    void put(String name, Quaternion parent, Quaternion world) {
-      final e = toEuler(_inv(parent) * world);
-      rot[name] = e;
+  var keys = build();
+  final clipNotes = StringBuffer();
+  if (puppet != null && shape != null && c.j['collide'] != false) {
+    const margin = 0.009;
+    int sideOf(String part) => part.endsWith('L') ? 0 : 1;
+    bool isArm(String p) =>
+        p.startsWith('hand') ||
+        p.startsWith('foreArm') ||
+        p.startsWith('elbow');
+    // Checks every key and seven poses on the way to the next one (what
+    // the player shows between keys); [each] gets the keys a hit belongs to.
+    Map<String, double> scan(
+      List<Key> ks,
+      void Function(int, Hit, double)? each,
+    ) {
+      final deep = <String, double>{};
+      for (var j = 0; j < n; j++) {
+        final next = (j + 1) % n;
+        for (var q = 0; q < 8; q++) {
+          final u = q / 8;
+          posePuppet(puppet, sk, ks[j]);
+          if (u > 0) {
+            final a = {
+              for (final name in dataJoints)
+                name: Quaternion.copy(puppet.joints[name]!.rotation),
+            };
+            final pa = puppet.joints['hips']!.position.clone();
+            posePuppet(puppet, sk, ks[next]);
+            for (final name in dataJoints) {
+              final node = puppet.joints[name]!;
+              node.rotation = slerp(a[name]!, node.rotation, u);
+            }
+            final hips = puppet.joints['hips']!;
+            hips.position = pa + (hips.position - pa) * u;
+          }
+          for (final h in shape.check(jointWorlds(puppet.root), over: 0.002)) {
+            deep[h.pair] = math.max(deep[h.pair] ?? 0, h.depth);
+            if (each == null) continue;
+            if (u > 0) {
+              each(j, h, 1.2 * (1 - u));
+              each(next, h, 1.2 * u);
+            } else {
+              each(j, h, 1);
+            }
+          }
+        }
+      }
+      return deep;
     }
 
-    put('hips', Quaternion.identity(), pelvis);
-    put('spine', pelvis, spine);
-    put('chest', spine, chest);
-    put('neck', chest, neck);
-    put('head', neck, head);
-    put('upperArmL', chest, f.q[_qUaL]);
-    put('lowerArmL', f.q[_qUaL], f.q[_qFaL]);
-    put('upperArmR', chest, f.q[_qUaR]);
-    put('lowerArmR', f.q[_qUaR], f.q[_qFaR]);
-    final root = Vector3(rootX[j], rootY[j], rootZ[j]);
-    final ankles = <Vector3>[];
-    for (final (s, side) in [(0, 'L'), (1, 'R')]) {
-      final h = root + _rot(pelvis, sk.hipOffset[side]!);
-      var tg = target[s][j].clone();
-      final a = sk.thigh[side]!.length, b = sk.shin[side]!.length;
-      var d = (tg - h).length;
-      final far = (a + b) * 0.995;
-      if (d > far) {
-        worst = math.max(worst, d - far);
-        tg = h + (tg - h) * (far / d);
-        d = far;
-      }
-      d = math.max(d, (a - b).abs() + 0.02);
-      ankles.add(tg);
-      final axis = _unit(tg - h, Vector3(0, -1, 0));
-      final pole = _unit(
-        _perp(f.v[2 + s], axis),
-        _perp(_rot(pelvis, Vector3(0, 0, 1)), axis),
-      );
-      final cosA = ((a * a + d * d - b * b) / (2 * a * d)).clamp(-1.0, 1.0);
-      final knee =
-          h + axis * (a * cosA) + pole * (a * math.sqrt(1 - cosA * cosA));
-      final thigh = _aim(sk.thigh[side]!, _unit(knee - h), pole);
-      final shin = _aim(sk.shin[side]!, _unit(tg - knee), pole);
-      put('upperLeg$side', pelvis, thigh);
-      put('lowerLeg$side', thigh, shin);
-      // The foot: flat on the floor when planted, else as measured.
-      final fq = f.q[s == 0 ? _qFootL : _qFootR];
-      final e = toEuler(fq); // yaw in y
-      final foot =
-          Quaternion.axisAngle(Vector3(0, 1, 0), e.$2 * math.pi / 180) *
-          Quaternion.axisAngle(Vector3(1, 0, 0), pitch[s][j]);
-      put('foot$side', shin, foot);
+    String worstOf(Map<String, double> deep) {
+      if (deep.isEmpty) return 'none';
+      final e = deep.entries.reduce((p, q) => p.value >= q.value ? p : q);
+      return '${e.key} ${(e.value * 100).toStringAsFixed(1)} cm';
     }
-    keys.add(
-      Key(
-        (root.y - hipsY) / sk.size,
-        root.x / sk.size,
-        root.z / sk.size,
-        rot,
-        planted[0][j],
-        planted[1][j],
-        ankles,
-      ),
+
+    // Pushes ease in and out over the keys beside them (a push that
+    // jumps from key to key would itself swing the limb through her).
+    void soften(List<Vector3> off, [List<bool>? fixed, double most = 0.3]) {
+      final old = [for (final v in off) v.clone()];
+      for (var j = 0; j < n; j++) {
+        if (fixed != null && fixed[j]) continue;
+        var v =
+            old[(j + n - 1) % n] * 0.25 +
+            old[j] * 0.5 +
+            old[(j + 1) % n] * 0.25;
+        // Never less than what the key itself needs.
+        if (old[j].length > v.length) v = old[j];
+        if (v.length > most) v = v * (most / v.length);
+        off[j] = v;
+      }
+    }
+
+    final before = scan(keys, null);
+    var after = before;
+    for (
+      var iter = 0;
+      iter < c.n('collideRounds', 200) && after.isNotEmpty;
+      iter++
+    ) {
+      // Of all that is wrong at a key, the deepest of each kind is pushed
+      // (the same fault shows as several overlapping pairs).
+      final deepest = <(int, String), (Hit, double)>{};
+      scan(keys, (j, h, share) {
+        final kind = isArm(h.a) && isArm(h.b)
+            ? 'arms'
+            : isArm(h.a)
+            ? '${h.a.startsWith('elbow') ? 'elbow' : 'arm'}${sideOf(h.a)}'
+            : (h.a.startsWith('knee') || h.b.startsWith('knee'))
+            ? 'knee'
+            : 'leg';
+        final amount = (h.depth + margin) * share;
+        final old = deepest[(j, kind)];
+        if (old == null || amount > old.$2) deepest[(j, kind)] = (h, amount);
+      });
+      deepest.forEach((key, value) {
+        final j = key.$1;
+        final (h, push) = value;
+        final nh = _unit(
+          Vector3(h.normal.x, 0, h.normal.z),
+          Vector3(sideOf(h.a) == 0 ? 1 : -1, 0, 0),
+        );
+        if (isArm(h.a) && isArm(h.b)) {
+          // Two arms through each other: each gives way.
+          wristOff[sideOf(h.a)][j] += h.normal * (push * 0.6);
+          wristOff[sideOf(h.b)][j] -= h.normal * (push * 0.6);
+        } else if (isArm(h.a)) {
+          final s = sideOf(h.a);
+          if (h.a.startsWith('elbow')) {
+            elbowOff[s][j] += h.normal * (push * 1.6);
+            wristOff[s][j] += h.normal * (push * 0.9);
+          } else if (h.a.startsWith('foreArm')) {
+            wristOff[s][j] += h.normal * (push * 1.2);
+            elbowOff[s][j] += h.normal * (push * 0.6);
+          } else {
+            wristOff[s][j] += h.normal * push;
+          }
+        } else {
+          // Legs: the planted foot stays, the other gives way.
+          final sa = sideOf(h.a), sb = sideOf(h.b);
+          if (sa == sb) return;
+          final pa = planted[sa][j], pb = planted[sb][j];
+          final wa = pa && !pb ? 0.0 : (pb && !pa ? 1.0 : 0.5);
+          final kneeA = h.a.startsWith('knee'), kneeB = h.b.startsWith('knee');
+          if (kneeA) {
+            poleOff[sa][j] += nh * (push * 4);
+          } else {
+            ankleOff[sa][j] += nh * (push * wa * 1.1);
+          }
+          if (kneeB) {
+            poleOff[sb][j] -= nh * (push * 4);
+          } else {
+            ankleOff[sb][j] -= nh * (push * (1 - wa) * 1.1);
+          }
+        }
+      });
+      // A planted foot moves by the same amount for as long as it stands.
+      for (var s = 0; s < 2; s++) {
+        final p = planted[s];
+        if (p.every((x) => x)) {
+          var big = Vector3.zero();
+          for (final v in ankleOff[s]) {
+            if (v.length > big.length) big = v;
+          }
+          for (var j = 0; j < n; j++) {
+            ankleOff[s][j] = big.clone();
+          }
+        } else if (p.any((x) => x)) {
+          var j = 0;
+          while (!(p[j] && !p[(j + n - 1) % n])) {
+            j++;
+          }
+          var seen = 0;
+          while (seen < n) {
+            if (!p[j % n]) {
+              j++;
+              seen++;
+              continue;
+            }
+            var len = 0;
+            var big = Vector3.zero();
+            while (p[(j + len) % n] && len < n) {
+              final v = ankleOff[s][(j + len) % n];
+              if (v.length > big.length) big = v;
+              len++;
+            }
+            for (var q = 0; q < len; q++) {
+              ankleOff[s][(j + q) % n] = big.clone();
+            }
+            j += len;
+            seen += len;
+          }
+        }
+        // Ease in and out over the keys beside a push.
+        soften(ankleOff[s], p, 0.16);
+        soften(poleOff[s], null, 1.2);
+        soften(wristOff[s]);
+        soften(elbowOff[s]);
+      }
+      keys = build();
+      after = scan(keys, null);
+      after.removeWhere((k, v) => v < 0.004);
+    }
+    after = scan(keys, null);
+    clipNotes.write(
+      '\n  self-collision: before ${worstOf(before)} '
+      '(${before.values.where((v) => v > 0.01).length} pairs over 1 cm), '
+      'after ${worstOf(after)}',
     );
   }
+
   String flags(List<bool> l) => l.map((b) => b ? '#' : '.').join();
   final notes =
       '${c.id}: dancer ${c.dancer}, from '
@@ -993,12 +1274,12 @@ Result retarget(Track t, StepCfg c, Skeleton sk, double beatFrames) {
       '${cyc.count} x ${(cyc.period / t.fps).toStringAsFixed(3)} s '
       '(${(cyc.period / beatFrames).toStringAsFixed(2)} beats), seam cost '
       '${cyc.cost.toStringAsFixed(3)}, hips y '
-      '${rootY.reduce(math.min).toStringAsFixed(2)}..'
-      '${rootY.reduce(math.max).toStringAsFixed(2)}, out of reach '
+      '${rootYOut.reduce(math.min).toStringAsFixed(2)}..'
+      '${rootYOut.reduce(math.max).toStringAsFixed(2)}, out of reach '
       '${worst.toStringAsFixed(3)}\n  L ${flags(planted[0])}  ground '
       '${flags(grounded[0])}\n  R ${flags(planted[1])}  ground '
       '${flags(grounded[1])}';
-  return Result(c, cyc, keys, outBeats, notes);
+  return Result(c, cyc, keys, outBeats, '$notes$clipNotes');
 }
 
 /// A square round the dancer over the cycle, in pixels.
@@ -1057,7 +1338,13 @@ void main() {
   test('retarget', () async {
     expect(stepsArg, isNotEmpty, reason: '--dart-define=STEPS=steps.json');
     final b = await buildFacet(juno);
-    final sk = Skeleton(b.model.bindJoints, FacetCharacter.liftRef);
+    final sk = Skeleton(
+      b.model.bindJoints,
+      FacetCharacter.liftRef,
+      toe: juno.footLen * 0.66,
+      heel: juno.footLen * 0.3,
+    );
+    final shape = BodyShape.facet(juno)..calibrate(jointWorlds(b.root));
 
     // Moves already in the data file stay unless they are made again.
     final blocks = <String, String>{};
@@ -1126,7 +1413,14 @@ void main() {
           }
           continue;
         }
-        final r = retarget(t, c, sk, t.fps * 60 / stepBpm);
+        final r = retarget(
+          t,
+          c,
+          sk,
+          t.fps * 60 / stepBpm,
+          puppet: b,
+          shape: shape,
+        );
         // Check on the real puppet: the keys put the ankles where meant.
         var err = 0.0;
         for (final k in r.keys) {
