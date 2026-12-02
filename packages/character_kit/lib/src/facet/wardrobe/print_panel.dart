@@ -53,7 +53,8 @@ class PrintArt {
   final List<int> palette;
 
   /// Per palette colour: i (ink), c (the cloth shows), d (the cloth,
-  /// darker), l (the cloth, lighter).
+  /// darker), l (the cloth, lighter), k (its own colour, or a dark ink
+  /// on pale cloth: white letters that must show on a white jersey).
   final String roles;
 
   /// Palette indices, 255 where nothing is printed.
@@ -75,9 +76,13 @@ class PrintArt {
     0x63 => ground,
     0x64 => shadeColor(ground, 0.78),
     0x6C => mixColor(ground, 0xFFFFFFFF, 0.3),
+    0x6B => _pale(ground) ? 0xFF16182C : palette[i],
     _ => palette[i],
   };
 }
+
+bool _pale(int c) =>
+    ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11 > 153;
 
 Uint8List _unpack(String data, int length) {
   final runs = base64Decode(data);

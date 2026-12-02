@@ -470,10 +470,18 @@ void main() {
       }
       // The combinations get around.
       expect(seen.length, greaterThan(15));
-      final m = FacetModel.build(CharacterDesign.random(3).toSpec());
+      final spec = CharacterDesign.random(3).toSpec();
+      final m = FacetModel.build(spec);
       expect(
         m.triangleCount,
-        inInclusiveRange(FacetBudget.min, FacetBudget.max),
+        inInclusiveRange(
+          FacetBudget.min,
+          // (A jersey's name and number are a panel cut into its back.)
+          FacetBudget.max +
+              (printPanels(spec) && backArtOf(spec) != null
+                  ? FacetBudget.backPrint
+                  : 0),
+        ),
       );
     });
   });

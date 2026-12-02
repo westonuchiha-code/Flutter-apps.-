@@ -28,6 +28,7 @@ String _role(PrintDesign d, int c) {
     'cloth' => 'c',
     'cloth_dark' => 'd',
     'cloth_light' => 'l',
+    'contrast' => 'k',
     _ => 'i',
   };
 }
@@ -60,7 +61,7 @@ void main(List<String> args) {
 
 /// Prints: id -> (title, kind (front, back, crest), width and height in
 /// PS1 texels, palette (ARGB), each colour's role (i ink, c cloth, d cloth
-/// darker, l cloth lighter), the PS1 picture and the clean one (4x), each
+/// darker, l cloth lighter, k its own colour or a dark ink on pale cloth), the PS1 picture and the clean one (4x), each
 /// base64 of (run, palette index) pairs, 255 = nothing printed).
 const printData = <String, (String, String, int, int, List<int>, String, String, String)>{
 ''');

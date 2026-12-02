@@ -1,5 +1,6 @@
 import '../design.dart';
 import '../parts.dart';
+import 'parody_pack.dart';
 
 /// A whole look from the wardrobe: a part per slot with its colours, to
 /// put on any character ([Outfit.on]); the character keeps its own body,
@@ -243,6 +244,40 @@ const wardrobeOutfits = [
       ColorChannel.top: 0xFF1A1C24,
       ColorChannel.accent: 0xFF16A6A0,
       ColorChannel.under: 0xFFF8F6EE,
+      ColorChannel.bottom: 0xFF1A1C24,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'jersey_walrus',
+    label: 'Walrus hockey jersey (name and 31 behind), baggy jeans',
+    top: 'jersey_hockey',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'crest_walrus',
+    number: '31',
+    colors: {
+      ColorChannel.top: 0xFFF4F2EA,
+      ColorChannel.accent: 0xFF1F3A7A,
+      ColorChannel.under: 0xFFD0283A,
+      ColorChannel.bottom: 0xFF2C3C70,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'jersey_walrus_navy',
+    label: 'Walrus hockey jersey, navy, track pants',
+    top: 'jersey_hockey',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'crest_walrus',
+    number: '8',
+    colors: {
+      ColorChannel.top: 0xFF1F3A7A,
+      ColorChannel.accent: 0xFFD0283A,
+      ColorChannel.under: 0xFFF4F2EA,
       ColorChannel.bottom: 0xFF1A1C24,
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFE9E5DA,
@@ -531,7 +566,8 @@ const _tealSuit = {
 
 /// The look called [id].
 Outfit? wardrobeOutfit(String id) {
-  for (final o in wardrobeOutfits) {
+  // (The Parody Pack is a list of its own: see `parody_pack.dart`.)
+  for (final o in [...wardrobeOutfits, ...parodyOutfits]) {
     if (o.id == id) return o;
   }
   return null;

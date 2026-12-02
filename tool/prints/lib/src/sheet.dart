@@ -191,6 +191,11 @@ int Function(int) clothMapper(PrintDesign d, int cloth) {
         return _shade(rgbC(cloth), .22);
       case 'cloth_light':
         return _light(rgbC(cloth), .3);
+      case 'contrast':
+        final k = rgbC(cloth);
+        final lum =
+            ((k >> 16) & 255) * .3 + ((k >> 8) & 255) * .59 + (k & 255) * .11;
+        return lum > 153 ? 0xFF16182C : c;
       default:
         return c;
     }
