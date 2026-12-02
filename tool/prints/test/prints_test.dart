@@ -33,6 +33,8 @@ void main() {
         'slackr_brb_never',
         'slackr_not_trying',
         'slackr_skate_back',
+        'rainforest_tree',
+        'rainforest_endangered_back',
         'parody_starbugs',
         'parody_spotifly',
         'parody_apple_worm',

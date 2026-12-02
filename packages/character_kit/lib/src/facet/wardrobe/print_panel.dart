@@ -284,7 +284,7 @@ List<String> get printArtIds => [
 /// own half width there.
 class PrintPlacement {
   const PrintPlacement({
-    this.frontY = -0.1,
+    this.frontY = -0.19,
     this.frontHalf = 0.6,
     this.backY = 0.03,
     this.backHalf = 0.66,
@@ -340,7 +340,7 @@ class _Panel {
     hw = math.min(r.w * (back ? at.backHalf : at.frontHalf), edge.$2.x * 0.96);
     hh = hw * art.h / art.w;
     // (Clear of the collar.)
-    final top = s.torso.last.y - 0.1 * u;
+    final top = s.torso.last.y - (back ? 0.1 : 0.17) * u;
     if (cy + hh > top) cy = top - hh;
   }
   final FacetSpec s;
