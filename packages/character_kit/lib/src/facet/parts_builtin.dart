@@ -56,6 +56,42 @@ final List<FacetPart> builtinParts = [
     paintExtra: paintBucketHat,
     channels: [ColorChannel.hair, ColorChannel.accent],
   ),
+  // The hair library.
+  const HairPart(
+    id: 'mane80s',
+    label: 'Big teased mane',
+    build: buildManeHair,
+    hairline: 0.8,
+    fringeShadow: 0.62,
+    sideHair: 0.1,
+    sidePaint: false,
+  ),
+  const HairPart(
+    id: 'bluntBob',
+    label: 'Blunt bob, heavy fringe',
+    build: buildBluntBobHair,
+    hairline: 0.8,
+    fringeShadow: 0.56,
+    sideHair: 0.1,
+    sidePaint: false,
+  ),
+  const HairPart(
+    id: 'himeCut',
+    label: 'Long hime cut',
+    build: buildHimeHair,
+    hairline: 0.8,
+    fringeShadow: 0.56,
+    sideHair: 0.1,
+    sidePaint: false,
+  ),
+  const HairPart(
+    id: 'heroSpikes',
+    label: 'Spiky hero cut',
+    build: buildHeroHair,
+    hairline: 0.82,
+    fringeShadow: 0.64,
+    sideHair: 0.46,
+  ),
   // Tops.
   TopPart(
     id: 'cropJacket',

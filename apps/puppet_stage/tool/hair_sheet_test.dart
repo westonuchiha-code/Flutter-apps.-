@@ -1,0 +1,168 @@
+// The hair library (package:character_kit/facet.dart: the hair slot's
+// parts beyond the base set's): each style all round on Juno, in the PS1
+// look, on the other bodies, and under hats.
+//
+//   flutter test tool/hair_sheet_test.dart --dart-define=OUT=/some/dir \
+//     --dart-define=NAME=H1 --dart-define=HAIR=mane80s,bluntBob
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart' hide Channel;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const cell = 230.0, cellH = 270.0, labelH = 20.0, headerH = 44.0, sideW = 130.0;
+const grey = 0xFF8C8C90;
+
+void _text(
+  ui.Canvas c,
+  String s,
+  double x,
+  double y, {
+  double size = 12,
+  bool bold = false,
+  double width = 226,
+}) {
+  final pb =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(
+            fontFamily: 'Inter',
+            fontSize: size,
+            fontWeight: bold ? ui.FontWeight.w700 : ui.FontWeight.w400,
+          ),
+        )
+        ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFF2F2F4)))
+        ..addText(s);
+  final p = pb.build()..layout(ui.ParagraphConstraints(width: width));
+  c.drawParagraph(p, ui.Offset(x, y));
+}
+
+/// Who, how drawn, turned how far (degrees), head tipped (degrees), label.
+typedef Cell = (CharacterDesign, FacetLook, double, double, String);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const out = String.fromEnvironment('OUT', defaultValue: '.');
+  const name = String.fromEnvironment('NAME', defaultValue: 'H1');
+  const pick = String.fromEnvironment(
+    'HAIR',
+    defaultValue: 'mane80s,bluntBob,himeCut,heroSpikes',
+  );
+  const clean = FacetLook.clean, ps1 = FacetLook.ps1;
+
+  test('hair sheet', () async {
+    final l = FontLoader('Inter');
+    for (final w in ['Regular', 'Bold']) {
+      final f = File('/usr/share/fonts/opentype/inter/Inter-$w.otf');
+      if (f.existsSync()) {
+        l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+    }
+    await l.load();
+    final ids = pick.split(',');
+    CharacterDesign on(CharacterDesign d, String hair, [String? hat]) {
+      // (Ears show or not as the style says; no hat of the hair's own.)
+      final part = FacetParts.hair(hair)!;
+      return d.copyWith(
+        hair: hair,
+        face: FaceDesign.fromJson({...d.face.toJson(), 'ears': part.sidePaint}),
+        accessories: {PartSlot.head: ?hat},
+      );
+    }
+
+    final rows = <List<Cell>>[
+      for (final id in ids) ...[
+        [
+          (on(junoDesign, id), clean, 0, 0, 'front'),
+          (on(junoDesign, id), clean, 35, 0, 'three-quarter'),
+          (on(junoDesign, id), clean, 90, 0, 'side'),
+          (on(junoDesign, id), clean, 180, 0, 'back'),
+          (on(junoDesign, id), clean, -35, 22, 'head tipped'),
+          (on(junoDesign, id), ps1, 25, 0, 'PS1'),
+          (on(junoDesign, id), ps1, 150, 0, 'PS1, from behind'),
+        ],
+        [
+          (on(keiDesign, id), clean, 25, 0, 'on Kei'),
+          (on(keiDesign, id), ps1, -40, 0, 'on Kei, PS1'),
+          (on(boDesign, id), clean, 25, 0, 'on Bo'),
+          (on(boDesign, id), ps1, 140, 0, 'on Bo, PS1'),
+          (on(junoDesign, id, 'hat_snapback_flat'), clean, 30, 0, 'snapback'),
+          (on(junoDesign, id, 'hat_beanie_cuff'), clean, -30, 0, 'beanie'),
+          (on(keiDesign, id, 'hat_bucket_soft'), clean, 150, 0, 'bucket hat'),
+        ],
+      ],
+    ];
+    final cols = rows.map((r) => r.length).reduce(math.max);
+    final w = sideW + cell * cols, h = headerH + (cellH + labelH) * rows.length;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, w, h),
+      ui.Paint()..color = const ui.Color(grey),
+    );
+    final r = Renderer();
+    for (final (j, row) in rows.indexed) {
+      final y = headerH + j * (cellH + labelH);
+      if (j.isEven) {
+        final part = FacetParts.hair(ids[j ~/ 2])!;
+        final tris = FacetModel.build(on(junoDesign, part.id).toSpec())
+            .parts['hair']
+            ?.mesh
+            .triangleCount;
+        _text(
+          canvas,
+          '${part.id}\n${part.label}\n$tris triangles',
+          8,
+          y + 90,
+          bold: true,
+          width: sideW - 12,
+        );
+      }
+      for (final (i, (d, look, turn, tip, label)) in row.indexed) {
+        expect(d.validate(), isEmpty, reason: label);
+        final spec = d.toSpec();
+        final c = await buildFacet(spec, look: look);
+        c.root.rotation = Quaternion.axisAngle(
+          Vector3(0, 1, 0),
+          turn * math.pi / 180,
+        );
+        if (tip != 0) {
+          c.joints['head']!.rotation =
+              Quaternion.axisAngle(Vector3(1, 0, 0), tip * math.pi / 180) *
+              Quaternion.axisAngle(Vector3(0, 0, 1), 12 * math.pi / 180);
+        }
+        final scene = Scene(
+          sky: grey,
+          ambient: 0xFFB4B4B8,
+          sunDirection: Vector3(0.45, -0.6, -0.66),
+          sunColor: 0xFF5C5A54,
+          fogNear: 50,
+          fogFar: 90,
+        )..root.add(c.root);
+        final x = sideW + i * cell;
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.clipRect(const ui.Rect.fromLTWH(0, 0, cell, cellH));
+        final hy = spec.height - spec.head.height * 0.78;
+        r.paint(
+          canvas,
+          const ui.Size(cell, cellH),
+          scene,
+          Camera(position: Vector3(0, hy + 0.1, 3.2), pitch: -0.03, fov: 15),
+          look.render.copyWith(fog: false),
+        );
+        canvas.restore();
+        r.clearCache();
+        _text(canvas, label, x + 4, y + cellH + 2, size: 11);
+        c.dispose();
+      }
+    }
+    _text(canvas, 'Hair $name', 12, 10, size: 20, bold: true, width: 1200);
+    final img = await rec.endRecording().toImage(w.round(), h.round());
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File('$out/hair${name}_sheet.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
+  }, timeout: const Timeout(Duration(minutes: 20)));
+}

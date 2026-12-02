@@ -897,6 +897,10 @@ class CharacterDesign {
     // (The face's small parts have dice of their own: what a seed gave
     // before there were any stays as it was.)
     final fr = math.Random(seed * 7919 + 13);
+    final quietMarks = [
+      for (final m in faceMarks)
+        if (m.id != 'shadow') m,
+    ];
     String? maybe(List<FaceFeature> l, int outOf) =>
         fr.nextInt(outOf) == 0 ? l[fr.nextInt(l.length)].id : null;
     return CharacterDesign(
@@ -918,10 +922,12 @@ class CharacterDesign {
         mouthStyle: maybe(mouthStyles, 3),
         lips: maybe(lipStyles, 4),
         blushStyle: maybe(blushStyles, 3),
+        // (Eye shadow is the loudest of them: it comes up rarely.)
         marks: [
           for (final m in [
-            maybe(faceMarks, 3),
-            maybe(faceMarks, 5),
+            maybe(quietMarks, 3),
+            maybe(quietMarks, 5),
+            if (fr.nextInt(12) == 0) 'shadow',
           ].nonNulls.toSet())
             m,
         ],

@@ -359,15 +359,15 @@ void paintEyeMakeup(
   final h = s.head, c = s.palette;
   if (h.marks.isEmpty) return;
   if (under && h.marks.contains('shadow')) {
-    // Colour on the lid and a little above it, fading out.
-    final col = h.markColor ?? c.accent;
+    // A soft wash of colour on the lid, fading out above it.
+    final col = mixColor(h.markColor ?? c.accent, c.skin, 0.45);
     final sx = ex + d * 0.8, sy = ey - eh * 0.12;
     p.shape(
       ex - ew,
       ey - eh * 1.2,
       ex + ew,
       sy,
-      (x, y) => _inEllipse(x, y, sx, sy, ew * 0.7, eh * 0.82),
+      (x, y) => _inEllipse(x, y, sx, sy, ew * 0.62, eh * 0.74),
       col,
       dither: 0.5,
     );
@@ -376,7 +376,7 @@ void paintEyeMakeup(
       ey - eh * 1.2,
       ex + ew,
       sy,
-      (x, y) => _inEllipse(x, y, sx, sy, ew * 0.6, eh * 0.66),
+      (x, y) => _inEllipse(x, y, sx, sy, ew * 0.54, eh * 0.6),
       col,
     );
   }

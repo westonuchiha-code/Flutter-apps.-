@@ -1,0 +1,407 @@
+part of 'hair.dart';
+
+/// The hair library: styles for the creator beyond the base set's three,
+/// in the manner of anime of several decades (our own, never a copy of
+/// any character's). Each is chunky clumps over a cap of hair, all on the
+/// head joint (it moves with the head), sized in head heights and laid
+/// round the head's own outline, so it fits every head; whatever stands
+/// above a hat's edge is pressed in under the hat like any hair.
+///
+/// They take the hair picture every style shares (lit and shaded halves
+/// of each lock, streaks of shine, dark cut ends): a flat base, a hard
+/// shadow and crisp highlights.
+
+extension _Cut on _Hair {
+  Vector3 _at(Vector3 p) => Vector3(0, s.chinY, 0) + p * hh;
+
+  /// The directions across and out of a strand running along [axis] at
+  /// [p] (out: away from the head's own axis).
+  (Vector3, Vector3) _frame(Vector3 p, Vector3 axis) {
+    var n = Vector3(p.x, 0, p.z);
+    if (n.length < 0.03 * hh) n = Vector3(0, 1, 0);
+    n.normalize();
+    n = n - axis * n.dot(axis);
+    if (n.length < 0.05) n = Vector3(0, 1, 0) - axis * axis.y;
+    n.normalize();
+    return (axis.cross(n)..normalize(), n);
+  }
+
+  /// A strand cut straight across its end: from [root] by [mid] to
+  /// [end] (head heights from the chin's centre), [w0], [w1] and [w2]
+  /// wide there, a ridge down its middle. [lined]: with a dark inside,
+  /// for strands that hang free of the head.
+  void strand(
+    Vector3 root,
+    Vector3 mid,
+    Vector3 end,
+    double w0,
+    double w1,
+    double w2, {
+    double ridge = 0.045,
+    double u = 0,
+    bool lined = false,
+  }) {
+    final pts = [_at(root), _at(mid), _at(end)];
+    final ws = [w0, w1, w2];
+    final rows = <List<int>>[];
+    final outs = <Vector3>[];
+    for (var i = 0; i < 3; i++) {
+      final axis = (pts[math.min(i + 1, 2)] - pts[math.max(i - 1, 0)])
+          .normalized();
+      final (tan, n) = _frame(pts[i], axis);
+      final w = ws[i] * hh / 2;
+      outs.add(n);
+      rows.add([
+        b.vert(pts[i] - tan * w, _w),
+        b.vert(pts[i] + n * (ridge * hh * (i == 0 ? 0.5 : 1)), _w),
+        b.vert(pts[i] + tan * w, _w),
+      ]);
+    }
+    final u1 = u + 0.115, uc = u + 0.0575;
+    const vs = [0.08, 0.5, 0.97];
+    for (var i = 0; i < 2; i++) {
+      final a = rows[i], c = rows[i + 1];
+      final inside = (pts[i] + pts[i + 1]) * 0.5 - outs[i] * (0.3 * hh);
+      b.polyFacing(
+        [a[0], a[1], c[1], c[0]],
+        [tx(u, vs[i]), tx(uc, vs[i]), tx(uc, vs[i + 1]), tx(u, vs[i + 1])],
+        inside,
+      );
+      b.polyFacing(
+        [a[1], a[2], c[2], c[1]],
+        [tx(uc, vs[i]), tx(u1, vs[i]), tx(u1, vs[i + 1]), tx(uc, vs[i + 1])],
+        inside,
+      );
+      if (lined) {
+        // (Seen from the other side: deep shade.)
+        b.polyFacing(
+          [a[0], a[2], c[2], c[0]],
+          [tx(u, 0.84), tx(u1, 0.84), tx(u1, 0.9), tx(u, 0.9)],
+          (pts[i] + pts[i + 1]) * 0.5 + outs[i] * (0.3 * hh),
+        );
+      }
+    }
+  }
+
+  /// [strand] on both sides of the head.
+  void strands(
+    Vector3 root,
+    Vector3 mid,
+    Vector3 end,
+    double w0,
+    double w1,
+    double w2, {
+    double ridge = 0.045,
+    double u = 0,
+    bool lined = false,
+  }) {
+    strand(root, mid, end, w0, w1, w2, ridge: ridge, u: u, lined: lined);
+    Vector3 m(Vector3 p) => Vector3(-p.x, p.y, p.z);
+    strand(
+      m(root),
+      m(mid),
+      m(end),
+      w0,
+      w1,
+      w2,
+      ridge: ridge,
+      u: u + 0.5,
+      lined: lined,
+    );
+  }
+
+  /// A point of hair hanging round the head at [angle], [y] head heights
+  /// above the chin (below it: negative), [pad] metres out. Below the
+  /// chin it keeps behind the back and inside the shoulders.
+  Vector3 drape(double angle, double y, double pad) {
+    final p = around(angle, y, pad);
+    if (y >= 0) return p;
+    final r = torsoOutlineAt(s.torso, p.y);
+    if (r == null) return p;
+    final back = r.z - r.back - pad * 0.6;
+    // (Down the back the hair gathers in toward the spine.)
+    final k = (1 + y * 0.18).clamp(0.7, 1.0);
+    return Vector3(p.x * k, p.y, math.min(p.z, back));
+  }
+
+  /// A curtain of hair hanging round the head from angle [from] to [to]
+  /// (steps of 12 from the back) in [columns] separate locks, through
+  /// the heights [ys] (head heights, top to bottom; [hem] gives a lock
+  /// its own last height), [pads] metres off the head at each. Each lock
+  /// has a ridge and a dark inside; alternate locks are cut [zig] head
+  /// heights shorter.
+  void curtain(
+    double from,
+    double to,
+    int columns,
+    List<double> ys,
+    List<double> pads, {
+    double Function(double angle)? hem,
+    double zig = 0.03,
+    double ridge = 0.03,
+    int u = 0,
+  }) {
+    final step = (to - from) / columns;
+    for (var c = 0; c < columns; c++) {
+      final a0 = from + c * step, a1 = a0 + step, am = (a0 + a1) / 2;
+      final last = (hem?.call(am) ?? ys.last) + (c.isOdd ? zig : 0);
+      final rows = <List<int>>[];
+      final mids = <Vector3>[];
+      for (var i = 0; i < ys.length; i++) {
+        final y = i == ys.length - 1 ? last : math.max(ys[i], last);
+        final l = drape(a0, y, pads[i]), r = drape(a1, y, pads[i]);
+        final m = drape(am, y, pads[i] + ridge * hh);
+        mids.add(m);
+        rows.add([b.vert(l, _w), b.vert(m, _w), b.vert(r, _w)]);
+      }
+      final lock = (u + c) % 8;
+      final u0 = 0.02 + 0.12 * lock, u1 = u0 + 0.115, uc = u0 + 0.0575;
+      for (var i = 0; i + 1 < ys.length; i++) {
+        final a = rows[i], d = rows[i + 1];
+        final v0 = 0.3 + 0.67 * i / (ys.length - 1),
+            v1 = 0.3 + 0.67 * (i + 1) / (ys.length - 1);
+        final mid = (mids[i] + mids[i + 1]) * 0.5;
+        final inside = Vector3(0, mid.y, mid.z > 0 ? 0 : mid.z + 0.3 * hh);
+        b.polyFacing(
+          [a[0], a[1], d[1], d[0]],
+          [tx(u0, v0), tx(uc, v0), tx(uc, v1), tx(u0, v1)],
+          inside,
+        );
+        b.polyFacing(
+          [a[1], a[2], d[2], d[1]],
+          [tx(uc, v0), tx(u1, v0), tx(u1, v1), tx(uc, v1)],
+          inside,
+        );
+        b.polyFacing(
+          [a[0], a[2], d[2], d[0]],
+          [tx(u0, 0.84), tx(u1, 0.84), tx(u1, 0.9), tx(u0, 0.9)],
+          mid + (mid - inside) * 2,
+        );
+      }
+    }
+  }
+
+  /// A straight-cut fringe: [count] strands side by side across the
+  /// forehead, from the crown down to [y] (head heights), covering
+  /// [width] of the face.
+  void bangs(double y, {int count = 4, double width = 0.74, double puff = 0}) {
+    for (var i = 0; i < count; i++) {
+      final f = (i + 0.5) / count - 0.5;
+      final x = f * width;
+      final wd = width / count * 1.12;
+      // (The outer strands lie back round the temples.)
+      final z = 0.5 - f.abs() * f.abs() * 0.5;
+      strand(
+        Vector3(x * 0.55, 1.04, 0.16),
+        Vector3(x * 0.95, 0.86 + puff, z + 0.02 + puff),
+        Vector3(x, y + (i.isOdd ? 0.015 : 0), z),
+        wd * 0.7,
+        wd,
+        wd,
+        ridge: 0.035,
+        u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+      );
+    }
+  }
+}
+
+/// A big teased 80s mane: hair backcombed into a cloud, up and out from
+/// the crown and full round the sides in fat blunt puffs, flicked out
+/// over the shoulders, a feathered fringe puffed off the forehead.
+void buildManeHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.16, 0.18, 0.22, 0.34, 0.74, 0.8, 0.82, 0.8, 0.74, 0.34, 0.22, 0.18],
+    0.06 * hh,
+    topY: 1.1,
+    shoulder: 0.9,
+    shoulderY: 1.0,
+    dark: true,
+  );
+  var lock = 0;
+  // A puff: a fat strand swelling out from the head, its end rounded
+  // off rather than pointed.
+  void puff(Vector3 root, Vector3 tip, double w, {double out = 0.12}) {
+    for (final m in [1.0, -1.0]) {
+      if (m < 0 && root.x == 0 && tip.x == 0) continue;
+      final a = Vector3(root.x * m, root.y, root.z);
+      final t = Vector3(tip.x * m, tip.y, tip.z);
+      final mid = (a + t) * 0.5;
+      final push = Vector3(mid.x, (mid.y - 0.6) * 0.8, mid.z);
+      if (push.length > 0.01) push.normalize();
+      h.strand(
+        a,
+        mid + push * out,
+        t,
+        w * 0.95,
+        w * 1.4,
+        w * 0.95,
+        ridge: 0.12,
+        u: 0.02 + 0.12 * (lock++ % 8),
+      );
+    }
+  }
+
+  // Teased up and out from the crown.
+  puff(Vector3(0, 1.04, 0.02), Vector3(0.0, 1.4, -0.06), 0.52);
+  puff(Vector3(0.2, 1.02, 0.04), Vector3(0.56, 1.3, 0.04), 0.48);
+  puff(Vector3(0.32, 0.96, -0.08), Vector3(0.9, 0.96, -0.16), 0.52, out: 0.14);
+  puff(Vector3(0.16, 1.0, -0.22), Vector3(0.46, 1.22, -0.66), 0.54);
+  puff(Vector3(0, 1.0, -0.34), Vector3(0, 0.96, -0.9), 0.56);
+  // The sides: full, then flicked out above the shoulders.
+  puff(Vector3(0.38, 0.9, -0.04), Vector3(0.94, 0.36, -0.06), 0.56, out: 0.16);
+  puff(Vector3(0.44, 0.62, -0.02), Vector3(0.94, 0.0, 0.1), 0.42, out: 0.08);
+  puff(Vector3(0.4, 0.64, -0.24), Vector3(0.84, -0.06, -0.42), 0.5);
+  // The back, down between the shoulder blades.
+  puff(Vector3(0.24, 0.84, -0.4), Vector3(0.54, -0.28, -0.76), 0.56, out: 0.14);
+  puff(Vector3(0, 0.8, -0.44), Vector3(0, -0.4, -0.82), 0.6, out: 0.14);
+  // The fringe: feathered, standing off the forehead before it falls.
+  h.leaf(
+    Vector3(-0.06, 1.06, 0.2),
+    Vector3(-0.2, 0.62, 0.54),
+    0.34,
+    bow: 0.12,
+    u: 0.14,
+  );
+  h.leaf(
+    Vector3(0.14, 1.06, 0.2),
+    Vector3(0.12, 0.66, 0.56),
+    0.3,
+    bow: 0.12,
+    u: 0.26,
+  );
+  h.leaf(
+    Vector3(0.3, 1.0, 0.14),
+    Vector3(0.44, 0.58, 0.4),
+    0.28,
+    bow: 0.1,
+    u: 0.38,
+  );
+  h.leaf(
+    Vector3(-0.26, 1.0, 0.14),
+    Vector3(-0.46, 0.56, 0.38),
+    0.28,
+    bow: 0.1,
+    u: 0.5,
+  );
+}
+
+/// A blunt bob with a heavy fringe: a smooth cap, cut straight at the
+/// jaw all the way round and straight across the brows.
+void buildBluntBobHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.5, 0.5, 0.56, 0.8, 0.82, 0.8, 0.56, 0.5, 0.5, 0.5],
+    0.05 * hh,
+    topY: 1.08,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  // The bob: locks side by side from cheek to cheek round the back,
+  // swelling out, then turning under at the cut.
+  h.curtain(
+    -4.6,
+    4.6,
+    9,
+    [0.58, 0.32, 0.1],
+    [0.045 * hh, 0.1 * hh, 0.075 * hh],
+    zig: 0.025,
+    ridge: 0.035,
+  );
+  h.bangs(0.585, count: 4, width: 0.78);
+}
+
+/// A long hime cut: straight bangs, a blunt lock by each cheek, and
+/// straight hair down the back.
+void buildHimeHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.5, 0.5, 0.6, 0.8, 0.82, 0.8, 0.6, 0.5, 0.5, 0.5],
+    0.045 * hh,
+    topY: 1.07,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  // Down the back: the middle locks long, the ones behind the ears to
+  // the shoulders.
+  h.curtain(
+    -3.5,
+    3.5,
+    7,
+    [0.58, 0.0, -0.98],
+    [0.04 * hh, 0.07 * hh, 0.05 * hh],
+    hem: (a) => a.abs() > 2.4 ? -0.02 : (a.abs() > 1.4 ? -0.9 : -0.98),
+    zig: 0.03,
+    ridge: 0.03,
+    u: 1,
+  );
+  // The side locks: in front of the ears, cut at the jaw.
+  h.strands(
+    Vector3(0.36, 0.98, 0.02),
+    Vector3(0.52, 0.56, 0.2),
+    Vector3(0.5, 0.14, 0.2),
+    0.2,
+    0.27,
+    0.27,
+    ridge: 0.05,
+    u: 0.02,
+    lined: true,
+  );
+  h.bangs(0.59, count: 4, width: 0.72);
+}
+
+/// A spiky hero cut: fat spikes thrown out in every direction, bangs in
+/// points between the eyes.
+void buildHeroHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.34, 0.36, 0.5, 0.6, 0.74, 0.8, 0.82, 0.8, 0.74, 0.6, 0.5, 0.36],
+    0.055 * hh,
+    topY: 1.08,
+    shoulder: 0.88,
+    shoulderY: 0.99,
+    dark: true,
+  );
+  var u = 0.0;
+  void spike(Vector3 a, Vector3 t, double r, {double flat = 1}) {
+    h.spike(a, t, r, u: u, flat: flat);
+    u = (u + 0.2) % 0.8;
+  }
+
+  // The crown.
+  spike(Vector3(0, 0.98, -0.02), Vector3(0.06, 1.52, -0.12), 0.22);
+  spike(Vector3(0.22, 0.98, 0.0), Vector3(0.64, 1.38, 0.04), 0.2);
+  spike(Vector3(-0.22, 0.98, -0.02), Vector3(-0.62, 1.34, -0.08), 0.2);
+  spike(Vector3(0.14, 0.98, -0.24), Vector3(0.42, 1.34, -0.66), 0.2);
+  spike(Vector3(-0.14, 0.98, -0.26), Vector3(-0.44, 1.28, -0.7), 0.2);
+  // Swept back over the ears, and out at the nape.
+  spike(Vector3(0.36, 0.84, -0.1), Vector3(0.88, 1.0, -0.42), 0.18);
+  spike(Vector3(-0.36, 0.84, -0.1), Vector3(-0.88, 0.96, -0.44), 0.18);
+  spike(Vector3(0.22, 0.7, -0.38), Vector3(0.46, 0.5, -0.98), 0.18);
+  spike(Vector3(-0.22, 0.7, -0.38), Vector3(-0.46, 0.52, -0.98), 0.18);
+  spike(Vector3(0, 0.82, -0.42), Vector3(0, 0.78, -1.04), 0.2);
+  // Up off the forehead.
+  spike(Vector3(0.12, 1.0, 0.2), Vector3(0.34, 1.4, 0.48), 0.18);
+  spike(Vector3(-0.14, 1.0, 0.18), Vector3(-0.34, 1.3, 0.44), 0.17);
+  // The bangs: three points, the middle one down between the eyes.
+  spike(Vector3(0.02, 1.0, 0.3), Vector3(0.06, 0.5, 0.56), 0.17, flat: 0.5);
+  spike(Vector3(0.24, 0.98, 0.26), Vector3(0.4, 0.6, 0.46), 0.15, flat: 0.5);
+  spike(
+    Vector3(-0.24, 0.98, 0.26),
+    Vector3(-0.38, 0.62, 0.46),
+    0.15,
+    flat: 0.5,
+  );
+  h.leaves(
+    Vector3(0.38, 0.94, 0.0),
+    Vector3(0.5, 0.46, 0.12),
+    0.2,
+    ridge: 0.04,
+    bow: 0.03,
+    u: 0.02,
+  );
+}

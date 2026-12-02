@@ -3,9 +3,12 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'body.dart';
+import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
+
+part 'hair_styles.dart';
 
 const _n = 12;
 const _w = Wt(FJ.head);
