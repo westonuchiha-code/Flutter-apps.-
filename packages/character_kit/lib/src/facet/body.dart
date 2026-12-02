@@ -94,6 +94,54 @@ List<int> _ring(
     ),
 ];
 
+/// A limb ring whose points follow the joints on their own: at an elbow
+/// or knee the outside of the bend (the kneecap, the point of the elbow)
+/// stays with the upper bone until just past the joint, while the inside
+/// folds half way. One ring then bends deep without pinching thin.
+/// [t] is the ring's place (1: the joint), [band] how far either side of
+/// the joint the bones share the skin, [outsideFront] true for knees.
+List<int> _limbRing(
+  FacetBuilder b,
+  List<Vector3> pts,
+  double t,
+  double side, {
+  required int upper,
+  required int lower,
+  required int parent,
+  required double parentShare,
+  required double band,
+  required bool outsideFront,
+}) {
+  var z0 = double.infinity, z1 = -double.infinity;
+  for (final p in pts) {
+    z0 = math.min(z0, p.z);
+    z1 = math.max(z1, p.z);
+  }
+  final out = <int>[];
+  for (final p in pts) {
+    Wt w;
+    if (t < 0.2) {
+      w = Wt(
+        upper,
+        parent,
+        (parentShare * (1 - t / 0.2)).clamp(0.0, parentShare + 0.2).toDouble(),
+      );
+    } else {
+      // 0 at the back of the ring .. 1 at the front.
+      final f = z1 - z0 < 1e-9 ? 0.5 : (p.z - z0) / (z1 - z0);
+      final outside = outsideFront ? f : 1 - f;
+      final te = t - band * 0.7 * outside;
+      final k = ((te - (1 - band)) / (2 * band)).clamp(0.0, 1.0);
+      final smooth = k * k * (3 - 2 * k);
+      w = smooth <= 0
+          ? Wt(upper)
+          : (smooth >= 1 ? Wt(lower) : Wt(upper, lower, smooth));
+    }
+    out.add(b.vert(Vector3(p.x * side, p.y, p.z), side < 0 ? w.mirrored : w));
+  }
+  return out;
+}
+
 void buildTorso(FacetBuilder b, FacetSpec s) {
   final top = s.torso.last.y, bottom = s.torso.first.y;
   final rings = <List<int>>[];
@@ -156,22 +204,8 @@ void buildArm(FacetBuilder b, FacetSpec s, double side) {
   for (final r in s.arm) {
     final t = r.t;
     final len = t <= 1 ? t * s.upperArm : s.upperArm + (t - 1) * s.foreArm;
-    final Wt w;
-    if (t < 0.2) {
-      w = Wt(
-        FJ.upperArmL,
-        FJ.chest,
-        (0.45 * (1 - t / 0.2)).clamp(0.0, 0.6).toDouble(),
-      );
-    } else if (t < 0.75) {
-      w = const Wt(FJ.upperArmL);
-    } else if (t < 1.25) {
-      w = Wt(FJ.upperArmL, FJ.lowerArmL, (t - 0.75) / 0.5);
-    } else {
-      w = const Wt(FJ.lowerArmL);
-    }
     rings.add(
-      _ring(
+      _limbRing(
         b,
         ringPoints(
           Vector3(s.shoulderX + r.x, s.shoulderY - len, r.z),
@@ -181,8 +215,14 @@ void buildArm(FacetBuilder b, FacetSpec s, double side) {
           r.rz,
           turn: Tex.armTurn,
         ),
-        w,
-        side: side,
+        t,
+        side,
+        upper: FJ.upperArmL,
+        lower: FJ.lowerArmL,
+        parent: FJ.chest,
+        parentShare: 0.45,
+        band: 0.25,
+        outsideFront: false,
       ),
     );
     vs.add(r.v ?? (t / 2).clamp(0.0, 1.0));
@@ -205,22 +245,8 @@ void buildLeg(FacetBuilder b, FacetSpec s, double side) {
     final y = t <= 1
         ? s.legTopY - t * (s.legTopY - s.kneeY)
         : s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
-    final Wt w;
-    if (t < 0.2) {
-      w = Wt(
-        FJ.upperLegL,
-        FJ.hips,
-        (0.5 * (1 - t / 0.2)).clamp(0.0, 0.7).toDouble(),
-      );
-    } else if (t < 0.8) {
-      w = const Wt(FJ.upperLegL);
-    } else if (t < 1.2) {
-      w = Wt(FJ.upperLegL, FJ.lowerLegL, (t - 0.8) / 0.4);
-    } else {
-      w = const Wt(FJ.lowerLegL);
-    }
     rings.add(
-      _ring(
+      _limbRing(
         b,
         ringPoints(
           Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
@@ -229,8 +255,14 @@ void buildLeg(FacetBuilder b, FacetSpec s, double side) {
           r.rz,
           r.rz,
         ),
-        w,
-        side: side,
+        t,
+        side,
+        upper: FJ.upperLegL,
+        lower: FJ.lowerLegL,
+        parent: FJ.hips,
+        parentShare: 0.5,
+        band: 0.22,
+        outsideFront: true,
       ),
     );
     vs.add(r.v ?? (t / 2).clamp(0.0, 1.0));
@@ -410,12 +442,16 @@ void buildShoe(FacetBuilder b, FacetSpec s, double side) {
 /// cheek x, cheek z, back-side x, back-side z, back z).
 const _headRings = [
   (0.0, 0.07, 0.2, 0.3, 0.065, 0.28, 0.05, 0.15, 0.13),
-  (0.14, 0.345, 0.02, 0.395, 0.27, 0.325, 0.26, -0.22, -0.28),
-  (0.3, 0.445, 0.0, 0.435, 0.33, 0.34, 0.33, -0.33, -0.42),
-  (0.5, 0.455, -0.02, 0.385, 0.33, 0.315, 0.34, -0.36, -0.47),
-  (0.72, 0.44, -0.03, 0.365, 0.31, 0.295, 0.32, -0.36, -0.46),
-  (0.92, 0.28, -0.03, 0.2, 0.2, 0.14, 0.2, -0.24, -0.3),
+  (0.14, 0.345, 0.02, 0.4, 0.27, 0.325, 0.26, -0.22, -0.26),
+  (0.3, 0.445, 0.0, 0.432, 0.33, 0.34, 0.33, -0.33, -0.43),
+  (0.5, 0.455, -0.02, 0.378, 0.33, 0.31, 0.34, -0.37, -0.5),
+  (0.72, 0.44, -0.03, 0.4, 0.31, 0.3, 0.32, -0.37, -0.49),
+  (0.92, 0.28, -0.03, 0.22, 0.2, 0.15, 0.2, -0.25, -0.32),
 ];
+
+/// Where the ear picture is on the face page (a corner the face never
+/// reaches).
+const earTex = TexRect(5, 0, 6, 7);
 
 /// The head's outline at height [y] (head heights): half width, front and
 /// back depth, in metres.
@@ -525,25 +561,75 @@ void buildHead(FacetBuilder b, FacetSpec s) {
   for (var k = 0; k < 8; k++) {
     face([rings.last[k], rings.last[(k + 1) % 8], topPoint]);
   }
+  // The nose: a small wedge standing off the face where it is painted,
+  // so the profile has one (its sides take the face picture too).
+  {
+    final tipY = h.noseY, k = h.nose;
+    // (A small nose stays as softly lit as the face round it.)
+    final sharp = ((k - 0.7) * 1.2).clamp(0.0, 0.6);
+    double surf(double y) => headOutline(s, y).$2 - s.headZ;
+    Vector3 p(double x, double y, double z) => o + Vector3(x * hh, y * hh, z);
+    final tip = b.vert(p(0, tipY, surf(tipY) + 0.052 * k * hh), w),
+        bridge = b.vert(
+          p(0, tipY + 0.13 * k, surf(tipY + 0.13 * k) - 0.004 * hh),
+          w,
+        ),
+        base = b.vert(
+          p(0, tipY - 0.045 * k, surf(tipY - 0.045 * k) - 0.002 * hh),
+          w,
+        );
+    final wing = [
+      for (final side in [1.0, -1.0])
+        b.vert(
+          p(
+            side * 0.05 * k * h.noseW,
+            tipY - 0.022 * k,
+            surf(tipY) - 0.012 * hh,
+          ),
+          w,
+        ),
+    ];
+    for (final q in [
+      [bridge, wing[0], tip],
+      [bridge, tip, wing[1]],
+      [wing[0], base, tip],
+      [base, wing[1], tip],
+    ]) {
+      final flat = (b.pos(q[1]) - b.pos(q[0])).cross(b.pos(q[2]) - b.pos(q[0]))
+        ..normalize();
+      final out = flat.z < 0 ? -flat : flat;
+      b.polyFacing(
+        q,
+        [for (final i in q) front(i)],
+        centre,
+        n: [for (final i in q) (soft(i) + out * sharp).normalized()],
+      );
+    }
+  }
   if (h.ears) {
-    // Ears: a small wedge each side, at eye height.
+    // Ears: a flap each side at eye height, swept back; its front takes
+    // the ear picture, its back plain skin.
     for (final side in [1.0, -1.0]) {
-      final x = 0.45 * h.width;
+      final x = headOutline(s, 0.46).$1 / hh;
       Vector3 p(double dx, double y, double z) =>
           o + Vector3(side * (x + dx) * hh, y * hh, z * hh);
-      final ft = b.vert(p(-0.01, 0.57, 0.0), w),
-          fb = b.vert(p(-0.02, 0.37, 0.02), w),
-          back = b.vert(p(-0.03, 0.47, -0.13), w),
-          tip = b.vert(p(0.055, 0.5, -0.1), w);
-      for (final q in [
-        [ft, fb, tip],
-        [ft, tip, back],
-        [fb, back, tip],
-      ]) {
-        b.polyFacing(q, [
-          for (final i in q) strip(i, i == tip ? 2.3 : 3.2),
-        ], centre);
-      }
+      final k = h.earSize;
+      const y = 0.44;
+      final ft = b.vert(p(-0.03, y + 0.1 * k, 0.03), w),
+          fb = b.vert(p(-0.04, y - 0.1 * k, 0.04), w),
+          bb = b.vert(p(0.025 * k, y - 0.08 * k, -0.08 * k), w),
+          bt = b.vert(p(0.05 * k, y + 0.11 * k, -0.11 * k), w);
+      final q = [ft, fb, bb, bt];
+      final behind = o + Vector3(0, 0.47 * hh, -0.6 * hh);
+      b.polyFacing(q, [
+        earTex.at(0, 0),
+        earTex.at(0, 1),
+        earTex.at(1, 1),
+        earTex.at(1, 0),
+      ], behind);
+      b.polyFacing(q, [
+        for (final i in q) strip(i, 3.2),
+      ], o + Vector3(side * hh, 0.47 * hh, 0.6 * hh));
     }
   }
   b.polyFacing(rings.first, [

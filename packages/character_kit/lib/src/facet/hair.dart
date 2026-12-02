@@ -260,9 +260,9 @@ void buildHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
       h.leaf(Vector3(0.12, 1.05, 0.2), Vector3(-0.1, 0.56, 0.5), 0.36, u: 0.02);
       // Locks in front of the ears.
       h.leaves(
-        Vector3(0.36, 0.98, 0.02),
-        Vector3(0.53, 0.0, 0.2),
-        0.3,
+        Vector3(0.36, 0.98, -0.03),
+        Vector3(0.53, 0.0, 0.07),
+        0.27,
         ridge: 0.06,
         bow: 0.06,
         u: 0.02,
@@ -296,7 +296,7 @@ void buildHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
       h.spike(Vector3(0.1, 1.04, 0.0), Vector3(0.26, 1.2, 0.1), 0.07, sides: 3);
     case HairStyle.spikes:
       final edge = h.dome(
-        [0.42, 0.44, 0.5, 0.58, 0.74, 0.79, 0.8, 0.79, 0.74, 0.58, 0.5, 0.44],
+        [0.42, 0.44, 0.56, 0.6, 0.74, 0.79, 0.8, 0.79, 0.74, 0.6, 0.56, 0.44],
         0.07 * hh,
         topY: 1.08,
         shoulder: 0.82,
@@ -305,14 +305,14 @@ void buildHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
       h.hang(edge, const [
         _Clump(0.24, flare: 0.07),
         _Clump(0.2, flare: 0.08),
-        _Clump(0.3, flare: 0.05),
-        _Clump(0.44, flare: 0.0, shift: 0.15),
+        null,
+        _Clump(0.4, flare: 0.0, shift: 0.3),
         null,
         null,
         null,
         null,
-        _Clump(0.44, flare: 0.0, shift: -0.15),
-        _Clump(0.3, flare: 0.05),
+        _Clump(0.4, flare: 0.0, shift: -0.3),
+        null,
         _Clump(0.2, flare: 0.08),
         _Clump(0.24, flare: 0.07),
       ], 0.07 * hh);
@@ -357,14 +357,14 @@ void buildHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
       h.hang(edge, const [
         _Clump(0.3, flare: 0.06),
         _Clump(0.26, flare: 0.08),
-        _Clump(0.34, flare: 0.06),
-        _Clump(0.4, flare: 0.03),
+        null,
+        _Clump(0.44, flare: 0.02, shift: 0.3),
         _Clump(0.5, shift: 0.1),
         null,
         null,
         _Clump(0.52, shift: -0.1),
-        _Clump(0.4, flare: 0.03),
-        _Clump(0.34, flare: 0.06),
+        _Clump(0.44, flare: 0.02, shift: -0.3),
+        null,
         _Clump(0.26, flare: 0.08),
         _Clump(0.3, flare: 0.06),
       ], pad);

@@ -1,7 +1,10 @@
 // Approval sheets for character_kit's base set (package:character_kit/
 // facet.dart): per character a turnaround (front, 3/4, side, back), the
 // face close up in every expression, PS1 beside clean, the bare facets
-// with their edges, and two Puppet Stage moves mid-action.
+// with their edges, Puppet Stage moves mid-action (all unlit: the paint
+// and the light baked into the facets, the default), and the same model
+// lit by the scene instead. A second sheet (<name>_detail.png) has the head
+// from the side and back, the legs close up and the deep bends.
 //
 //   flutter test tool/base_set_sheet_test.dart --dart-define=OUT=/some/dir
 //   (ONLY=Juno for one; also writes each character's texture pages)
@@ -25,6 +28,16 @@ const posesFor = {
   'Kei': [('rapMic', 0.3), ('run', 0.1), ('stance', 0.5)],
   'Bo': [('twoStep', 0.6), ('kick', 0.4), ('crouch', 0.5)],
 };
+
+/// The deep bends every character is checked in (the detail sheet).
+const bendPoses = [
+  ('rapMic', 0.3, -30.0),
+  ('cheer', 0.25, 30.0),
+  ('crouch', 0.9, 60.0),
+  ('kick', 0.4, 70.0),
+  ('kneel', 0.9, 60.0),
+  ('sit', 0.9, 60.0),
+];
 
 Future<void> _fonts() async {
   final l = FontLoader('Inter');
@@ -243,6 +256,134 @@ Future<void> _savePage(Uint32List argb, int size, String path, int up) async {
   File(path).writeAsBytesSync(png!.buffer.asUint8List());
 }
 
+/// The detail sheet: the head turned, the legs close up, the deep bends.
+Future<void> _detail(
+  FacetSpec spec,
+  FacetCharacter clean,
+  FacetCharacter ps1,
+  Renderer r,
+  RenderOptions cleanO,
+  String path,
+) async {
+  const cols = 5, rows = 3;
+  const w = cellW * cols, h = headerH + cellH * rows;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    const ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(grey),
+  );
+  void label(String s, int col, int row) => _text(
+    canvas,
+    s,
+    col * cellW + 10,
+    headerH + row * cellH + cellH - 24,
+    size: 13,
+  );
+  final hh = spec.head.height;
+  final headC = Vector3(0, spec.chinY + hh * 0.52, 0);
+  final ps1O = FacetLook.ps1.render.copyWith(lowRes: 220, fog: false);
+  // Row 1: the head from the side, behind, and at PS1 resolution.
+  for (final (c, turn, name, b) in [
+    (0, 90.0, 'Head: side', clean),
+    (1, 135.0, 'Head: 3/4 back', clean),
+    (2, 180.0, 'Head: back', clean),
+    (3, 90.0, 'Head: side, PS1', ps1),
+    (4, 0.0, 'Head: front, PS1', ps1),
+  ]) {
+    b.restPose();
+    b.setFace(FacetFace.neutral);
+    _turn(b, turn);
+    _cell(
+      canvas,
+      r,
+      b.root,
+      c * cellW,
+      headerH,
+      headC,
+      hh * 4.4,
+      b == ps1 ? ps1O : cleanO,
+      lift: 0.03,
+      fov: 26,
+    );
+    label(name, c, 0);
+  }
+  // Row 2: the legs close up, then bends set by hand.
+  final legC = Vector3(0, spec.legTopY * 0.56, 0);
+  final legD = spec.legTopY * 2.3 + 0.62;
+  for (final (c, turn, name) in [
+    (0, 0.0, 'Legs: front'),
+    (1, 90.0, 'Legs: side'),
+    (2, 145.0, 'Legs: 3/4 back'),
+  ]) {
+    _aPose(clean);
+    _turn(clean, turn);
+    _cell(
+      canvas,
+      r,
+      clean.root,
+      c * cellW,
+      headerH + cellH,
+      legC,
+      legD,
+      cleanO,
+    );
+    label(name, c, 1);
+  }
+  final top = spec.height + hh * 0.12;
+  final body = Vector3(0, top * 0.5, 0);
+  final dist = top * 2.02 + 0.25;
+  for (final (c, turn, name) in [
+    (3, 70.0, 'Elbows 125°, knee 110°'),
+    (4, -40.0, 'the same, from the front'),
+  ]) {
+    clean.restPose();
+    clean.joints['lowerArmL']!.rotation = euler(-125, 0, 0);
+    clean.joints['lowerArmR']!.rotation = euler(-125, 0, 0);
+    clean.joints['upperArmR']!.rotation = euler(-50, 0, 0);
+    clean.joints['upperLegL']!.rotation = euler(-80, 0, 0);
+    clean.joints['lowerLegL']!.rotation = euler(110, 0, 0);
+    _turn(clean, turn);
+    _cell(
+      canvas,
+      r,
+      clean.root,
+      c * cellW,
+      headerH + cellH,
+      body,
+      dist,
+      cleanO,
+      lift: 0.15,
+    );
+    label(name, c, 1);
+  }
+  // Row 3: moves with deep bends.
+  final shown = bendPoses.take(5).toList();
+  for (final (k, (id, t, turn)) in shown.indexed) {
+    final pc = _puppet(clean);
+    final clip = clipsFor(pc)[id]!;
+    restPose(pc);
+    clip.apply(clip.duration * t);
+    _turn(clean, turn);
+    _cell(
+      canvas,
+      r,
+      clean.root,
+      k * cellW,
+      headerH + cellH * 2,
+      body + Vector3(0, top * 0.03, 0),
+      dist * 1.1,
+      cleanO,
+      lift: 0.2,
+    );
+    label('Move: ${moveById(id)!.label}', k, 2);
+  }
+  _text(canvas, '${spec.name}: details', 12, 10, size: 22, bold: true);
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: '.');
@@ -251,7 +392,7 @@ void main() {
     if (only.isNotEmpty && spec.name != only) continue;
     test('sheet ${spec.name}', () async {
       await _fonts();
-      const cols = 5, rows = 3;
+      const cols = 5, rows = 4;
       const w = cellW * cols, h = headerH + cellH * rows;
       final rec = ui.PictureRecorder();
       final canvas = ui.Canvas(rec);
@@ -260,8 +401,12 @@ void main() {
         ui.Paint()..color = const ui.Color(grey),
       );
       final r = Renderer();
+      // The default: unlit (paint and baked facet light). The last row
+      // shows the same models taking the scene's light instead.
       final clean = await buildFacet(spec, look: FacetLook.clean);
       final ps1 = await buildFacet(spec);
+      final cleanLit = await buildFacet(spec, look: FacetLook.clean, lit: true);
+      final ps1Lit = await buildFacet(spec, lit: true);
       final cleanO = FacetLook.clean.render.copyWith(fog: false);
       final top = spec.height + spec.head.height * 0.12;
       final body = Vector3(0, top * 0.5, 0);
@@ -393,6 +538,32 @@ void main() {
         );
         label('Move: ${moveById(id)!.label}', 2 + k, 2);
       }
+      // Row 4: lit by the scene instead.
+      for (final (c, turn, name) in [
+        (0, 0.0, 'front'),
+        (1, 35.0, '3/4'),
+        (2, 90.0, 'side'),
+        (3, 180.0, 'back'),
+        (4, 25.0, 'PS1'),
+      ]) {
+        final b = c == 4 ? ps1Lit : cleanLit;
+        _aPose(b);
+        _turn(b, turn);
+        _cell(
+          canvas,
+          r,
+          b.root,
+          c * cellW,
+          headerH + cellH * 3,
+          body,
+          dist,
+          c == 4
+              ? FacetLook.ps1.render.copyWith(lowRes: 220, fog: false)
+              : cleanO,
+          lift: 0.15,
+        );
+        label('Scene-lit instead (lit: true): $name', c, 3);
+      }
       _text(canvas, spec.name, 12, 10, size: 22, bold: true);
       _text(
         canvas,
@@ -413,6 +584,9 @@ void main() {
         '$out/${name}_page_clean.png',
         1,
       );
+      await _detail(spec, clean, ps1, r, cleanO, '$out/${name}_detail.png');
+      cleanLit.dispose();
+      ps1Lit.dispose();
       final faces = Uint32List(256 * 64);
       for (final (i, f) in FacetFace.values.indexed) {
         for (var y = 0; y < 64; y++) {

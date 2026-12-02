@@ -81,6 +81,82 @@ void main() {
         expect(volume / 6, greaterThan(0.005));
       });
 
+      test('the profile has a nose, and ears where they show', () {
+        final m = model.parts['head']!.mesh;
+        final hh = spec.head.height;
+        final (half, front, _) = headOutline(spec, spec.head.noseY);
+        var tip = -double.infinity, widest = 0.0;
+        for (var i = 0; i < m.vertexCount; i++) {
+          final x = m.positions[i * 3],
+              y = (m.positions[i * 3 + 1] - spec.chinY) / hh,
+              z = m.positions[i * 3 + 2];
+          if (x.abs() < 0.01 * hh && (y - spec.head.noseY).abs() < 0.03) {
+            tip = math.max(tip, z);
+          }
+          if (y > 0.3 && y < 0.6) widest = math.max(widest, x.abs());
+        }
+        // The tip stands off the face; the bigger the nose, the further.
+        expect(tip - front, greaterThan(0.025 * hh * spec.head.nose));
+        expect(tip - front, lessThan(0.09 * hh));
+        final skull = headOutline(spec, 0.5).$1;
+        if (spec.head.ears) {
+          expect(widest, greaterThan(skull + 0.02 * hh));
+        } else {
+          expect(widest, closeTo(skull, 0.02 * hh));
+        }
+        expect(half, greaterThan(0));
+      });
+
+      test('bare legs have a knee, a calf and an ankle', () {
+        if (spec.legs == LegStyle.baggyPants) return;
+        // The bare part: from under the hem (two rings at one place) to
+        // the ankle, its thinnest ring (the sock comes after).
+        var hem = 0;
+        for (var i = 1; i < spec.leg.length; i++) {
+          if (spec.leg[i].t == spec.leg[i - 1].t) hem = i;
+        }
+        var bare = spec.leg.sublist(hem);
+        final ankle = bare.reduce((a, b) => a.rz <= b.rz ? a : b);
+        bare = bare.sublist(0, bare.indexOf(ankle));
+        // Below the knee the leg swells behind (the calf) before it
+        // narrows to the ankle.
+        final calf = bare
+            .where((r) => r.t > 1)
+            .reduce((a, b) => a.rz > b.rz ? a : b);
+        expect(calf.rz, greaterThan(ankle.rz * 1.3));
+        expect(calf.z, lessThan(0));
+        expect(ankle.t, inInclusiveRange(1.5, 1.7));
+        final knees = bare.where((r) => r.t == 1);
+        if (knees.isNotEmpty) {
+          // A bare knee: narrower than the thigh and the calf, its cap
+          // forward.
+          final knee = knees.single;
+          expect(knee.z, greaterThan(0));
+          expect(calf.rz, greaterThan(knee.rz * 1.08));
+          expect(bare.first.rz, greaterThan(knee.rz * 1.3));
+        }
+      });
+
+      test('the facets carry their own light', () {
+        for (final entry in model.parts.entries) {
+          final colors = entry.value.mesh.colors!;
+          final seen = <int>{};
+          for (final c in colors) {
+            final v = c & 255;
+            expect(c, 0xFF000000 | (v << 16) | (v << 8) | v);
+            expect(v / 255, greaterThanOrEqualTo(facetShadeFloor - 0.01));
+            seen.add(v);
+          }
+          // Planes facing different ways are lit differently.
+          expect(seen.length, greaterThan(3), reason: entry.key);
+        }
+        // Up-facing planes are lighter than down-facing ones.
+        expect(
+          facetShade(Vector3(0, 1, 0)),
+          greaterThan(facetShade(Vector3(0, -1, 0)) + 0.1),
+        );
+      });
+
       test('skin weights add up to one, on real joints', () {
         for (final part in model.parts.values) {
           for (var i = 0; i < part.mesh.vertexCount; i++) {
@@ -176,6 +252,16 @@ void main() {
             expect(after[i][k], closeTo(before[i][k], 1e-4));
           }
         }
+        // Unlit by default (paint and baked light); or lit by the scene,
+        // without the baked light on top.
+        final lit = await buildFacet(spec, lit: true);
+        for (final (x, own) in [(c, true), (lit, false)]) {
+          for (final n in x.root.children.where((n) => n.skin != null)) {
+            expect(n.material!.lit, !own);
+            expect(n.mesh!.colors != null, own);
+          }
+        }
+        lit.dispose();
         // Faces swap; the timeline blinks and talks.
         c.setFace(FacetFace.smile);
         expect(c.face, FacetFace.smile);

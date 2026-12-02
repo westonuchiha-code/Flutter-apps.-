@@ -168,11 +168,14 @@ const _parents = {
   'footR': 'lowerLegR',
 };
 
-/// Builds [model]'s textures and nodes. [lit] false ignores the scene's
-/// lights (the painted shading alone, like many PS1 games).
+/// Builds [model]'s textures and nodes. By default the characters carry
+/// their own light, like many PS1 games: the paint and the light baked
+/// into the facets, the same in every scene (the look the base set was
+/// painted for). [lit] true takes the scene's sun and ambient light
+/// instead (for scenes whose lighting must show on them: night, dusk).
 Future<FacetCharacter> instantiateFacet(
   FacetModel model, {
-  bool lit = true,
+  bool lit = false,
 }) async {
   final page = await imageFromArgb(
     model.bodyPage,
@@ -218,7 +221,8 @@ Future<FacetCharacter> instantiateFacet(
       normals: Float32List.fromList(fm.mesh.normals),
       uvs: fm.mesh.uvs,
       indices: fm.mesh.indices,
-      colors: fm.mesh.colors,
+      // (The baked light stands in for the scene's.)
+      colors: lit ? null : fm.mesh.colors,
     );
     root.add(
       Node(
@@ -243,5 +247,5 @@ Future<FacetCharacter> instantiateFacet(
 Future<FacetCharacter> buildFacet(
   FacetSpec spec, {
   FacetLook look = FacetLook.ps1,
-  bool lit = true,
+  bool lit = false,
 }) => instantiateFacet(FacetModel.build(spec, look), lit: lit);

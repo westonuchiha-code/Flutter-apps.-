@@ -47,7 +47,19 @@ class TexRect {
       (x + 0.3 + u * (w - 0.6), y + 0.3 + v * (h - 0.6));
 }
 
-/// One finished piece: flat-shaded triangles with skin weights.
+/// The light painted into the facets themselves (vertex colours, as PS1
+/// models were pre-lit): from the front, above and a little to the
+/// figure's right, never darker than [facetShadeFloor].
+double facetShade(Vector3 n) {
+  final d = n.dot(_bakeLight);
+  return d >= 0 ? 0.8 + 0.2 * d : math.max(facetShadeFloor, 0.8 + 0.22 * d);
+}
+
+const facetShadeFloor = 0.72;
+final _bakeLight = Vector3(-0.28, 0.7, 0.66).normalized();
+
+/// One finished piece: flat-shaded triangles with skin weights. The mesh's
+/// colours hold the baked light ([facetShade]) for drawing it unlit.
 class FacetMesh {
   FacetMesh(this.mesh, this.joints, this.weights);
   final Mesh mesh;
@@ -231,7 +243,7 @@ class FacetBuilder {
         uvs
           ..[v * 2] = p.uv[k * 2]
           ..[v * 2 + 1] = p.uv[k * 2 + 1];
-        final s = (_shade[i].clamp(0.0, 1.0) * 255).round();
+        final s = ((_shade[i] * facetShade(nn)).clamp(0.0, 1.0) * 255).round();
         colors[v] = 0xFF000000 | (s << 16) | (s << 8) | s;
         final w = _wt[i];
         joints

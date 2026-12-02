@@ -6,7 +6,7 @@ import 'dart:math' as math;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:puppet_stage/src/cast.dart' show Character;
+import 'package:puppet_stage/src/cast.dart' show Character, euler;
 import 'package:puppet_stage/src/movie.dart';
 import 'package:puppet_stage/src/moves.dart';
 
@@ -122,6 +122,46 @@ void main() {
           applyState(c, clips, ActorState(0, 0, 0, m.id, m.duration * t));
           updateSkins(b.root);
           expect(_longestEdge(b), lessThan(rest * 1.6), reason: m.id);
+        }
+      }
+      b.dispose();
+    });
+
+    test('${spec.name}: deep bends keep the kneecap and the elbow', () async {
+      // The outside of a bend stays with the upper bone, so the joint
+      // does not pinch thin when it folds.
+      final b = await buildFacet(spec);
+      final body = b.root.children.firstWhere((n) => n.name == 'skin:body');
+      final fm = b.model.parts['body']!;
+      final at = b.model.bindJoints;
+      for (final (upper, lower, angle, outsideFront) in [
+        ('upperLegL', 'lowerLegL', 110.0, true),
+        ('upperArmL', 'lowerArmL', -125.0, false),
+      ]) {
+        final ju = facetJoints.indexOf(upper), jl = facetJoints.indexOf(lower);
+        final joint = at[lower]!;
+        double dist(int i) {
+          final p = body.mesh!.positions;
+          return (Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]) - joint).length;
+        }
+
+        // The ring at the joint: shared by both bones, on its outside.
+        final ring = <int>[];
+        for (var i = 0; i < fm.mesh.vertexCount; i++) {
+          if (fm.joints[i * 4] != ju || fm.joints[i * 4 + 1] != jl) continue;
+          if (fm.weights[i * 4 + 1] <= 0) continue;
+          final z = fm.mesh.positions[i * 3 + 2] - joint.z;
+          final y = (fm.mesh.positions[i * 3 + 1] - joint.y).abs();
+          if (y < 0.01 && (outsideFront ? z > 0.02 : z < -0.02)) ring.add(i);
+        }
+        expect(ring, isNotEmpty, reason: lower);
+        b.restPose();
+        updateSkins(b.root);
+        final before = [for (final i in ring) dist(i)];
+        b.joints[lower]!.rotation = euler(angle, 0, 0);
+        updateSkins(b.root);
+        for (final (k, i) in ring.indexed) {
+          expect(dist(i), greaterThan(before[k] * 0.8), reason: lower);
         }
       }
       b.dispose();

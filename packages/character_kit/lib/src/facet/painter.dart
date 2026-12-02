@@ -97,6 +97,40 @@ class Painter {
     }
   }
 
+  /// Painted shading: blends [color] over the box by [amount] (0..1 per
+  /// pixel, in texel coordinates), in [levels] flat steps (bands of
+  /// colour, as a brush would lay them; never a smooth blur). [max] is
+  /// the opacity of the strongest step.
+  void tint(
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    int color,
+    double Function(double x, double y) amount, {
+    int levels = 4,
+    double max = 1,
+  }) {
+    final ax = ((_ox + math.max(0, x0)) * scale).floor(),
+        ay = ((_oy + math.max(0, y0)) * scale).floor(),
+        bx = ((_ox + math.min(_w, x1)) * scale).ceil(),
+        by = ((_oy + math.min(_h, y1)) * scale).ceil();
+    for (var y = ay; y < by; y++) {
+      for (var x = ax; x < bx; x++) {
+        final tx = (x + 0.5) / scale - _ox, ty = (y + 0.5) / scale - _oy;
+        final a = amount(tx, ty).clamp(0.0, 1.0) * levels;
+        final step = a.round();
+        if (step <= 0) continue;
+        final o = math.min(step, levels) / levels * max;
+        _canvas.plot(
+          x,
+          y,
+          o >= 1 ? color : pk.blendOver(_canvas.get(x, y), color, o),
+        );
+      }
+    }
+  }
+
   void rect(
     double x0,
     double y0,

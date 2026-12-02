@@ -88,7 +88,11 @@ class FacetHead {
     this.freckles = false,
     this.lashes = true,
     this.ears = false,
-  });
+    this.earSize = 1,
+    this.nose = 1,
+    this.noseW = 1,
+    double? noseY,
+  }) : noseY = noseY ?? eyeY - eyeH * 0.72;
 
   /// Chin to crown in metres.
   final double height;
@@ -98,6 +102,10 @@ class FacetHead {
   final EyeStyle eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
   final bool freckles, lashes, ears;
+
+  /// The nose: how far it stands out and how wide it is (1: the base
+  /// head's), and the height of its tip (under the eyes if not given).
+  final double nose, noseW, noseY, earSize;
 }
 
 /// A character of the base set: one body plan, measured by hand.

@@ -41,6 +41,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
   const cx = _page / 2;
   final white = 0xFFFFFFFF;
   final mouthLine = mixColor(c.skinShade, c.line, 0.6);
+  final skinLight = mixColor(c.skin, white, 0.45);
 
   p.fill(c.skin);
   // Hair above the hairline and its shadow on the forehead (ragged, like
@@ -56,8 +57,68 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
     shadow.add((i * 8.0, row(edge + (i.isEven ? 0.035 : -0.025))));
   }
   p.poly(shadow, c.skinShade);
+  // (The shadow thins out below its edge, and the face turns away into
+  // shade at its sides.)
+  p.poly(
+    [for (final (x, y) in shadow) (x, y < 1 ? y : y + 1.3)],
+    c.skinShade,
+    dither: 0.5,
+  );
+  p.poly(shadow, c.skinShade);
+  p.tint(
+    0,
+    hairline,
+    64,
+    row(0.1),
+    c.skinShade,
+    (x, y) {
+      final half = headOutline(s, (_page - y) / _page).$1 / h.height * _page;
+      return ((x - cx).abs() - (half - 3.6)) / 3.6;
+    },
+    max: 0.45,
+    levels: 2,
+  );
   p.rect(0, 0, 64, hairline, c.hair);
   p.rect(0, hairline, 64, hairline + 1.2, c.hairShade);
+  if (h.ears) {
+    // The ear's own picture: its front edge at the left, the rim behind.
+    p.rect(
+      earTex.x,
+      earTex.y,
+      earTex.x + earTex.w,
+      earTex.y + earTex.h,
+      c.skin,
+    );
+    p.rect(
+      earTex.x,
+      earTex.y,
+      earTex.x + 1.2,
+      earTex.y + earTex.h,
+      c.skinShade,
+    );
+    p.ellipse(
+      earTex.x + 3,
+      earTex.y + 3.4,
+      1.7,
+      2.5,
+      mixColor(c.skinShade, c.line, 0.2),
+    );
+    p.ellipse(earTex.x + 2.4, earTex.y + 3.8, 0.9, 1.5, c.skinShade);
+    p.rect(
+      earTex.x + 4.8,
+      earTex.y + 0.6,
+      earTex.x + 5.6,
+      earTex.y + 4.6,
+      skinLight,
+    );
+    p.rect(
+      earTex.x + 2,
+      earTex.y + 5.8,
+      earTex.x + 4.4,
+      earTex.y + earTex.h,
+      mixColor(c.skin, c.blush, 0.35),
+    );
+  }
 
   // Blush.
   final blushY = row(h.eyeY - h.eyeH * 0.62);
@@ -114,15 +175,30 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
     );
   }
 
-  // Nose: only a hint.
-  final ny = row(h.eyeY - h.eyeH * 0.75);
+  // Nose: only a hint, where the model's own nose stands out: shade
+  // under the tip and down one side, a touch of light on it.
+  final ny = row(h.noseY);
   p.poly([
     (cx + 0.4, ny - 1.6),
     (cx + 1.9, ny + 1),
     (cx - 0.2, ny + 1),
   ], c.skinShade);
-  if (h.eyes != EyeStyle.tall) {
-    p.rect(cx - 1.4, ny + 1, cx + 1.9, ny + 1.9, c.skinShade);
+  p.rect(cx - 0.9, ny - 1.5, cx + 0.1, ny - 0.5, skinLight);
+  if (h.eyes == EyeStyle.sharp) {
+    p.rect(
+      cx - 1.4 * h.noseW,
+      ny + 1,
+      cx + 1.9 * h.noseW,
+      ny + 1.9,
+      c.skinShade,
+    );
+    p.line(
+      cx + 1.3,
+      ny - 5 * h.nose,
+      cx + 1.9,
+      ny - 1,
+      mixColor(c.skin, c.skinShade, 0.6),
+    );
   }
 
   // Mouth.
@@ -207,10 +283,23 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
     HairStyle.spikes => 0.46,
     HairStyle.bucketHat => 0.4,
   };
-  p.rect(0, 0, 1.5, 64, mixColor(c.skin, c.skinShade, 0.35));
+  // (Skin turns from the lit cheek to the shade under the jaw; hair from
+  // its shade up to the lit crown.)
+  for (final (x0, x1, k) in [(0.0, 1.5, 0.3), (1.5, 2.8, 0.12)]) {
+    p.rect(x0, 0, x1, 64, mixColor(c.skin, c.skinShade, k));
+    p.tint(
+      x0,
+      row(0.45),
+      x1,
+      64,
+      c.skinShade,
+      (x, y) => (y - row(0.45)) / (row(0.06) - row(0.45)),
+      max: 0.85,
+    );
+  }
   p.rect(0, 0, 1.5, row(stripHair), c.hairShade);
-  p.rect(1.5, 0, 2.8, 64, mixColor(c.skin, c.skinShade, 0.2));
-  // (The third strip is the hollow of the ears.)
+  p.tint(0, 0, 1.5, row(0.7), c.hair, (x, y) => 1 - y / row(0.7), max: 0.8);
+  // (The third strip is the back of the ears.)
   p.rect(2.8, 0, 4, 64, c.skinShade);
   p.rect(0, row(0.03), 4, 64, c.skinShade);
   if (scale == 1) p.to15Bit();
@@ -437,14 +526,18 @@ void _roundEye(
   Painter p,
   FacetSpec s,
   FacetFace face,
-  double ex,
-  double ey,
+  double ex0,
+  double ey0,
   double ew,
   double eh,
   double d,
 ) {
   final c = s.palette;
-  final rx = ew / 2, ry = eh / 2;
+  // On whole texels, so the PS1 page keeps the shapes whole: a dark lid
+  // over the top only, a big dark iris with a warm glow low in it, one
+  // square highlight. (An outline all round turns to noise that small.)
+  final ex = ex0.roundToDouble(), ey = ey0.roundToDouble();
+  final rx = (ew).round() / 2, ry = (eh).round() / 2;
   if (face == FacetFace.blink || face == FacetFace.smile) {
     // Shut tight, arching up when grinning.
     final up = face == FacetFace.smile ? -1.0 : 1.0;
@@ -460,20 +553,51 @@ void _roundEye(
     );
     return;
   }
-  p.ellipse(ex, ey, rx + 0.8, ry + 0.8, c.line);
-  p.ellipse(ex, ey + 0.2, rx, ry, 0xFFFFFFFF);
+  bool white(double x, double y) => _inEllipse(x, y, ex, ey + 0.5, rx, ry);
+  p.shape(
+    ex - rx - 2,
+    ey - ry - 2,
+    ex + rx + 2,
+    ey - ry * 0.2,
+    (x, y) => _inEllipse(x, y, ex, ey + 0.2, rx + 0.9, ry + 1.3),
+    c.line,
+  );
+  p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, white, 0xFFFFFFFF);
+  p.shape(ex - rx, ey - ry, ex + rx, ey - ry * 0.5, white, 0xFFC4CAE4);
+  final ix = ex - d * 0.5, iy = ey + 0.5;
+  final irx = rx * 0.7, iry = ry * 0.78;
+  bool iris(double x, double y) =>
+      white(x, y) && _inEllipse(x, y, ix, iy, irx, iry);
+  p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, iris, shadeColor(c.eye, 0.4));
+  p.shape(
+    ex - rx,
+    iy + iry * 0.1,
+    ex + rx,
+    ey + ry + 1,
+    (x, y) =>
+        iris(x, y) &&
+        _inEllipse(x, y, ix, iy + iry * 0.2, irx * 0.72, iry * 0.7),
+    mixColor(c.eye, 0xFFF0A860, 0.5),
+  );
   p.shape(
     ex - rx,
     ey - ry,
     ex + rx,
-    ey - ry * 0.5,
-    (x, y) => _inEllipse(x, y, ex, ey + 0.2, rx, ry),
-    0xFFC4CAE4,
+    ey + ry,
+    (x, y) =>
+        iris(x, y) && _inEllipse(x, y, ix, iy - 0.3, irx * 0.42, iry * 0.42),
+    shadeColor(c.eye, 0.16),
   );
-  final ix = ex - d * 0.5, iy = ey + 0.5;
-  p.ellipse(ix, iy, rx * 0.62, ry * 0.72, shadeColor(c.eye, 0.4));
-  p.ellipse(ix, iy + 0.5, rx * 0.5, ry * 0.52, c.eye);
-  p.ellipse(ix, iy, rx * 0.3, ry * 0.36, shadeColor(c.eye, 0.2));
-  p.ellipse(ix - rx * 0.26, iy - ry * 0.34, rx * 0.22, ry * 0.2, 0xFFFFFFFF);
-  p.ellipse(ix + rx * 0.3, iy + ry * 0.36, 0.7, 0.7, 0xFFFFFFFF);
+  final hx = (ix - irx * 0.75).roundToDouble(),
+      hy = (iy - iry * 0.8).roundToDouble();
+  p.rect(hx, hy, hx + 2, hy + 2, 0xFFFFFFFF);
+  // The lower lid: a soft line under the outer half.
+  p.line(
+    ex - d * rx * 0.2,
+    ey + ry + 1.1,
+    ex + d * rx * 0.8,
+    ey + ry + 0.5,
+    mixColor(c.skinShade, c.line, 0.3),
+    width: 0.9,
+  );
 }
