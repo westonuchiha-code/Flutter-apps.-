@@ -62,6 +62,8 @@ const facetMaterialOf = {
   'skull': 'body',
   'hair': 'hair',
   'hat': 'body',
+  // (Two-sided, on the body's page: the hair's material.)
+  'outer': 'hair',
 };
 
 /// Writes [model] and [clips] as a .glb. The skin has [facetJoints] as

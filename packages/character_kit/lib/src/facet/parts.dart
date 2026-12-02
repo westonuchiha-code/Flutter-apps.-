@@ -1,5 +1,6 @@
 import 'body.dart';
 import 'fit.dart';
+import 'layer.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts_builtin.dart';
@@ -36,11 +37,13 @@ abstract final class ColorChannel {
   static const bottom = 'bottom', bottomShade = 'bottomShade';
   static const shoe = 'shoe', shoeShade = 'shoeShade', sole = 'sole';
   static const sock = 'sock', sockShade = 'sockShade';
+  static const outer = 'outer', outerShade = 'outerShade';
+  static const trim = 'trim', trimShade = 'trimShade';
 
   static const all = [
     skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
-    blush, line, sock, sockShade,
+    blush, line, sock, sockShade, outer, outerShade, trim, trimShade,
   ];
 }
 
@@ -51,6 +54,10 @@ abstract final class ColorChannel {
 /// whole outfit, with outerwear and accessories.
 abstract final class FacetBudget {
   static const min = 500, max = 900, full = 1200;
+
+  /// What a jacket's shell may add to the top's share when it is worn
+  /// open over another top.
+  static const shell = 120;
   static const perSlot = {
     PartSlot.hair: 200,
     PartSlot.top: 290,
@@ -190,6 +197,7 @@ class TopPart extends FacetPart {
     this.fit,
     this.paintTorso,
     this.paintArm,
+    this.paintShell,
     super.fits,
     super.channels,
     super.triangles,
@@ -199,6 +207,13 @@ class TopPart extends FacetPart {
   final Map<String, TopFit> shapes;
   final TopFit Function(BodyForm f)? fit;
   final PartPaint? paintTorso, paintArm;
+
+  /// Outerwear: paints its shell ([Tex.outer]) when it is worn open over
+  /// another top (its [fit] then gives the shell and the sleeves).
+  final PartPaint? paintShell;
+
+  /// Whether it can be worn over another top.
+  bool get isOuter => paintShell != null && fit != null;
 
   /// Whether there is a shape of it for the body type [body].
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
@@ -352,6 +367,7 @@ abstract final class FacetParts {
 
   /// The parts [s] names in place of its built-in styles (null: none).
   static TopPart? topOf(FacetSpec s) => top(s.topPart);
+  static TopPart? outerOf(FacetSpec s) => top(s.outerPart);
   static BottomPart? bottomOf(FacetSpec s) => bottom(s.legPart);
   static ShoePart? shoeOf(FacetSpec s) => shoes(s.shoePart);
 
@@ -360,6 +376,7 @@ abstract final class FacetParts {
     final b = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
     buildTorso(b, s);
+    buildOuterShell(b, s);
     for (final side in [1.0, -1.0]) {
       buildArm(b, s, side);
       buildLeg(b, s, side);
@@ -389,6 +406,7 @@ abstract final class FacetParts {
       PartSlot.hair: count((b, hat) => hairOf(s).build(b, hat, s)),
       PartSlot.top: count((b, _) {
         buildTorso(b, s);
+        buildOuterShell(b, s);
         buildArm(b, s, 1);
         buildArm(b, s, -1);
       }),

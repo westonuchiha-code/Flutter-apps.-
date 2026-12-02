@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'fit.dart';
+import 'layer.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -166,6 +167,8 @@ class CharacterDesign {
     this.accessories = const {},
     this.colors = const {},
     this.print,
+    this.outer,
+    this.outerOpen = true,
   });
 
   static const kind = 'character';
@@ -191,6 +194,28 @@ class CharacterDesign {
   /// The chest print (a `ChestPrint` id) on tops that take one.
   final String? print;
 
+  /// Outerwear over the [top]: a top part that can be an outer layer
+  /// ([TopPart.isOuter]), by id. Worn open ([outerOpen]) the top shows
+  /// under it; zipped up it covers the top.
+  final String? outer;
+  final bool outerOpen;
+
+  /// This design without its outerwear.
+  CharacterDesign get withoutOuter => CharacterDesign(
+    name: name,
+    body: body,
+    proportions: proportions,
+    face: face,
+    hair: hair,
+    top: top,
+    bottom: bottom,
+    shoes: shoes,
+    socks: socks,
+    accessories: accessories,
+    colors: colors,
+    print: print,
+  );
+
   CharacterDesign copyWith({
     String? name,
     String? body,
@@ -204,6 +229,8 @@ class CharacterDesign {
     Map<PartSlot, String>? accessories,
     Map<String, int>? colors,
     String? print,
+    String? outer,
+    bool? outerOpen,
   }) => CharacterDesign(
     name: name ?? this.name,
     body: body ?? this.body,
@@ -217,6 +244,8 @@ class CharacterDesign {
     accessories: accessories ?? this.accessories,
     colors: colors ?? this.colors,
     print: print ?? this.print,
+    outer: outer ?? this.outer,
+    outerOpen: outerOpen ?? this.outerOpen,
   );
 
   /// This design in a part's [Colorway] (its colours over this one's).
@@ -276,6 +305,8 @@ class CharacterDesign {
     'accessories': {for (final e in accessories.entries) e.key.name: e.value},
     'colors': colors,
     if (print != null) 'print': print,
+    if (outer != null) 'outer': outer,
+    if (outer != null) 'outerOpen': outerOpen,
   };
 
   /// Reads [toJson]'s map (of this version, or a later one: what it does
@@ -321,6 +352,8 @@ class CharacterDesign {
       accessories: acc,
       colors: colors,
       print: j['print'] is String ? j['print'] as String : null,
+      outer: j['outer'] is String ? j['outer'] as String : null,
+      outerOpen: j['outerOpen'] is bool ? j['outerOpen'] as bool : true,
     );
   }
 
@@ -348,6 +381,18 @@ class CharacterDesign {
     part(PartSlot.bottom, bottom, bottomPart);
     part(PartSlot.shoes, shoes, shoePart);
     part(PartSlot.socks, socks, FacetParts.find(PartSlot.socks, socks));
+    final outerPart = FacetParts.top(outer);
+    if (outer != null) {
+      if (outerPart == null) {
+        out.add('No outerwear "$outer"');
+      } else if (!outerPart.isOuter) {
+        out.add('${outerPart.label} cannot be worn over a top');
+      } else if (!outerPart.fitsBody(body)) {
+        out.add('${outerPart.label} does not fit the body type "$body"');
+      } else if (outerOpen && topPart != null && topPart.fit == null) {
+        out.add('${topPart.label} cannot be worn under a jacket');
+      }
+    }
     if (topPart != null && b != null && topPart.fitsBody(body)) {
       if (!topPart.hasShape(body)) {
         out.add('${topPart.label} has no "$body" shape');
@@ -420,7 +465,11 @@ class CharacterDesign {
         bottomPart!,
         shoePart!,
       ]) {
-        final most = p.budget;
+        var most = p.budget;
+        if (p == topPart && outerPart != null) {
+          // Open: the top and the jacket's shell; zipped: the jacket.
+          most = outerOpen ? (most ?? 0) + FacetBudget.shell : outerPart.budget;
+        }
         if (most != null && spent[p.slot]! > most) {
           out.add('${p.label}: ${spent[p.slot]} triangles (its budget: $most)');
         }
@@ -488,6 +537,14 @@ class CharacterDesign {
       line: colors[ColorChannel.line] ?? d.line,
       sock: colors[ColorChannel.sock] ?? d.sock,
       sockShade: colors[ColorChannel.sockShade] ?? d.sockShade,
+      outer: colors[ColorChannel.outer] ?? d.outer,
+      outerShade: colors.containsKey(ColorChannel.outer)
+          ? shade(ColorChannel.outerShade, ColorChannel.outer)
+          : colors[ColorChannel.outerShade] ?? d.outerShade,
+      trim: colors[ColorChannel.trim] ?? d.trim,
+      trimShade: colors.containsKey(ColorChannel.trim)
+          ? shade(ColorChannel.trimShade, ColorChannel.trim)
+          : colors[ColorChannel.trimShade] ?? d.trimShade,
     );
   }
 
@@ -500,7 +557,14 @@ class CharacterDesign {
     final b = bodyPart.base;
     final eyes = need(FacetParts.eyes(face.eyes), 'eyes "${face.eyes}"');
     final hairP = need(FacetParts.hair(hair), 'hair "$hair"');
-    final topP = need(FacetParts.top(top), 'top "$top"');
+    final outerP = outer == null
+        ? null
+        : need(FacetParts.top(outer), 'outerwear "$outer"');
+    // Zipped up, a jacket is all there is to see of the top.
+    final topP = outerP != null && !outerOpen
+        ? outerP
+        : need(FacetParts.top(top), 'top "$top"');
+    final topId = topP.id;
     final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
     final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
     // A measured shape if the part has one for this body; if not, cut
@@ -508,7 +572,7 @@ class CharacterDesign {
     final form = bodyPart.form;
     var topFit = topP.shapes[body];
     if (topFit == null) {
-      final cut = need(topP.fit, '$top for "$body"')(form);
+      final cut = need(topP.fit, '$topId for "$body"')(form);
       final hem = cut.torso.first;
       topFit = (
         torso: [
@@ -523,6 +587,14 @@ class CharacterDesign {
         ],
         arm: cut.arm,
       );
+    }
+    // Open, the jacket's body is a shell over the top, clear of it; its
+    // sleeves are the arms.
+    var shell = const <TorsoRing>[];
+    if (outerP != null && outerOpen) {
+      final cut = need(outerP.fit, '$outer for "$body"')(form);
+      shell = clearShell(cut.torso, topFit.torso, 0.03 * form.unit);
+      topFit = (torso: topFit.torso, arm: cut.arm);
     }
     final leg =
         bottomP.shapes[body] ?? need(bottomP.fit, '$bottom for "$body"')(form);
@@ -559,12 +631,14 @@ class CharacterDesign {
       hair: hairP.style ?? HairStyle.bob,
       hairPart: hairP.style == null ? hairP.id : null,
       top: topP.style,
-      topPart: topP.paintTorso == null && topP.paintArm == null ? null : top,
+      topPart: topP.paintTorso == null && topP.paintArm == null ? null : topId,
       legs: bottomP.style,
       legPart: bottomP.paintLeg == null ? null : bottom,
       shoes: shoeP.style,
       shoePart: shoeP.paintShoe == null && shoeP.build == null ? null : shoes,
       print: print,
+      outerPart: shell.isEmpty ? null : outer,
+      outer: shell,
       neckY: b.neckY,
       neckR: b.neckR,
       shoulderY: b.shoulderY,
@@ -722,6 +796,19 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     legPart: s.legPart,
     shoePart: s.shoePart,
     print: s.print,
+    outerPart: s.outerPart,
+    outer: [
+      for (final r in s.outer)
+        TorsoRing(
+          y(r.y),
+          r.w * w * (r.y >= s.chestY ? p.shoulders : 1),
+          r.front * w,
+          r.back * w,
+          square: r.square,
+          z: r.z * k,
+          v: r.v,
+        ),
+    ],
     neckY: y(s.neckY),
     neckR: s.neckR * w,
     shoulderY: y(s.shoulderY),

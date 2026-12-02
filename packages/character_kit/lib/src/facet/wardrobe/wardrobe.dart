@@ -2,6 +2,8 @@ import '../parts.dart';
 import 'jeans.dart';
 import 'sneakers.dart';
 import 'tee.dart';
+import 'track_jacket.dart';
+import 'track_pants.dart';
 
 /// The wardrobe: clothes cut from any body's form (see `fit.dart`), built
 /// from WARDROBE_CATALOG.md under its ids. A new garment is a file here
@@ -10,4 +12,6 @@ const List<FacetPart> wardrobeParts = [
   teeBoxyOversized,
   jeansBaggyWide,
   sneakerWhiteChunky,
+  jacketTrackStripe,
+  pantsTrackSidestripe,
 ];

@@ -11,8 +11,9 @@ Built garments are registered parts in `lib/src/facet/wardrobe/` (`wardrobeParts
 | Batch | Items | Triangles (pair/whole part) | Tech done |
 |---|---|---|---|
 | Group 1, batch 1 | `tee_boxy_oversized`, `jeans_baggy_wide`, `shoe_sneaker_white_chunky` | tee 252 (torso 120 + arms 132), jeans 208, sneakers 152 (110 under long trousers) | T3 (`fit.dart`: `BodyForm`, garments cut from any body's form), first pieces of T10 (`patterns.dart`: denim weave, rib knit) and T11 (`prints.dart`: ringed planet, pixel ghost, big number 23), colourways per part, `Outfit` presets, shoes drop what long trousers hide |
+| Group 1, batch 2 | `jacket_track_stripe`, `pants_track_sidestripe` | jacket zipped 284 with its seat (torso 152 + arms 132); open over the tee 322 (shell 100 + tee's visible part 90 + sleeves 132); pants 160 | T1 (`layer.dart`: an open jacket is a two-sided shell over the top, clear of it, drawn after the body; the covered part of the top is not built; zipped it is the whole top), T7 stand collar, T10 nylon sheen, `outer`/`trim` colour channels, `CharacterDesign.outer` + `outerOpen` |
 
-Not yet built from Group 1: `jacket_track_stripe`, `pants_track_sidestripe`, `hat_bucket_soft`, `hat_snapback_flat`, `neck_gold_medallion`, `jacket_windbreaker_colourblock`, `socks_crew_white`, `shoe_work_boot_timber`, `hat_beanie_cuff` (these need T1 layers, T7 collars/hoods, T8 brims and the accessory slots).
+Not yet built from Group 1: `hat_bucket_soft`, `hat_snapback_flat`, `neck_gold_medallion`, `jacket_windbreaker_colourblock`, `socks_crew_white`, `shoe_work_boot_timber`, `hat_beanie_cuff` (these need T1 layers, T7 collars/hoods, T8 brims and the accessory slots).
 
 ## 0. How to read this
 
@@ -270,7 +271,7 @@ These are the iconic pieces. All need a **front-open variant** (zip/button open,
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |
 |---|---|---|---|---|---|---|
-| `jacket_track_stripe` | Three-stripe-style track jacket | B1-1 (teal), B1-5 (orange/navy), B2-2 (red with patches) | Stand collar, full zip, hem to hip, rib or elastic cuffs and hem; two contrasting stripes down the arms (painted, original: "two bars + dots"). B2-2: patches as painted badges. | Teal `#1F8F8F` + gold stripe; orange `#F37B28` + white piping; red `#C93A2E` + white. | Over tee; open variant | A / E |
+| `jacket_track_stripe` **BUILT** | Three-stripe-style track jacket | B1-1 (teal), B1-5 (orange/navy), B2-2 (red with patches) | Stand collar, full zip, hem to hip, rib or elastic cuffs and hem; two contrasting stripes down the arms (painted, original: "two bars + dots"). B2-2: patches as painted badges. | Teal `#1F8F8F` + gold stripe; orange `#F37B28` + white piping; red `#C93A2E` + white. | Over tee; open variant | A / E |
 | `jacket_windbreaker_colourblock` **(researched)** | Colour-block hooded windbreaker | B1-6, B1-20, B2-9, B2-15, B3-17, B1-5 (yellow rain shell) | Boxy hip-length nylon shell, funnel collar with a stowed hood (collar ring + hood variant), full zip, side slash pockets, elastic hem and cuffs (rings), bungee cord at hem. Back has a horizontal yoke seam and a colour block. B1-20: chevron yoke (V shape) in red over grey. B2-15: white shoulders, red body, blue band. | Nylon sheen = painted gloss band. Colourways: red/grey chevron; forest/navy/gold/red blocks; white/red/blue; yellow rain shell `#F2D130`. | Over tee/hoodie. Open variant. | A / M (hood + blocks) |
 | `jacket_puffer_colourblock` | Colour-block puffer jacket | B1-14, B1-5 (white/navy), B1-6 (navy), B3-17 (hooded black) | Quilted bands (4-5 horizontal baffles; each baffle = a bevelled ring), stand collar, zip, rib cuffs; bulky silhouette 1.3x torso. | Navy `#1B2A5A` with cream sleeve stripe; black; blue + red. Nylon sheen. | Over hoodie; K body suits | A / M |
 | `vest_puffer_sleeveless` | Puffer vest | B1-11, B1-5 (existing `pufferVest` on K) | Sleeveless baffled vest, high collar, zip, hem at the hips. | Orange `#F26B2B`, navy. | Over tee/crop top | A / E |
@@ -317,7 +318,7 @@ Baggy trousers need "stacking" at the ankle: extra length folds into 2-3 horizon
 | `pants_cargo_baggy` | Baggy cargo pants | B2-10, B2-18, B1-13 (navy), B1-6 (camo) | Existing `baggyPants` base: side cargo pockets as boxes (8 tris each), straight wide leg stacking at ankle. | Khaki `#A98A4B`, navy, camo (original pattern). | | A / E |
 | `pants_cargo_lowrise_zip` | Low-rise cargo with contrast stitching | B3-7, B3-18 | Rises below the belly button, wide leg, stitched seam lines painted; cargo pockets; B3-18 has drawcord/zip hems. | Khaki `#A99B7A`, sage `#8E9A78`. | Belt sits on the hip | A / M |
 | `pants_parachute_shiny` | Shiny parachute pants | B2-11 (silver), B2-3 (grey/black), B2-4 (grey with beaded chain), B1-1 | Very baggy nylon, gathered ankle with elastic/toggle, wide thigh pleats (4 big folds), leg pockets; chrome sheen paint. | Silver `#C6CAD4`, purple, black, orange `#F06A1C`. | | A / M (volume) |
-| `pants_track_sidestripe` | Track pants with side stripe | B2-3, B1-1, B1-5 | Straight/tapered leg, elastic ankle zips, side stripe painted full length, small emblem. | Black with grey stripe; navy with white; teal. | Matches track jacket | A / E |
+| `pants_track_sidestripe` **BUILT** | Track pants with side stripe | B2-3, B1-1, B1-5 | Straight/tapered leg, elastic ankle zips, side stripe painted full length, small emblem. | Black with grey stripe; navy with white; teal. | Matches track jacket | A / E |
 | `pants_shell_ski` | Padded shell pants | B2-15 | Baggy, quilted look (painted), drawcord ankle, high waist with a drawstring. | Purple `#7A3FB8` | | C / E |
 | `pants_moto_panel` | Moto race pants | B1-18 | Neon body, white leather knee panels, side print text, narrow ankle. | Neon yellow-green `#C6F43A`, white, blue lettering "SPEED". | | B / M |
 | `pants_tiger_print` | Tiger-stripe baggy pants | B1-16 | Wide baggy, hand-painted bold stripe print; large zip pockets. | Yellow `#F2D230` + green + black. | | B / E |
@@ -602,7 +603,7 @@ Principle: each group is ~8-12 items that produce at least two complete outfits 
 
 ### Technical needs (do these once; they affect many items)
 
-- **T1 - Cloth layer system for jackets over tops.** Current tops are single rings with the `under` channel. Add: (a) `neckRing`, `hemRing`, `cuffRing` insets so a tee/hoodie shows under a jacket; (b) a front-open variant (V-opening painted on torso + two flap quads) for zip/button jackets; (c) "layer-1/layer-2" slots of the top part (`top` + `outer`), with the outer mesh scaled ~6% out along ring normals; since there is no depth buffer, use `Node.depthBias` for the inner layer.
+- **T1 - Cloth layer system for jackets over tops (DONE for open/zipped jackets, `layer.dart`; the original stripe is a broad bar with a narrow one beside it).** Current tops are single rings with the `under` channel. Add: (a) `neckRing`, `hemRing`, `cuffRing` insets so a tee/hoodie shows under a jacket; (b) a front-open variant (V-opening painted on torso + two flap quads) for zip/button jackets; (c) "layer-1/layer-2" slots of the top part (`top` + `outer`), with the outer mesh scaled ~6% out along ring normals; since there is no depth buffer, use `Node.depthBias` for the inner layer.
 - **T2 - Full-body items.** Overalls/jumper dresses span top and bottom: add a part flag `spans: {top, bottom}`; the creator disables the other slots (but keeps an under-layer top as the "wearing under" choice: overalls need a tee/sweat under them).
 - **T3 - Per-body shapes (DONE, `fit.dart`).** Each base-set item fits one body; wardrobe items are cut from a `BodyForm`, so they fit every body type. Create a parametric generator from `TorsoRing`/`LimbRing` of S/L/K so one definition produces 3 shapes (the `shapes:` map in `TopPart`/`BottomPart`).
 - **T4 - Long hair that clears the shoulders.** Add a `hairClearance` check: torso `shoulderX` + collar height defines a keep-out; long hair hangs outside, hoods and bag straps get a "hair inside/out" toggle. Twin tails: fixed ties + physics-free kinks.
@@ -615,7 +616,7 @@ Principle: each group is ~8-12 items that produce at least two complete outfits 
 - **T11 - Print system.** A 40x40 paint region for chest prints, with original designs from section 3.
 
 ### Group 1 - "Crew core" (hip hop basics; tests T1, T3, T10) - 12 items
-1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` 3. `pants_track_sidestripe` 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` 6. `hat_snapback_flat` 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff`
+1. `tee_boxy_oversized` (built) 2. `jacket_track_stripe` (built) 3. `pants_track_sidestripe` (built) 4. `jeans_baggy_wide` (built) 5. `hat_bucket_soft` 6. `hat_snapback_flat` 7. `shoe_sneaker_white_chunky` (built) 8. `neck_gold_medallion` 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff`
 Outfits: track crew; windbreaker + baggy jeans + beanie; bucket-hat tee + jeans.
 
 ### Group 2 - "Overalls and layers" (T1, T2) - 10 items

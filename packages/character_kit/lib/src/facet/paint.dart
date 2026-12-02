@@ -17,6 +17,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
     ..region(const TexRect(0, 0, 128, 128))
     ..fill(c.skin);
   _torso(p, s);
+  FacetParts.outerOf(s)?.paintShell?.call(p, s);
   _arm(p, s);
   _leg(p, s);
   _shoe(p, s);
@@ -547,7 +548,8 @@ void _torso(Painter p, FacetSpec s) {
 }
 
 void _arm(Painter p, FacetSpec s) {
-  final own = FacetParts.topOf(s)?.paintArm;
+  // (Under an open jacket the arms are its sleeves.)
+  final own = (FacetParts.outerOf(s) ?? FacetParts.topOf(s))?.paintArm;
   if (own != null) return own(p, s);
   final c = s.palette;
   p.region(Tex.arm);

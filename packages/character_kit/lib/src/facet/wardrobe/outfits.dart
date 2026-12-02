@@ -12,10 +12,16 @@ class Outfit {
     required this.bottom,
     required this.shoes,
     this.print,
+    this.outer,
+    this.outerOpen = true,
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
   final String? print;
+
+  /// Outerwear over the top, and whether it is worn open.
+  final String? outer;
+  final bool outerOpen;
 
   /// Clothes colours by [ColorChannel].
   final Map<String, int> colors;
@@ -39,6 +45,8 @@ class Outfit {
       ...colors,
     },
     print: print,
+    outer: outer,
+    outerOpen: outerOpen,
   );
 
   static const _shades = [
@@ -46,6 +54,8 @@ class Outfit {
     ColorChannel.accentShade,
     ColorChannel.bottomShade,
     ColorChannel.shoeShade,
+    ColorChannel.outerShade,
+    ColorChannel.trimShade,
   ];
 }
 
@@ -99,4 +109,83 @@ const wardrobeOutfits = [
       ColorChannel.sole: 0xFF1F2B5A,
     },
   ),
+  // `look_crew_track`: the track suit, open over a tee.
+  Outfit(
+    id: 'crew_track',
+    label: 'Track suit, open over a tee',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_track_stripe',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'ringedPlanet',
+    colors: _tealSuit,
+  ),
+  Outfit(
+    id: 'crew_track_zipped',
+    label: 'Track suit, zipped up',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_track_stripe',
+    outerOpen: false,
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'ringedPlanet',
+    colors: _tealSuit,
+  ),
+  Outfit(
+    id: 'crew_track_tangerine',
+    label: 'Tangerine track top, navy pants',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_track_stripe',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'bigNumber',
+    colors: {
+      ColorChannel.outer: 0xFFF37B28,
+      ColorChannel.trim: 0xFFF6F1E4,
+      ColorChannel.top: 0xFFF6F1E4,
+      ColorChannel.accent: 0xFF1F2B5A,
+      ColorChannel.under: 0xFFD02A2A,
+      ColorChannel.bottom: 0xFF1F2B5A,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFF1F2B5A,
+    },
+  ),
+  Outfit(
+    id: 'crew_track_night',
+    label: 'Black and grey track suit over jeans',
+    top: 'tee_boxy_oversized',
+    outer: 'jacket_track_stripe',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'pixelGhost',
+    colors: {
+      ColorChannel.outer: 0xFF1E1E26,
+      ColorChannel.trim: 0xFF9DA2AE,
+      ColorChannel.top: 0xFFD02A2A,
+      ColorChannel.accent: 0xFFF6F1E4,
+      ColorChannel.under: 0xFF1E1E26,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFC79A57,
+    },
+  ),
 ];
+
+const _tealSuit = {
+  ColorChannel.outer: 0xFF1F8F8F,
+  ColorChannel.trim: 0xFFF1E6CF,
+  ColorChannel.top: 0xFFF1E6CF,
+  ColorChannel.accent: 0xFFF46A2C,
+  ColorChannel.under: 0xFF1F2B5A,
+  ColorChannel.bottom: 0xFF1F8F8F,
+  ColorChannel.shoe: 0xFFF4F4F0,
+  ColorChannel.sole: 0xFFE9E5DA,
+};
+
+/// The look called [id].
+Outfit? wardrobeOutfit(String id) {
+  for (final o in wardrobeOutfits) {
+    if (o.id == id) return o;
+  }
+  return null;
+}

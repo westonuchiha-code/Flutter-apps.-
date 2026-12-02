@@ -7,6 +7,7 @@ import 'body.dart';
 import 'emotion.dart';
 import 'face.dart';
 import 'hair.dart';
+import 'layer.dart';
 import 'mesh.dart';
 import 'paint.dart';
 import 'spec.dart';
@@ -36,6 +37,7 @@ class FacetModel {
   final FacetLook look;
 
   /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
+  /// 'outer' (the shell of a jacket worn open over the top),
   /// and 'skull' (the head's sides and back) if they have their own paint.
   final Map<String, FacetMesh> parts;
 
@@ -74,6 +76,8 @@ class FacetModel {
     final hair = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
     buildHair(hair, hat, spec);
+    final outer = FacetBuilder(Tex.page.toDouble());
+    buildOuterShell(outer, spec);
     return FacetModel._(
       spec,
       look,
@@ -83,6 +87,7 @@ class FacetModel {
         if (skull.triangleCount > 0) 'skull': skull.build(),
         'hair': hair.build(),
         if (hat.triangleCount > 0) 'hat': hat.build(),
+        if (outer.triangleCount > 0) 'outer': outer.build(),
       },
       paintBody(spec, look.textureScale),
       {
@@ -352,6 +357,8 @@ Future<FacetCharacter> instantiateFacet(
     'skull': Surface(texture: page, lit: lit, name: 'skull'),
     'hair': Surface(texture: page, lit: lit, doubleSided: true, name: 'hair'),
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
+    // (An open jacket shows its inside too.)
+    'outer': Surface(texture: page, lit: lit, doubleSided: true, name: 'outer'),
   };
   const bias = {
     'body': 0.0,
@@ -359,6 +366,7 @@ Future<FacetCharacter> instantiateFacet(
     'skull': 0.012,
     'hair': 0.03,
     'hat': 0.045,
+    'outer': 0.02,
   };
   for (final entry in model.parts.entries) {
     final fm = entry.value;

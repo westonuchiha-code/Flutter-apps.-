@@ -159,6 +159,7 @@ class FacetBuilder {
     double uShift = 0,
     bool capStart = false,
     bool capEnd = false,
+    bool Function(int band, int side)? skip,
   }) {
     final n = rings.first.length;
     Vector3 centre(List<int> r) {
@@ -173,6 +174,8 @@ class FacetBuilder {
       final lo = rings[j], up = rings[j + 1];
       final inside = (centre(lo) + centre(up)) / 2.0;
       for (var k = 0; k < n; k++) {
+        // ([skip] leaves out sides nobody will see.)
+        if (skip != null && skip(j, k)) continue;
         final k1 = (k + 1) % n;
         final u0 = uShift + k / n, u1 = uShift + (k + 1) / n;
         final idx = [lo[k1], lo[k], up[k], up[k1]];

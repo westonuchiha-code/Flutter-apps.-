@@ -8,7 +8,7 @@
 //                      characters (one cut dresses every body)
 //
 //   flutter test tool/wardrobe_sheet_test.dart --dart-define=OUT=/some/dir
-//   (--dart-define=NAME=batch1 names the files)
+//       --dart-define=NAME=batch2   (which batch: see [_batches])
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -141,7 +141,7 @@ class _Sheet {
       ui.Rect.fromLTWH(0, 0, w, h),
       ui.Paint()..color = const ui.Color(grey),
     );
-    _text(canvas, title, 12, 10, size: 20, bold: true);
+    _text(canvas, title, 12, 10, size: title.length > 90 ? 12 : 20, bold: true);
   }
   final int cols, rows;
   final String title;
@@ -160,10 +160,41 @@ class _Sheet {
   }
 }
 
+/// What a batch's sheets show: the looks on Juno (the first is the main
+/// one), the garments close up (what, the look it is shown in, and
+/// whether the camera is on the torso, the legs or the feet), and the
+/// looks the other bodies wear.
+typedef _Batch = ({
+  List<String> looks,
+  List<(String, String, String)> items,
+  List<String> bodies,
+});
+
+const _batches = <String, _Batch>{
+  'batch1': (
+    looks: ['tee_and_jeans'],
+    items: [
+      ('Oversized tee', 'tee_and_jeans', 'torso'),
+      ('Baggy jeans', 'tee_and_jeans', 'legs'),
+      ('Chunky sneakers', '', 'feet'),
+    ],
+    bodies: ['tee_and_jeans_night', 'tee_and_jeans_butter', 'tee_and_jeans'],
+  ),
+  'batch2': (
+    looks: ['crew_track', 'crew_track_zipped'],
+    items: [
+      ('Track jacket, open', 'crew_track', 'torso'),
+      ('Track jacket, zipped', 'crew_track_zipped', 'torso'),
+      ('Track pants', 'crew_track', 'legs'),
+    ],
+    bodies: ['crew_track_tangerine', 'crew_track_night', 'crew_track'],
+  ),
+};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: '.');
-  const name = String.fromEnvironment('NAME', defaultValue: 'wardrobe');
+  const name = String.fromEnvironment('NAME', defaultValue: 'batch1');
   test('wardrobe sheets', () async {
     final l = FontLoader('Inter');
     for (final w in ['Regular', 'Bold']) {
@@ -174,97 +205,113 @@ void main() {
     }
     await l.load();
     Directory(out).createSync(recursive: true);
+    final batch = _batches[name]!;
     final r = Renderer();
     final cleanO = FacetLook.clean.render.copyWith(fog: false);
     final ps1O = FacetLook.ps1.render.copyWith(lowRes: 220, fog: false);
-    final look = wardrobeOutfits.first;
-    final design = look.on(junoDesign);
-    expect(design.validate(), isEmpty);
-    final spec = design.toSpec();
-    final clean = await buildFacet(spec, look: FacetLook.clean);
-    final ps1 = await buildFacet(spec);
-    final spent = FacetParts.spent(spec);
-    final mid = Vector3(0, spec.height * 0.5, 0);
-    final dist = spec.height * 2.1 + 0.5;
+    CharacterDesign dressed(String look) => look.isEmpty
+        // (Shoes on their own are shown under Juno's shorts.)
+        ? junoDesign.copyWith(shoes: 'shoe_sneaker_white_chunky')
+        : wardrobeOutfit(look)!.on(junoDesign);
+    final built = <String, (FacetCharacter, FacetCharacter)>{};
+    Future<(FacetCharacter, FacetCharacter)> juno(String look) async {
+      final d = dressed(look);
+      expect(d.validate(), isEmpty, reason: look);
+      final spec = d.toSpec();
+      return built[look] ??= (
+        await buildFacet(spec, look: FacetLook.clean),
+        await buildFacet(spec),
+      );
+    }
 
-    // The look on Juno.
+    final spec0 = dressed(batch.looks.first).toSpec();
+    final mid = Vector3(0, spec0.height * 0.5, 0);
+    final dist = spec0.height * 2.1 + 0.5;
+
+    // The looks on Juno.
     {
       final s = _Sheet(
         5,
-        2,
-        '${look.label} on Juno · ${clean.model.triangleCount} triangles '
-        '(top ${spent[PartSlot.top]}, bottom ${spent[PartSlot.bottom]}, '
-        'shoes ${spent[PartSlot.shoes]})',
+        batch.looks.length * 2,
+        [
+          for (final id in batch.looks)
+            () {
+              final sp = dressed(id).toSpec();
+              final n = FacetParts.spent(sp);
+              return '${wardrobeOutfit(id)!.label}: '
+                  '${FacetParts.triangleCount(sp)} triangles (top '
+                  '${n[PartSlot.top]}, bottom ${n[PartSlot.bottom]}, shoes '
+                  '${n[PartSlot.shoes]})';
+            }(),
+        ].join('\n'),
       );
-      for (final (row, c, o, tag) in [
-        (0, clean, cleanO, 'clean'),
-        (1, ps1, ps1O, 'PS1'),
-      ]) {
-        for (final (col, turn, what) in [
-          (0, 0.0, 'Front'),
-          (1, 35.0, '3/4'),
-          (2, 90.0, 'Side'),
-          (3, 180.0, 'Back'),
+      var row = 0;
+      for (final id in batch.looks) {
+        final (clean, ps1) = await juno(id);
+        for (final (c, o, tag) in [
+          (clean, cleanO, 'clean'),
+          (ps1, ps1O, 'PS1'),
         ]) {
-          _aPose(c);
-          _turn(c, turn);
+          for (final (col, turn, what) in [
+            (0, 0.0, 'Front'),
+            (1, 35.0, '3/4'),
+            (2, 90.0, 'Side'),
+            (3, 180.0, 'Back'),
+          ]) {
+            _aPose(c);
+            _turn(c, turn);
+            _cell(
+              s.canvas,
+              r,
+              c.root,
+              col * cellW,
+              headerH + row * cellH,
+              mid,
+              dist,
+              o,
+              lift: 0.15,
+            );
+            s.label('$what ($tag)', col, row);
+          }
+          _move(c, 'shimmy', 0.2);
+          _turn(c, 20);
           _cell(
             s.canvas,
             r,
             c.root,
-            col * cellW,
+            4 * cellW,
             headerH + row * cellH,
             mid,
             dist,
             o,
             lift: 0.15,
           );
-          s.label('$what ($tag)', col, row);
+          s.label('Move: shimmy ($tag)', 4, row);
+          row++;
         }
-        _move(c, 'shimmy', 0.2);
-        _turn(c, 20);
-        _cell(
-          s.canvas,
-          r,
-          c.root,
-          4 * cellW,
-          headerH + row * cellH,
-          mid,
-          dist,
-          o,
-          lift: 0.15,
-        );
-        s.label('Move: shimmy ($tag)', 4, row);
       }
       await s.save('$out/${name}_outfit.png');
     }
 
-    // Each garment close up, and in motion.
+    // Each garment close up, and the main look in motion.
     {
-      final s = _Sheet(5, 4, 'Garments close up (on Juno)');
-      // The sneakers are shown under Juno's own shorts (under the jeans
-      // only their toes show).
-      final shoeSpec = junoDesign
-          .copyWith(
-            shoes: look.shoes,
-            colors: {...junoDesign.colors}
-              ..[ColorChannel.sole] = look.colors[ColorChannel.sole]!,
-          )
-          .toSpec();
-      final shoeClean = await buildFacet(shoeSpec, look: FacetLook.clean);
-      final shoePs1 = await buildFacet(shoeSpec);
-      final views = [
-        (
-          'Oversized tee',
-          Vector3(0, (spec.hipsY + spec.neckY) / 2 - 0.03, 0),
+      final s = _Sheet(
+        5,
+        batch.items.length + 1,
+        'Garments close up (on Juno)',
+      );
+      final views = {
+        'torso': (
+          Vector3(0, (spec0.hipsY + spec0.neckY) / 2 - 0.03, 0),
           1.75,
           0.05,
         ),
-        ('Baggy jeans', Vector3(0, spec.hipsY * 0.5, 0), 2.6, 0.1),
-        ('Chunky sneakers', Vector3(0, 0.1, 0.03), 1.05, 0.22),
-      ];
-      for (final (row, (what, target, d, lift)) in views.indexed) {
-        final cc = row == 2 ? shoeClean : clean, pp = row == 2 ? shoePs1 : ps1;
+        'legs': (Vector3(0, spec0.hipsY * 0.5, 0), 2.6, 0.1),
+        'feet': (Vector3(0, 0.1, 0.03), 1.05, 0.22),
+      };
+      for (final (row, (what, look, view)) in batch.items.indexed) {
+        final (cc, pp) = await juno(look);
+        final (target, d, lift) = views[view]!;
         for (final (col, turn, c, o, tag) in [
           (0, 0.0, cc, cleanO, 'front'),
           (1, 90.0, cc, cleanO, 'side'),
@@ -288,6 +335,8 @@ void main() {
           s.label('$what: $tag', col, row);
         }
       }
+      final (clean, _) = await juno(batch.looks.first);
+      final last = batch.items.length;
       for (final (col, (id, t, turn)) in const [
         ('walk', 0.0, 60.0),
         ('cheer', 0.25, 20.0),
@@ -302,36 +351,35 @@ void main() {
           r,
           clean.root,
           col * cellW,
-          headerH + 3 * cellH,
+          headerH + last * cellH,
           mid - Vector3(0, 0.1, 0),
           dist,
           cleanO,
           lift: 0.15,
         );
-        s.label('Move: $id', col, 3);
+        s.label('Move: $id', col, last);
       }
-      shoeClean.dispose();
-      shoePs1.dispose();
       await s.save('$out/${name}_items.png');
     }
-    clean.dispose();
-    ps1.dispose();
+    for (final (a, b) in built.values) {
+      a.dispose();
+      b.dispose();
+    }
 
     // One cut, every body: the looks on the base set and random bodies.
     {
+      final looks = [for (final id in batch.bodies) wardrobeOutfit(id)!];
       final people = <(String, CharacterDesign)>[
-        ('Juno', wardrobeOutfits[1].on(junoDesign)),
-        ('Juno', wardrobeOutfits[2].on(junoDesign)),
-        ('Kei', wardrobeOutfits[0].on(keiDesign)),
-        ('Kei', wardrobeOutfits[1].on(keiDesign)),
-        ('Bo', wardrobeOutfits[2].on(boDesign)),
-        ('Bo', wardrobeOutfits[0].on(boDesign)),
+        ('Juno', looks[0].on(junoDesign)),
+        ('Juno', looks[1].on(junoDesign)),
+        ('Kei', looks[2].on(keiDesign)),
+        ('Kei', looks[0].on(keiDesign)),
+        ('Bo', looks[1].on(boDesign)),
+        ('Bo', looks[2].on(boDesign)),
         for (final (i, seed) in [3, 8, 12, 21].indexed)
           (
             'Random $seed',
-            wardrobeOutfits[i % wardrobeOutfits.length].on(
-              CharacterDesign.random(seed),
-            ),
+            looks[i % looks.length].on(CharacterDesign.random(seed)),
           ),
       ];
       final s = _Sheet(5, 2, 'One cut on every body (clean)');

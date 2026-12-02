@@ -18,6 +18,11 @@ abstract final class Tex {
   static const neck = TexRect(104, 56, 16, 8);
   static const extra = TexRect(64, 64, 64, 40);
 
+  /// An outer layer's shell (a jacket worn open over a top): one half of
+  /// it, the middle of the back at the left edge, the front edge and its
+  /// facing at the right; the other half is its mirror image.
+  static const outer = TexRect(0, 88, 32, 40);
+
   /// The head seen from its side: the face's edge at the left, the back
   /// of the head at the right, crown at the top.
   static const side = TexRect(64, 104, 40, 24);
@@ -56,6 +61,9 @@ Map<String, Vector3> facetBindJoints(FacetSpec s) {
   }
   return out;
 }
+
+/// The joints a point of the torso at height [y] follows.
+Wt torsoWeight(FacetSpec s, double y) => _torsoWeight(s, y);
 
 Wt _torsoWeight(FacetSpec s, double y) {
   final ys = [s.hipsY, s.spineY, s.chestY, s.neckY];
@@ -179,7 +187,20 @@ void buildTorso(FacetBuilder b, FacetSpec s) {
     0.012,
     1.6 / Tex.torso.h,
   );
-  b.tube(rings, Tex.torso, vs, capStart: true, capEnd: true);
+  // Under an open jacket only the front of the top shows, and what hangs
+  // out below the jacket's hem: the rest is left out.
+  final shellHem = s.outer.isEmpty ? null : s.outer.first.y;
+  b.tube(
+    rings,
+    Tex.torso,
+    vs,
+    capStart: true,
+    capEnd: true,
+    skip: shellHem == null
+        ? null
+        : (band, side) =>
+              s.torso[band].y > shellHem + 0.01 && (side < 2 || side > 4),
+  );
   // Neck: from inside the collar up into the head.
   final hh = s.head.height;
   final n0 = _ring(

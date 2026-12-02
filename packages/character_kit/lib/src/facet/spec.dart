@@ -131,11 +131,18 @@ class FacetPalette {
     this.line = 0xFF2A2030,
     this.sock = 0xFFF2F0E8,
     this.sockShade = 0xFFC4C6D2,
+    this.outer = 0xFF1F8F8F,
+    this.outerShade = 0xFF14606E,
+    this.trim = 0xFFF1E6CF,
+    this.trimShade = 0xFFC2B49C,
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
   final int top, topShade, accent, accentShade, under;
   final int bottom, bottomShade, shoe, shoeShade, sole;
   final int blush, line, sock, sockShade;
+
+  /// Outerwear (jackets, coats) and its stripes, piping and ribs.
+  final int outer, outerShade, trim, trimShade;
 }
 
 /// The head: sizes are in head heights.
@@ -221,6 +228,8 @@ class FacetSpec {
     this.legPart,
     this.shoePart,
     this.print,
+    this.outerPart,
+    this.outer = const [],
   });
 
   final String name;
@@ -242,6 +251,11 @@ class FacetSpec {
   /// The picture printed on the chest of tops that take one (a
   /// `ChestPrint` id), if any.
   final String? print;
+
+  /// A jacket worn open over the top (a `TopPart` id) and its shell's
+  /// rings, hem to collar (the arms are then the jacket's sleeves).
+  final String? outerPart;
+  final List<TorsoRing> outer;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;
