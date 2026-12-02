@@ -1,0 +1,343 @@
+import 'body.dart';
+import 'mesh.dart';
+import 'painter.dart';
+import 'parts_builtin.dart';
+import 'spec.dart';
+
+/// Where a part goes on a character. The last six are the accessory
+/// slots.
+enum PartSlot {
+  body,
+  eyes,
+  hair,
+  top,
+  bottom,
+  shoes,
+  socks,
+  head,
+  face,
+  neck,
+  wrists,
+  back,
+  held;
+
+  static const accessories = [head, face, neck, wrists, back, held];
+}
+
+/// The colours a character is painted from, by name (the fields of
+/// [FacetPalette]); parts say which of them they use.
+abstract final class ColorChannel {
+  static const skin = 'skin', skinShade = 'skinShade';
+  static const hair = 'hair', hairShade = 'hairShade', hairLight = 'hairLight';
+  static const eye = 'eye', blush = 'blush', line = 'line';
+  static const top = 'top', topShade = 'topShade';
+  static const accent = 'accent', accentShade = 'accentShade', under = 'under';
+  static const bottom = 'bottom', bottomShade = 'bottomShade';
+  static const shoe = 'shoe', shoeShade = 'shoeShade', sole = 'sole';
+  static const sock = 'sock', sockShade = 'sockShade';
+
+  static const all = [
+    skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
+    accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
+    blush, line, sock, sockShade,
+  ];
+}
+
+/// The most triangles a model may have (the PS1 budget; the clean look
+/// is the same mesh), the fewest that still look the part, and what each
+/// kind of part may spend of it.
+abstract final class FacetBudget {
+  static const min = 500, max = 900;
+  static const perSlot = {
+    PartSlot.hair: 200,
+    PartSlot.top: 290,
+    PartSlot.bottom: 260,
+    PartSlot.shoes: 150,
+  };
+}
+
+typedef PartPaint = void Function(Painter p, FacetSpec s);
+typedef HairBuild = void Function(
+  FacetBuilder hair,
+  FacetBuilder hat,
+  FacetSpec s,
+);
+
+/// Something a character can be put together from. Parts are registered
+/// with [FacetParts] under their [slot] and [id]; a design names them by
+/// id.
+abstract class FacetPart {
+  const FacetPart({
+    required this.id,
+    required this.slot,
+    required this.label,
+    this.fits = const {},
+    this.channels = const [],
+    this.triangles,
+  });
+
+  final String id;
+  final PartSlot slot;
+
+  /// What a creator shows for it.
+  final String label;
+
+  /// The body types (ids of [BodyPart]s) it can be worn on; empty: all.
+  final Set<String> fits;
+
+  /// The colour channels ([ColorChannel]) it is painted from: what a creator
+  /// offers to recolour when this part is chosen.
+  final List<String> channels;
+
+  /// The most triangles it may spend (both looks share the mesh); the
+  /// slot's budget ([FacetBudget.perSlot]) if not given.
+  final int? triangles;
+
+  int? get budget => triangles ?? FacetBudget.perSlot[slot];
+
+  bool fitsBody(String body) => fits.isEmpty || fits.contains(body);
+}
+
+/// A body type: the skeleton's measures, the head's size and the hands
+/// ([base] is read for its joints; what it wears there is not used).
+class BodyPart extends FacetPart {
+  const BodyPart({required super.id, required super.label, required this.base})
+    : super(slot: PartSlot.body, channels: const [ColorChannel.skin]);
+  final FacetSpec base;
+}
+
+/// An eye shape.
+class EyePart extends FacetPart {
+  const EyePart({required super.id, required super.label, required this.style})
+    : super(slot: PartSlot.eyes, channels: const [ColorChannel.eye]);
+  final EyeStyle style;
+}
+
+/// A hair style (or hair under a hat): how it is built, and what the
+/// head's own pictures need to know about it.
+class HairPart extends FacetPart {
+  const HairPart({
+    required super.id,
+    required super.label,
+    required this.build,
+    this.style,
+    this.hairline = 0.78,
+    this.fringeShadow = 0.6,
+    this.sideHair = 0.4,
+    this.sidePaint = true,
+    this.paintExtra,
+    super.fits,
+    super.channels = const [ColorChannel.hair],
+    super.triangles,
+  }) : super(slot: PartSlot.hair);
+
+  /// The built-in style it stands for, if it is one.
+  final HairStyle? style;
+  final HairBuild build;
+
+  /// On the face picture, in head heights above the chin: where the hair
+  /// begins on the forehead, where the fringe's shadow ends, and (for
+  /// heads without a side picture) down to where the sides are hair.
+  final double hairline, fringeShadow, sideHair;
+
+  /// Whether the head's sides show (and so get their painted picture).
+  final bool sidePaint;
+
+  /// Paints what else it needs on the body page (a hat: [Tex.extra]).
+  final PartPaint? paintExtra;
+}
+
+/// Rings a top gives one body type: the torso (bottom to top) and an arm.
+typedef TopFit = ({List<TorsoRing> torso, List<LimbRing> arm});
+
+/// A top. Its shape is measured per body type ([shapes]); it is painted
+/// by its built-in [style], or by [paintTorso] / [paintArm] if given.
+class TopPart extends FacetPart {
+  const TopPart({
+    required super.id,
+    required super.label,
+    required this.style,
+    required this.shapes,
+    this.paintTorso,
+    this.paintArm,
+    super.fits,
+    super.channels,
+    super.triangles,
+  }) : super(slot: PartSlot.top);
+  final TopStyle style;
+  final Map<String, TopFit> shapes;
+  final PartPaint? paintTorso, paintArm;
+}
+
+/// Legs and what covers them (socks included, for now).
+class BottomPart extends FacetPart {
+  const BottomPart({
+    required super.id,
+    required super.label,
+    required this.style,
+    required this.shapes,
+    this.paintLeg,
+    super.fits,
+    super.channels,
+    super.triangles,
+  }) : super(slot: PartSlot.bottom);
+  final LegStyle style;
+  final Map<String, List<LimbRing>> shapes;
+  final PartPaint? paintLeg;
+}
+
+/// Sizes of a shoe on one body type.
+typedef ShoeFit = ({double len, double width, double sole, double height});
+
+class ShoePart extends FacetPart {
+  const ShoePart({
+    required super.id,
+    required super.label,
+    required this.style,
+    required this.shapes,
+    this.paintShoe,
+    super.fits,
+    super.channels,
+    super.triangles,
+  }) : super(slot: PartSlot.shoes);
+  final ShoeStyle style;
+  final Map<String, ShoeFit> shapes;
+  final PartPaint? paintShoe;
+}
+
+/// Socks as their own choice (only the plain pair, which every bottom
+/// already paints, until there are designs).
+class SockPart extends FacetPart {
+  const SockPart({required super.id, required super.label})
+    : super(slot: PartSlot.socks, channels: const [ColorChannel.sock]);
+}
+
+/// Something worn in an accessory slot. None are designed yet: this is
+/// the shape they will register in.
+class AccessoryPart extends FacetPart {
+  const AccessoryPart({
+    required super.id,
+    required super.slot,
+    required super.label,
+    this.build,
+    this.paint,
+    super.fits,
+    super.channels,
+    super.triangles,
+  });
+
+  /// Adds its facets (one-sided, on the body page).
+  final void Function(FacetBuilder b, FacetSpec s)? build;
+  final PartPaint? paint;
+}
+
+/// Every part a character can be made from. The built-in ones are in
+/// `parts_builtin.dart`; a new hair, outfit or accessory is one file that
+/// defines its part, and one line adding it to that list (or a
+/// [register] call from an app, for parts of its own).
+abstract final class FacetParts {
+  static final _parts = <PartSlot, Map<String, FacetPart>>{};
+  static bool _ready = false;
+
+  static void _ensure() {
+    if (_ready) return;
+    _ready = true;
+    for (final p in builtinParts) {
+      register(p);
+    }
+  }
+
+  /// Adds [part] (replacing one with the same slot and id).
+  static void register(FacetPart part) {
+    _ensure();
+    if (part.slot != PartSlot.body && part is BodyPart) {
+      throw ArgumentError('A body part goes in the body slot');
+    }
+    (_parts[part.slot] ??= {})[part.id] = part;
+  }
+
+  /// The parts of [slot], in the order they were registered.
+  static List<FacetPart> inSlot(PartSlot slot) {
+    _ensure();
+    return [...?_parts[slot]?.values];
+  }
+
+  /// The parts of [slot] that can be worn on the body type [body].
+  static List<FacetPart> fitting(PartSlot slot, String body) => [
+    for (final p in inSlot(slot))
+      if (p.fitsBody(body)) p,
+  ];
+
+  static FacetPart? find(PartSlot slot, String? id) {
+    _ensure();
+    return _parts[slot]?[id];
+  }
+
+  static T? _as<T extends FacetPart>(PartSlot slot, String? id) {
+    final p = find(slot, id);
+    return p is T ? p : null;
+  }
+
+  static BodyPart? body(String? id) => _as(PartSlot.body, id);
+  static EyePart? eyes(String? id) => _as(PartSlot.eyes, id);
+  static HairPart? hair(String? id) => _as(PartSlot.hair, id);
+  static TopPart? top(String? id) => _as(PartSlot.top, id);
+  static BottomPart? bottom(String? id) => _as(PartSlot.bottom, id);
+  static ShoePart? shoes(String? id) => _as(PartSlot.shoes, id);
+
+  /// The hair part [s] wears: its [FacetSpec.hairPart], or its style's own.
+  static HairPart hairOf(FacetSpec s) => hair(s.hairPart) ?? hair(s.hair.name)!;
+
+  /// The parts [s] names in place of its built-in styles (null: none).
+  static TopPart? topOf(FacetSpec s) => top(s.topPart);
+  static BottomPart? bottomOf(FacetSpec s) => bottom(s.legPart);
+  static ShoePart? shoeOf(FacetSpec s) => shoes(s.shoePart);
+
+  /// How many triangles [s] comes to (its meshes, without painting).
+  static int triangleCount(FacetSpec s) {
+    final b = FacetBuilder(Tex.page.toDouble());
+    final hat = FacetBuilder(Tex.page.toDouble());
+    buildTorso(b, s);
+    for (final side in [1.0, -1.0]) {
+      buildArm(b, s, side);
+      buildLeg(b, s, side);
+      buildHand(b, s, side);
+      buildShoe(b, s, side);
+    }
+    final head = FacetBuilder(Tex.facePage.toDouble());
+    final skull = FacetBuilder(Tex.page.toDouble());
+    buildHead(head, s, skull);
+    hairOf(s).build(b, hat, s);
+    return b.triangleCount +
+        hat.triangleCount +
+        head.triangleCount +
+        skull.triangleCount;
+  }
+
+  /// What each budgeted slot spends on [s] (triangles).
+  static Map<PartSlot, int> spent(FacetSpec s) {
+    int count(void Function(FacetBuilder b, FacetBuilder hat) build) {
+      final b = FacetBuilder(Tex.page.toDouble());
+      final hat = FacetBuilder(Tex.page.toDouble());
+      build(b, hat);
+      return b.triangleCount + hat.triangleCount;
+    }
+
+    return {
+      PartSlot.hair: count((b, hat) => hairOf(s).build(b, hat, s)),
+      PartSlot.top: count((b, _) {
+        buildTorso(b, s);
+        buildArm(b, s, 1);
+        buildArm(b, s, -1);
+      }),
+      PartSlot.bottom: count((b, _) {
+        buildLeg(b, s, 1);
+        buildLeg(b, s, -1);
+      }),
+      PartSlot.shoes: count((b, _) {
+        buildShoe(b, s, 1);
+        buildShoe(b, s, -1);
+      }),
+    };
+  }
+}

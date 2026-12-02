@@ -1,0 +1,738 @@
+import 'dart:math' as math;
+
+import 'painter.dart';
+import 'parts.dart';
+import 'spec.dart';
+
+/// Sliders on a body type (1: as measured). [height] scales the whole
+/// body, [head] the head, [legs] the length of the legs, [shoulders]
+/// their width, [build] how thick the body and limbs are.
+class Proportions {
+  const Proportions({
+    this.height = 1,
+    this.head = 1,
+    this.legs = 1,
+    this.shoulders = 1,
+    this.build = 1,
+  });
+  final double height, head, legs, shoulders, build;
+
+  /// How far a slider may go either way.
+  static const min = 0.85, max = 1.15;
+
+  bool get isIdentity =>
+      height == 1 && head == 1 && legs == 1 && shoulders == 1 && build == 1;
+
+  Map<String, double> get _values => {
+    'height': height,
+    'head': head,
+    'legs': legs,
+    'shoulders': shoulders,
+    'build': build,
+  };
+
+  Map<String, Object?> toJson() => _values;
+
+  factory Proportions.fromJson(Object? j) {
+    double v(String k) => j is Map ? (j[k] as num?)?.toDouble() ?? 1 : 1;
+    return Proportions(
+      height: v('height'),
+      head: v('head'),
+      legs: v('legs'),
+      shoulders: v('shoulders'),
+      build: v('build'),
+    );
+  }
+}
+
+/// The face and head: the eye shape (an [EyePart] id) and where the eyes
+/// sit, brows, mouth, nose, and the head's own shape. Make-up so far:
+/// [lashes] and the [ColorChannel.blush] colour.
+class FaceDesign {
+  const FaceDesign({
+    this.eyes = 'tall',
+    this.eyeY = 0.4,
+    this.eyeGap = 0.2,
+    this.eyeW = 0.2,
+    this.eyeH = 0.22,
+    this.browTilt = 0,
+    this.browThick = 1,
+    this.mouthY = 0.17,
+    this.nose = 1,
+    this.noseW = 1,
+    this.noseY,
+    this.freckles = false,
+    this.lashes = true,
+    this.ears = false,
+    this.earSize = 1,
+    this.width = 1,
+    this.jaw = 1,
+    this.chin = 1,
+  });
+
+  final String eyes;
+  final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
+  final double nose, noseW, earSize, width, jaw, chin;
+  final double? noseY;
+  final bool freckles, lashes, ears;
+
+  factory FaceDesign.of(FacetHead h) => FaceDesign(
+    eyes: h.eyes.name,
+    eyeY: h.eyeY,
+    eyeGap: h.eyeGap,
+    eyeW: h.eyeW,
+    eyeH: h.eyeH,
+    browTilt: h.browTilt,
+    browThick: h.browThick,
+    mouthY: h.mouthY,
+    nose: h.nose,
+    noseW: h.noseW,
+    noseY: h.noseY == h.eyeY - h.eyeH * 0.72 ? null : h.noseY,
+    freckles: h.freckles,
+    lashes: h.lashes,
+    ears: h.ears,
+    earSize: h.earSize,
+    width: h.width,
+    jaw: h.jaw,
+    chin: h.chin,
+  );
+
+  Map<String, Object?> toJson() => {
+    'eyes': eyes,
+    'eyeY': eyeY,
+    'eyeGap': eyeGap,
+    'eyeW': eyeW,
+    'eyeH': eyeH,
+    'browTilt': browTilt,
+    'browThick': browThick,
+    'mouthY': mouthY,
+    'nose': nose,
+    'noseW': noseW,
+    if (noseY != null) 'noseY': noseY,
+    'freckles': freckles,
+    'lashes': lashes,
+    'ears': ears,
+    'earSize': earSize,
+    'width': width,
+    'jaw': jaw,
+    'chin': chin,
+  };
+
+  factory FaceDesign.fromJson(Object? j) {
+    const d = FaceDesign();
+    if (j is! Map) return d;
+    double v(String k, double or) => (j[k] as num?)?.toDouble() ?? or;
+    bool b(String k, bool or) => j[k] is bool ? j[k] as bool : or;
+    return FaceDesign(
+      eyes: j['eyes'] is String ? j['eyes'] as String : d.eyes,
+      eyeY: v('eyeY', d.eyeY),
+      eyeGap: v('eyeGap', d.eyeGap),
+      eyeW: v('eyeW', d.eyeW),
+      eyeH: v('eyeH', d.eyeH),
+      browTilt: v('browTilt', d.browTilt),
+      browThick: v('browThick', d.browThick),
+      mouthY: v('mouthY', d.mouthY),
+      nose: v('nose', d.nose),
+      noseW: v('noseW', d.noseW),
+      noseY: (j['noseY'] as num?)?.toDouble(),
+      freckles: b('freckles', d.freckles),
+      lashes: b('lashes', d.lashes),
+      ears: b('ears', d.ears),
+      earSize: v('earSize', d.earSize),
+      width: v('width', d.width),
+      jaw: v('jaw', d.jaw),
+      chin: v('chin', d.chin),
+    );
+  }
+}
+
+/// A character as a creator makes one: a body type with its sliders, a
+/// face, and a part in every slot, by id (see [FacetParts]), with the
+/// colours they are painted from. Plain data: saved as JSON (kind
+/// `character`, version 2, model `facet`), checked by [validate], turned
+/// into the model's measures by [toSpec].
+class CharacterDesign {
+  const CharacterDesign({
+    this.name = 'Character',
+    this.body = 'slim',
+    this.proportions = const Proportions(),
+    this.face = const FaceDesign(),
+    this.hair = 'bob',
+    this.top = 'cropJacket',
+    this.bottom = 'shortsAndSlouchSocks',
+    this.shoes = 'platform',
+    this.socks = 'plain',
+    this.accessories = const {},
+    this.colors = const {},
+  });
+
+  static const kind = 'character';
+
+  /// 1 was the lofted characters (`CharacterSpec`); this is 2.
+  static const version = 2;
+  static const model = 'facet';
+
+  final String name;
+
+  /// Ids of registered parts.
+  final String body, hair, top, bottom, shoes, socks;
+  final Proportions proportions;
+  final FaceDesign face;
+
+  /// What is worn in the accessory slots ([PartSlot.accessories]), by id.
+  final Map<PartSlot, String> accessories;
+
+  /// Colours by [ColorChannel] (ARGB). Shades left out are worked out from
+  /// their base colour.
+  final Map<String, int> colors;
+
+  CharacterDesign copyWith({
+    String? name,
+    String? body,
+    Proportions? proportions,
+    FaceDesign? face,
+    String? hair,
+    String? top,
+    String? bottom,
+    String? shoes,
+    String? socks,
+    Map<PartSlot, String>? accessories,
+    Map<String, int>? colors,
+  }) => CharacterDesign(
+    name: name ?? this.name,
+    body: body ?? this.body,
+    proportions: proportions ?? this.proportions,
+    face: face ?? this.face,
+    hair: hair ?? this.hair,
+    top: top ?? this.top,
+    bottom: bottom ?? this.bottom,
+    shoes: shoes ?? this.shoes,
+    socks: socks ?? this.socks,
+    accessories: accessories ?? this.accessories,
+    colors: colors ?? this.colors,
+  );
+
+  /// The design that gives [spec] back: its parts by their ids ([body] is
+  /// the body type it was measured on).
+  factory CharacterDesign.of(FacetSpec spec, {required String body}) {
+    final c = spec.palette;
+    return CharacterDesign(
+      name: spec.name,
+      body: body,
+      face: FaceDesign.of(spec.head),
+      hair: spec.hairPart ?? spec.hair.name,
+      top: spec.topPart ?? spec.top.name,
+      bottom: spec.legPart ?? spec.legs.name,
+      shoes: spec.shoePart ?? spec.shoes.name,
+      colors: {
+        ColorChannel.skin: c.skin,
+        ColorChannel.skinShade: c.skinShade,
+        ColorChannel.hair: c.hair,
+        ColorChannel.hairShade: c.hairShade,
+        ColorChannel.hairLight: c.hairLight,
+        ColorChannel.eye: c.eye,
+        ColorChannel.top: c.top,
+        ColorChannel.topShade: c.topShade,
+        ColorChannel.accent: c.accent,
+        ColorChannel.accentShade: c.accentShade,
+        ColorChannel.under: c.under,
+        ColorChannel.bottom: c.bottom,
+        ColorChannel.bottomShade: c.bottomShade,
+        ColorChannel.shoe: c.shoe,
+        ColorChannel.shoeShade: c.shoeShade,
+        ColorChannel.sole: c.sole,
+        ColorChannel.blush: c.blush,
+        ColorChannel.line: c.line,
+        ColorChannel.sock: c.sock,
+        ColorChannel.sockShade: c.sockShade,
+      },
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'version': version,
+    'model': model,
+    'name': name,
+    'body': body,
+    'proportions': proportions.toJson(),
+    'face': face.toJson(),
+    'hair': hair,
+    'top': top,
+    'bottom': bottom,
+    'shoes': shoes,
+    'socks': socks,
+    'accessories': {for (final e in accessories.entries) e.key.name: e.value},
+    'colors': colors,
+  };
+
+  /// Reads [toJson]'s map (of this version, or a later one: what it does
+  /// not know is left out). Missing things take their defaults. Throws a
+  /// [FormatException] for something that is not one of these characters
+  /// (a version 1 file is a lofted character: `CharacterSpec` reads it).
+  factory CharacterDesign.fromJson(Object? j) {
+    if (j is! Map || j['kind'] != kind) {
+      throw const FormatException('Not a character');
+    }
+    final v = (j['version'] as num?)?.toInt() ?? 1;
+    if (v < 2 || j['model'] != model) {
+      throw FormatException(
+        'A version $v character is not a base-set (facet) character',
+      );
+    }
+    const d = CharacterDesign();
+    String id(String k, String or) => j[k] is String ? j[k] as String : or;
+    final acc = <PartSlot, String>{};
+    if (j['accessories'] case final Map m) {
+      for (final slot in PartSlot.values) {
+        if (m[slot.name] case final String s) acc[slot] = s;
+      }
+    }
+    final colors = <String, int>{};
+    if (j['colors'] case final Map m) {
+      for (final e in m.entries) {
+        if (e.key is String && e.value is num) {
+          colors[e.key as String] = (e.value as num).toInt();
+        }
+      }
+    }
+    return CharacterDesign(
+      name: id('name', d.name),
+      body: id('body', d.body),
+      proportions: Proportions.fromJson(j['proportions']),
+      face: FaceDesign.fromJson(j['face']),
+      hair: id('hair', d.hair),
+      top: id('top', d.top),
+      bottom: id('bottom', d.bottom),
+      shoes: id('shoes', d.shoes),
+      socks: id('socks', d.socks),
+      accessories: acc,
+      colors: colors,
+    );
+  }
+
+  /// What is wrong with this design, in words (empty: it can be built):
+  /// parts that are not registered or do not fit the body, sliders out
+  /// of range, colours missing, more triangles than the budget.
+  List<String> validate() {
+    final out = <String>[];
+    final b = FacetParts.body(body);
+    if (b == null) out.add('No body type "$body"');
+    void part(PartSlot slot, String id, FacetPart? p) {
+      if (p == null) {
+        out.add('No ${slot.name} part "$id"');
+      } else if (b != null && !p.fitsBody(body)) {
+        out.add('${p.label} does not fit the body type "$body"');
+      }
+    }
+
+    final topPart = FacetParts.top(top),
+        bottomPart = FacetParts.bottom(bottom),
+        shoePart = FacetParts.shoes(shoes);
+    part(PartSlot.eyes, face.eyes, FacetParts.eyes(face.eyes));
+    part(PartSlot.hair, hair, FacetParts.hair(hair));
+    part(PartSlot.top, top, topPart);
+    part(PartSlot.bottom, bottom, bottomPart);
+    part(PartSlot.shoes, shoes, shoePart);
+    part(PartSlot.socks, socks, FacetParts.find(PartSlot.socks, socks));
+    if (topPart != null && b != null && topPart.fitsBody(body)) {
+      if (!topPart.shapes.containsKey(body)) {
+        out.add('${topPart.label} has no "$body" shape');
+      }
+    }
+    if (bottomPart != null && b != null && bottomPart.fitsBody(body)) {
+      if (!bottomPart.shapes.containsKey(body)) {
+        out.add('${bottomPart.label} has no "$body" shape');
+      }
+    }
+    if (shoePart != null && b != null && shoePart.fitsBody(body)) {
+      if (!shoePart.shapes.containsKey(body)) {
+        out.add('${shoePart.label} has no "$body" shape');
+      }
+    }
+    for (final e in accessories.entries) {
+      if (!PartSlot.accessories.contains(e.key)) {
+        out.add('${e.key.name} is not an accessory slot');
+      } else {
+        part(e.key, e.value, FacetParts.find(e.key, e.value));
+      }
+    }
+    for (final e in proportions._values.entries) {
+      if (!(e.value >= Proportions.min && e.value <= Proportions.max)) {
+        out.add(
+          'Proportion ${e.key} is ${e.value} (from ${Proportions.min} to '
+          '${Proportions.max})',
+        );
+      }
+    }
+    for (final (name, v, lo, hi) in [
+      ('eyeY', face.eyeY, 0.3, 0.5),
+      ('eyeGap', face.eyeGap, 0.15, 0.26),
+      ('eyeW', face.eyeW, 0.12, 0.26),
+      ('eyeH', face.eyeH, 0.12, 0.28),
+      ('mouthY', face.mouthY, 0.1, 0.24),
+      ('nose', face.nose, 0.4, 1.6),
+      ('noseW', face.noseW, 0.5, 2.0),
+      ('browThick', face.browThick, 0.5, 2.0),
+      ('browTilt', face.browTilt, -1.0, 1.0),
+      ('width', face.width, 0.85, 1.15),
+      ('jaw', face.jaw, 0.8, 1.3),
+      ('chin', face.chin, 0.6, 2.2),
+      ('earSize', face.earSize, 0.6, 1.5),
+    ]) {
+      if (!(v >= lo && v <= hi)) out.add('Face $name is $v (from $lo to $hi)');
+    }
+    for (final ch in _needed) {
+      if (!colors.containsKey(ch)) out.add('No colour for $ch');
+    }
+    for (final e in colors.entries) {
+      if (!ColorChannel.all.contains(e.key)) {
+        out.add('No colour channel "${e.key}"');
+      }
+      if (e.value >> 24 != 0xFF) out.add('Colour ${e.key} is not opaque');
+    }
+    if (out.isEmpty) {
+      final spec = toSpec();
+      final n = FacetParts.triangleCount(spec);
+      if (n < FacetBudget.min || n > FacetBudget.max) {
+        out.add(
+          '$n triangles (the budget is ${FacetBudget.min} to '
+          '${FacetBudget.max})',
+        );
+      }
+      final spent = FacetParts.spent(spec);
+      for (final p in [
+        FacetParts.hair(hair)!,
+        topPart!,
+        bottomPart!,
+        shoePart!,
+      ]) {
+        final most = p.budget;
+        if (most != null && spent[p.slot]! > most) {
+          out.add('${p.label}: ${spent[p.slot]} triangles (its budget: $most)');
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Base colours a design must give (their shades can be worked out).
+  static const _needed = [
+    ColorChannel.skin,
+    ColorChannel.hair,
+    ColorChannel.eye,
+    ColorChannel.top,
+    ColorChannel.accent,
+    ColorChannel.under,
+    ColorChannel.bottom,
+    ColorChannel.shoe,
+    ColorChannel.sole,
+  ];
+
+  FacetPalette _palette() {
+    const d = FacetPalette(
+      skin: 0,
+      skinShade: 0,
+      hair: 0,
+      hairShade: 0,
+      hairLight: 0,
+      eye: 0,
+      top: 0,
+      topShade: 0,
+      accent: 0,
+      accentShade: 0,
+      under: 0,
+      bottom: 0,
+      bottomShade: 0,
+      shoe: 0,
+      shoeShade: 0,
+      sole: 0,
+    );
+    int c(String ch) => colors[ch]!;
+    // A shade leans toward a cool dark; a light toward white.
+    int shade(String ch, String base, [double k = 0.3]) =>
+        colors[ch] ?? mixColor(shadeColor(c(base), 0.78), 0xFF40285A, k * 0.5);
+    return FacetPalette(
+      skin: c(ColorChannel.skin),
+      skinShade: shade(ColorChannel.skinShade, ColorChannel.skin, 0.2),
+      hair: c(ColorChannel.hair),
+      hairShade: shade(ColorChannel.hairShade, ColorChannel.hair, 0.5),
+      hairLight:
+          colors[ColorChannel.hairLight] ??
+          mixColor(c(ColorChannel.hair), 0xFFFFFFFF, 0.5),
+      eye: c(ColorChannel.eye),
+      top: c(ColorChannel.top),
+      topShade: shade(ColorChannel.topShade, ColorChannel.top),
+      accent: c(ColorChannel.accent),
+      accentShade: shade(ColorChannel.accentShade, ColorChannel.accent),
+      under: c(ColorChannel.under),
+      bottom: c(ColorChannel.bottom),
+      bottomShade: shade(ColorChannel.bottomShade, ColorChannel.bottom),
+      shoe: c(ColorChannel.shoe),
+      shoeShade: shade(ColorChannel.shoeShade, ColorChannel.shoe),
+      sole: c(ColorChannel.sole),
+      blush: colors[ColorChannel.blush] ?? d.blush,
+      line: colors[ColorChannel.line] ?? d.line,
+      sock: colors[ColorChannel.sock] ?? d.sock,
+      sockShade: colors[ColorChannel.sockShade] ?? d.sockShade,
+    );
+  }
+
+  /// The measures the model is built from. Call only on a design that
+  /// [validate]s (it throws a [StateError] for a part that is missing).
+  FacetSpec toSpec() {
+    T need<T>(T? p, String what) =>
+        p ?? (throw StateError('No $what in "$name"'));
+    final b = need(FacetParts.body(body), 'body "$body"').base;
+    final eyes = need(FacetParts.eyes(face.eyes), 'eyes "${face.eyes}"');
+    final hairP = need(FacetParts.hair(hair), 'hair "$hair"');
+    final topP = need(FacetParts.top(top), 'top "$top"');
+    final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
+    final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
+    final topFit = need(topP.shapes[body], '$top for "$body"');
+    final leg = need(bottomP.shapes[body], '$bottom for "$body"');
+    final shoe = need(shoeP.shapes[body], '$shoes for "$body"');
+    final spec = FacetSpec(
+      name: name,
+      height: b.height,
+      head: FacetHead(
+        height: b.head.height,
+        width: face.width,
+        jaw: face.jaw,
+        chin: face.chin,
+        eyes: eyes.style,
+        eyeY: face.eyeY,
+        eyeGap: face.eyeGap,
+        eyeW: face.eyeW,
+        eyeH: face.eyeH,
+        browTilt: face.browTilt,
+        browThick: face.browThick,
+        mouthY: face.mouthY,
+        freckles: face.freckles,
+        lashes: face.lashes,
+        ears: face.ears,
+        earSize: face.earSize,
+        sidePaint: hairP.sidePaint,
+        nose: face.nose,
+        noseW: face.noseW,
+        noseY: face.noseY,
+      ),
+      palette: _palette(),
+      // A part that is one of the built-in styles is worn as that style;
+      // any other by its id (its own build and paint).
+      hair: hairP.style ?? HairStyle.bob,
+      hairPart: hairP.style == null ? hairP.id : null,
+      top: topP.style,
+      topPart: topP.paintTorso == null && topP.paintArm == null ? null : top,
+      legs: bottomP.style,
+      legPart: bottomP.paintLeg == null ? null : bottom,
+      shoes: shoeP.style,
+      shoePart: shoeP.paintShoe == null ? null : shoes,
+      neckY: b.neckY,
+      neckR: b.neckR,
+      shoulderY: b.shoulderY,
+      shoulderX: b.shoulderX,
+      chestY: b.chestY,
+      spineY: b.spineY,
+      hipsY: b.hipsY,
+      legTopY: b.legTopY,
+      legX: b.legX,
+      kneeY: b.kneeY,
+      ankleY: b.ankleY,
+      upperArm: b.upperArm,
+      foreArm: b.foreArm,
+      handLen: b.handLen,
+      handW: b.handW,
+      torso: topFit.torso,
+      arm: topFit.arm,
+      leg: leg,
+      footLen: shoe.len,
+      footW: shoe.width,
+      soleH: shoe.sole,
+      shoeH: shoe.height,
+      headZ: b.headZ,
+      stance: b.stance,
+    );
+    return proportions.isIdentity ? spec : _proportioned(spec, proportions);
+  }
+
+  /// A character put together at random from parts that fit each other
+  /// (the same every time for the same [seed]); it always [validate]s.
+  factory CharacterDesign.random(int seed) {
+    final r = math.Random(seed);
+    T pick<T>(List<T> l) => l[r.nextInt(l.length)];
+    double around(double v, double by) =>
+        v * (1 + (r.nextDouble() * 2 - 1) * by);
+    final body = pick(FacetParts.inSlot(PartSlot.body)) as BodyPart;
+    String part(PartSlot slot) => pick(FacetParts.fitting(slot, body.id)).id;
+    final hair = FacetParts.hair(part(PartSlot.hair))!;
+    final f = FaceDesign.of(body.base.head);
+    int hsv(double h, double s, double v) {
+      final c = v * s, x = c * (1 - ((h / 60) % 2 - 1).abs()), m = v - c;
+      final (r1, g1, b1) = switch ((h ~/ 60) % 6) {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+      };
+      int ch(double q) => ((q + m) * 255).round().clamp(0, 255);
+      return 0xFF000000 | (ch(r1) << 16) | (ch(g1) << 8) | ch(b1);
+    }
+
+    int bright() => hsv(r.nextDouble() * 360, 0.6 + r.nextDouble() * 0.3, 0.9);
+    int deep() => hsv(r.nextDouble() * 360, 0.3 + r.nextDouble() * 0.3, 0.42);
+    const skins = [0xFFF6CDA8, 0xFFEEBE98, 0xFFD49A6C, 0xFFB67850, 0xFF8A5438];
+    const pale = [0xFFF6EEDC, 0xFFF0EEE6, 0xFFF4F2EC, 0xFFE8ECF4];
+    return CharacterDesign(
+      name: 'Random $seed',
+      body: body.id,
+      proportions: Proportions(
+        height: around(1, 0.05),
+        head: around(1, 0.05),
+        legs: around(1, 0.06),
+        shoulders: around(1, 0.05),
+        build: around(1, 0.06),
+      ),
+      face: FaceDesign(
+        eyes: part(PartSlot.eyes),
+        eyeY: f.eyeY,
+        eyeGap: f.eyeGap,
+        eyeW: around(f.eyeW, 0.05),
+        eyeH: around(f.eyeH, 0.05),
+        browTilt: f.browTilt,
+        browThick: around(f.browThick, 0.15),
+        mouthY: f.mouthY,
+        nose: around(f.nose, 0.1),
+        noseW: f.noseW,
+        freckles: r.nextInt(4) == 0,
+        lashes: r.nextBool(),
+        ears: hair.sidePaint,
+        earSize: f.earSize,
+        width: f.width,
+        jaw: f.jaw,
+        chin: f.chin,
+      ),
+      hair: hair.id,
+      top: part(PartSlot.top),
+      bottom: part(PartSlot.bottom),
+      shoes: part(PartSlot.shoes),
+      socks: part(PartSlot.socks),
+      colors: {
+        ColorChannel.skin: pick(skins),
+        ColorChannel.hair: r.nextBool() ? bright() : deep(),
+        ColorChannel.eye: bright(),
+        ColorChannel.top: r.nextBool() ? pick(pale) : bright(),
+        ColorChannel.accent: bright(),
+        ColorChannel.under: r.nextBool() ? pick(pale) : deep(),
+        ColorChannel.bottom: deep(),
+        ColorChannel.shoe: r.nextBool() ? pick(pale) : bright(),
+        ColorChannel.sole: r.nextBool() ? pick(pale) : bright(),
+      },
+    );
+  }
+}
+
+/// [s] with the sliders [p] applied.
+FacetSpec _proportioned(FacetSpec s, Proportions p) {
+  final k = p.height, w = p.build * p.height;
+  // Longer legs lift everything above them.
+  final legLen = (s.legTopY - s.ankleY) * k;
+  final lift = legLen * (p.legs - 1);
+  double y(double v) =>
+      v * k +
+      (v >= s.legTopY
+          ? lift
+          : (v > s.ankleY
+                ? (v - s.ankleY) / (s.legTopY - s.ankleY) * lift
+                : 0));
+  final headH = s.head.height * k * p.head;
+  final chin = y(s.chinY);
+  final h = s.head;
+  return FacetSpec(
+    name: s.name,
+    height: chin + headH,
+    head: FacetHead(
+      height: headH,
+      width: h.width,
+      jaw: h.jaw,
+      chin: h.chin,
+      eyes: h.eyes,
+      eyeY: h.eyeY,
+      eyeGap: h.eyeGap,
+      eyeW: h.eyeW,
+      eyeH: h.eyeH,
+      browTilt: h.browTilt,
+      browThick: h.browThick,
+      mouthY: h.mouthY,
+      freckles: h.freckles,
+      lashes: h.lashes,
+      ears: h.ears,
+      earSize: h.earSize,
+      sidePaint: h.sidePaint,
+      nose: h.nose,
+      noseW: h.noseW,
+      noseY: h.noseY,
+    ),
+    palette: s.palette,
+    hair: s.hair,
+    top: s.top,
+    legs: s.legs,
+    shoes: s.shoes,
+    hairPart: s.hairPart,
+    topPart: s.topPart,
+    legPart: s.legPart,
+    shoePart: s.shoePart,
+    neckY: y(s.neckY),
+    neckR: s.neckR * w,
+    shoulderY: y(s.shoulderY),
+    shoulderX: s.shoulderX * k * p.shoulders,
+    chestY: y(s.chestY),
+    spineY: y(s.spineY),
+    hipsY: y(s.hipsY),
+    legTopY: y(s.legTopY),
+    legX: s.legX * w,
+    kneeY: y(s.kneeY),
+    ankleY: y(s.ankleY),
+    upperArm: s.upperArm * k,
+    foreArm: s.foreArm * k,
+    handLen: s.handLen * k,
+    handW: s.handW * w,
+    torso: [
+      for (final r in s.torso)
+        TorsoRing(
+          y(r.y),
+          r.w * w * (r.y >= s.chestY ? p.shoulders : 1),
+          r.front * w,
+          r.back * w,
+          square: r.square,
+          z: r.z * k,
+          v: r.v,
+        ),
+    ],
+    arm: [
+      for (final r in s.arm)
+        LimbRing(r.t, r.rx * w, rz: r.rz * w, v: r.v, z: r.z * k, x: r.x * k),
+    ],
+    leg: [
+      for (final r in s.leg)
+        LimbRing(r.t, r.rx * w, rz: r.rz * w, v: r.v, z: r.z * k, x: r.x * k),
+    ],
+    footLen: s.footLen * k,
+    footW: s.footW * w,
+    soleH: s.soleH * k,
+    shoeH: s.shoeH * k,
+    headZ: s.headZ * k,
+    stance: s.stance * k,
+  );
+}
+
+/// The base set as designs (what a creator starts from): they give the
+/// preset characters back exactly.
+final junoDesign = CharacterDesign.of(_base('slim'), body: 'slim');
+final keiDesign = CharacterDesign.of(_base('lean'), body: 'lean');
+final boDesign = CharacterDesign.of(_base('kid'), body: 'kid');
+List<CharacterDesign> get facetBaseDesigns => [junoDesign, keiDesign, boDesign];
+
+FacetSpec _base(String body) => FacetParts.body(body)!.base;

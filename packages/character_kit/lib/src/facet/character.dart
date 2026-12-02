@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import 'body.dart';
+import 'emotion.dart';
 import 'face.dart';
 import 'hair.dart';
 import 'mesh.dart';
@@ -51,6 +52,12 @@ class FacetModel {
       parts.values.fold(0, (n, p) => n + p.mesh.triangleCount);
 
   Map<String, Vector3> get bindJoints => facetBindJoints(spec);
+
+  /// Paints the face picture for [state] ([faceSize] square, ARGB), with
+  /// its numbers rounded as [FaceState.key] rounds them: states with the
+  /// same key give the same pixels.
+  Uint32List paintState(FaceState state) =>
+      paintFaceState(spec, state.quantised, look.textureScale);
 
   factory FacetModel.build(FacetSpec spec, [FacetLook look = FacetLook.ps1]) {
     final body = FacetBuilder(Tex.page.toDouble());
@@ -105,6 +112,128 @@ class FacetCharacter {
   final Map<FacetFace, ui.Image> _faces;
   final Surface _headSurface;
   FacetFace _face = FacetFace.neutral;
+  FaceState _state = FaceState.neutral;
+
+  /// Face pictures painted for [FaceState]s, by [FaceState.key].
+  final _stateImages = <String, ui.Image>{};
+  final _stateOf = <String, FaceState>{};
+  final _baking = <String, Future<ui.Image>>{};
+  String? _wanted;
+  bool _disposed = false;
+
+  /// How many state pictures are kept before the oldest are dropped.
+  static const faceCacheSize = 160;
+
+  /// How many face pictures have been painted for states so far (the
+  /// cache at work: showing a state again paints nothing).
+  int bakedFaces = 0;
+
+  /// How many state pictures are ready now.
+  int get cachedFaces => _stateImages.length;
+
+  /// The face showing now, part by part (after [setFace] too).
+  FaceState get faceState => _state;
+
+  /// Whether [state]'s picture is ready ([showFace] would be exact).
+  bool hasFace(FaceState state) => _stateImages.containsKey(state.key);
+
+  Future<ui.Image> _bake(FaceState state) {
+    final key = state.key;
+    final ready = _stateImages[key];
+    if (ready != null) return Future.value(ready);
+    return _baking[key] ??= () async {
+      final image = await imageFromArgb(
+        model.paintState(state),
+        model.faceSize,
+        model.faceSize,
+      );
+      _baking.remove(key);
+      if (_disposed) {
+        image.dispose();
+        return image;
+      }
+      bakedFaces++;
+      _stateImages[key] = image;
+      _stateOf[key] = state.quantised;
+      // Drop the oldest pictures that are not on show.
+      while (_stateImages.length > faceCacheSize) {
+        final old = _stateImages.keys.firstWhere(
+          (k) => !identical(_stateImages[k], _headSurface.texture),
+        );
+        _stateImages.remove(old)!.dispose();
+        _stateOf.remove(old);
+      }
+      return image;
+    }();
+  }
+
+  /// Paints the pictures for [states] ahead of time (a cutscene's faces,
+  /// the steps of a blend), so [showFace] finds them ready.
+  Future<void> prepareFaces(Iterable<FaceState> states) async {
+    for (final s in states) {
+      await _bake(s);
+    }
+  }
+
+  /// Paints [moods] (all of them if not given) at [steps] strengths each
+  /// (the last one in full), for [setMood].
+  Future<void> prepareMoods({Iterable<Mood>? moods, int steps = 1}) =>
+      prepareFaces([
+        for (final m in moods ?? Mood.values)
+          for (var i = 1; i <= steps; i++) FaceState.mood(m, i / steps),
+      ]);
+
+  /// Shows [state] and waits until its own picture is on (painting it if
+  /// it is new).
+  Future<void> setFaceState(FaceState state) async {
+    _state = state;
+    _wanted = state.key;
+    final image = await _bake(state);
+    if (!_disposed && _wanted == state.key) _headSurface.texture = image;
+  }
+
+  /// Shows [state] now, without waiting: its own picture if that is ready
+  /// (returns true); if not, the nearest one that is (or the face already
+  /// showing), while the right one is painted and put on as soon as it is
+  /// done. Animation can call this every frame.
+  bool showFace(FaceState state) {
+    _state = state;
+    final key = state.key;
+    _wanted = key;
+    final ready = _stateImages[key];
+    if (ready != null) {
+      _headSurface.texture = ready;
+      return true;
+    }
+    String? best;
+    var bestD = double.infinity;
+    for (final e in _stateOf.entries) {
+      final d = e.value.distanceTo(state);
+      if (d < bestD) {
+        bestD = d;
+        best = e.key;
+      }
+    }
+    // (A named face may be nearer than anything painted for a state.)
+    for (final f in FacetFace.values) {
+      final d = faceStateOf(f).distanceTo(state);
+      if (d < bestD) {
+        bestD = d;
+        best = null;
+        _headSurface.texture = _faces[f];
+      }
+    }
+    if (best != null) _headSurface.texture = _stateImages[best];
+    _bake(state).then((image) {
+      if (!_disposed && _wanted == key) _headSurface.texture = image;
+    });
+    return false;
+  }
+
+  /// Shows [mood] at [intensity] (0: neutral .. 1: in full); see
+  /// [showFace] ([prepareMoods] makes it exact at once).
+  bool setMood(Mood mood, [double intensity = 1]) =>
+      showFace(FaceState.mood(mood, intensity));
 
   /// Resting height of the hips (moves lift and lower them from here).
   double get hipsY => model.spec.hipsY;
@@ -120,6 +249,8 @@ class FacetCharacter {
   /// Changes the face (swaps the head's picture).
   void setFace(FacetFace f) {
     _face = f;
+    _state = faceStateOf(f);
+    _wanted = null;
     _headSurface.texture = _faces[f];
   }
 
@@ -145,6 +276,12 @@ class FacetCharacter {
   }
 
   void dispose() {
+    _disposed = true;
+    for (final i in _stateImages.values) {
+      i.dispose();
+    }
+    _stateImages.clear();
+    _stateOf.clear();
     _page.dispose();
     for (final i in _faces.values) {
       i.dispose();

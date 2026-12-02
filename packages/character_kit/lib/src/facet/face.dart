@@ -1,8 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'body.dart';
+import 'emotion.dart';
 import 'mesh.dart';
 import 'painter.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 const _page = Tex.facePage;
@@ -31,191 +34,151 @@ bool _inEllipse(
   return dx * dx + dy * dy <= 1;
 }
 
-enum _Eyes { open, shut, cheeks, arcs }
+enum _Eyes { open, shut, cheeks }
 
-enum _Mouth {
-  flat,
-  smile,
-  talk,
-  frown,
-  smirk,
-  pout,
-  wavy,
-  grit,
-  round,
-  wide,
-  teeth,
-  shut,
-  laugh,
-  wail,
-  yuck,
-  aside,
-}
+const _both = FaceState.both;
 
-/// What a face is made of. [eyes] 'cheeks' is the style's own smiling
-/// eye, 'arcs' eyes shut in happy arches; [wink] shuts one eye (the side
-/// it is on: 1 the character's left). [open] and [iris] scale the eye and
-/// its iris, [lookX] / [lookY] move the gaze (texels). [lidIn] / [lidOut]
-/// lower the upper lid over the inner / outer end of the eye (0..1 of its
-/// height). Brows: [browRaise] lifts both, [browCock] the character's
-/// left one more, [browTilt] turns them (above 0: a frown).
-class _Look {
-  const _Look({
-    this.eyes = _Eyes.open,
-    this.wink = 0,
-    this.open = 1,
-    this.iris = 1,
-    this.lookX = 0,
-    this.lookY = 0,
-    this.lidIn = 0,
-    this.lidOut = 0,
-    this.browRaise = 0,
-    this.browCock = 0,
-    this.browTilt = 0,
-    this.mouth = _Mouth.flat,
-    this.blush = 0,
-    this.tears = 0,
-    this.sweat = false,
-    this.anger = false,
-    this.sparkle = false,
-    this.gloom = false,
-  });
-  final _Eyes eyes;
-  final _Mouth mouth;
-  final double wink, open, iris, lookX, lookY, lidIn, lidOut;
-  final double browRaise, browCock, browTilt;
-  final int blush, tears;
-  final bool sweat, anger, sparkle, gloom;
-}
-
-const _looks = <FacetFace, _Look>{
-  FacetFace.neutral: _Look(),
-  FacetFace.smile: _Look(eyes: _Eyes.cheeks, mouth: _Mouth.smile, blush: 1),
-  FacetFace.blink: _Look(eyes: _Eyes.shut),
-  FacetFace.talk: _Look(browRaise: 1.0, mouth: _Mouth.talk),
-  FacetFace.angry: _Look(
-    lidIn: 0.36,
-    lidOut: 0.04,
-    browTilt: 1.1,
-    browRaise: -1.6,
-    mouth: _Mouth.grit,
-    anger: true,
+/// The part-by-part face behind each of the named [FacetFace]s.
+final _faceStates = <FacetFace, FaceState>{
+  FacetFace.neutral: FaceState.neutral,
+  FacetFace.smile: _both(
+    eyes: EyeState(smile: 1),
+    mouth: MouthShape.smile,
+    blush: 1,
   ),
-  FacetFace.sad: _Look(
-    lidOut: 0.22,
-    lookY: 0.8,
-    browTilt: -1.0,
-    browRaise: 0.6,
-    mouth: _Mouth.frown,
+  FacetFace.blink: _both(eyes: EyeState(open: 0)),
+  FacetFace.talk: _both(brows: BrowState(raise: 1.0), mouth: MouthShape.talk),
+  FacetFace.angry: _both(
+    eyes: EyeState(lidIn: 0.36, lidOut: 0.04),
+    brows: BrowState(raise: -1.6, tilt: 1.1),
+    mouth: MouthShape.grit,
+    anger: 1,
+  ),
+  FacetFace.sad: _both(
+    eyes: EyeState(lidOut: 0.22),
+    brows: BrowState(raise: 0.6, tilt: -1.0),
+    gazeY: 0.8,
+    mouth: MouthShape.frown,
     tears: 1,
   ),
-  FacetFace.crying: _Look(
-    eyes: _Eyes.shut,
-    browTilt: -1.1,
-    browRaise: 0.4,
-    mouth: _Mouth.wail,
+  FacetFace.crying: _both(
+    eyes: EyeState(open: 0),
+    brows: BrowState(raise: 0.4, tilt: -1.1),
+    mouth: MouthShape.wail,
     blush: 1,
     tears: 2,
   ),
-  FacetFace.surprised: _Look(
-    open: 1.14,
-    iris: 0.76,
-    browRaise: 2.4,
-    mouth: _Mouth.round,
+  FacetFace.surprised: _both(
+    eyes: EyeState(open: 1.14, pupil: 0.76),
+    brows: BrowState(raise: 2.4),
+    mouth: MouthShape.round,
   ),
-  FacetFace.scared: _Look(
-    open: 1.16,
-    iris: 0.52,
-    browTilt: -0.9,
-    browRaise: 1.8,
-    mouth: _Mouth.wail,
-    sweat: true,
-    gloom: true,
+  FacetFace.scared: _both(
+    eyes: EyeState(open: 1.16, pupil: 0.52),
+    brows: BrowState(raise: 1.8, tilt: -0.9),
+    mouth: MouthShape.wail,
+    sweat: 1,
+    gloom: 1,
   ),
-  FacetFace.worried: _Look(
-    lookX: -0.8,
-    browTilt: -0.8,
-    browRaise: 0.9,
-    mouth: _Mouth.wavy,
-    sweat: true,
+  FacetFace.worried: _both(
+    brows: BrowState(raise: 0.9, tilt: -0.8),
+    gazeX: -0.8,
+    mouth: MouthShape.wavy,
+    sweat: 1,
   ),
-  FacetFace.determined: _Look(
-    lidIn: 0.24,
-    browTilt: 0.8,
-    browRaise: -1.0,
-    mouth: _Mouth.shut,
+  FacetFace.determined: _both(
+    eyes: EyeState(lidIn: 0.24),
+    brows: BrowState(raise: -1.0, tilt: 0.8),
+    mouth: MouthShape.shut,
   ),
-  FacetFace.smirk: _Look(
-    lidIn: 0.16,
-    lidOut: 0.16,
-    browCock: 1.6,
-    browTilt: 0.3,
-    mouth: _Mouth.smirk,
+  FacetFace.smirk: FaceState(
+    browL: BrowState(raise: 1.6, tilt: 0.3),
+    browR: BrowState(tilt: 0.3),
+    eyeL: EyeState(lidIn: 0.16, lidOut: 0.16),
+    eyeR: EyeState(lidIn: 0.16, lidOut: 0.16),
+    mouth: MouthShape.smirk,
   ),
-  FacetFace.winkLeft: _Look(wink: 1, mouth: _Mouth.smile, blush: 1),
-  FacetFace.winkRight: _Look(wink: -1, mouth: _Mouth.smile, blush: 1),
-  FacetFace.laughing: _Look(
-    eyes: _Eyes.arcs,
-    browRaise: 1.2,
-    mouth: _Mouth.laugh,
+  FacetFace.winkLeft: FaceState(
+    eyeL: EyeState(open: 0),
+    mouth: MouthShape.smile,
     blush: 1,
   ),
-  FacetFace.pout: _Look(
-    lidIn: 0.18,
-    lookX: 1.0,
-    browTilt: 0.6,
-    browRaise: -0.6,
-    mouth: _Mouth.pout,
+  FacetFace.winkRight: FaceState(
+    eyeR: EyeState(open: 0),
+    mouth: MouthShape.smile,
     blush: 1,
   ),
-  FacetFace.sleepy: _Look(
-    lidIn: 0.52,
-    lidOut: 0.52,
-    lookY: 0.6,
-    browTilt: -0.3,
-    mouth: _Mouth.round,
+  FacetFace.laughing: _both(
+    eyes: EyeState(happy: 1),
+    brows: BrowState(raise: 1.2),
+    mouth: MouthShape.laugh,
+    blush: 1,
   ),
-  FacetFace.embarrassed: _Look(
-    lookX: 1.0,
-    lookY: 0.7,
-    browTilt: -0.6,
-    browRaise: 0.5,
-    mouth: _Mouth.wavy,
+  FacetFace.pout: _both(
+    eyes: EyeState(lidIn: 0.18),
+    brows: BrowState(raise: -0.6, tilt: 0.6),
+    gazeX: 1.0,
+    mouth: MouthShape.pout,
+    blush: 1,
+  ),
+  FacetFace.sleepy: _both(
+    eyes: EyeState(lidIn: 0.52, lidOut: 0.52),
+    brows: BrowState(tilt: -0.3),
+    gazeY: 0.6,
+    mouth: MouthShape.round,
+  ),
+  FacetFace.embarrassed: _both(
+    brows: BrowState(raise: 0.5, tilt: -0.6),
+    gazeX: 1.0,
+    gazeY: 0.7,
+    mouth: MouthShape.wavy,
     blush: 2,
-    sweat: true,
+    sweat: 1,
   ),
-  FacetFace.disgusted: _Look(
-    lidIn: 0.3,
-    lidOut: 0.3,
-    browTilt: 0.5,
-    browCock: -1.2,
-    mouth: _Mouth.yuck,
-    gloom: true,
+  FacetFace.disgusted: FaceState(
+    browL: BrowState(raise: -1.2, tilt: 0.5),
+    browR: BrowState(tilt: 0.5),
+    eyeL: EyeState(lidIn: 0.3, lidOut: 0.3),
+    eyeR: EyeState(lidIn: 0.3, lidOut: 0.3),
+    mouth: MouthShape.yuck,
+    gloom: 1,
   ),
-  FacetFace.excited: _Look(
-    open: 1.08,
-    iris: 1.08,
-    browRaise: 1.6,
-    mouth: _Mouth.laugh,
+  FacetFace.excited: _both(
+    eyes: EyeState(open: 1.08, pupil: 1.08, sparkle: 1),
+    brows: BrowState(raise: 1.6),
+    mouth: MouthShape.laugh,
     blush: 1,
-    sparkle: true,
+    shine: 1,
   ),
-  FacetFace.thinking: _Look(
-    lookX: 1.3,
-    lookY: -1.1,
-    browCock: 1.6,
-    mouth: _Mouth.aside,
+  FacetFace.thinking: FaceState(
+    browL: BrowState(raise: 1.6),
+    gazeX: 1.3,
+    gazeY: -1.1,
+    mouth: MouthShape.aside,
   ),
-  FacetFace.mouthA: _Look(browRaise: 1.0, mouth: _Mouth.wide),
-  FacetFace.mouthO: _Look(browRaise: 0.5, mouth: _Mouth.round),
-  FacetFace.mouthE: _Look(mouth: _Mouth.teeth),
-  FacetFace.mouthClosed: _Look(mouth: _Mouth.shut),
+  FacetFace.mouthA: _both(brows: BrowState(raise: 1.0), mouth: MouthShape.wide),
+  FacetFace.mouthO: _both(
+    brows: BrowState(raise: 0.5),
+    mouth: MouthShape.round,
+  ),
+  FacetFace.mouthE: _both(mouth: MouthShape.teeth),
+  FacetFace.mouthClosed: _both(mouth: MouthShape.shut),
 };
 
-/// Paints the face picture of [s] wearing [face]: the head seen from the
+/// The part-by-part face behind [face] (the named faces are presets of
+/// the emotion system).
+FaceState faceStateOf(FacetFace face) => _faceStates[face]!;
+
+/// Paints the face picture of [s] wearing [face] (the same picture its
+/// state paints).
+Uint32List paintFace(FacetSpec s, FacetFace face, int scale) =>
+    paintFaceState(s, faceStateOf(face).quantised, scale);
+
+/// Paints the face picture of [s] wearing [look] (as it is; round it with
+/// [FaceState.quantised] first to share pictures): the head seen from the
 /// front, chin at the bottom edge, crown at the top ([scale] device pixels
 /// per PS1 texel).
-Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
+Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   final p = Painter(_page, scale)..region(TexRect(0, 0, 64, 64));
   final c = s.palette, h = s.head;
   double row(double y) => _page - y * _page;
@@ -223,19 +186,15 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
   final white = 0xFFFFFFFF;
   final mouthLine = mixColor(c.skinShade, c.line, 0.6);
   final skinLight = mixColor(c.skin, white, 0.45);
-  final look = _looks[face]!;
   const dark = 0xFF6E2630, tongue = 0xFFE8747C;
 
   p.fill(c.skin);
   // Hair above the hairline and its shadow on the forehead (ragged, like
   // the fringe that casts it).
-  final hairline = row(s.hair == HairStyle.spikes ? 0.82 : 0.78);
+  final hairPart = FacetParts.hairOf(s);
+  final hairline = row(hairPart.hairline);
   final shadow = <(double, double)>[(0, 0), (64, 0)];
-  final edge = switch (s.hair) {
-    HairStyle.bob => 0.615,
-    HairStyle.spikes => 0.66,
-    HairStyle.bucketHat => 0.6,
-  };
+  final edge = hairPart.fringeShadow;
   for (var i = 8; i >= 0; i--) {
     shadow.add((i * 8.0, row(edge + (i.isEven ? 0.035 : -0.025))));
   }
@@ -331,10 +290,10 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
   final blushY = row(h.eyeY - h.eyeH * 0.62);
   for (final d in [-1.0, 1.0]) {
     final bx = cx + d * (h.eyeGap + 0.035) * _page;
-    final strong = look.blush == 1;
+    final strong = look.blush >= 0.5 && look.blush < 1.5;
     p.ellipse(bx, blushY, 4.6, 2.3, c.blush, dither: 0.5);
     p.ellipse(bx, blushY, strong ? 3.6 : 2.4, strong ? 1.7 : 1.0, c.blush);
-    if (look.blush > 1) {
+    if (look.blush >= 1.5) {
       // Burning cheeks: a wide flush with hatching.
       p.ellipse(bx, blushY, 6.4, 3.3, c.blush, dither: 0.5);
       p.ellipse(bx, blushY, 5, 2.4, c.blush);
@@ -347,6 +306,10 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
           mixColor(c.blush, dark, 0.35),
           width: 0.9,
         );
+      }
+      if (look.blush >= 2.5 && d > 0) {
+        // Right across the nose.
+        p.rect(cx - 8, blushY - 1, cx + 8, blushY + 1, c.blush, dither: 0.5);
       }
     }
     if (h.freckles) {
@@ -362,12 +325,31 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
     }
   }
 
+  if (look.shadow > 0) {
+    // Shade over the eyes, deepest under the fringe.
+    final from = row(h.eyeY + h.eyeH * 1.5), to = row(h.eyeY - h.eyeH * 0.75);
+    p.tint(
+      0,
+      from,
+      64,
+      to,
+      mixColor(c.skinShade, 0xFF2A2C5C, 0.55),
+      (x, y) => 1.1 - (y - from) / (to - from) * 0.9,
+      max: look.shadow.clamp(0.0, 1.0) * 0.62,
+      levels: 6,
+    );
+  }
+
   // Eyes and brows.
   final ey = row(h.eyeY), ew = h.eyeW * _page, eh = h.eyeH * _page;
   for (final d in [-1.0, 1.0]) {
     final ex = cx + d * h.eyeGap * _page;
-    final mode = look.wink == d ? _Eyes.shut : look.eyes;
-    if (mode == _Eyes.arcs) {
+    final eye = d > 0 ? look.eyeL : look.eyeR;
+    final brow = d > 0 ? look.browL : look.browR;
+    final mode = eye.open < 0.15
+        ? _Eyes.shut
+        : (eye.smile >= 0.5 ? _Eyes.cheeks : _Eyes.open);
+    if (eye.happy >= 0.5) {
       // Shut in a happy arch.
       p.path(
         [
@@ -379,35 +361,34 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         c.line,
         width: 1.6,
       );
+    } else if (eye.spiral >= 0.5) {
+      _spiralEye(p, s, ex, ey, ew, eh);
     } else {
-      final eo = eh * look.open;
+      final eo = eh * (eye.open > 1.0 ? eye.open : 1.0);
       switch (h.eyes) {
         case EyeStyle.tall:
-          _tallEye(p, s, mode, look, ex, ey, ew, eo, d);
+          _tallEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
         case EyeStyle.sharp:
-          _sharpEye(p, s, mode, look, ex, ey, ew, eo, d);
+          _sharpEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
         case EyeStyle.round:
-          _roundEye(p, s, mode, look, ex, ey, ew, eo, d);
+          _roundEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
       }
-      if (mode != _Eyes.shut) _eyeExtras(p, s, look, ex, ey, ew, eo, d);
+      if (mode != _Eyes.shut) _eyeExtras(p, s, eye, ex, ey, ew, eo, d);
     }
-    if (look.tears > 0) _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
+    if (look.tears >= 0.5) _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
     // Brow: thicker at the nose, lifting (or frowning) to the outside.
-    final by =
-        ey -
-        eh * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) -
-        look.browRaise -
-        (d > 0 ? look.browCock : 0);
+    final by = ey - eh * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) - brow.raise;
     final t = h.browThick;
     final inX = ex - d * ew * 0.48, outX = ex + d * ew * 0.56;
-    final lift = (h.browTilt + look.browTilt) * ew * 0.3;
+    final lift = (h.browTilt + brow.tilt) * ew * 0.3;
+    final arch = brow.arch * 1.4;
     p.poly(
       [
         (inX, by + lift - 0.8 * t),
-        (ex + d * ew * 0.1, by - 1.0 * t - lift * 0.2),
+        (ex + d * ew * 0.1, by - 1.0 * t - lift * 0.2 - arch),
         (outX, by - lift + 0.1),
         (outX, by - lift + 0.9),
-        (ex + d * ew * 0.1, by + 0.5 * t - lift * 0.2),
+        (ex + d * ew * 0.1, by + 0.5 * t - lift * 0.2 - arch),
         (inX, by + lift + 0.9 * t),
       ],
       h.eyes == EyeStyle.tall
@@ -446,7 +427,9 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
   final my = row(h.mouthY);
   final wide = h.eyes == EyeStyle.round ? 1.3 : 1.0;
   switch (look.mouth) {
-    case _Mouth.flat:
+    case MouthShape.curve:
+      _curveMouth(p, s, look, cx, my, wide, mouthLine, skinLight);
+    case MouthShape.rest:
       p.path(
         [
           (cx - 2.8 * wide, my - 0.3),
@@ -458,7 +441,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         width: 1.1,
       );
       p.rect(cx - 1.4, my + 1.9, cx + 1.4, my + 2.7, c.skinShade);
-    case _Mouth.smile:
+    case MouthShape.smile:
       if (h.eyes == EyeStyle.round) {
         // A big open grin with a gap in the teeth.
         final m = [
@@ -500,7 +483,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         );
         p.rect(cx - 1.5, my + 2.6, cx + 1.5, my + 3.3, c.skinShade);
       }
-    case _Mouth.talk:
+    case MouthShape.talk:
       bool mouth(double x, double y) =>
           _inEllipse(x, y, cx, my + 0.6, 3.3 * wide, 3.3);
       p.shape(cx - 6, my - 4, cx + 6, my + 5, mouth, 0xFF6E2630);
@@ -513,7 +496,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         (x, y) => mouth(x, y) && _inEllipse(x, y, cx, my + 3.6, 2.6, 1.9),
         0xFFE8747C,
       );
-    case _Mouth.frown:
+    case MouthShape.frown:
       p.path(
         [
           (cx - 3.4 * wide, my + 1.3),
@@ -525,7 +508,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         width: 1.1,
       );
       p.rect(cx - 1.4, my + 2, cx + 1.4, my + 2.8, c.skinShade);
-    case _Mouth.smirk:
+    case MouthShape.smirk:
       p.path(
         [
           (cx - 3 * wide, my + 0.5),
@@ -538,7 +521,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
       );
       p.line(cx + 4.6 * wide, my - 3, cx + 5.4 * wide, my - 1.2, c.skinShade);
       p.rect(cx - 1.2, my + 2.2, cx + 1.8, my + 3, c.skinShade);
-    case _Mouth.pout:
+    case MouthShape.pout:
       p.path(
         [(cx - 2, my + 0.9), (cx, my - 0.5), (cx + 2, my + 0.9)],
         mouthLine,
@@ -546,7 +529,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
       );
       p.rect(cx - 1.7, my + 2, cx + 1.7, my + 3, c.skinShade);
       p.rect(cx - 0.6, my + 0.9, cx + 0.6, my + 1.7, skinLight);
-    case _Mouth.wavy:
+    case MouthShape.wavy:
       p.path(
         [
           (cx - 4.2, my + 0.2),
@@ -558,7 +541,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         mouthLine,
         width: 1.1,
       );
-    case _Mouth.grit:
+    case MouthShape.grit:
       // Teeth bared, clenched.
       final g = [
         (cx - 4.4 * wide, my - 1.6),
@@ -579,7 +562,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         p.rect(x - 0.3, my - 0.8, x + 0.3, my + 1.4, c.sockShade);
       }
       p.rect(cx - 4 * wide, my + 0.1, cx + 4 * wide, my + 0.6, c.sockShade);
-    case _Mouth.round:
+    case MouthShape.round:
       bool o(double x, double y) => _inEllipse(x, y, cx, my + 0.8, 2.3, 2.9);
       p.shape(cx - 4, my - 3, cx + 4, my + 5, o, dark);
       p.shape(
@@ -590,7 +573,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         (x, y) => o(x, y) && _inEllipse(x, y, cx, my + 3.6, 1.8, 1.5),
         tongue,
       );
-    case _Mouth.wide:
+    case MouthShape.wide:
       bool a(double x, double y) =>
           _inEllipse(x, y, cx, my + 1.2, 3.8 * wide, 4.4);
       p.shape(cx - 7, my - 4, cx + 7, my + 6, a, dark);
@@ -603,7 +586,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         (x, y) => a(x, y) && _inEllipse(x, y, cx, my + 5, 3, 2.4),
         tongue,
       );
-    case _Mouth.teeth:
+    case MouthShape.teeth:
       // Lips drawn back: both rows of teeth.
       final e = [
         (cx - 5 * wide, my - 1.5),
@@ -615,7 +598,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
       bool inE(double x, double y) => _inPoly(e, x, y);
       p.shape(cx - 7, my - 1.5, cx + 7, my - 0.1, inE, white);
       p.shape(cx - 7, my + 1.3, cx + 7, my + 2.4, inE, c.sock);
-    case _Mouth.shut:
+    case MouthShape.shut:
       // Lips pressed together: a short firm line, tucked in at the ends.
       p.rect(cx - 2.2 * wide, my - 0.5, cx + 2.2 * wide, my + 0.8, mouthLine);
       for (final d in [-1.0, 1.0]) {
@@ -628,7 +611,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         );
       }
       p.rect(cx - 1.2, my + 2.4, cx + 1.2, my + 3.2, c.skinShade);
-    case _Mouth.laugh:
+    case MouthShape.laugh:
       final l = [
         (cx - 6, my - 2.2),
         (cx + 6, my - 2.2),
@@ -647,7 +630,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         (x, y) => inL(x, y) && _inEllipse(x, y, cx, my + 4.2, 3.4, 2.2),
         tongue,
       );
-    case _Mouth.wail:
+    case MouthShape.wail:
       // Open and turned down, trembling.
       final v = [
         (cx - 4.6, my + 1),
@@ -667,7 +650,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
         (x, y) => _inPoly(v, x, y) && _inEllipse(x, y, cx, my + 4, 2.6, 1.6),
         tongue,
       );
-    case _Mouth.yuck:
+    case MouthShape.yuck:
       p.path(
         [
           (cx - 4, my + 1),
@@ -681,7 +664,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
       );
       p.ellipse(cx + 1.4, my + 2.2, 1.7, 1.9, tongue);
       p.line(cx + 1.4, my + 1.2, cx + 1.4, my + 3, dark, width: 0.7);
-    case _Mouth.aside:
+    case MouthShape.aside:
       p.path(
         [(cx + 0.4, my + 0.5), (cx + 2.4, my + 0.2), (cx + 4.2, my - 0.6)],
         mouthLine,
@@ -695,11 +678,7 @@ Uint32List paintFace(FacetSpec s, FacetFace face, int scale) {
 
   // The strip the sides and back of the head are coloured from, by height:
   // hair, then skin, then the shade under the jaw.
-  final stripHair = switch (s.hair) {
-    HairStyle.bob => 0.1,
-    HairStyle.spikes => 0.46,
-    HairStyle.bucketHat => 0.4,
-  };
+  final stripHair = hairPart.sideHair;
   // (Skin turns from the lit cheek to the shade under the jaw; hair from
   // its shade up to the lit crown.)
   for (final (x0, x1, k) in [(0.0, 1.5, 0.3), (1.5, 2.8, 0.12)]) {
@@ -727,7 +706,8 @@ void _tallEye(
   Painter p,
   FacetSpec s,
   _Eyes mode,
-  _Look look,
+  FaceState look,
+  EyeState eye,
   double ex,
   double ey,
   double ew,
@@ -784,8 +764,8 @@ void _tallEye(
   p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, white, 0xFFFFFFFF);
   p.shape(ex - rx, ey - ry, ex + rx, ey - ry * 0.42, white, 0xFFC4CAE4);
   // Iris: dark rim, deep at the top, bright at the bottom.
-  final ix = ex - d * 0.35 + look.lookX, iy = ey + 0.7 + look.lookY;
-  final irx = ew * 0.34 * look.iris, iry = eh * 0.42 * look.iris;
+  final ix = ex - d * 0.35 + look.gazeX, iy = ey + 0.7 + look.gazeY;
+  final irx = ew * 0.34 * eye.pupil, iry = eh * 0.42 * eye.pupil;
   bool iris(double x, double y) =>
       white(x, y) && _inEllipse(x, y, ix, iy, irx, iry);
   bool inner(double x, double y) =>
@@ -863,7 +843,8 @@ void _sharpEye(
   Painter p,
   FacetSpec s,
   _Eyes mode,
-  _Look look,
+  FaceState look,
+  EyeState eye,
   double ex,
   double ey,
   double ew,
@@ -917,8 +898,8 @@ void _sharpEye(
     0xFFC4CAE4,
   );
   // A big iris: dark rim, deep at the top, glowing low, two highlights.
-  final ix = ex - d * 0.4 + look.lookX, iy = ey - ry * 0.05 + look.lookY;
-  final ir = (rx * 0.6 < ry * 0.95 ? rx * 0.6 : ry * 0.95) * look.iris;
+  final ix = ex - d * 0.4 + look.gazeX, iy = ey - ry * 0.05 + look.gazeY;
+  final ir = (rx * 0.6 < ry * 0.95 ? rx * 0.6 : ry * 0.95) * eye.pupil;
   final iry = ir * 1.2;
   bool iris(double x, double y) =>
       white(x, y) && _inEllipse(x, y, ix, iy, ir, iry);
@@ -961,7 +942,8 @@ void _roundEye(
   Painter p,
   FacetSpec s,
   _Eyes mode,
-  _Look look,
+  FaceState look,
+  EyeState eye,
   double ex0,
   double ey0,
   double ew,
@@ -1000,8 +982,8 @@ void _roundEye(
   );
   p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, white, 0xFFFFFFFF);
   p.shape(ex - rx, ey - ry, ex + rx, ey - ry * 0.5, white, 0xFFC4CAE4);
-  final ix = ex - d * 0.5 + look.lookX, iy = ey + 0.5 + look.lookY;
-  final irx = rx * 0.7 * look.iris, iry = ry * 0.78 * look.iris;
+  final ix = ex - d * 0.5 + look.gazeX, iy = ey + 0.5 + look.gazeY;
+  final irx = rx * 0.7 * eye.pupil, iry = ry * 0.78 * eye.pupil;
   bool iris(double x, double y) =>
       white(x, y) && _inEllipse(x, y, ix, iy, irx, iry);
   p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, iris, shadeColor(c.eye, 0.4));
@@ -1038,11 +1020,11 @@ void _roundEye(
   );
 }
 
-/// What goes over an open eye: a lowered lid, sparkles.
+/// What goes over an open eye: lowered and raised lids, sparkles.
 void _eyeExtras(
   Painter p,
   FacetSpec s,
-  _Look look,
+  EyeState eye,
   double ex,
   double ey,
   double ew,
@@ -1051,12 +1033,14 @@ void _eyeExtras(
 ) {
   final c = s.palette;
   final rx = ew / 2, ry = eh / 2;
-  if (look.lidIn > 0 || look.lidOut > 0) {
+  // (An eye less than fully open is its upper lid coming down.)
+  final shut = eye.open < 1.0 ? (1.0 - eye.open) * 0.9 : 0.0;
+  final lidIn = eye.lidIn + shut, lidOut = eye.lidOut + shut;
+  if (lidIn > 0 || lidOut > 0) {
     // The upper lid comes down over the eye: skin, with a heavy edge.
     final inX = ex - d * (rx + 1.2), outX = ex + d * (rx + 2.8);
     final top = ey - ry - 1.4;
-    final yIn = ey - ry - 0.6 + look.lidIn * eh,
-        yOut = ey - ry - 0.6 + look.lidOut * eh;
+    final yIn = ey - ry - 0.6 + lidIn * eh, yOut = ey - ry - 0.6 + lidOut * eh;
     p.poly([(inX, top), (outX, top), (outX, yOut), (inX, yIn)], c.skin);
     p.line(
       ex - d * (rx + 0.4),
@@ -1067,7 +1051,24 @@ void _eyeExtras(
       width: 1.6,
     );
   }
-  if (look.sparkle) {
+  if (eye.lower > 0) {
+    // The lower lid pushed up (a squint, a wince), bowed like a cheek.
+    final y = ey + ry + 0.8 - eye.lower * eh * 0.42;
+    final inX = ex - d * (rx + 1.2), outX = ex + d * (rx + 1.6);
+    p.poly([
+      (inX, y + 0.8),
+      (ex, y),
+      (outX, y + 0.8),
+      (outX, ey + ry + 2),
+      (inX, ey + ry + 2),
+    ], c.skin);
+    p.path(
+      [(inX + d * 0.8, y + 0.8), (ex, y), (outX - d * 0.8, y + 0.8)],
+      mixColor(c.skinShade, c.line, 0.5),
+      width: 1.1,
+    );
+  }
+  if (eye.sparkle >= 0.5) {
     // Stars in the eyes.
     const w = 0xFFFFFFFF;
     final sx = (ex - rx * 0.28).roundToDouble() + 0.5,
@@ -1082,6 +1083,101 @@ void _eyeExtras(
   }
 }
 
+/// A dizzy eye: a whirl where the iris was.
+void _spiralEye(
+  Painter p,
+  FacetSpec s,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+) {
+  final c = s.palette;
+  final rx = ew / 2, ry = eh / 2;
+  p.ellipse(ex, ey, rx + 0.8, ry + 0.8, c.line);
+  p.ellipse(ex, ey, rx, ry, 0xFFFFFFFF);
+  final pts = <(double, double)>[];
+  for (var i = 0; i <= 26; i++) {
+    final a = i * 0.5, r = i / 26;
+    pts.add((
+      ex + math.cos(a) * r * (rx - 0.9),
+      ey + math.sin(a) * r * (ry - 0.9),
+    ));
+  }
+  p.path(pts, c.line, width: 1.1);
+}
+
+/// The mouth made from numbers: a line or an open shape whose corners
+/// turn up or down, one side more than the other, with teeth and tongue.
+void _curveMouth(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double my,
+  double wide,
+  int line,
+  int light,
+) {
+  final c = s.palette;
+  const dark = 0xFF6E2630, pink = 0xFFE8747C;
+  final w = 3.6 * wide * look.mouthWidth;
+  final curve = look.mouthCurve, skew = look.mouthSkew;
+  final open = look.mouthOpen.clamp(0.0, 1.0);
+  // Corners: the character's left is the picture's right.
+  final yl = my - (curve - skew) * 2.0, yr = my - (curve + skew) * 2.0;
+  final mid = my + curve * 1.1;
+  if (open < 0.1) {
+    p.path(
+      [
+        (cx - w, yl),
+        (cx - w * 0.45, mid - (curve - skew) * 0.2),
+        (cx + w * 0.45, mid - (curve + skew) * 0.2),
+        (cx + w, yr),
+      ],
+      line,
+      width: 1.15,
+    );
+    // The lower lip's shadow (lifted cheeks when smiling wide).
+    p.rect(cx - 1.4, mid + 1.6, cx + 1.4, mid + 2.4, c.skinShade);
+    if (curve > 0.6) {
+      for (final (x, y, d) in [(cx - w, yl, -1.0), (cx + w, yr, 1.0)]) {
+        p.line(x + d * 0.4, y - 1.4, x + d * 1, y + 0.2, c.skinShade);
+      }
+    }
+    return;
+  }
+  final top = mid - open * 1.4 - (curve > 0 ? curve * 1.3 : 0);
+  final bottom = mid + open * 4.6 + (curve < 0 ? -curve * 0.6 : 0);
+  final shape = [
+    (cx - w, yl),
+    (cx - w * 0.5, top),
+    (cx + w * 0.5, top),
+    (cx + w, yr),
+    (cx + w * 0.62, bottom - (curve < 0 ? 0.0 : open * 0.8)),
+    (cx, bottom),
+    (cx - w * 0.62, bottom - (curve < 0 ? 0.0 : open * 0.8)),
+  ];
+  bool inside(double x, double y) => _inPoly(shape, x, y);
+  p.poly(shape, dark);
+  final x0 = cx - w - 1, x1 = cx + w + 1;
+  if (look.teeth >= 0.25) {
+    final t = top + math.min(1.9, (bottom - top) * 0.36) * look.teeth;
+    p.shape(x0, top - 1, x1, t, inside, 0xFFFFFFFF);
+  }
+  if (look.tongue >= 0.5 && open > 0.3) {
+    p.shape(
+      x0,
+      bottom - 2.6,
+      x1,
+      bottom + 1,
+      (x, y) => inside(x, y) && _inEllipse(x, y, cx, bottom, w * 0.6, 2.4),
+      pink,
+    );
+  }
+  p.rect(cx - 1.2, bottom + 1, cx + 1.2, bottom + 1.7, c.skinShade);
+}
+
 const _tear = 0xFF8FD0FF, _tearLight = 0xFFE4F6FF;
 
 /// Tears: a drop welling at the outer corner (1), or streaming down the
@@ -1089,7 +1185,7 @@ const _tear = 0xFF8FD0FF, _tearLight = 0xFFE4F6FF;
 void _tears(
   Painter p,
   FacetSpec s,
-  _Look look,
+  FaceState look,
   double ex,
   double ey,
   double ew,
@@ -1097,7 +1193,7 @@ void _tears(
   double d,
   double chin,
 ) {
-  if (look.tears == 1) {
+  if (look.tears < 1.5) {
     final x = ex + d * ew * 0.38, y = ey + eh * 0.5 + 1.6;
     p.poly([(x, y - 2.6), (x + 1.7, y + 0.6), (x - 1.7, y + 0.6)], _tear);
     p.ellipse(x, y + 0.6, 1.7, 1.6, _tear);
@@ -1117,20 +1213,27 @@ void _tears(
 
 /// Marks round the face: a bead of sweat, an anger vein, gloom lines,
 /// sparkles beside the cheeks.
-void _marks(Painter p, FacetSpec s, _Look look, double Function(double) row) {
+void _marks(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double Function(double) row,
+) {
   final h = s.head;
   const cx = _page / 2;
   final half = headOutline(s, 0.6).$1 / h.height * _page;
-  if (look.sweat) {
-    final x = cx + half - 6, y = row(h.eyeY + h.eyeH * 0.2);
+  for (final (at, dx, dy) in [(0.5, 6.0, 0.2), (1.5, -half * 2 + 7, 0.9)]) {
+    if (look.sweat < at) continue;
+    final x = cx + half - dx, y = row(h.eyeY + h.eyeH * dy);
     p.poly([(x, y - 3.4), (x + 1.9, y + 0.6), (x - 1.9, y + 0.6)], _tear);
     p.ellipse(x, y + 0.7, 1.9, 1.8, _tear);
     p.rect(x - 1, y - 0.2, x, y + 1, _tearLight);
   }
-  if (look.anger) {
+  if (look.anger >= 0.5) {
     // The cross of a throbbing vein, on the brow.
     final x = cx + half - 7.5, y = row(h.eyeY + h.eyeH * 0.95);
     const red = 0xFFE0283C;
+    final k = look.anger >= 1.5 ? 1.45 : 1.0;
     for (final (dx, dy) in [
       (-1.0, -1.0),
       (1.0, -1.0),
@@ -1139,25 +1242,28 @@ void _marks(Painter p, FacetSpec s, _Look look, double Function(double) row) {
     ]) {
       p.path(
         [
-          (x + dx * 2.6, y + dy * 0.8),
-          (x + dx * 0.9, y + dy * 0.9),
-          (x + dx * 0.8, y + dy * 2.6),
+          (x + dx * 2.6 * k, y + dy * 0.8 * k),
+          (x + dx * 0.9 * k, y + dy * 0.9 * k),
+          (x + dx * 0.8 * k, y + dy * 2.6 * k),
         ],
         red,
         width: 1.1,
       );
     }
   }
-  if (look.gloom) {
+  if (look.gloom >= 0.5) {
     // A chill down the brow: cold lines falling from the hairline.
     const cold = 0xFF5C6CB0;
     final y0 = row(h.eyeY + h.eyeH * 1.5);
-    for (final (i, len) in [5.5, 7.5, 6.0, 4.5].indexed) {
-      final x = cx + half - 15 + i * 2.6;
+    final lines = look.gloom >= 1.5
+        ? [5.5, 7.5, 6.0, 4.5, 8.5, 6.5, 9.0]
+        : [5.5, 7.5, 6.0, 4.5];
+    for (final (i, len) in lines.indexed) {
+      final x = cx + half - 15 + (i < 4 ? i * 2.6 : (3 - i) * 2.6);
       p.rect(x - 0.45, y0, x + 0.45, y0 + len, cold);
     }
   }
-  if (look.sparkle) {
+  if (look.shine >= 0.5) {
     const gold = 0xFFFFE070;
     for (final (dx, dy, r) in [(-1.0, 0.1, 2.0), (1.0, 0.16, 1.5)]) {
       final x = (cx + dx * (half - 4.5)).roundToDouble() + 0.5,

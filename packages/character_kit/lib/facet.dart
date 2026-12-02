@@ -12,7 +12,21 @@ library;
 
 export 'src/facet/body.dart' show Tex, facetBindJoints, headOutline;
 export 'src/facet/character.dart';
+export 'src/facet/design.dart';
+export 'src/facet/emotion.dart';
+export 'src/facet/face.dart' show faceStateOf;
+export 'src/facet/hair.dart' show buildBobHair, buildHatHair, buildSpikesHair;
 export 'src/facet/mesh.dart'
-    show FacetMesh, facetJoints, facetShade, facetShadeFloor;
+    show
+        FJ,
+        FacetBuilder,
+        FacetMesh,
+        TexRect,
+        Wt,
+        facetJoints,
+        facetShade,
+        facetShadeFloor;
+export 'src/facet/painter.dart' show Painter, mixColor, shadeColor;
+export 'src/facet/parts.dart';
 export 'src/facet/presets.dart';
 export 'src/facet/spec.dart';

@@ -216,6 +216,10 @@ class FacetSpec {
     required this.shoeH,
     this.headZ = 0.01,
     this.stance = 0,
+    this.hairPart,
+    this.topPart,
+    this.legPart,
+    this.shoePart,
   });
 
   final String name;
@@ -228,6 +232,11 @@ class FacetSpec {
   final TopStyle top;
   final LegStyle legs;
   final ShoeStyle shoes;
+
+  /// Registered parts (see [FacetParts]) worn in place of the built-in
+  /// styles above, by id: a hair, a top, legs, shoes. Null: the style's
+  /// own part.
+  final String? hairPart, topPart, legPart, shoePart;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

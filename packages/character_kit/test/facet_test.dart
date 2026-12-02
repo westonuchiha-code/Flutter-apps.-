@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:character_kit/character_kit.dart' show CharacterSpec;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +68,397 @@ void main() {
         'mesh ${e.key}': hash([...e.value.mesh.positions, ...e.value.mesh.uvs]),
     };
     expect(got, _junoGolden);
+  });
+
+  group('emotions', () {
+    test('about fifty moods, each its own face, and the named faces', () {
+      expect(Mood.values.length, greaterThanOrEqualTo(50));
+      expect(
+        {for (final m in Mood.values) m.face.key}.length,
+        Mood.values.length,
+      );
+      expect(Mood.named('rage'), Mood.rage);
+      expect(Mood.named('nope'), isNull);
+      // The old named faces are presets of the same system.
+      expect(faceStateOf(FacetFace.neutral), FaceState.neutral);
+      expect(
+        {for (final f in FacetFace.values) faceStateOf(f).key}.length,
+        FacetFace.values.length,
+      );
+      expect(faceStateOf(FacetFace.winkLeft).eyeL.open, 0);
+      expect(faceStateOf(FacetFace.winkLeft).eyeR.open, 1);
+    });
+
+    test('blends run evenly from one face to the other', () {
+      const a = FaceState.neutral;
+      final b = Mood.rage.face;
+      expect(a.lerp(b, 0), a);
+      expect(a.lerp(b, 1), b);
+      expect(a.lerp(b, -3), a);
+      expect(a.lerp(b, 9), b);
+      // Half way is half of every number; the mouth drawing swaps there.
+      final half = a.lerp(b, 0.5);
+      expect(half.browL.tilt, closeTo(b.browL.tilt / 2, 1e-9));
+      expect(half.anger, closeTo(b.anger / 2, 1e-9));
+      expect(a.lerp(b, 0.49).mouth, a.mouth);
+      expect(half.mouth, b.mouth);
+      // No jumps: small steps stay close, and the way there is monotonic.
+      var last = a;
+      var travelled = 0.0;
+      for (var i = 1; i <= 40; i++) {
+        final f = a.lerp(b, i / 40);
+        final step = last.distanceTo(f);
+        expect(step, lessThan(a.distanceTo(b) / 40 + 2.01));
+        expect(
+          a.distanceTo(f),
+          greaterThanOrEqualTo(a.distanceTo(last) - 1e-9),
+        );
+        travelled += step;
+        last = f;
+      }
+      expect(travelled, closeTo(a.distanceTo(b), 1e-6));
+      // Strength and the wheel are blends too.
+      expect(FaceState.mood(Mood.joy, 0), a);
+      expect(FaceState.mood(Mood.joy), Mood.joy.face);
+      expect(FaceState.onWheel(3), Mood.values[3].face);
+      expect(
+        FaceState.onWheel(3.5),
+        Mood.values[3].face.lerp(Mood.values[4].face, 0.5),
+      );
+      expect(FaceState.onWheel(-1), Mood.values.first.face);
+      expect(FaceState.onWheel(999), Mood.values.last.face);
+    });
+
+    test('nearby faces share a picture; the key says which', () {
+      final a = FaceState.mood(Mood.anger, 0.5);
+      final near = a.copyWith(gazeX: a.gazeX + 0.01, anger: a.anger + 0.02);
+      final far = a.copyWith(gazeX: a.gazeX + 0.5);
+      expect(near.key, a.key);
+      expect(near, a);
+      expect(far.key, isNot(a.key));
+      expect(a.quantised.key, a.key);
+      expect(a.quantised.quantised.key, a.key);
+      // Lip sync keeps the emotion and takes only the mouth.
+      final say = Mood.anger.face.withMouthOf(faceStateOf(FacetFace.mouthA));
+      expect(say.mouth, MouthShape.wide);
+      expect(say.browL.tilt, Mood.anger.face.browL.tilt);
+      expect(say.anger, Mood.anger.face.anger);
+    });
+
+    for (final spec in facetBaseSet) {
+      test('${spec.name}: every mood and mouth paints its own picture', () {
+        final model = FacetModel.build(spec);
+        final seen = <String, String>{};
+        final states = {
+          for (final m in Mood.values) m.name: m.face,
+          for (final v in FacetFace.visemes)
+            'anger+${v.name}': Mood.anger.face.withMouthOf(faceStateOf(v)),
+          for (final m in MouthShape.values)
+            'mouth ${m.name}': FaceState(mouth: m, mouthOpen: 0.6, teeth: 1),
+        };
+        for (final e in states.entries) {
+          final px = model.paintState(e.value);
+          expect(px.length, 64 * 64);
+          for (final c in px) {
+            expect(c >> 24, 0xFF, reason: e.key);
+          }
+          final was = seen.putIfAbsent(px.join(','), () => e.key);
+          expect(was, e.key, reason: '${e.key} looks like $was');
+        }
+        // The same state always paints the same pixels, and a state in
+        // the same rounding step paints them too.
+        final a = FaceState.mood(Mood.grief, 0.6);
+        expect(model.paintState(a), model.paintState(a));
+        expect(
+          model.paintState(a.copyWith(gazeY: a.gazeY + 0.01)),
+          model.paintState(a),
+        );
+        // A named face is the same picture either way.
+        expect(
+          model.paintState(faceStateOf(FacetFace.angry)),
+          model.faces[FacetFace.angry],
+        );
+        // A blend changes the picture step by step, never all at once.
+        int diff(Uint32List x, Uint32List y) {
+          var n = 0;
+          for (var i = 0; i < x.length; i++) {
+            if (x[i] != y[i]) n++;
+          }
+          return n;
+        }
+
+        final from = model.paintState(FaceState.neutral);
+        final to = model.paintState(Mood.sadness.face);
+        var last = from;
+        for (var i = 1; i <= 8; i++) {
+          final px = model.paintState(FaceState.mood(Mood.sadness, i / 8));
+          expect(diff(last, px), lessThan(diff(from, to)), reason: 'step $i');
+          last = px;
+        }
+        expect(last, to);
+      });
+    }
+
+    test('faces are painted once and then kept', () async {
+      final c = await buildFacet(juno);
+      final head = c.root.children.firstWhere((n) => n.name == 'skin:head');
+      Object? shown() => head.material!.texture;
+      expect(c.bakedFaces, 0);
+      await c.setFaceState(Mood.joy.face);
+      final joy = shown();
+      expect(c.bakedFaces, 1);
+      expect(c.faceState, Mood.joy.face);
+      // Again, and a state in the same rounding step: nothing new painted.
+      await c.setFaceState(Mood.joy.face);
+      await c.setFaceState(Mood.joy.face.copyWith(gazeX: 0.01));
+      expect(c.bakedFaces, 1);
+      expect(shown(), same(joy));
+      // Ready faces show at once.
+      await c.prepareMoods(moods: [Mood.rage], steps: 4);
+      expect(c.bakedFaces, 5);
+      expect(c.setMood(Mood.rage, 0.5), isTrue);
+      final half = shown();
+      expect(c.setMood(Mood.rage), isTrue);
+      expect(shown(), isNot(same(half)));
+      expect(c.bakedFaces, 5);
+      // A face not painted yet: the nearest ready one shows meanwhile
+      // (rage at 3/4 is nearer than rage in full), then its own.
+      final want = FaceState.mood(Mood.rage, 0.8);
+      expect(c.hasFace(want), isFalse);
+      expect(c.showFace(want), isFalse);
+      expect(shown(), isNot(same(joy)));
+      await c.prepareFaces([want]);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.hasFace(want), isTrue);
+      expect(c.bakedFaces, 6);
+      expect(c.showFace(want), isTrue);
+      // The named faces still work, and say what they are made of.
+      c.setFace(FacetFace.smile);
+      expect(c.face, FacetFace.smile);
+      expect(c.faceState, faceStateOf(FacetFace.smile));
+      c.dispose();
+    });
+  });
+
+  group('creator', () {
+    int hash(Iterable<num> v) {
+      var h = 0x811C9DC5;
+      for (final x in v) {
+        h =
+            ((h ^ (x is int ? x : (x * 100000).round())) * 0x01000193) &
+            0xFFFFFFFF;
+      }
+      return h;
+    }
+
+    Map<String, int> fingerprint(FacetSpec s) {
+      final m = FacetModel.build(s);
+      return {
+        'body': hash(m.bodyPage),
+        'face': hash(m.faces[FacetFace.neutral]!),
+        for (final e in m.parts.entries)
+          e.key: hash([
+            ...e.value.mesh.positions,
+            ...e.value.mesh.uvs,
+            ...e.value.weights,
+          ]),
+      };
+    }
+
+    test('the base set, as designs, is the base set exactly', () {
+      for (final (i, d) in facetBaseDesigns.indexed) {
+        expect(d.validate(), isEmpty, reason: d.name);
+        expect(fingerprint(d.toSpec()), fingerprint(facetBaseSet[i]));
+        expect(d.toSpec().name, facetBaseSet[i].name);
+      }
+    });
+
+    test('designs go to JSON and back unchanged', () {
+      for (final d in [...facetBaseDesigns, CharacterDesign.random(7)]) {
+        final j = jsonDecode(jsonEncode(d.toJson()));
+        expect(j['kind'], 'character');
+        expect(j['version'], 2);
+        expect(j['model'], 'facet');
+        final back = CharacterDesign.fromJson(j);
+        expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+        expect(fingerprint(back.toSpec()), fingerprint(d.toSpec()));
+      }
+    });
+
+    test('reading is forgiving, and says what it will not read', () {
+      // Missing things take defaults; unknown ones are ignored; a later
+      // version is read for what is known.
+      final d = CharacterDesign.fromJson({
+        'kind': 'character',
+        'version': 3,
+        'model': 'facet',
+        'name': 'Sparse',
+        'someday': {'tail': 'fluffy'},
+        'accessories': {'head': 'crown', 'nowhere': 'x'},
+        'colors': {'skin': 0xFFF6CDA8, 'glow': 'no'},
+      });
+      expect(d.name, 'Sparse');
+      expect(d.body, 'slim');
+      expect(d.proportions.isIdentity, isTrue);
+      expect(d.accessories, {PartSlot.head: 'crown'});
+      expect(d.colors, {'skin': 0xFFF6CDA8});
+      expect(
+        () => CharacterDesign.fromJson({'kind': 'sound'}),
+        throwsFormatException,
+      );
+      // The lofted characters' files (version 1) are not these.
+      expect(
+        () => CharacterDesign.fromJson(const CharacterSpec().toJson()),
+        throwsFormatException,
+      );
+    });
+
+    test('validation names what is wrong', () {
+      bool says(CharacterDesign d, String what) =>
+          d.validate().any((m) => m.contains(what));
+      expect(says(junoDesign.copyWith(body: 'giant'), 'No body type'), isTrue);
+      expect(says(junoDesign.copyWith(hair: 'mohawk'), 'No hair part'), isTrue);
+      // Kei's tee was measured on his body, not hers.
+      expect(
+        says(junoDesign.copyWith(top: 'layeredTee'), 'does not fit'),
+        isTrue,
+      );
+      expect(
+        says(
+          junoDesign.copyWith(proportions: const Proportions(legs: 1.6)),
+          'Proportion legs',
+        ),
+        isTrue,
+      );
+      expect(
+        says(
+          junoDesign.copyWith(colors: {'skin': 0xFFF6CDA8}),
+          'No colour for hair',
+        ),
+        isTrue,
+      );
+      expect(
+        says(
+          junoDesign.copyWith(accessories: {PartSlot.head: 'crown'}),
+          'No head part',
+        ),
+        isTrue,
+      );
+      expect(
+        says(
+          junoDesign.copyWith(accessories: {PartSlot.hair: 'bob'}),
+          'not an accessory',
+        ),
+        isTrue,
+      );
+      expect(
+        () => junoDesign.copyWith(hair: 'mohawk').toSpec(),
+        throwsStateError,
+      );
+    });
+
+    test('parts are registered by slot, and say what they fit and use', () {
+      expect(FacetParts.inSlot(PartSlot.body).map((p) => p.id), [
+        'slim',
+        'lean',
+        'kid',
+      ]);
+      for (final slot in [PartSlot.eyes, PartSlot.hair, PartSlot.top]) {
+        expect(FacetParts.inSlot(slot).length, 3, reason: slot.name);
+      }
+      // Hair and eyes fit every head; clothes the body they were cut for.
+      expect(FacetParts.fitting(PartSlot.hair, 'kid').length, 3);
+      expect(FacetParts.fitting(PartSlot.top, 'kid').single.id, 'pufferVest');
+      for (final slot in PartSlot.values) {
+        for (final p in FacetParts.inSlot(slot)) {
+          expect(p.slot, slot);
+          expect(p.label, isNotEmpty);
+          for (final ch in p.channels) {
+            expect(ColorChannel.all, contains(ch), reason: p.id);
+          }
+        }
+      }
+      // Each part of the base set is within its slot's share of the
+      // triangles.
+      for (final s in facetBaseSet) {
+        final spent = FacetParts.spent(s);
+        for (final e in spent.entries) {
+          expect(
+            e.value,
+            lessThanOrEqualTo(FacetBudget.perSlot[e.key]!),
+            reason: '${s.name} ${e.key.name}',
+          );
+        }
+        expect(FacetParts.triangleCount(s), FacetModel.build(s).triangleCount);
+      }
+    });
+
+    test('a new part is one registration: a hair of its own', () {
+      var built = 0;
+      FacetParts.register(
+        HairPart(
+          id: 'test-crop',
+          label: 'Test crop',
+          hairline: 0.86,
+          build: (hair, hat, s) {
+            built++;
+            buildSpikesHair(hair, hat, s);
+          },
+        ),
+      );
+      final d = keiDesign.copyWith(hair: 'test-crop');
+      expect(d.validate(), isEmpty);
+      final spec = d.toSpec();
+      expect(spec.hairPart, 'test-crop');
+      final m = FacetModel.build(spec);
+      expect(built, greaterThan(0));
+      expect(m.parts['hair']!.mesh.triangleCount, greaterThan(0));
+      // Its hairline is on the face picture: not Kei's own.
+      expect(
+        hash(m.faces[FacetFace.neutral]!),
+        isNot(hash(FacetModel.build(kei).faces[FacetFace.neutral]!)),
+      );
+    });
+
+    test('sliders reshape the body', () {
+      final tall = junoDesign
+          .copyWith(proportions: const Proportions(legs: 1.1, head: 0.9))
+          .toSpec();
+      expect(
+        tall.legTopY - tall.ankleY,
+        closeTo((juno.legTopY - juno.ankleY) * 1.1, 1e-9),
+      );
+      expect(tall.head.height, closeTo(juno.head.height * 0.9, 1e-9));
+      expect(tall.kneeY, greaterThan(juno.kneeY));
+      // (The neck keeps its length: the head rides up with the body.)
+      expect(tall.chinY - tall.neckY, closeTo(juno.chinY - juno.neckY, 1e-9));
+      final wide = junoDesign
+          .copyWith(proportions: const Proportions(shoulders: 1.1, build: 1.1))
+          .toSpec();
+      expect(wide.shoulderX, closeTo(juno.shoulderX * 1.1, 1e-9));
+      expect(wide.leg.first.rx, closeTo(juno.leg.first.rx * 1.1, 1e-9));
+      expect(wide.height, juno.height);
+    });
+
+    test('random characters are always valid, and the same for a seed', () {
+      final seen = <String>{};
+      for (var seed = 0; seed < 60; seed++) {
+        final d = CharacterDesign.random(seed);
+        expect(d.validate(), isEmpty, reason: 'seed $seed');
+        expect(
+          jsonEncode(CharacterDesign.random(seed).toJson()),
+          jsonEncode(d.toJson()),
+        );
+        seen.add('${d.body} ${d.hair} ${d.face.eyes}');
+      }
+      // The combinations get around.
+      expect(seen.length, greaterThan(15));
+      final m = FacetModel.build(CharacterDesign.random(3).toSpec());
+      expect(
+        m.triangleCount,
+        inInclusiveRange(FacetBudget.min, FacetBudget.max),
+      );
+    });
   });
 
   for (final spec in facetBaseSet) {

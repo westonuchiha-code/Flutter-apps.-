@@ -4,6 +4,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'body.dart';
 import 'mesh.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 const _n = 12;
@@ -224,186 +225,156 @@ class _Hair {
   }
 }
 
-/// Hair for [s]: big angular chunks, all on the head joint. A hat goes
-/// into [hat] (it is drawn one-sided, so its brim can have a dark under
-/// side).
-void buildHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+/// Hair for [s]: big angular chunks, all on the head joint; built by its
+/// registered part ([FacetParts.hairOf]). A hat goes into [hat] (it is
+/// drawn one-sided, so its brim can have a dark under side).
+void buildHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) =>
+    FacetParts.hairOf(s).build(b, hat, s);
+
+/// The bob (Juno's).
+void buildBobHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   final h = _Hair(b, s);
   final hh = s.head.height;
-  switch (s.hair) {
-    case HairStyle.bob:
-      // An under layer in deep shade, then big clumps over it: a fringe
-      // swept from a parting on her left, long locks by the cheeks, a bob
-      // that flips out at the back.
-      h.dome(
-        [0.3, 0.3, 0.34, 0.5, 0.74, 0.8, 0.82, 0.8, 0.74, 0.5, 0.34, 0.3],
-        0.045 * hh,
-        topY: 1.07,
-        shoulder: 0.86,
-        shoulderY: 0.98,
-        dark: true,
-      );
-      h.leaf(Vector3(-0.2, 1.02, 0.1), Vector3(-0.47, 0.42, 0.3), 0.28, u: 0.5);
-      h.leaf(
-        Vector3(-0.05, 1.05, 0.17),
-        Vector3(-0.36, 0.5, 0.42),
-        0.34,
-        u: 0.14,
-      );
-      h.leaf(
-        Vector3(0.28, 1.02, 0.14),
-        Vector3(0.42, 0.48, 0.38),
-        0.3,
-        u: 0.38,
-      );
-      h.leaf(Vector3(0.2, 1.04, 0.18), Vector3(0.17, 0.6, 0.5), 0.26, u: 0.26);
-      h.leaf(Vector3(0.12, 1.05, 0.2), Vector3(-0.1, 0.56, 0.5), 0.36, u: 0.02);
-      // Locks in front of the ears.
-      h.leaves(
-        Vector3(0.36, 0.98, -0.03),
-        Vector3(0.53, 0.0, 0.07),
-        0.27,
-        ridge: 0.06,
-        bow: 0.06,
-        u: 0.02,
-      );
-      // The bob.
-      h.leaves(
-        Vector3(0.34, 0.98, -0.16),
-        Vector3(0.66, 0.06, -0.26),
-        0.4,
-        ridge: 0.07,
-        bow: 0.07,
-        u: 0.14,
-      );
-      h.leaves(
-        Vector3(0.18, 1.0, -0.3),
-        Vector3(0.4, 0.0, -0.66),
-        0.42,
-        ridge: 0.07,
-        bow: 0.08,
-        u: 0.26,
-      );
-      h.leaf(
-        Vector3(0, 1.02, -0.34),
-        Vector3(0, -0.04, -0.72),
-        0.42,
-        ridge: 0.07,
-        bow: 0.08,
-        u: 0.38,
-      );
-      // A cowlick.
-      h.spike(Vector3(0.1, 1.04, 0.0), Vector3(0.26, 1.2, 0.1), 0.07, sides: 3);
-    case HairStyle.spikes:
-      // Cut short round the ears and the nape (the head's own side
-      // picture); on top big clumps: a long fringe falling to his right
-      // eye, wings swept back over the ears, a few fat spikes thrown up
-      // and back.
-      h.dome(
-        [0.34, 0.36, 0.5, 0.6, 0.74, 0.8, 0.82, 0.8, 0.74, 0.6, 0.5, 0.36],
-        0.05 * hh,
-        topY: 1.07,
-        shoulder: 0.86,
-        shoulderY: 0.98,
-        dark: true,
-      );
-      h.leaf(
-        Vector3(-0.2, 1.03, 0.12),
-        Vector3(-0.46, 0.52, 0.34),
-        0.3,
-        u: 0.5,
-      );
-      h.leaf(
-        Vector3(-0.02, 1.05, 0.2),
-        Vector3(-0.14, 0.5, 0.5),
-        0.36,
-        u: 0.14,
-      );
-      h.leaf(Vector3(0.16, 1.04, 0.2), Vector3(0.2, 0.64, 0.5), 0.3, u: 0.26);
-      h.leaf(Vector3(0.3, 1.0, 0.1), Vector3(0.47, 0.6, 0.32), 0.26, u: 0.38);
-      // Wings over the ears.
-      h.leaves(
-        Vector3(0.36, 0.98, -0.04),
-        Vector3(0.64, 0.58, -0.3),
-        0.34,
-        ridge: 0.06,
-        bow: 0.07,
-        u: 0.02,
-      );
-      // The back, to the nape.
-      h.leaves(
-        Vector3(0.2, 1.0, -0.3),
-        Vector3(0.42, 0.3, -0.62),
-        0.42,
-        ridge: 0.07,
-        bow: 0.08,
-        u: 0.26,
-      );
-      h.leaf(
-        Vector3(0, 1.02, -0.34),
-        Vector3(0, 0.2, -0.66),
-        0.42,
-        ridge: 0.07,
-        bow: 0.08,
-        u: 0.38,
-      );
-      h.spike(Vector3(0.06, 0.98, 0.14), Vector3(0.34, 1.34, 0.3), 0.19);
-      h.spike(
-        Vector3(-0.2, 0.98, -0.02),
-        Vector3(-0.52, 1.3, -0.16),
-        0.19,
-        u: 0.4,
-      );
-      h.spike(Vector3(0.1, 0.98, -0.2), Vector3(0.26, 1.36, -0.5), 0.2, u: 0.6);
-      h.spike(
-        Vector3(0.3, 0.92, -0.14),
-        Vector3(0.74, 1.14, -0.3),
-        0.17,
-        u: 0.2,
-      );
-      h.spike(
-        Vector3(-0.28, 0.9, -0.22),
-        Vector3(-0.66, 1.06, -0.48),
-        0.17,
-        u: 0.7,
-      );
-    case HairStyle.bucketHat:
-      // Hair showing under the hat: a fringe and tufts.
-      final pad = 0.035 * hh;
-      final edge = [
-        for (var k = 0; k < _n; k++)
-          b.vert(h.around(k.toDouble(), 0.72, pad), _w),
-      ];
-      h.hang(edge, const [
-        _Clump(0.3, flare: 0.06),
-        _Clump(0.26, flare: 0.08),
-        null,
-        _Clump(0.44, flare: 0.02, shift: 0.3),
-        _Clump(0.5, shift: 0.1),
-        null,
-        null,
-        _Clump(0.52, shift: -0.1),
-        _Clump(0.44, flare: 0.02, shift: -0.3),
-        null,
-        _Clump(0.26, flare: 0.08),
-        _Clump(0.3, flare: 0.06),
-      ], pad);
-      // The brim is turned up at the front: a chunky fringe shows.
-      h.leaf(
-        Vector3(-0.16, 0.86, 0.3),
-        Vector3(-0.32, 0.58, 0.42),
-        0.26,
-        u: 0.5,
-      );
-      h.leaf(
-        Vector3(0.02, 0.88, 0.34),
-        Vector3(-0.05, 0.54, 0.48),
-        0.3,
-        u: 0.14,
-      );
-      h.leaf(Vector3(0.2, 0.86, 0.3), Vector3(0.3, 0.6, 0.42), 0.26, u: 0.26);
-      _bucketHat(hat, s);
-  }
+  // An under layer in deep shade, then big clumps over it: a fringe
+  // swept from a parting on her left, long locks by the cheeks, a bob
+  // that flips out at the back.
+  h.dome(
+    [0.3, 0.3, 0.34, 0.5, 0.74, 0.8, 0.82, 0.8, 0.74, 0.5, 0.34, 0.3],
+    0.045 * hh,
+    topY: 1.07,
+    shoulder: 0.86,
+    shoulderY: 0.98,
+    dark: true,
+  );
+  h.leaf(Vector3(-0.2, 1.02, 0.1), Vector3(-0.47, 0.42, 0.3), 0.28, u: 0.5);
+  h.leaf(Vector3(-0.05, 1.05, 0.17), Vector3(-0.36, 0.5, 0.42), 0.34, u: 0.14);
+  h.leaf(Vector3(0.28, 1.02, 0.14), Vector3(0.42, 0.48, 0.38), 0.3, u: 0.38);
+  h.leaf(Vector3(0.2, 1.04, 0.18), Vector3(0.17, 0.6, 0.5), 0.26, u: 0.26);
+  h.leaf(Vector3(0.12, 1.05, 0.2), Vector3(-0.1, 0.56, 0.5), 0.36, u: 0.02);
+  // Locks in front of the ears.
+  h.leaves(
+    Vector3(0.36, 0.98, -0.03),
+    Vector3(0.53, 0.0, 0.07),
+    0.27,
+    ridge: 0.06,
+    bow: 0.06,
+    u: 0.02,
+  );
+  // The bob.
+  h.leaves(
+    Vector3(0.34, 0.98, -0.16),
+    Vector3(0.66, 0.06, -0.26),
+    0.4,
+    ridge: 0.07,
+    bow: 0.07,
+    u: 0.14,
+  );
+  h.leaves(
+    Vector3(0.18, 1.0, -0.3),
+    Vector3(0.4, 0.0, -0.66),
+    0.42,
+    ridge: 0.07,
+    bow: 0.08,
+    u: 0.26,
+  );
+  h.leaf(
+    Vector3(0, 1.02, -0.34),
+    Vector3(0, -0.04, -0.72),
+    0.42,
+    ridge: 0.07,
+    bow: 0.08,
+    u: 0.38,
+  );
+  // A cowlick.
+  h.spike(Vector3(0.1, 1.04, 0.0), Vector3(0.26, 1.2, 0.1), 0.07, sides: 3);
+}
+
+/// Swept clumps and spikes (Kei's).
+void buildSpikesHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  // Cut short round the ears and the nape (the head's own side
+  // picture); on top big clumps: a long fringe falling to his right
+  // eye, wings swept back over the ears, a few fat spikes thrown up
+  // and back.
+  h.dome(
+    [0.34, 0.36, 0.5, 0.6, 0.74, 0.8, 0.82, 0.8, 0.74, 0.6, 0.5, 0.36],
+    0.05 * hh,
+    topY: 1.07,
+    shoulder: 0.86,
+    shoulderY: 0.98,
+    dark: true,
+  );
+  h.leaf(Vector3(-0.2, 1.03, 0.12), Vector3(-0.46, 0.52, 0.34), 0.3, u: 0.5);
+  h.leaf(Vector3(-0.02, 1.05, 0.2), Vector3(-0.14, 0.5, 0.5), 0.36, u: 0.14);
+  h.leaf(Vector3(0.16, 1.04, 0.2), Vector3(0.2, 0.64, 0.5), 0.3, u: 0.26);
+  h.leaf(Vector3(0.3, 1.0, 0.1), Vector3(0.47, 0.6, 0.32), 0.26, u: 0.38);
+  // Wings over the ears.
+  h.leaves(
+    Vector3(0.36, 0.98, -0.04),
+    Vector3(0.64, 0.58, -0.3),
+    0.34,
+    ridge: 0.06,
+    bow: 0.07,
+    u: 0.02,
+  );
+  // The back, to the nape.
+  h.leaves(
+    Vector3(0.2, 1.0, -0.3),
+    Vector3(0.42, 0.3, -0.62),
+    0.42,
+    ridge: 0.07,
+    bow: 0.08,
+    u: 0.26,
+  );
+  h.leaf(
+    Vector3(0, 1.02, -0.34),
+    Vector3(0, 0.2, -0.66),
+    0.42,
+    ridge: 0.07,
+    bow: 0.08,
+    u: 0.38,
+  );
+  h.spike(Vector3(0.06, 0.98, 0.14), Vector3(0.34, 1.34, 0.3), 0.19);
+  h.spike(Vector3(-0.2, 0.98, -0.02), Vector3(-0.52, 1.3, -0.16), 0.19, u: 0.4);
+  h.spike(Vector3(0.1, 0.98, -0.2), Vector3(0.26, 1.36, -0.5), 0.2, u: 0.6);
+  h.spike(Vector3(0.3, 0.92, -0.14), Vector3(0.74, 1.14, -0.3), 0.17, u: 0.2);
+  h.spike(
+    Vector3(-0.28, 0.9, -0.22),
+    Vector3(-0.66, 1.06, -0.48),
+    0.17,
+    u: 0.7,
+  );
+}
+
+/// Tufts and a fringe under a bucket hat (Bo's).
+void buildHatHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  // Hair showing under the hat: a fringe and tufts.
+  final pad = 0.035 * hh;
+  final edge = [
+    for (var k = 0; k < _n; k++) b.vert(h.around(k.toDouble(), 0.72, pad), _w),
+  ];
+  h.hang(edge, const [
+    _Clump(0.3, flare: 0.06),
+    _Clump(0.26, flare: 0.08),
+    null,
+    _Clump(0.44, flare: 0.02, shift: 0.3),
+    _Clump(0.5, shift: 0.1),
+    null,
+    null,
+    _Clump(0.52, shift: -0.1),
+    _Clump(0.44, flare: 0.02, shift: -0.3),
+    null,
+    _Clump(0.26, flare: 0.08),
+    _Clump(0.3, flare: 0.06),
+  ], pad);
+  // The brim is turned up at the front: a chunky fringe shows.
+  h.leaf(Vector3(-0.16, 0.86, 0.3), Vector3(-0.32, 0.58, 0.42), 0.26, u: 0.5);
+  h.leaf(Vector3(0.02, 0.88, 0.34), Vector3(-0.05, 0.54, 0.48), 0.3, u: 0.14);
+  h.leaf(Vector3(0.2, 0.86, 0.3), Vector3(0.3, 0.6, 0.42), 0.26, u: 0.26);
+  _bucketHat(hat, s);
 }
 
 void _bucketHat(FacetBuilder b, FacetSpec s) {

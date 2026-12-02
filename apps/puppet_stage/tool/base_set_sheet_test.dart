@@ -5,7 +5,8 @@
 // and the light baked into the facets, the default), and the same model
 // lit by the scene instead. A third sheet (<name>_faces.png) is every
 // face: the emotions and the lip-sync mouths on the model, and the PS1
-// face pictures themselves. A second sheet (<name>_detail.png) has the head
+// face pictures themselves. A fourth (<name>_moods.png) is the emotion
+// system: the 50 moods, blends between faces and lip sync over a mood. A second sheet (<name>_detail.png) has the head
 // from the side and back, the legs close up and the deep bends.
 //
 //   flutter test tool/base_set_sheet_test.dart --dart-define=OUT=/some/dir
@@ -335,6 +336,119 @@ Future<void> _faces(
   _text(
     canvas,
     '${spec.name}: ${all.length} faces',
+    12,
+    10,
+    size: 22,
+    bold: true,
+  );
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+/// The emotion system: every mood in the order of the wheel, the lip-sync
+/// mouths over a mood, and blends (one face moving into another).
+Future<void> _moods(
+  FacetSpec spec,
+  FacetCharacter clean,
+  Renderer r,
+  RenderOptions cleanO,
+  String path,
+) async {
+  const cols = 10, cw = 176.0, ch = 190.0;
+  final moods = Mood.values;
+  final rows = (moods.length / cols).ceil();
+  const w = cols * cw;
+  final h = headerH + (rows + 3) * ch + 3 * 26;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(grey),
+  );
+  final hh = spec.head.height;
+  final headC = Vector3(0, spec.chinY + hh * 0.5, 0);
+  clean.restPose();
+  _turn(clean, 0);
+  Future<void> cell(FaceState f, double x, double y, String name) async {
+    await clean.setFaceState(f);
+    _cell(
+      canvas,
+      r,
+      clean.root,
+      x,
+      y,
+      headC,
+      hh * 4.1,
+      cleanO,
+      lift: 0.02,
+      fov: 24,
+      w: cw,
+      h: ch,
+    );
+    canvas.drawRect(
+      ui.Rect.fromLTWH(x, y + ch - 20, cw, 20),
+      ui.Paint()..color = const ui.Color(0xB0303034),
+    );
+    _text(canvas, name, x + 6, y + ch - 18, size: 12);
+  }
+
+  for (final (i, m) in moods.indexed) {
+    await cell(
+      m.face,
+      (i % cols) * cw,
+      headerH + (i ~/ cols) * ch,
+      '$i ${m.name}',
+    );
+  }
+  var y = headerH + rows * ch + 4;
+  void title(String t) {
+    _text(canvas, t, 8, y, size: 13, bold: true);
+    y += 22;
+  }
+
+  title('Blend: neutral into rage, 8 steps (FaceState.mood(Mood.rage, t))');
+  for (var i = 0; i < 8; i++) {
+    final t = i / 7;
+    await cell(
+      FaceState.mood(Mood.rage, t),
+      i * cw,
+      y,
+      'rage ${(t * 100).round()}%',
+    );
+  }
+  y += ch + 4;
+  title(
+    'Along the wheel (FaceState.onWheel): sadness to grief to crying; '
+    'annoyance to anger to rage',
+  );
+  for (final (i, pos) in [
+    for (final (a, n) in [(Mood.sadness, 5), (Mood.annoyance, 5)])
+      for (var k = 0; k < n; k++)
+        a.index + k * (a == Mood.sadness ? 0.5 : 0.75),
+  ].indexed) {
+    await cell(
+      FaceState.onWheel(pos),
+      i * cw,
+      y,
+      'wheel ${pos.toStringAsFixed(2)}',
+    );
+  }
+  y += ch + 4;
+  title(
+    'Lip sync over a mood (state.withMouthOf): the five mouths on neutral, '
+    'then on anger',
+  );
+  for (final (i, (base, v)) in [
+    for (final base in [FaceState.neutral, Mood.anger.face])
+      for (final v in FacetFace.visemes) (base, v),
+  ].indexed) {
+    await cell(base.withMouthOf(faceStateOf(v)), i * cw, y, v.name);
+  }
+  clean.setFace(FacetFace.neutral);
+  _text(
+    canvas,
+    '${spec.name}: ${moods.length} moods',
     12,
     10,
     size: 22,
@@ -675,6 +789,7 @@ void main() {
       );
       await _detail(spec, clean, ps1, r, cleanO, '$out/${name}_detail.png');
       await _faces(spec, clean, ps1, r, cleanO, '$out/${name}_faces.png');
+      await _moods(spec, clean, r, cleanO, '$out/${name}_moods.png');
       cleanLit.dispose();
       ps1Lit.dispose();
       final faces = Uint32List(256 * 64);

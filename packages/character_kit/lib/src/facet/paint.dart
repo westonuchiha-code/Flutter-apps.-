@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'body.dart';
 import 'mesh.dart';
 import 'painter.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 const _white = 0xFFFFFFFF;
@@ -22,7 +23,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
   _hand(p, s);
   _neck(p, s);
   _hair(p, s);
-  if (s.hair == HairStyle.bucketHat) _hat(p, s);
+  FacetParts.hairOf(s).paintExtra?.call(p, s);
   if (s.head.sidePaint) _side(p, s);
   if (scale == 1) p.to15Bit();
   return p.px;
@@ -180,6 +181,8 @@ void _wrapped(Painter p, void Function(double o) draw) {
 }
 
 void _torso(Painter p, FacetSpec s) {
+  final own = FacetParts.topOf(s)?.paintTorso;
+  if (own != null) return own(p, s);
   final c = s.palette;
   p.region(Tex.torso);
   final w = p.w, h = p.h;
@@ -544,6 +547,8 @@ void _torso(Painter p, FacetSpec s) {
 }
 
 void _arm(Painter p, FacetSpec s) {
+  final own = FacetParts.topOf(s)?.paintArm;
+  if (own != null) return own(p, s);
   final c = s.palette;
   p.region(Tex.arm);
   final w = p.w, h = p.h;
@@ -721,6 +726,8 @@ void _arm(Painter p, FacetSpec s) {
 }
 
 void _leg(Painter p, FacetSpec s) {
+  final own = FacetParts.bottomOf(s)?.paintLeg;
+  if (own != null) return own(p, s);
   final c = s.palette;
   p.region(Tex.leg);
   final w = p.w, h = p.h;
@@ -1039,6 +1046,8 @@ void _leg(Painter p, FacetSpec s) {
 }
 
 void _shoe(Painter p, FacetSpec s) {
+  final own = FacetParts.shoeOf(s)?.paintShoe;
+  if (own != null) return own(p, s);
   final c = s.palette;
   p.region(Tex.shoe);
   final w = p.w, h = p.h;
@@ -1268,7 +1277,8 @@ void _hair(Painter p, FacetSpec s) {
   p.rect(0, h * 0.05, w, h * 0.1, c.hairShade, opacity: 0.5);
 }
 
-void _hat(Painter p, FacetSpec s) {
+/// The bucket hat's picture ([Tex.extra]).
+void paintBucketHat(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
