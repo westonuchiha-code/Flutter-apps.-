@@ -9,9 +9,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puppet_stage/src/cast.dart';
 import 'package:puppet_stage/src/movie.dart' show toEuler;
 import 'package:puppet_stage/src/moves.dart';
+import 'package:puppet_stage/src/moves_dance.dart';
+import 'package:puppet_stage/src/moves_more.dart' show jumpTimings;
 
-const ids = ['idleLong', 'fidget', 'pushUp', 'angryFists', 'sadKneel'];
-const loops = ['idleLong', 'fidget', 'angryFists'];
+const ids = [
+  'idleLong',
+  'fidget',
+  'pushUp',
+  'angryFists',
+  'sadKneel',
+  'jumpBig',
+  'jumpBigForward',
+  'selectIdle',
+];
+const loops = ['idleLong', 'fidget', 'angryFists', 'selectIdle'];
 
 /// Every joint's rotation and the hips' position, flattened.
 List<double> _state(Character c) => [
@@ -80,7 +91,7 @@ void main() {
         }
       }
       // A move that does not loop begins and ends standing.
-      for (final id in ['pushUp']) {
+      for (final id in ['pushUp', 'jumpBig', 'jumpBigForward']) {
         restPose(c);
         clips[id]!.apply(0);
         final a = _state(c);
@@ -93,6 +104,69 @@ void main() {
       }
     });
   }
+
+  test('hip hop steps: 16, on the beat, looping, in the catalogue', () {
+    expect(danceMoves.length, 16);
+    final c = buildCharacter(Kind.woman, defaultLooks[Kind.woman]!);
+    final clips = clipsFor(c);
+    for (final m in danceMoves) {
+      expect(moveById(m.id), isNotNull, reason: m.id);
+      expect(m.loop, isTrue, reason: m.id);
+      final beats = m.duration / danceBeat;
+      expect(beats, closeTo(beats.round(), 1e-6), reason: '${m.id} beats');
+      expect(beats.round(), inInclusiveRange(1, 4), reason: m.id);
+      for (var i = 0; i <= 24; i++) {
+        restPose(c);
+        clips[m.id]!.apply(m.duration * i / 24);
+        for (final v in _state(c)) {
+          expect(v.isFinite, isTrue, reason: m.id);
+        }
+      }
+      // The loop closes: the last key is the first.
+      restPose(c);
+      clips[m.id]!.apply(0);
+      final a = _state(c);
+      restPose(c);
+      clips[m.id]!.apply(m.duration * 0.999999);
+      final z = _state(c);
+      for (var i = 0; i < a.length; i++) {
+        expect(z[i], closeTo(a[i], 2e-3), reason: '${m.id} closes its loop');
+      }
+    }
+  });
+
+  test('big jumps: timing for a game matches the keys', () {
+    for (final id in ['jumpBig', 'jumpBigForward']) {
+      final jt = jumpTimings[id]!;
+      final m = moveById(id)!;
+      expect(m.duration, jt.end);
+      expect(jt.takeOff, lessThan(jt.apex));
+      expect(jt.apex, lessThan(jt.land));
+      expect(jt.land, lessThan(jt.end));
+      expect(jt.apex - jt.takeOff, closeTo(jt.airTime / 2, 0.03));
+      final c = buildCharacter(Kind.woman, defaultLooks[Kind.woman]!);
+      final clip = clipsFor(c)[id]!;
+      double hipsAt(double t) {
+        restPose(c);
+        clip.apply(t);
+        return c.joints['hips']!.position.y;
+      }
+
+      final size = c.hipsY / 0.95;
+      final top = hipsAt(jt.apex);
+      // The hips are highest at the apex, about `height` above standing.
+      expect(top - c.hipsY, closeTo(jt.height * size, 0.12 * size), reason: id);
+      for (final t in [jt.takeOff - 0.2, jt.takeOff + 0.1, jt.land - 0.1]) {
+        expect(hipsAt(t), lessThan(top), reason: id);
+      }
+      // A crouch before take-off and after landing.
+      expect(hipsAt(jt.takeOff - 0.17), lessThan(c.hipsY - 0.2), reason: id);
+      expect(hipsAt(jt.land + 0.2), lessThan(c.hipsY - 0.2), reason: id);
+    }
+    expect(jumpTimings['jumpBig']!.distance, 0);
+    expect(jumpTimings['jumpBigForward']!.distance, greaterThan(1));
+    expect(moveById('jump')!.label, 'Hop');
+  });
 
   test('the push-up plank has the hips low', () {
     final c = buildCharacter(Kind.woman, defaultLooks[Kind.woman]!);

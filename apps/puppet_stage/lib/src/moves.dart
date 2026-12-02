@@ -5,6 +5,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'animals.dart';
 import 'cast.dart';
+import 'moves_dance.dart';
 import 'moves_more.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side). Special keys:
@@ -333,7 +334,7 @@ const _baseMoves = <Move>[
       },
     ),
   ]),
-  Move('jump', 'Jump', 1.1, loop: false, [
+  Move('jump', 'Hop', 1.1, loop: false, [
     (0, {..._arms}),
     (
       0.25,
@@ -1743,7 +1744,7 @@ const _baseMoves = <Move>[
 
 /// Every human move: the keyframed ones above and the new ones in
 /// moves_more.dart.
-final moves = <Move>[..._baseMoves, ...moreMoves];
+final moves = <Move>[..._baseMoves, ...moreMoves, ...danceMoves];
 
 /// Moves for a skeleton kind.
 List<Move> movesFor(String rig) => switch (rig) {

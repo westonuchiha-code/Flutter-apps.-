@@ -12,7 +12,9 @@ import 'dart:ui' as ui;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:puppet_stage/src/cast.dart' show Character;
+import 'package:puppet_stage/src/cast.dart' show Character, euler;
+import 'package:puppet_stage/src/moves_dance.dart';
+import 'package:puppet_stage/src/moves_more.dart' show jumpTimings;
 import 'package:puppet_stage/src/moves.dart';
 
 import 'gif_writer.dart';
@@ -46,6 +48,10 @@ class ClipSpec {
     this.pitch = -0.08,
     this.faces = const [(0.0, FacetFace.neutral)],
     this.loops = true,
+    this.lookAt = false,
+    this.follow = false,
+    this.window,
+    this.ref,
     this.shadow = const [0.34, 0.24],
   });
   final String file;
@@ -64,6 +70,18 @@ class ClipSpec {
   /// The face from each time on (blinks come on top).
   final List<(double, FacetFace)> faces;
   final bool loops;
+
+  /// Her head follows the camera round (a character select screen).
+  final bool lookAt;
+
+  /// The camera travels with her (jumps forward).
+  final bool follow;
+
+  /// The part of the clip the contact sheet shows (start, end).
+  final List<double>? window;
+
+  /// A reference picture (labelled frame strips, 8 fps) to compare against.
+  final String? ref;
   final List<double> shadow;
 
   double get total {
@@ -141,7 +159,7 @@ const clips = <ClipSpec>[
   ),
   ClipSpec(
     '06_dance_short',
-    [Seg('twoStep', 2.8), Seg('shimmy', 1.4, fade: 0.25)],
+    [Seg('roboCop', 2.4), Seg('runningMan', 1.8, fade: 0.25)],
     delay: 3,
     sway: 0.7,
     distance: 3.6,
@@ -150,24 +168,23 @@ const clips = <ClipSpec>[
   ClipSpec(
     '07_dance_long',
     [
-      Seg('bounce', 2.1),
-      Seg('twoStep', 2.8, fade: 0.3),
-      Seg('shimmy', 1.4, fade: 0.3),
-      Seg('sway', 2.8, fade: 0.4),
-      Seg('armWave', 2.8, fade: 0.3),
-      Seg('fistPump', 1.4, fade: 0.3),
-      Seg('stomp', 2.8, fade: 0.3),
-      Seg('clapHigh', 1.4, fade: 0.3),
+      Seg('runningMan', 2.4),
+      Seg('rogerRabbit', 2.4, fade: 0.3),
+      Seg('flyGirls', 2.4, fade: 0.3),
+      Seg('bizMarkie', 2.4, fade: 0.3),
+      Seg('roboCop', 2.4, fade: 0.3),
+      Seg('wop', 2.4, fade: 0.3),
+      Seg('oldSchoolShake', 2.4, fade: 0.3),
     ],
     delay: 5,
     size: 400,
-    orbit: 0.4107,
+    orbit: 0.4189,
     distance: 3.6,
     faces: [(0.0, FacetFace.smile)],
   ),
   ClipSpec(
     '08_fidget',
-    [Seg('fidget', 8.0)],
+    [Seg('fidget', 9.0)],
     faces: [
       (0.0, FacetFace.worried),
       (2.0, FacetFace.embarrassed),
@@ -203,12 +220,13 @@ const clips = <ClipSpec>[
   ),
   ClipSpec(
     '11_sad_kneel',
-    [Seg('sadKneel', 9.0)],
+    [Seg('sadKneel', 13.55)],
     faces: [
       (0.0, FacetFace.neutral),
       (0.8, FacetFace.sad),
-      (3.4, FacetFace.crying),
-      (7.8, FacetFace.sad),
+      (3.0, FacetFace.crying),
+      (5.9, FacetFace.sad),
+      (7.2, FacetFace.crying),
     ],
     delay: 4,
     yaw: 1.0,
@@ -217,6 +235,108 @@ const clips = <ClipSpec>[
     target: [0, 0.72, -0.1],
     loops: false,
   ),
+  ClipSpec(
+    '03b_jump_big',
+    [
+      Seg('idle', 0.7),
+      Seg('jumpBig', 2.45),
+      Seg('idle', 0.4),
+      Seg('jumpBig', 2.45, fade: 0.2),
+      Seg('idle', 1.0),
+    ],
+    faces: [
+      (0.0, FacetFace.determined),
+      (1.15, FacetFace.excited),
+      (2.5, FacetFace.smile),
+      (3.2, FacetFace.determined),
+      (3.8, FacetFace.excited),
+      (5.2, FacetFace.smile),
+    ],
+    yaw: 0.5,
+    distance: 5.8,
+    target: [0, 1.1, 0],
+    window: [0.2, 3.2],
+    shadow: [0.5, 0.34],
+  ),
+  ClipSpec(
+    '03c_jump_big_forward',
+    [
+      Seg('idle', 0.6),
+      Seg('jumpBigForward', 2.3),
+      Seg('idle', 0.2),
+      Seg('jumpBigForward', 2.3, fade: 0.1),
+      Seg('idle', 0.9),
+    ],
+    faces: [
+      (0.0, FacetFace.determined),
+      (1.0, FacetFace.excited),
+      (2.2, FacetFace.smile),
+      (3.0, FacetFace.excited),
+      (4.2, FacetFace.smile),
+    ],
+    yaw: 1.15,
+    distance: 5.2,
+    target: [0, 0.95, 0.9],
+    follow: true,
+    window: [0.4, 3.0],
+    shadow: [0.5, 0.34],
+  ),
+  ClipSpec(
+    '12_select_idle',
+    [Seg('selectIdle', 10.0)],
+    faces: [
+      (0.0, FacetFace.smile),
+      (2.2, FacetFace.smirk),
+      (3.8, FacetFace.smile),
+      (4.05, FacetFace.winkLeft),
+      (4.4, FacetFace.smile),
+      (6.5, FacetFace.smirk),
+      (8.6, FacetFace.smile),
+      (8.85, FacetFace.winkRight),
+      (9.2, FacetFace.smile),
+    ],
+    delay: 4,
+    orbit: 2 * math.pi / 10,
+    distance: 3.5,
+    target: [0, 0.85, 0],
+    lookAt: true,
+  ),
+];
+
+const refDir =
+    '/tmp/claude-0/-home-user/3fce3537-3e16-5f69-b391-f9530f050ea4/scratchpad/dance_ref';
+const refNames = [
+  '01_running_man',
+  '02_roger_rabbit',
+  '03_tom_and_jerry',
+  '04_fly_girls',
+  '05_biz_markie',
+  '06_robocop',
+  '07_rooftop',
+  '08_wop',
+  '09_baseball_bat',
+  '10_house_party',
+  '11_creep',
+  '12_bart_simpson',
+  '13_cabbage_patch',
+  '14_fila',
+  '15_new_school_shake',
+  '16_old_school_shake',
+];
+
+/// Each hip hop step on its own: three cycles, front on, with its
+/// reference strip to compare against.
+final danceClips = <ClipSpec>[
+  for (final (i, m) in danceMoves.indexed)
+    ClipSpec(
+      'd${refNames[i]}',
+      [Seg(m.id, m.duration * math.max(2, (3.6 / m.duration).round()))],
+      yaw: 0.12,
+      distance: 3.5,
+      target: const [0, 0.8, 0],
+      faces: const [(0.0, FacetFace.smile)],
+      ref: '$refDir/${refNames[i]}.png',
+    ),
 ];
 
 // ------------------------------------------------------------------ stage
@@ -293,14 +413,20 @@ class Stage {
   late final Scene scene;
   late final Node tiles, shadow;
 
-  Camera camera(double t) {
+  double yawAt(double t) =>
+      spec.yaw +
+      spec.orbit * t +
+      spec.sway * math.sin(2 * math.pi * t / spec.total);
+
+  Camera camera(double t, [double followZ = 0]) {
     final rig = OrbitRig(
-      target: Vector3(spec.target[0], spec.target[1], spec.target[2]),
+      target: Vector3(
+        spec.target[0],
+        spec.target[1],
+        spec.target[2] + (spec.follow ? followZ : 0),
+      ),
       distance: spec.distance,
-      yaw:
-          spec.yaw +
-          spec.orbit * t +
-          spec.sway * math.sin(2 * math.pi * t / spec.total),
+      yaw: yawAt(t),
       pitch: spec.pitch,
     )..update(0);
     rig.camera.fov = 32;
@@ -368,6 +494,21 @@ void poseAt(Character c, Map<String, AnimationClip> cl, ClipSpec s, double t) {
   _setSnap(c, cur);
 }
 
+/// How far forward a game would have moved her by [t]: each jump with a
+/// travel distance carries her along between its take-off and landing.
+double rootZ(ClipSpec s, double t) {
+  var z = 0.0;
+  var end = 0.0;
+  for (final (i, g) in s.segs.indexed) {
+    final start = i == 0 ? 0.0 : end - g.fade;
+    end = start + g.length;
+    final jt = jumpTimings[g.move];
+    if (jt == null || jt.distance == 0) continue;
+    z += jt.distance * jt.travelAt((t - start) * g.rate);
+  }
+  return z;
+}
+
 // ----------------------------------------------------------------- checks
 
 class Frame {
@@ -412,12 +553,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment(
     'OUT',
-    defaultValue: '/tmp/claude-0/-home-user/3fce3537-3e16-5f69-b391-f9530f050ea4/scratchpad/juno_clips',
+    defaultValue: '/tmp/claude-0/-home-user/3fce3537-3e16-5f69-b391-f9530f050ea4/scratchpad/juno_clips_v2',
   );
   const only = String.fromEnvironment('ONLY');
   const sheetsOnly = bool.fromEnvironment('SHEETS_ONLY');
 
-  for (final spec in clips) {
+  const set = String.fromEnvironment('SET');
+  for (final spec in set == 'dances' ? danceClips : clips) {
     if (only.isNotEmpty &&
         !only.split(',').any((o) => spec.file.startsWith(o))) {
       continue;
@@ -528,9 +670,11 @@ void main() {
       final rgba = <Uint8List>[];
       final sheetFrames = <int>[];
       const cols = 4;
-      final sheetN = spec.total > 8 ? 12 : 8;
+      final sheetN = spec.total > 8 || spec.window != null ? 12 : 8;
+      final w0 = spec.window?[0] ?? 0.0, w1 = spec.window?[1] ?? spec.total;
       for (var q = 0; q < sheetN; q++) {
-        sheetFrames.add((q * n / sheetN).floor());
+        final tt = w0 + (w1 - w0) * q / sheetN;
+        sheetFrames.add((tt / dt).floor().clamp(0, n - 1));
       }
       for (var k = 0; k < n; k++) {
         final t = k * dt;
@@ -538,7 +682,20 @@ void main() {
         final h = frames[k].joints['hips']!.y;
         // Small dips (a soft knee, a toe tip) are lifted out of the floor.
         final dip = frames[k].minY;
-        b.root.position = Vector3(0, dip < 0 && dip > -0.26 ? -dip : 0, 0);
+        final rz = rootZ(spec, t);
+        b.root.position = Vector3(0, dip < 0 && dip > -0.26 ? -dip : 0, rz);
+        stage.shadow.position = Vector3(0, 0.004, rz);
+        if (spec.lookAt) {
+          // Her head turns to follow the camera round, up to a point.
+          var ay = stage.yawAt(t) % (2 * math.pi);
+          if (ay > math.pi) ay -= 2 * math.pi;
+          final fade = 1 - _smooth(((ay.abs() - 1.1) / 1.0).clamp(0.0, 1.0));
+          final d = ay * fade * 0.9;
+          for (final (name, share) in [('neck', 0.45), ('head', 0.55)]) {
+            final nd = c.joints[name]!;
+            nd.rotation = euler(0, d * share * 180 / math.pi, 0) * nd.rotation;
+          }
+        }
         var base = spec.faces.first.$2;
         for (final (ft, f) in spec.faces) {
           if (t >= ft) base = f;
@@ -555,7 +712,7 @@ void main() {
           canvas,
           ui.Size(size.toDouble(), size.toDouble()),
           stage.scene,
-          stage.camera(t),
+          stage.camera(t, rz),
           opts,
         );
         rgba.add(await _grab(rec.endRecording(), size));
@@ -597,6 +754,61 @@ void main() {
         (await sheet.toByteData(format: ui.ImageByteFormat.png))!.buffer
             .asUint8List(),
       );
+
+      if (spec.ref != null) {
+        // Reference frames (8 fps, 16 of them) over Juno's at the same times.
+        const cw = 200.0;
+        final bytes = File(spec.ref!).readAsBytesSync();
+        final codec = await ui.instantiateImageCodec(bytes);
+        final ref = (await codec.getNextFrame()).image;
+        final crec = ui.PictureRecorder();
+        final cc = ui.Canvas(crec);
+        cc.drawRect(
+          const ui.Rect.fromLTWH(0, 0, cw * 8, cw * 4),
+          ui.Paint()..color = const ui.Color(0xFF202028),
+        );
+        final cellRef = ref.width / 8;
+        for (var q = 0; q < 16; q++) {
+          cc.drawImageRect(
+            ref,
+            ui.Rect.fromLTWH(
+              (q % 8) * cellRef,
+              (q ~/ 8) * cellRef,
+              cellRef,
+              cellRef,
+            ),
+            ui.Rect.fromLTWH((q % 8) * cw, (q ~/ 8) * cw, cw, cw),
+            ui.Paint()..filterQuality = ui.FilterQuality.medium,
+          );
+          final k = math.min(n - 1, (q * 0.125 / dt).round());
+          final img = await imageFromArgb(
+            Uint32List.fromList([
+              for (var i = 0; i < size * size; i++)
+                0xFF000000 |
+                    (rgba[k][i * 4] << 16) |
+                    (rgba[k][i * 4 + 1] << 8) |
+                    rgba[k][i * 4 + 2],
+            ]),
+            size,
+            size,
+          );
+          cc.drawImageRect(
+            img,
+            ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
+            ui.Rect.fromLTWH((q % 8) * cw, (2 + q ~/ 8) * cw, cw, cw),
+            ui.Paint()..filterQuality = ui.FilterQuality.medium,
+          );
+          img.dispose();
+        }
+        final cimg = await crec.endRecording().toImage(
+          (cw * 8).round(),
+          (cw * 4).round(),
+        );
+        File('$out/${spec.file}_compare.png').writeAsBytesSync(
+          (await cimg.toByteData(format: ui.ImageByteFormat.png))!.buffer
+              .asUint8List(),
+        );
+      }
 
       if (!sheetsOnly) {
         final samples = [

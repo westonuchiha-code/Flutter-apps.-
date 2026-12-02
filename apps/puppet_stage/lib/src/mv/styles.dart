@@ -288,7 +288,17 @@ final styles = <MvStyle>[
   // ---- Hieroglyphics: a crew cipher, fisheye, VHS. ----
   MvStyle(
     id: 'cipher',
-    dances: ['twoStep', 'shimmy', 'armWave', 'clapHigh', 'lean'],
+    dances: [
+      'twoStep',
+      'shimmy',
+      'armWave',
+      'clapHigh',
+      'lean',
+      'runningMan',
+      'rogerRabbit',
+      'bizMarkie',
+      'cabbagePatch',
+    ],
     roam: 0.5,
     spins: 0.06,
     name: 'Cipher',
@@ -393,7 +403,16 @@ final styles = <MvStyle>[
   // ---- People Under the Stairs: a backyard party, warm 70s film. ----
   MvStyle(
     id: 'backyard',
-    dances: ['twoStep', 'sway', 'shimmy', 'lean', 'clapHigh'],
+    dances: [
+      'twoStep',
+      'sway',
+      'shimmy',
+      'lean',
+      'clapHigh',
+      'wop',
+      'roboCop',
+      'runningMan',
+    ],
     roam: 0.6,
     spins: 0.03,
     name: 'Backyard',
@@ -685,7 +704,16 @@ final styles = <MvStyle>[
   // ---- Parliament: space funk. ----
   MvStyle(
     id: 'mothership',
-    dances: ['shimmy', 'armWave', 'clapHigh', 'twoStep', 'robot'],
+    dances: [
+      'shimmy',
+      'armWave',
+      'clapHigh',
+      'twoStep',
+      'robot',
+      'flyGirls',
+      'oldSchoolShake',
+      'houseParty',
+    ],
     roam: 0.6,
     spins: 0.12,
     name: 'Mothership',
@@ -794,7 +822,7 @@ final styles = <MvStyle>[
   // ---- Professor Polyangle, "Lava Works": a 1998 3D platformer's lava level. ----
   MvStyle(
     id: 'foundry',
-    dances: ['stomp', 'headbang', 'fistPump', 'robot'],
+    dances: ['stomp', 'headbang', 'fistPump', 'robot', 'newSchoolShake'],
     roam: 0.35,
     spins: 0.05,
     powerDown: true,

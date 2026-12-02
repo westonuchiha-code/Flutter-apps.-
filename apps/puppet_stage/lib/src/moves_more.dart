@@ -10,7 +10,7 @@ const _deg = 180 / math.pi;
 
 // ---------------------------------------------------------------- idles
 
-const _stand = {'upperArmL': (0.0, 0.0, 6.0), 'upperArmR': (0.0, 0.0, -6.0)};
+const standPose = {'upperArmL': (0.0, 0.0, 6.0), 'upperArmR': (0.0, 0.0, -6.0)};
 
 /// Weight on the right leg: hips slid over it (the feet stay put: the legs
 /// lean to match), the free knee soft.
@@ -38,9 +38,9 @@ Pose _onLeft(double k) => {
   'lift': (-0.004 * k, 0, 0),
 };
 
-Pose _mix(Pose a, [Pose? b, Pose? c]) {
+Pose mixPose(Pose a, [Pose? b, Pose? c, Pose? d]) {
   final out = Map.of(a);
-  for (final p in [b, c]) {
+  for (final p in [b, c, d]) {
     if (p == null) continue;
     p.forEach((k, v) {
       final o = out[k];
@@ -51,17 +51,29 @@ Pose _mix(Pose a, [Pose? b, Pose? c]) {
 }
 
 final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
-  (0, _stand),
-  (1.2, _mix(_stand, {'chest': (-2, 0, 0), 'head': (2, 0, 0)})),
-  (2.4, _stand),
+  (0, standPose),
+  (1.2, mixPose(standPose, {'chest': (-2, 0, 0), 'head': (2, 0, 0)})),
+  (2.4, standPose),
   // Settles onto the right leg and looks left, then right.
-  (3.2, _mix(_stand, _onRight(1), {'head': (0, 8, 3), 'neck': (0, 12, 0)})),
-  (4.0, _mix(_stand, _onRight(1), {'head': (-2, 22, 3), 'neck': (0, 24, 0)})),
-  (5.0, _mix(_stand, _onRight(1), {'head': (-2, -20, 0), 'neck': (0, -22, 0)})),
+  (
+    3.2,
+    mixPose(standPose, _onRight(1), {'head': (0, 8, 3), 'neck': (0, 12, 0)}),
+  ),
+  (
+    4.0,
+    mixPose(standPose, _onRight(1), {'head': (-2, 22, 3), 'neck': (0, 24, 0)}),
+  ),
+  (
+    5.0,
+    mixPose(standPose, _onRight(1), {
+      'head': (-2, -20, 0),
+      'neck': (0, -22, 0),
+    }),
+  ),
   // Scratches her head with the right hand.
   (
     5.9,
-    _mix(_stand, _onRight(1), {
+    mixPose(standPose, _onRight(1), {
       'upperArmR': (-120, 0, -14),
       'lowerArmR': (-125, 0, 0),
       'handR': (0, 0, 10),
@@ -71,7 +83,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   ),
   (
     6.25,
-    _mix(_stand, _onRight(1), {
+    mixPose(standPose, _onRight(1), {
       'upperArmR': (-124, 0, -8),
       'lowerArmR': (-112, 0, 0),
       'handR': (0, 0, 10),
@@ -81,7 +93,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   ),
   (
     6.6,
-    _mix(_stand, _onRight(1), {
+    mixPose(standPose, _onRight(1), {
       'upperArmR': (-120, 0, -14),
       'lowerArmR': (-126, 0, 0),
       'handR': (0, 0, 10),
@@ -91,7 +103,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   ),
   (
     6.95,
-    _mix(_stand, _onRight(1), {
+    mixPose(standPose, _onRight(1), {
       'upperArmR': (-124, 0, -8),
       'lowerArmR': (-112, 0, 0),
       'handR': (0, 0, 10),
@@ -99,11 +111,11 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
       'neck': (0, 0, -3),
     }),
   ),
-  (7.7, _mix(_stand, _onRight(0.4), {'head': (0, 0, 0)})),
+  (7.7, mixPose(standPose, _onRight(0.4), {'head': (0, 0, 0)})),
   // Stretches: arms up, back arched, then lets go with a sigh.
   (
     8.7,
-    _mix(_stand, {
+    mixPose(standPose, {
       'upperArmL': (-10, 0, 170),
       'upperArmR': (-10, 0, -170),
       'lowerArmL': (0, 0, 10),
@@ -116,7 +128,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   ),
   (
     9.5,
-    _mix(_stand, {
+    mixPose(standPose, {
       'upperArmL': (-12, 0, 175),
       'upperArmR': (-12, 0, -175),
       'spine': (-8, 0, 0),
@@ -128,7 +140,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   ),
   (
     10.2,
-    _mix(_stand, {
+    mixPose(standPose, {
       'upperArmL': (10, 0, 30),
       'upperArmR': (10, 0, -30),
       'spine': (8, 0, 0),
@@ -140,7 +152,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   // Checks her nails: one hand up, head bowed, then a glance at the other.
   (
     11.1,
-    _mix(_stand, _onLeft(0.8), {
+    mixPose(standPose, _onLeft(0.8), {
       'upperArmR': (-55, 0, -10),
       'lowerArmR': (-105, 0, 0),
       'handR': (0, 0, 0),
@@ -153,7 +165,7 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
   ),
   (
     12.0,
-    _mix(_stand, _onLeft(0.8), {
+    mixPose(standPose, _onLeft(0.8), {
       'upperArmR': (-58, 0, -10),
       'lowerArmR': (-100, 0, 0),
       'upperArmL': (-35, 0, 12),
@@ -163,120 +175,78 @@ final _longIdle = Move('idleLong', 'Long idle', 14.0, levelFeet: true, [
       'neck': (4, -6, 0),
     }),
   ),
-  (13.0, _mix(_stand, _onLeft(0.3), {'chest': (-1, 0, 0), 'head': (-2, 6, 0)})),
-  (14.0, _stand),
+  (
+    13.0,
+    mixPose(standPose, _onLeft(0.3), {'chest': (-1, 0, 0), 'head': (-2, 6, 0)}),
+  ),
+  (14.0, standPose),
 ]);
 
-final _fidget = Move('fidget', 'Fidget', 8.0, levelFeet: true, [
-  (0, _stand),
-  // Taps the right foot (the heel stays down, the toes go up and down).
-  (0.4, _mix(_stand, {'footR': (-22, 0, 0), 'head': (4, 0, 0)})),
-  (0.65, _mix(_stand, {'footR': (2, 0, 0), 'head': (3, 0, 0)})),
-  (0.9, _mix(_stand, {'footR': (-22, 0, 0), 'head': (4, 0, 0)})),
-  (1.15, _mix(_stand, {'footR': (2, 0, 0), 'head': (3, 0, 0)})),
+// The right hand rubbing the left upper arm: the hand high on the arm (A)
+// and lower down (B), the arm crossing the chest.
+const _rubA = {
+  'upperArmR': (-30.0, 0.0, 40.0),
+  'lowerArmR': (-20.0, 0.0, 45.0),
+  'handR': (0.0, 0.0, -10.0),
+};
+const _rubB = {
+  'upperArmR': (-20.0, 0.0, 40.0),
+  'lowerArmR': (0.0, 0.0, 15.0),
+  'handR': (0.0, 0.0, -10.0),
+};
+const _rubBody = {
+  'chest': (5.0, 0.0, 0.0),
+  'spine': (3.0, 0.0, 0.0),
+  'head': (9.0, 10.0, 4.0),
+  'neck': (3.0, 8.0, 0.0),
+  'upperArmL': (3.0, 0.0, 4.0),
+};
+
+Pose _tap(bool up) => mixPose(standPose, {
+  'footR': (up ? -36.0 : 6.0, 0.0, 0.0),
+  'lowerLegR': (up ? 0.0 : 5.0, 0.0, 0.0),
+  'head': (up ? 5.0 : 3.0, 0.0, 0.0),
+  'lift': (up ? 0.004 : 0.0, 0.0, 0.0),
+});
+
+final _fidget = Move('fidget', 'Fidget', 9.0, levelFeet: true, [
+  (0, standPose),
+  // Taps the right foot: heel down, toes lifting well clear and slapping
+  // back.
+  (0.35, _tap(true)),
+  (0.6, _tap(false)),
+  (0.85, _tap(true)),
+  (1.1, _tap(false)),
+  (1.35, _tap(true)),
+  (1.6, _tap(false)),
+  (1.85, _tap(true)),
+  (2.1, _tap(false)),
   (
-    1.4,
-    _mix(_stand, {
-      'footR': (-22, 0, 0),
-      'head': (4, 0, 0),
-      'lift': (0.004, 0, 0),
+    2.8,
+    mixPose(standPose, _onLeft(0.6), {
+      'neck': (0, -16, 0),
+      'head': (2, -12, 0),
     }),
   ),
-  (1.65, _mix(_stand, {'footR': (2, 0, 0), 'head': (3, 0, 0)})),
-  (
-    2.2,
-    _mix(_stand, _onLeft(0.6), {
-      'neck': (0, -18, 0),
-      'head': (2, -14, 0),
-      'upperArmL': (3, 0, 4),
-    }),
-  ),
-  // Rubs her left arm with the right hand, shoulders hunched.
-  (
-    3.0,
-    _mix(_stand, _onLeft(0.6), {
-      'upperArmR': (-42, 0, 42),
-      'lowerArmR': (-95, 0, 0),
-      'handR': (0, 0, -10),
-      'chest': (3, 0, 0),
-      'head': (6, 12, 4),
-    }),
-  ),
-  (
-    3.35,
-    _mix(_stand, _onLeft(0.6), {
-      'upperArmR': (-42, 0, 32),
-      'lowerArmR': (-105, 0, 0),
-      'handR': (0, 0, -10),
-      'chest': (3, 0, 0),
-      'head': (6, 12, 4),
-    }),
-  ),
-  (
-    3.7,
-    _mix(_stand, _onLeft(0.6), {
-      'upperArmR': (-42, 0, 42),
-      'lowerArmR': (-95, 0, 0),
-      'handR': (0, 0, -10),
-      'chest': (3, 0, 0),
-      'head': (6, 12, 4),
-    }),
-  ),
-  (
-    4.05,
-    _mix(_stand, _onLeft(0.6), {
-      'upperArmR': (-42, 0, 32),
-      'lowerArmR': (-105, 0, 0),
-      'handR': (0, 0, -10),
-      'chest': (3, 0, 0),
-      'head': (6, 12, 4),
-    }),
-  ),
-  (4.7, _mix(_stand, _onLeft(0.3), {'head': (0, 0, 0)})),
+  // Rubs her left arm with the right hand, slowly, shoulders hunched.
+  (3.4, mixPose(standPose, _onLeft(0.6), _rubBody, _rubA)),
+  (4.3, mixPose(standPose, _onLeft(0.6), _rubBody, _rubB)),
+  (5.2, mixPose(standPose, _onLeft(0.6), _rubBody, _rubA)),
+  (6.1, mixPose(standPose, _onLeft(0.6), _rubBody, _rubB)),
+  (7.0, mixPose(standPose, _onLeft(0.6), _rubBody, _rubA)),
+  (7.6, mixPose(standPose, _onLeft(0.3), {'head': (0, 0, 0)})),
   // Swaps legs, rolls the shoulders, glances about.
   (
-    5.4,
-    _mix(_stand, _onRight(0.8), {
-      'chest': (0, 0, 0),
-      'upperArmL': (0, 0, 8),
-      'upperArmR': (0, 0, -8),
-      'neck': (0, 20, 0),
-      'head': (0, 12, 0),
-    }),
-  ),
-  (
-    6.0,
-    _mix(_stand, _onRight(0.8), {
-      'neck': (0, -10, 0),
-      'head': (-4, -10, 4),
-      'upperArmL': (0, 0, 14),
-      'upperArmR': (0, 0, -14),
-      'chest': (-3, 0, 0),
+    8.2,
+    mixPose(standPose, _onRight(0.8), {
+      'upperArmL': (0, 0, 10),
+      'upperArmR': (0, 0, -10),
+      'neck': (0, 16, 0),
+      'head': (0, 10, 0),
       'lift': (0.012, 0, 0),
     }),
   ),
-  (
-    6.5,
-    _mix(_stand, _onRight(0.8), {
-      'upperArmL': (0, 0, 4),
-      'upperArmR': (0, 0, -4),
-      'chest': (3, 0, 0),
-      'head': (5, 0, 0),
-      'lift': (-0.012, 0, 0),
-    }),
-  ),
-  // Rocks back on her heels and forward again.
-  (
-    7.1,
-    _mix(_stand, {
-      'footL': (-10, 0, 0),
-      'footR': (-10, 0, 0),
-      'hips': (-3, 0, 0),
-      'spine': (3, 0, 0),
-      'chest': (-1, 0, 0),
-    }),
-  ),
-  (8.0, _stand),
+  (9.0, standPose),
 ]);
 
 // -------------------------------------------------------------- push-ups
@@ -384,16 +354,20 @@ Move _pushUps() {
   final keys = <(double, Pose)>[];
   void at(double t, Pose p) => keys.add((t, p));
   final top = _plank(_topTheta), bottom = _plank(_bottomTheta, headUp: 6);
-  at(0, _stand);
+  at(0, standPose);
   // A breath and a glance down.
   at(
     0.5,
-    _mix(_stand, {'chest': (4, 0, 0), 'head': (8, 0, 0), 'lift': (0.01, 0, 0)}),
+    mixPose(standPose, {
+      'chest': (4, 0, 0),
+      'head': (8, 0, 0),
+      'lift': (0.01, 0, 0),
+    }),
   );
   // Drops into a squat, hands to the floor.
   at(
     1.1,
-    _mix(_stand, {
+    mixPose(standPose, {
       'lift': (-0.1, 0, 0),
       'upperLegL': (-30, 0, 0),
       'upperLegR': (-30, 0, 0),
@@ -408,8 +382,8 @@ Move _pushUps() {
   at(1.7, _squatHands());
   at(2.0, _squatHands());
   // Kicks both feet back into the plank.
-  at(2.1, _mix(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}));
-  at(2.3, _mix(top, {'lift': (0.06, 0, 0)}));
+  at(2.1, mixPose(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}));
+  at(2.3, mixPose(top, {'lift': (0.06, 0, 0)}));
   at(2.6, top);
   // Four push-ups: down, a beat at the bottom, up.
   var t = 3.0;
@@ -430,12 +404,15 @@ Move _pushUps() {
   }
   at(t + 0.4, top);
   // Hops the feet in, rises, shakes out the arms.
-  at(t + 0.52, _mix(top, {'lift': (0.06, 0, 0)}));
-  at(t + 0.7, _mix(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}));
+  at(t + 0.52, mixPose(top, {'lift': (0.06, 0, 0)}));
+  at(
+    t + 0.7,
+    mixPose(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}),
+  );
   at(t + 0.95, _squatHands());
   at(
     t + 1.55,
-    _mix(_stand, {
+    mixPose(standPose, {
       'lift': (-0.12, 0, 0),
       'upperLegL': (-35, 0, 0),
       'upperLegR': (-35, 0, 0),
@@ -449,7 +426,7 @@ Move _pushUps() {
   );
   at(
     t + 2.2,
-    _mix(_stand, {
+    mixPose(standPose, {
       'spine': (6, 0, 0),
       'chest': (-4, 0, 0),
       'head': (-4, 0, 0),
@@ -458,7 +435,7 @@ Move _pushUps() {
       'lift': (0.01, 0, 0),
     }),
   );
-  at(t + 3.2, _stand);
+  at(t + 3.2, standPose);
   return Move(
     'pushUp',
     'Push-ups',
@@ -517,32 +494,78 @@ final _angry = Move('angryFists', 'Angry fists', 2.4, levelFeet: true, [
 
 // ------------------------------------------------------------------- sad
 
-Pose _kneelBase({double slump = 0, double sob = 0}) => {
-  // Thighs upright, shins flat on the floor behind, insteps down.
-  'lift': (-0.45, 0, 0),
-  'slide': (0, -0.02 - 0.03 * slump, 0),
+/// Upright on the knees: thighs vertical, shins flat behind, insteps down.
+Pose _knees(double lift) => {
+  'lift': (lift, 0, 0),
   'lowerLegL': (90, 0, 0),
   'lowerLegR': (90, 0, 0),
   'footL': (90, 0, 0),
   'footR': (90, 0, 0),
   'upperLegL': (0, 0, -4),
   'upperLegR': (0, 0, 4),
-  'spine': (14 + 12 * slump + sob, 0, 0),
-  'chest': (10 + 14 * slump + sob, 0, 0),
-  'neck': (14 + 6 * slump, 0, 0),
-  'head': (20 + 8 * slump + sob, 0, 0),
+};
+
+/// On the knees with the body limp: head hanging, arms dangling.
+Pose _limp({double slump = 0}) => mixPose(_knees(-0.46), {
+  'spine': (14 + 14 * slump, 0, 0),
+  'chest': (10 + 14 * slump, 0, 0),
+  'neck': (14 + 8 * slump, 0, 0),
+  'head': (20 + 10 * slump, 0, 0),
   'upperArmL': (6 + 6 * slump, 0, 6),
   'upperArmR': (6 + 6 * slump, 0, -6),
   'lowerArmL': (-8, 0, 0),
   'lowerArmR': (-8, 0, 0),
-};
+});
 
-final _sadKneel = Move('sadKneel', 'Sad kneel', 9.0, loop: false, [
-  (0, _stand),
+/// On the knees, face to the sky, arms open and the hands turned up.
+Pose _skyward({double tremble = 0}) => mixPose(_knees(-0.46), {
+  'slide': (0, 0.02, 0),
+  'spine': (-6 + tremble, 0, 0),
+  'chest': (-14 + tremble, 0, 0),
+  'neck': (-26, 0, 0),
+  'head': (-34, 0, 0),
+  'upperArmL': (-6, 0, 34),
+  'upperArmR': (-6, 0, -34),
+  'lowerArmL': (-30, 0, -8),
+  'lowerArmR': (-30, 0, 8),
+  'handL': (0, 0, -20),
+  'handR': (0, 0, 20),
+});
+
+/// Hands and knees: the torso pitched [tau] degrees forward over the knees,
+/// the hands reaching the floor in front ([tau] near 95: flat on it).
+Pose _fours(
+  double tau, {
+  double neck = 20,
+  double head = 25,
+  double lift = -0.46,
+}) {
+  final hy = 0.95 + lift;
+  final t = tau * _rad;
+  final sy = hy + _trunk * math.cos(t), sz = _trunk * math.sin(t);
+  final (ux, lx, hx) = _reach(tau, sy, sz, _wristY, 0.40);
+  return mixPose(_knees(lift), {
+    'spine': (tau * 0.55, 0, 0),
+    'chest': (tau * 0.45, 0, 0),
+    'neck': (neck, 0, 0),
+    'head': (head, 0, 0),
+    'upperArmL': (ux, 0, 5),
+    'upperArmR': (ux, 0, -5),
+    'lowerArmL': (lx, 0, 0),
+    'lowerArmR': (lx, 0, 0),
+    'handL': (hx, 0, 0),
+    'handR': (hx, 0, 0),
+  });
+}
+
+Move _sadKneel() {
+  final keys = <(double, Pose)>[];
+  void at(double t, Pose p) => keys.add((t, p));
+  at(0, standPose);
   // The head drops, the shoulders sag.
-  (
+  at(
     0.8,
-    _mix(_stand, {
+    mixPose(standPose, {
       'chest': (6, 0, 0),
       'spine': (4, 0, 0),
       'head': (14, 0, 0),
@@ -551,11 +574,11 @@ final _sadKneel = Move('sadKneel', 'Sad kneel', 9.0, loop: false, [
       'upperArmR': (2, 0, -3),
       'lift': (-0.012, 0, 0),
     }),
-  ),
+  );
   // The knees give way.
-  (
-    1.5,
-    _mix(_stand, {
+  at(
+    1.4,
+    mixPose(standPose, {
       'lift': (-0.2, 0, 0),
       'upperLegL': (-22, 0, 0),
       'upperLegR': (-22, 0, 0),
@@ -570,11 +593,11 @@ final _sadKneel = Move('sadKneel', 'Sad kneel', 9.0, loop: false, [
       'footL': (-28, 0, 0),
       'footR': (-28, 0, 0),
     }),
-  ),
+  );
   // Feet pointed back as the knees come down.
-  (
-    1.85,
-    _mix(_stand, {
+  at(
+    1.75,
+    mixPose(standPose, {
       'lift': (-0.36, 0, 0),
       'upperLegL': (-6, 0, 0),
       'upperLegR': (-6, 0, 0),
@@ -589,30 +612,380 @@ final _sadKneel = Move('sadKneel', 'Sad kneel', 9.0, loop: false, [
       'upperArmL': (12, 0, 6),
       'upperArmR': (12, 0, -6),
     }),
-  ),
-  // Lands on the knees, the body still falling forward.
-  (
-    2.1,
-    _mix(_kneelBase(), {
-      'spine': (18, 0, 0),
-      'upperArmL': (14, 0, 6),
-      'upperArmR': (14, 0, -6),
-      'lift': (0.02, 0, 0),
+  );
+  // Lands on the knees hard; the arms and head swing on with the fall.
+  at(
+    2.05,
+    mixPose(_limp(), {
+      'lift': (-0.04, 0, 0),
+      'spine': (8, 0, 0),
+      'upperArmL': (18, 0, 2),
+      'upperArmR': (18, 0, -2),
+      'head': (6, 0, 0),
     }),
+  );
+  at(2.5, _limp());
+  // Something makes her look up: slowly, the head going back.
+  at(3.0, mixPose(_limp(), {'head': (14, 0, 0), 'neck': (6, 0, 0)}));
+  at(3.7, _skyward());
+  // Held there, trembling, the arms open.
+  at(4.2, _skyward(tremble: 1.5));
+  at(4.6, _skyward(tremble: -0.5));
+  at(5.0, _skyward(tremble: 1.8));
+  at(5.4, _skyward());
+  // It breaks: the head falls, the arms drop, the body gives.
+  at(5.9, mixPose(_limp(), {'head': (-8, 0, 0), 'neck': (-4, 0, 0)}));
+  at(6.4, _limp(slump: 1));
+  // Collapses forward and catches herself on her hands.
+  at(6.8, _fours(40, neck: 18, head: 22));
+  at(7.15, _fours(72, neck: 20, head: 26));
+  at(7.4, _fours(98, neck: 20, head: 28, lift: -0.48));
+  at(7.7, _fours(95));
+  // Sobbing: the shoulders shake with the breath, the hands stay put.
+  const sobs = [4.0, -1.0, 4.5, -1.5, 3.5, -1.0, 4.0, -1.0, 3.0, -0.5, 2.5];
+  var t = 8.1;
+  for (final (i, s) in sobs.indexed) {
+    at(t, _fours(95 + s, neck: 20 + s, head: 25 + s * 1.5));
+    t += i.isEven ? 0.3 : 0.45;
+  }
+  at(t + 0.6, _fours(95));
+  at(t + 1.4, _fours(95));
+  return Move('sadKneel', 'Grief (sad kneel)', keys.last.$1, loop: false, keys);
+}
+
+// ------------------------------------------------------------- big jumps
+
+/// When things happen in a big jump (seconds into the move), for a game to
+/// sync its physics to. The move keeps the character on the spot: the game
+/// moves her [distance] metres forward between [takeOff] and [land]. The
+/// hips rise [height] metres at [apex] for a person whose hips stand 0.95 m
+/// high (others scale with their size).
+class JumpTiming {
+  const JumpTiming({
+    required this.takeOff,
+    required this.apex,
+    required this.land,
+    required this.end,
+    required this.height,
+    this.distance = 0,
+  });
+  final double takeOff, apex, land, end, height, distance;
+
+  /// Seconds in the air.
+  double get airTime => land - takeOff;
+
+  /// How far along the travel she is at [t] seconds into the move (0..1).
+  double travelAt(double t) => ((t - takeOff) / airTime).clamp(0.0, 1.0);
+}
+
+const jumpTimings = <String, JumpTiming>{
+  'jumpBig': JumpTiming(
+    takeOff: 0.55,
+    apex: 1.05,
+    land: 1.55,
+    end: 2.45,
+    height: 1.2,
   ),
-  (2.4, _kneelBase()),
-  // Slumps, shoulders rounded, head hanging.
-  (3.4, _kneelBase(slump: 1)),
-  // Quiet sobs: the shoulders shake, the head bobs.
-  (3.9, _kneelBase(slump: 1, sob: 3)),
-  (4.3, _kneelBase(slump: 1, sob: -1)),
-  (4.7, _kneelBase(slump: 1, sob: 3)),
-  (5.1, _kneelBase(slump: 1, sob: -1)),
-  (6.3, _kneelBase(slump: 1)),
-  (6.8, _kneelBase(slump: 1, sob: 3)),
-  (7.2, _kneelBase(slump: 1, sob: -1)),
-  (9.0, _kneelBase(slump: 1)),
-]);
+  'jumpBigForward': JumpTiming(
+    takeOff: 0.5,
+    apex: 0.98,
+    land: 1.46,
+    end: 2.3,
+    height: 0.95,
+    distance: 1.8,
+  ),
+};
+
+double _smoothstep(double a, double b, double x) =>
+    _ease(((x - a) / (b - a)).clamp(0.0, 1.0));
+
+/// Feet flat on the floor with the knees bent: the hips come down by as
+/// much as the legs shorten, and the feet turn against the bend.
+Pose crouchLegs(double upper, double lower) {
+  final drop =
+      0.79 -
+      (0.4 * math.cos(upper * _rad) + 0.39 * math.cos((upper + lower) * _rad));
+  return {
+    'lift': (-drop, 0, 0),
+    'upperLegL': (upper, 0, 0),
+    'upperLegR': (upper, 0, 0),
+    'lowerLegL': (lower, 0, 0),
+    'lowerLegR': (lower, 0, 0),
+    'footL': (-(upper + lower), 0, 0),
+    'footR': (-(upper + lower), 0, 0),
+  };
+}
+
+/// [a] blended into [b] by [k] (a joint missing from one counts as 0).
+Pose lerpPose(Pose a, Pose b, double k) {
+  const zero = (0.0, 0.0, 0.0);
+  return {
+    for (final key in {...a.keys, ...b.keys})
+      key: (
+        (a[key] ?? zero).$1 + ((b[key] ?? zero).$1 - (a[key] ?? zero).$1) * k,
+        (a[key] ?? zero).$2 + ((b[key] ?? zero).$2 - (a[key] ?? zero).$2) * k,
+        (a[key] ?? zero).$3 + ((b[key] ?? zero).$3 - (a[key] ?? zero).$3) * k,
+      ),
+  };
+}
+
+/// A point on the way into or out of a crouch: how far the thigh and shin
+/// are bent and the rest of the body.
+typedef _Crouch = (double time, double upper, double lower, Pose body);
+
+/// Keys through [pts] with the legs bent and the hips lowered together at
+/// every step (blending the angles key to key would let the feet sink: the
+/// hips drop in a straight line while the legs shorten along a curve).
+void _crouchPath(List<_Crouch> pts, void Function(double, Pose) at) {
+  for (var i = 1; i < pts.length; i++) {
+    final (t0, u0, l0, b0) = pts[i - 1];
+    final (t1, u1, l1, b1) = pts[i];
+    final n = math.max(1, ((t1 - t0) / 0.05).ceil());
+    for (var j = 1; j <= n; j++) {
+      final k = j / n;
+      at(
+        t0 + (t1 - t0) * k,
+        mixPose(
+          crouchLegs(u0 + (u1 - u0) * k, l0 + (l1 - l0) * k),
+          lerpPose(b0, b1, k),
+        ),
+      );
+    }
+  }
+}
+
+Move _bigJump(String id, String label, {required bool forward}) {
+  final jt = jumpTimings[id]!;
+  final keys = <(double, Pose)>[];
+  void at(double t, Pose p) => keys.add((t, p));
+  final lean = forward ? 12.0 : 0.0;
+  const stand = <String, (double, double, double)>{
+    'upperArmL': (0, 0, 6),
+    'upperArmR': (0, 0, -6),
+  };
+  final wound = <String, (double, double, double)>{
+    'spine': (30 + lean, 0, 0),
+    'chest': (8, 0, 0),
+    'neck': (-12, 0, 0),
+    'head': (-14, 0, 0),
+    'upperArmL': (58, 0, 10),
+    'upperArmR': (58, 0, -10),
+    'lowerArmL': (-10, 0, 0),
+    'lowerArmR': (-10, 0, 0),
+  };
+  final driven = <String, (double, double, double)>{
+    'spine': (-4 + lean, 0, 0),
+    'chest': (-6, 0, 0),
+    'upperArmL': (forward ? -70 : -20, 0, forward ? 40 : 150),
+    'upperArmR': (forward ? -70 : -20, 0, forward ? -40 : -150),
+    'head': (-12, 0, 0),
+  };
+  at(0, standPose);
+  // Anticipation: a small rise, then down into a deep crouch, arms swung
+  // back like a spring being wound.
+  _crouchPath([
+    (0.0, 0, 0, stand),
+    (
+      jt.takeOff - 0.42,
+      0,
+      0,
+      {'upperArmL': (-10, 0, 12), 'upperArmR': (-10, 0, -12)},
+    ),
+    (jt.takeOff - 0.17, -78, 118, wound),
+  ], at);
+  // The push: the legs drive straight, toes last off the ground, the arms
+  // swung up.
+  _crouchPath(
+    [
+      (jt.takeOff - 0.17, -78, 118, wound),
+      (
+        jt.takeOff - 0.06,
+        0,
+        0,
+        {
+          ...driven,
+          'footL': (30, 0, 0),
+          'footR': (30, 0, 0),
+          'lift': (0.05, 0, 0),
+        },
+      ),
+    ],
+    (t, p) {
+      final k = (t - (jt.takeOff - 0.17)) / 0.11;
+      at(t, mixPose(p, {'footL': (30 * k, 0, 0), 'footR': (30 * k, 0, 0)}));
+    },
+  );
+  // In the air: a parabola, the legs tucking toward the top and reaching
+  // down again for the landing.
+  const steps = 20;
+  final stride = forward ? 1.0 : 0.0;
+  for (var i = 0; i <= steps; i++) {
+    final a = i / steps;
+    final up = 4 * a * (1 - a);
+    final tuck = _smoothstep(0.12, 0.42, a) * (1 - _smoothstep(0.62, 0.9, a));
+    final reach = _smoothstep(0.55, 1.0, a);
+    final h = 0.05 + jt.height * up;
+    at(jt.takeOff + a * jt.airTime, {
+      'lift': (h, 0, 0),
+      'upperLegL': (-88 * tuck - 8 - 38 * stride * (1 - tuck * 0.4), 0, 0),
+      'upperLegR': (-88 * tuck + 6 + 20 * stride * (1 - tuck * 0.5), 0, 0),
+      'lowerLegL': (100 * tuck + 12 * stride * (1 - tuck), 0, 0),
+      'lowerLegR': (104 * tuck + 40 * stride * (1 - tuck), 0, 0),
+      'footL': (30 * (1 - tuck) + 8 * tuck, 0, 0),
+      'footR': (30 * (1 - tuck) + 8 * tuck, 0, 0),
+      'spine': (-4 + (14 + lean) * tuck - 6 * reach, 0, 0),
+      'chest': (-6 + 10 * tuck, 0, 0),
+      'head': (-12 + 14 * reach, 0, 0),
+      'upperArmL': (
+        forward ? -70 + 50 * a : -20 + 10 * tuck,
+        0,
+        forward ? 40 + 40 * a : 150 - 60 * a - 30 * tuck,
+      ),
+      'upperArmR': (
+        forward ? -70 + 50 * a : -20 + 10 * tuck,
+        0,
+        forward ? -40 - 40 * a : -150 + 60 * a + 30 * tuck,
+      ),
+      'lowerArmL': (-20 * tuck, 0, 10),
+      'lowerArmR': (-20 * tuck, 0, -10),
+    });
+  }
+  // Landing: the knees take it, then a recovery through a little overshoot.
+  final land = <String, (double, double, double)>{
+    'spine': (20 + lean, 0, 0),
+    'upperArmL': (-30, 0, 40),
+    'upperArmR': (-30, 0, -40),
+    'head': (6, 0, 0),
+  };
+  final deep = <String, (double, double, double)>{
+    'spine': (34 + lean, 0, 0),
+    'chest': (10, 0, 0),
+    'upperArmL': (-45, 0, 30),
+    'upperArmR': (-45, 0, -30),
+    'lowerArmL': (-25, 0, 0),
+    'lowerArmR': (-25, 0, 0),
+    'head': (-6, 0, 0),
+  };
+  _crouchPath([
+    (
+      jt.land,
+      0,
+      0,
+      {
+        ...driven,
+        'footL': (30, 0, 0),
+        'footR': (30, 0, 0),
+        'lift': (0.05, 0, 0),
+      },
+    ),
+    (jt.land + 0.07, -46, 66, land),
+    (jt.land + 0.2, -84, 124, deep),
+    (
+      jt.land + 0.5,
+      -16,
+      22,
+      {
+        'spine': (10, 0, 0),
+        'upperArmL': (-6, 0, 16),
+        'upperArmR': (-6, 0, -16),
+      },
+    ),
+    (
+      jt.end - 0.25,
+      0,
+      0,
+      {'spine': (-2, 0, 0), 'upperArmL': (0, 0, 10), 'upperArmR': (0, 0, -10)},
+    ),
+    (jt.end, 0, 0, stand),
+  ], at);
+  return Move(id, label, jt.end, loop: false, keys);
+}
+
+// ------------------------------------------------------- character select
+
+/// The same pose the other way round (left and right swapped).
+Pose mirrorPose(Pose p) {
+  String flip(String k) {
+    if (k.endsWith('L')) return '${k.substring(0, k.length - 1)}R';
+    if (k.endsWith('R')) return '${k.substring(0, k.length - 1)}L';
+    return k;
+  }
+
+  return {
+    for (final e in p.entries)
+      if (e.key == 'slide')
+        'slide': (-e.value.$1, e.value.$2, e.value.$3)
+      else if (e.key == 'lift' || e.key == 'rise')
+        e.key: e.value
+      else
+        flip(e.key): (e.value.$1, -e.value.$2, -e.value.$3),
+  };
+}
+
+/// Weight on the right leg, right hand on the hip, chin up, the left arm
+/// loose: a confident stance.
+Pose _selA([double breath = 0]) => mixPose(standPose, _onRight(1), {
+  'upperArmR': (20, 0, -40),
+  'lowerArmR': (-80, 0, 45),
+  'upperArmL': (-6, 0, 16),
+  'lowerArmL': (-14, 0, 0),
+  'head': (-5 + breath, 0, -5),
+  'neck': (-2, 0, 0),
+  'chest': (-1.5 - breath * 1.5, 0, 0),
+  'lift': (0.005 * breath, 0, 0),
+});
+
+/// Mid-flip: the free hand up in the hair, the head tossed.
+Pose _flip(double reach, Map<String, (double, double, double)> head) =>
+    mixPose(_selA(), {
+      'upperArmL': (-60 - 60 * reach, 0, 12 - 6 * reach),
+      'lowerArmL': (-70 - 55 * reach, 0, 0),
+      'handL': (0, 0, -10 * reach),
+    }, head);
+
+final _selectIdle = Move(
+  'selectIdle',
+  'Character select idle',
+  10.0,
+  levelFeet: true,
+  [
+    (0, _selA()),
+    (1.7, _selA(1)),
+    (3.2, _selA()),
+    // The left hand goes to her hair, the head tosses, the weight crosses
+    // over and the hand lands on the other hip.
+    (3.65, _flip(0.5, {'head': (0, 0, -8), 'neck': (0, -4, 0)})),
+    (3.95, _flip(1, {'head': (-4, -14, 12), 'neck': (0, -8, 4)})),
+    (
+      4.3,
+      mixPose(mirrorPose(_selA()), _flip(0.5, {'head': (-6, 8, -4)}), {
+        'slide': (0.02, 0, 0),
+      }),
+    ),
+    (5.0, mirrorPose(_selA())),
+    (6.7, mirrorPose(_selA(1))),
+    (8.2, mirrorPose(_selA())),
+    // And back: the right hand this time.
+    (8.65, mirrorPose(_flip(0.5, {'head': (0, 0, -8), 'neck': (0, -4, 0)}))),
+    (8.95, mirrorPose(_flip(1, {'head': (-4, -14, 12), 'neck': (0, -8, 4)}))),
+    (
+      9.3,
+      mixPose(_selA(), mirrorPose(_flip(0.5, {'head': (-6, 8, -4)})), {
+        'slide': (-0.02, 0, 0),
+      }),
+    ),
+    (10.0, _selA()),
+  ],
+);
 
 /// The human moves added after the first set.
-final moreMoves = <Move>[_longIdle, _fidget, _pushUps(), _angry, _sadKneel];
+final moreMoves = <Move>[
+  _longIdle,
+  _fidget,
+  _pushUps(),
+  _angry,
+  _sadKneel(),
+  _selectIdle,
+  _bigJump('jumpBig', 'Big jump', forward: false),
+  _bigJump('jumpBigForward', 'Big jump (forward)', forward: true),
+];
