@@ -1,0 +1,659 @@
+# Wardrobe Catalogue (build list for the low-poly character creator)
+
+Source: the owner's 59 reference photos (reference only: not copied into the repo; the owner does not own them).
+Everything below is an ORIGINAL take: no brand names, logos or real likenesses. Where a photo shows a logo or print, the catalogue says `original graphic: <idea>`.
+Items marked **(researched)** had their construction checked with generic web searches (retail listings and style guides; text only, no images saved). Search limits are noted in section 8 (follow-ups).
+
+## 0. How to read this
+
+**Photo references** are `B<batch>-<index>` (1-based line in `batch1..4.txt`). Index of what each photo is:
+
+| Ref | What it shows |
+|---|---|
+| B1-1 | Big 90s hip hop crew photo: bucket/fedora/bowler/snapback hats, gold medallions, stripe tracksuits, silk shirts, boombox, camcorder, squat pose |
+| B1-2 | Man, black bowler, wrap shades, black graphic tee, chain, MPC-style sampler on shoulder |
+| B1-3 | Cropped grey cable-knit, olive wide trousers, thick belt, white cat-eye shades, bucket bag, silver sneakers |
+| B1-4 | Yellow plaid cropped blazer, long denim skirt with slit, denim boots, yellow baguette bag, shaved head |
+| B1-5 | Seven-person group on gold drape: orange/navy stripe track jacket, navy tracksuits, yellow rain shell, white/navy puffer, beanies, caps |
+| B1-6 | Street scene: colour-block windbreaker, NY-style cap, distressed cargos, work boots; denim overalls over varsity jacket; flannel + graphic sweatshirt; puffer; payphone, boombox, bodega, graffiti |
+| B1-7 | Girl at speaker mural: denim bucket hat, hoops, yellow tee, patched denim overalls with jogger cuffs, yellow/white sneakers |
+| B1-8 | Orange crop tank, brown/cream varsity jacket worn off the shoulders, green belt, black two-tone wide jeans, hoops, nameplate chain |
+| B1-9 | Striped rugby shirt under denim overalls, backwards striped cap/bandana, hoops, ID badge, camcorder, white platform sandals |
+| B1-10 | Brown sweatshirt, cream carpenter overalls gathered at ankle, tan work boots, long cross chain, black bob |
+| B1-11 | Orange sleeveless puffer vest over cropped zip top, huge-pocket carpenter jeans, white high-tops, braids, nameplate chain |
+| B1-12 | Harajuku: green polka-dot oversized shirt, graphic shorts, crochet beanie, pigtails, retro runners, pouch, bicycles |
+| B1-13 | Oversized navy field jacket, patterned open-collar shirt, baggy cargo trousers, black leather shoes |
+| B1-14 | Four-man 90s ad: colour-block puffers, half-zip anorak pullover, leather racing jacket, baggy jeans, white sneakers |
+| B1-15 | Olive flat cap, suede boxy jacket, orange shirt, white tee, huge pleated olive trousers, chunky white sneakers, leaning on rail, skateboard |
+| B1-16 | Tie-dye long-sleeve, yellow/green tiger-print baggy pants, chunky grey sneakers, wispy bleached braids, choker, plastic bag |
+| B1-17 | Green 5-panel cap, round glasses, cartoon-kid graphic tee, black cardigan, cream wide pleated trousers, black leather shoes |
+| B1-18 | Bleached hair, red round shades, plaid shirt under multi-panel nylon vest, neon moto pants, white socks, chunky derby shoes |
+| B1-19 | Blue shaggy hair, red duffle coat with toggles, cow-print strap bag, rolled jeans, lace-up boots with strap, squat on kerb |
+| B1-20 | White beanie, red/grey chevron hooded windbreaker, belt, light baggy ripped jeans, red/white sneakers |
+| B2-1 | Three gothic-Harajuku girls: faux-fur long coat with tulle, tartan jacket+skirt, mauve shrug + navy pinafore, platform shoes |
+| B2-2 | Red zip track jacket with patches, grey beanie, wide light jeans, white socks, black/white sneakers, sitting on a step |
+| B2-3 | "Monotone" mag page: black bucket hat, white long shirt, black scarf, big backpack, black/grey side-stripe track pants, chunky high-tops |
+| B2-4 | White/blue 5-panel cap, white graphic tee over white long-sleeve (one striped sleeve), white crossbody strap, grey cargo parachute pants with beaded chain |
+| B2-5 | Thrift store: black beret with check band, denim/green varsity jacket, khaki work shirt, light cuffed jeans, skate shoes, red socks |
+| B2-6 | Close-up: green polka-dot beanie, headphones with ribbon decoration, dotted tee with stripe + arrow graphic, green mesh sleeve, vending machines |
+| B2-7 | Turquoise turtleneck, black mini skirt, glossy over-knee boots, tiny round shades, leaning on small red car |
+| B2-8 | Pink bob wig, purple leopard top, gold lace pencil skirt, red tights, ankle-strap platform boots; partner in white tee + shiny orange nylon shorts |
+| B2-9 | Green/navy colour-block windbreaker over graphic tee, straight cuffed jeans, white retro sneakers |
+| B2-10 | 2006 nerd/emo: navy striped polo over grey long-sleeve, khaki cargos, pin-covered messenger bag, glasses, high-top canvas shoes |
+| B2-11 | Five-man 90s boy band: denim jacket, red jersey tee + beanie, jacquard sweater, striped sweater, black SS turtleneck, silver parachute pants, cross chains |
+| B2-12 | Olive corduroy overshirt-jacket with purple lining, striped graphic tee, light jeans, chain pendants, leather wristbands, glasses |
+| B2-13 | Maroon beanie, olive field parka, denim frog-button shirt, wide pinstripe workwear pants, grey runners |
+| B2-14 | Two chunky knit sweaters (jacquard / navy with stripes), cropped light jeans, 8-eye black boots with white laces, chains, small pouch |
+| B2-15 | Red/white/blue hooded windbreaker, skull graphic tee, purple shell pants, black high-tops, mullet |
+| B2-16 | White graphic tee, brown corduroy tapered trousers, checker socks, white high-tops; brown cord trucker jacket, light jeans, 8-eye boots |
+| B2-17 | Navy pocket tee over white thermal long-sleeve, studded belt, black baggy jeans, narrow shades |
+| B2-18 | 2006 nerd: navy tee with grey sleeve stripes + comic-hero print, headphones on neck, pin-covered messenger bag, khaki cargos, navy high-tops |
+| B3-1 | 90s anime girl: purple bob, choker, star earrings, cream tee with ringed-planet print, purple jacket off shoulders, gold-buckle belt, lilac trousers |
+| B3-2 | Visual-kei: red/black horned cap, oversized 23-number tee, red tartan wide skirt, striped socks, white/black creepers, heart pendant, doll bag, rainbow wristbands |
+| B3-3 | Black kawaii-print tee, black arm warmers, pastel plaid pleated mini, heart-lock chain, tote |
+| B3-4 | Vintage store: black durag, red/blue patchwork flannel over bunny-print tee, cuffed jeans with patch, round-buckle belt, red hi-top sneakers |
+| B3-5 | Yellow beanie, colour-block chore jacket with cord collar, cream turtleneck, black pleated wide trousers + wallet chain, white socks, derby shoes, lowrider |
+| B3-6 | Purple cat-print fitted tee over striped long-sleeve turtleneck, bootcut faded jeans, pink heart earrings, chunky skate sneakers |
+| B3-7 | Fitted navy text tee, chunky patchwork cardigan, khaki cargos with contrast stitching, double-row studded belt, hobo bag, low canvas sneakers, round glasses |
+| B3-8 | Punk-ish: oversized leather biker jacket, burgundy cardigan, purple plaid mini, concho belt, lace tights, red lace-up boots, chains |
+| B3-9 | Red cable sweater-vest over white long-sleeve with frill collar, check wide trousers, white sneakers, long curls |
+| B3-10 | Oversized olive field jacket, pink/purple striped knit tee, jeans |
+| B3-11 | Blue numbered football jersey over white long-sleeve, fuzzy blue head wrap, baggy dark jeans |
+| B3-12 | Brown striped oversized sweater, wide light jeans, black chunky Mary-Janes, ponytail + bangs, glasses, boot shelf behind |
+| B3-13 | Park group shot: logo-style tees, red overshirt, crest sweatshirt, white trousers, colour-block hooded jacket, baggy jeans, patterned knit vest, backwards cap |
+| B3-14 | Preppy: red sweater vest over pinstripe oxford, red tartan pleated mini, black knee socks, red headband, backpack, thermos |
+| B3-15 | Flat-lay "90s": white scoop crop tank, brown plaid flannel, cuffed high-waist denim shorts, black belt with silver buckle, satin scrunchie, black 10-eye boots |
+| B3-16 | Lavender washed oversized tee with psychedelic print, pink corduroy wide cargos, layered silver chains, slicked bun |
+| B3-17 | Streetwear crew of eight: hooded puffer, script sweatshirt, teal/navy anorak, knit long cardigan, colour-block windbreaker, denim shirt-jacket, overshirt + hoodie, beanies |
+| B3-18 | Black bandeau tube top, sage low-rise cargo parachute pants, white sneakers with dark stripes, long wavy hair, gold pendant |
+| B4-1 | STYLE TARGET: faceted low-poly anime girl: long pink twin tails with teal bows, cream chunky sweater, mint pleated mini skirt |
+| B4-2 | STYLE TARGET: PS1/PS2-era low-poly girl: long side-lock grey hair, oversized black hoodie/jacket with one sleeve dangling, red striped tie, white skirt, thin long legs, white sneakers, white waist bag, green handheld console |
+| B4-3 | Room scene: black oversized graphic hoodie, black baggy jeans, long red-dyed hair, bed, posters (smoking omitted from the catalogue) |
+
+Body-type codes: **S** = slim (Juno), **L** = tall and lean (Kei), **K** = chunky kid (Bo). Every existing top/bottom/shoe was measured on one body, so each new item needs per-body shapes (see build order, tech needs).
+Priority: **A** iconic/high reuse, **B**, **C** one-off. Difficulty at ~100-300 triangles: **E**asy, **M**edium, **H**ard (with why).
+Budgets (from `FacetBudget`): hair 200, top 290, bottom 260, shoes 150 triangles; whole model 500-900. Accessories have no slot budget yet: assume 30-80 tris each, 150 for hats with brims and bags.
+
+Notes on style targets (B4-1, B4-2) that shape every item below:
+- Faceted, flat-shaded planes; big shapes, no small detail geometry. Hair is chunky ribbons/slabs, tails are long tapering prisms. Oversized tops with big sleeve cylinders; skirts are a stack of flat pleat wedges (about 8-10 around, 2 tris each).
+- Proportions: big head, long thin legs, tiny feet in chunky white sneakers. Keep clothes oversized on top, tiny on bottom (mini skirts, long socks) to echo this.
+- Detail lives in the painted 128x128 page: stripes, plaid, prints, stitching, folds are painted, not modelled.
+
+---
+
+## 1. Style families and palettes
+
+| # | Family | Photos | Idea | Palette (name hex) |
+|---|---|---|---|---|
+| 1 | **90s East Coast hip hop** | B1-1, 2, 5, 6, 7, 8, 9, 10, 11, 14, B3-13 | Baggy everything, gold chains, bucket hats and caps, colour-block puffers/windbreakers, tracksuits, overalls, work boots, boombox. | Brick `#9C4A3A`, Gold `#D8A83A`, Navy `#1F2B5A`, Royal `#2F5FC4`, Tangerine `#F07A25`, Cream `#F1E6CF`, Hunter `#1F6B52`, Denim `#4A6FA5`, Timber `#C69A58`, Signal red `#D02A2A` |
+| 2 | **Japanese street / Ura-Harajuku** | B1-12, 13, 15, 16, 17, 18, B2-3, 4, 5, 13, B3-17 | Layered, oversized, mixed prints, work/military pieces, chunky shoes, odd colour pops, bags and keychains. | Olive `#5E6B3A`, Rust `#B8602E`, Ink `#222B3A`, Bone `#E9E3D2`, Neon lime `#C6F43A`, Dot pink `#E8527A`, Seafoam `#7FC8A9`, Storm grey `#8D93A0` |
+| 3 | **Gothic Lolita / visual kei / punk** | B2-1, 2-8 (partly), B3-2, 8 | Black + tartan, platform creepers, chains, pale skin, heavy liner, big hair, lace/tulle, doll bags. | Black `#16131A`, Tartan red `#B0222E`, Bottle green `#1F4F3F`, Blood red `#7A1020`, Lace cream `#EADFCB`, Violet `#5A3B82`, Heart pink `#F27AA8`, Silver `#BFC3CC` |
+| 4 | **Y2K / 90s boy band** | B2-11, 7, 8, 15, B1-14, B3-18 | Shiny silver/metallic baggy pants, chunky knits, turtlenecks, tiny shades, frosted tips, cross pendants. | Chrome `#C9CDD6`, Electric blue `#2A5BD7`, Ice blue `#9CC7E8`, Cobalt navy `#1A2550`, Hot pink `#F04C9B`, Grape `#6F2DA8`, Lemon `#F6E34A`, Jet `#0E0E12` |
+| 5 | **2000s emo / nerd** | B2-10, 18, 17, B3-7 | Polos and band-style tees, hoodies, cargos, canvas high-tops, glasses, pin-covered messenger bags, studded belts. | Khaki `#A98A4B`, Army green `#4C5A3C`, Navy `#1B2442`, Chuck white `#EDE9DC`, Skinny-jean black `#1B1B20`, Pin red `#C0282D`, Slate `#6B7280`, Cord tan `#8A6A44` |
+| 6 | **Grunge / indie / thrift** | B2-12, 16, B3-4, 6, 8, 10, 12, 15, B4-3 | Flannel, cardigans, corduroy, washed tees, faded jeans, boots, layering of tees over long sleeves. | Flannel brown `#5B3A29`, Tan `#BFA27A`, Moss `#6C7A45`, Wash-denim `#8CA6C2`, Washed lavender `#9AA0D6`, Wine `#7A2535`, Mustard `#C9962E`, Charcoal `#3A3B40` |
+| 7 | **Preppy 90s** | B3-9, 14, B1-17 | Sweater vests, oxford shirts, tartan pleated minis, knee socks, headbands, loafers. | Apple red `#C42B2B`, Oxford white `#F3F1EA`, Pinstripe blue `#B9C6E4`, Collegiate navy `#1D2A4F`, Camel `#B8895A`, Houndstooth brown `#7A4A33` |
+| 8 | **Streetwear crews** | B3-17, B1-6, B1-18, B3-4 | Mixed-era hoodies, anoraks, puffers, beanies, denim shirt-jackets, sneakers, group poses. | Anorak teal `#1F7E86`, Navy `#1B2A4A`, Warm grey `#9A9A96`, Red `#D23B2E`, Denim light `#A9C3DD`, Black `#101012`, Sand `#C8B896` |
+| 9 | **90s anime look** | B3-1, B3-3, B4-1 | Soft pastels and cel-shaded purples; big tees with a motif, jacket off the shoulders, chokers, star earrings, pleated minis. | Dusk violet `#7E4FB0`, Lilac `#B9A2DD`, Butter `#F3E6B0`, Gold `#D9A93C`, Sakura pink `#F2A6C0`, Mint `#9FD8C0`, Night `#2A1E45` |
+| 10 | **Workwear / military-surplus** | B1-10, 13, B2-13, B3-10, B1-15 | Field jackets, carpenter overalls, work boots, cargos, suede and corduroy. | Olive drab `#4F5A38`, Duck cream `#E8DCC0`, Work-boot tan `#C69A58`, Indigo `#2B3A67`, Chore brown `#6B4A2B`, Ticking stripe `#4B5563` |
+
+The creator's palette channels already map: `top`, `accent`, `under`, `bottom`, `shoe`, `sole`, `sock`, `hair`. Each item below names the channels it should use.
+
+---
+
+## 2. Item catalogue by slot
+
+Column key: **Build** = silhouette, fit, construction details that must read at low poly. **Look** = material/texture notes, colourways seen -> suggested original colourways, print (original). **Layer/fit** = what it goes over/under and body types. **P/D** = priority and difficulty.
+
+### 2.1 Hair (slot `hair`; budget 200 triangles)
+
+Hair must clear the shoulders for long styles (tech need T4). Colours seen: black, jet-blue-black, brown, chestnut, auburn, strawberry-blond, bleached blond, platinum, pink, bright blue, red-wine, grey-silver, orange-pink. Suggested palette channel set: `hair`, `hairShade`, `hairLight`; optional `accent` for streaks (the bucket hat style already uses `accent`).
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `hair_blunt_bob_bangs` | Blunt bob with fringe | B1-10, B3-1, B2-8 (pink), B4-2 | Chin-to-jaw length, straight sides that hug the head, flat horizontal fringe at brow, slight flick at the ends. Bangs cover brow. Four-sided wedge cap + 6-8 fringe/side slabs. | Black `#1B1620`, pink wig `#F27AA8`, silver `#C9CCD4`. Painted gloss band. | Under hats only if brim is small; all bodies | A / E |
+| `hair_long_straight_center` | Long straight, centre part | B3-3, B3-11, B3-18 (wavy variant), B1-8, B4-3 | Falls past shoulder blades in two curtains; part line painted on scalp. Back panel + two front panels, bevelled ends. Must sit OUTSIDE the shoulders of top meshes. | Black `#16131A`, wine red `#7A2535` (B4-3), chestnut `#5B3A29`, blond `#E0C27A` | Fits all; hoods and big collars cover the back panel | A / M (clearance) |
+| `hair_long_wavy_side` | Long wavy, side/centre part | B1-3, B1-8, B3-18, B3-6 | Same base as above, but outline broken with 3-4 wave steps per side (zig-zag edges), volume at ear level. | Brunette `#5A3A28`, honey `#C79A55`, black. | Fits all | A / M |
+| `hair_long_blunt_bangs` | Long hair with full blunt bangs | B3-7, B3-6, B3-14, B3-12 | Long straight panels + full-width fringe over the brow; cheeks framed by short side pieces. | Brown `#5C4033`, blond `#E4C77D` | All | A / M |
+| `hair_curly_long` | Long loose curls | B3-9 | Big spiral clusters: 6-8 chunky "sausage" prisms hanging to mid-chest, volume wider than skull. | Strawberry blond `#C98A4B` | All; widest hair, check shoulder clearance | B / H (silhouette needs many tris) |
+| `hair_curly_pigtail_bangs` | Curly twin puffs with bangs | B2-1 (left girl, mid girl bob), B1-11 (braids partial) | Two big rounded tufts at ears, short curly fringe; mid-girl variant: curly bob helmet with a bow. | Auburn `#6E3B25`, near-black `#1E1519` | S/L; sits under bow/hat | B / M |
+| `hair_twin_tails_long` | Long twin tails (anime) | B4-1, B2-1 (right girl low straight pigtails), B3-1-style | Two tails from high pigtail ties; tapering prism strips with 2-3 kinks reaching waist/hip; ties painted as accent bands, optional bow accessory (see 2.4). Style target B4-1: chunky faceted ribbons, ~14 tris per tail. | Sakura pink `#F2A6C0`, black, brown | Tails must not cut through backpack straps/hoods (T4 clearance) | A / M |
+| `hair_pigtails_short_pink` | Short bunches, coloured | B1-12 | Two short pigtails hanging from under a beanie, each ~chin length, thin. | Orange-pink `#F08A6A` | Under crochet beanie | C / E |
+| `hair_braids_small_long` | Long small braids | B1-11, B1-16 | Many thin braids from centre part falling past chest; modelled as 6-8 slim prisms with painted braid texture. B1-16 variant: wispy bleached strands + a pulled-back top (painted strands). | Black `#1A1516`, bleached `#E8E0C8` | All | B / M |
+| `hair_shaggy_blue_short` | Choppy shaggy (dyed) | B1-19 | Short messy crown with long jagged fringe, side pieces over ears, spiky tips; 12-16 spikes of 1-2 tris. | Electric blue `#2A55D8`, also any dye | S/L; under beanies | B / M |
+| `hair_messy_short_swoop` | Short messy, swept fringe | B1-13, B2-10, B2-17, B2-18 | Crown mass + fringe swept to one side, ear-length sides, a few loose tufts. | Dark brown `#2B1F1A`, ginger `#A8643A` | L/K | A / E |
+| `hair_mid_wavy_men` | Mid-length wavy, centre/side | B2-12, B1-15, B2-5 (under beret) | Ear-to-chin, wavy ends, parted; works under flat cap (hair flips out below the cap edge). | Chestnut `#5B3A2A` | L | A / M |
+| `hair_wolf_mullet` | Mullet | B2-15 | Short top/sides, long back panel to the collar bone; fringe small. | Black `#1E1A1C` | L | C / E |
+| `hair_buzz_shaved` | Shaved / buzz | B1-4, B1-1 (several) | Skull-tight shell painted with fade, no geometry beyond the head. | Black stubble | All | A / E |
+| `hair_short_curly_top` | Short curly / high-top | B1-1 (left), B3-8 | Flat-top box or soft curly cap: slightly larger than skull with step edges. | Black `#161214`, blond curl `#D7B25E` | All | B / E |
+| `hair_blond_swoop_frosted` | Boy-band swoop, frosted tips | B2-11 | Front swept up/back with bleached tips, short sides; painted light tips. | Blond `#E8D08A` + tips `#F6EBC0` | L | B / E |
+| `hair_slick_side_part` | Slick side part | B2-11, B1-1 | Smooth cap with painted part; gel highlight band. | Black, brown | L/K | B / E |
+| `hair_spiky_short` | Short spiky / gelled | B2-8 (partner), B2-10 | 10-14 small spikes radiating from crown, painted wet highlights. | Black `#15121A`, brown | All | B / E |
+| `hair_bleached_short_crop` | Bleached short crop | B1-14, B1-18 (longer shaggy variant) | Close cut with textured top; the B1-18 variant is long shaggy mid-length (to chin). | Bleach `#F1E4A8`, platinum | L | B / E |
+| `hair_ponytail_bangs` | High ponytail, short bangs | B3-12, B2-7-ish | Crown cap + ponytail prism (kicks out from tie), thin bangs. | Black-brown `#2A1E1D` | S | B / E |
+| `hair_bun_slick_center` | Slicked centre part with bun | B3-16 | Smooth cap, painted centre part, small ball bun at the nape/top. | Dark brown `#2B1D1B` | All | C / E |
+| `hair_visual_kei_layered` | Layered blond with long front strands, black underlayer | B3-2 | Choppy layers, two long strands to the chest, dark underside painted; wears cap with horns (see 2.2). | Blond `#E8D27C` over black | L | C / M |
+| `hair_anime_long_sidelocks` | Long hair with sidelocks, short back | B4-2 | Style target: hair is a chunky helmet with two long tapered sidelocks hanging in front of the shoulders, shaggy fringe. | Silver-blond `#C8C4B8` | S; sidelocks must clear hood/collar | B / M |
+
+Hair colour sets (offer all hair styles): natural (black, dark brown, brown, chestnut, honey blond), dyed (blue, pink, wine red, orange-pink, bleach/platinum, silver grey, lavender). Streaks/tips use `hairLight` or `accent`.
+
+### 2.2 Headwear (slot `head`; 40-120 tris each)
+
+Caps need a "worn backwards" flag and a "brim up/down" tilt where noted. Hair interplay: each hat declares which hairs it "hides" (like `bucketHat` already does with tufts).
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `hat_bucket_soft` **(researched)** | Soft bucket hat | B1-1 (red), B1-7 (denim), B2-3 (black), B1-6 | Six-panel crown, low (about 0.4 head), brim ~0.25 head wide all round, sloping down; unstructured so the brim droops 10-20 degrees; two eyelets each side (painted). Existing `bucketHat` can be the base. | Denim `#6C8EBF` with white patch; black `#15151A` with silver pin dots; red `#C73A32`. | Over hair tufts/bobs. S/L/K. | A / E |
+| `hat_snapback_flat` | Flat-brim snapback | B1-1, B1-6, B1-14, B1-5, B3-13 | Structured high front panel, flat/slightly curved wide brim, plastic snap strap at the back (painted). Option: backwards. Brim 0.3 head. | Wool/twill; red `#CF3030`, navy `#1D2A4F`, blue/orange. Embroidery = original: "crown + star" badge. | Over short hair/braids. | A / E |
+| `hat_dad_curved` | Curved-brim dad cap | B1-5, B1-14 (blue), B3-13 | Soft unstructured crown, strongly curved brim, strap/buckle back. | Faded navy `#27335F`, red brim `#B83030`. | | B / E |
+| `hat_trucker_5panel` | Mesh trucker / 5-panel cap | B2-4, B1-17 | Foam front panel (white/blue) + mesh back, curved brim, snap back; B1-17 variant: flat-top camp-style 5-panel with short brim, green. | Panel `#F4F4F0` with blue brim `#2B6FD6`; green `#3F8F58` + navy brim. Print: original "wave and sun" badge. | | B / E |
+| `hat_flat_cap_8panel` **(researched)** | Flat / newsboy cap | B1-15 | Eight wedge panels meeting at a top button, fuller soft crown pulled forward, short stiff peak, sits slightly tilted. Olive wool. | Olive `#5A6334` wool; also camel, grey herringbone. | Hair flips out under edge (mid hair). | B / M (round crown) |
+| `hat_beret_banded` | Beret with check band | B2-5 | Flat disc crown, overhang on one side, tiny stalk, painted check band at the edge. | Black `#18181C` + grey check band. | | B / E |
+| `hat_beanie_cuff` | Cuffed knit beanie | B1-20 (white), B2-13 (maroon, short), B3-5 (yellow), B3-17 (black, grey), B1-5 (black), B2-2 (grey) | Skull-hugging dome + folded cuff ring (separate band 8-10 tris); two heights (short "docker" and long). Painted rib lines. | White `#EDEDEA`, maroon `#7E1F2E`, yellow `#F1C21B`, black, grey `#8F949B`. | S/L/K. Hides hair top, hair flares at edge. | A / E |
+| `hat_beanie_pattern_slouch` | Crochet/pattern slouchy beanie | B1-12 (green/white crochet), B2-6 (lime with pink dots) | Taller dome that slumps back a bit; painted pattern: crochet blocks, polka dots. | Lime `#8EDB4A` + pink dots `#F0527F`; mint/white crochet. | Pigtails/ties hang below | B / E |
+| `hat_wrap_fuzzy` | Fuzzy head wrap | B3-11 | Chunky fabric wrap, wide band + knot at the front; blue textured. | Cobalt mixed `#2D55B8` | Long straight hair below | C / M |
+| `hat_durag_bandana` | Durag / bandana cap | B3-4 (black durag with long tails), B1-9 (striped cap tied back) | Smooth cap hugging skull with a seam line and two ties/tail flaps at the back; B1-9 variant is a folded striped band at the brow. | Black `#16161A`; navy/white stripe `#1F2F5E` + `#F0F0F0`. | Hair hidden | B / E |
+| `hat_fedora_band` | Fedora | B1-1 (white, tan, black) | Pinched crown with dent, 0.3 head brim, ribbon band; brim down in front. | Black `#16161A`, cream `#EAE2C8`, mustard `#C9962E`. | | B / M |
+| `hat_bowler` | Bowler / derby | B1-1, B1-2 | Rounded hard crown, small upturned brim edge (0.12 head), ribbon band. | Black, charcoal. | | B / E |
+| `hat_horned_cap_flat` | Flat-brim cap with horns | B3-2 | Red/black snapback with two small devil horns on top and a glossy black brim. | Red `#D32F2F` + black. Original: tiny stitched "bat" badge. | Pairs with visual kei hair | C / M |
+| `hat_headband_sport` | Sweat/regular headband | B3-14, B1-1 (wrap) | Thin band over hair at the forehead, 8 tris. | Red `#C42B2B`, white | | B / E |
+| `hat_hood_up` | Hood up | B4-3, B3-17, B1-6 | Hood is part of the top (see 2.5); the head slot can show "hood up" variant of hooded tops. | Same as top. | Needs top with a hood mesh. | A / M |
+| `hat_hair_clip` | Hair clips and bows | B1-10, B1-12, B3-... | Tiny clip (pink, 2 tris), ribbon bow (6 tris) for tails (B4-1 teal bows). | Pink `#F27AA8`, teal `#4FB8A8`. | | A / E |
+| `hat_scrunchie` | Satin scrunchie | B3-15 | Torus ring, 12 tris; sits at a ponytail/wrist. | Cream `#EBCFB4` | Wrist slot alternative | B / E |
+| `hat_headphones_decor` | Headphones with ribbon trim | B2-6 | Thin band over head, ear cup + decorations (small bow/flowers) painted pink. | Black + pink ribbon | Over hair; cord painted | B / M |
+
+### 2.3 Eyewear and face (slot `face`; 20-60 tris)
+
+Lenses are flat quads with painted frame and gloss; no transparency (the engine has no depth buffer); paint lens as tinted fill with a lighter diagonal highlight.
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `face_wrap_shades` | Wide wrap shades | B1-2, B1-1 | Wide rectangular lenses, thick top bar, arms to ears. | Black with dark gradient lens. | | A / E |
+| `face_round_wire` | Thin round wire glasses | B1-17, B2-12, B3-12 | Round, 0.18 head, metal frame lines. | Gold `#C9A24A`, silver; clear lens. | | A / E |
+| `face_thick_rect` | Thick black rectangular glasses | B2-10, B2-18, B3-7 (round-ish) | Chunky frame, 0.07 thick; nerd look. | Black `#111113` | | A / E |
+| `face_tiny_round_tint` | Tiny round tinted shades | B2-7, B3-5, B1-14 | Small round lenses, thin frame; tint amber/purple. | Purple `#6B3FA0`, amber `#D49A3A` | | A / E |
+| `face_narrow_rect_y2k` | Narrow rectangle Y2K shades | B2-17 | Short thin horizontal lenses, silver rim. | Smoke lens, silver frame | | B / E |
+| `face_cat_eye_white` | White cat-eye shades | B1-3 | Angular upswept frame, small lenses. | White frame, grey lens | | B / E |
+| `face_bold_rect_color` | Chunky coloured rectangular shades | B1-4 | Thick yellow rectangular frame, clear lens. | Yellow `#F3D133` | | B / E |
+| `face_round_red_tint` | Round red-tint shades | B1-18 | Round lenses with red tint, teal arms. | Red lens `#D93A4B` | | B / E |
+| `face_aviator` | Aviators | B1-1 | Teardrop lenses + double bridge. | Gold frame, brown lens | | B / E |
+| `face_earring_hoops` | Hoop earrings | B1-7, B1-8, B1-9 | Ring, 6-8 tris, diameter 0.18 head. | Gold `#D8A83A`; large size variant. | Hair must not cover | A / E |
+| `face_earring_star` | Dangling star earrings | B3-1 | Small chain + 4-point star quad. | Silver | | C / E |
+| `face_earring_heart` | Heart earrings | B3-6 | Pink heart quads. | Pink `#F27AA8` | | C / E |
+| `face_makeup_dark_lip` | Dark lip and heavy liner | B1-10, B2-8, B3-8 | Painted on the face page (lip colour/eye shadow channel). | Wine `#6A1B2F`, black liner | A paint layer, not mesh | B / E |
+| `face_tattoos` | Arm/neck tattoo decals | B1-2 | Painted on arm skin page; original small designs (flower, banner). | Black ink | Decal on skin | C / E |
+
+### 2.4 Neck (slot `neck`; 20-80 tris)
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `neck_gold_medallion` | Thick gold chain with medallion | B1-1 (many), B1-5 | Chunky link ring around the neck draped to the chest, round medallion (0.15 head) hanging on it; 12-16 tris. Original medallion: a sun with a face. | Gold `#D8A83A` + highlight | Drapes over tops; clip to ring of torso | A / M (drape follows chest) |
+| `neck_nameplate` | Nameplate chain | B1-8, B1-11 | Thin chain + wide plate (text block painted). | Gold; original name: "NOVA" / "RIO" etc. | | B / E |
+| `neck_long_pendant_cross` | Long chain with cross | B1-10, B2-11, B3-8, B3-... | Long chain reaching sternum/belly, cross pendant. | Silver `#C0C4CC`, gold | | A / E |
+| `neck_silver_links` | Silver link chain (single or layered) | B2-14, B3-16, B1-2 | Chain 8-10 tris, 2-3 layers at different lengths. | Silver | | A / E |
+| `neck_choker` | Black choker | B3-1, B2-1, B1-16 | Thin band at the throat; optional charm. | Black `#14121A`, velvet | | A / E |
+| `neck_heart_pendant` | Heart pendant | B3-2, B3-3 (heart lock) | Chain + heart quad. | Pink or silver | | B / E |
+| `neck_beads` | Beaded necklace | B3-6 | Painted beads on a short ring. | Pink/turquoise beads | | C / E |
+| `neck_cord_pendant` | Cord necklace | B2-10 | Black cord choker length. | Black | | B / E |
+| `neck_scarf_black` | Black long scarf | B2-3 | Wrapped scarf with two hanging tails, 30 tris. | Black | Over shirt, under backpack straps | C / M |
+| `neck_tie_patterned` | Necktie | B1-1, B3-... | Narrow knot + flat blade over shirt; painted pattern. | Pattern: original "triangles" | Over shirt front only | B / E |
+| `neck_tie_plaid_bow` | Plaid ribbon bow tie | B2-1 | Big loose bow at the collar, tartan. | Tartan red/blue | | C / E |
+| `neck_headphones` | Headphones around neck | B2-18 | Band behind the neck, two cups on the chest; white. | White `#F2F2F0` | | B / E |
+| `neck_id_lanyard` | ID badge/lanyard | B1-9 | Thin strap + card quad on chest; original badge: "ACCESS" laminated. | Green/white | | C / E |
+| `neck_camera_pouch` | Neck strap pouch/camera | B1-12 | Strap with a small pouch on the belly. | Red | | C / E |
+
+### 2.5 Tops (slot `top`; budget 290 triangles)
+
+All tops are single-surface rings over the torso and arm (see `TorsoRing`, `LimbRing`). Layered looks (tee over long sleeve, jacket over tee) are built with the `under` colour channel and extra rings: **neck ring, hem ring, cuff ring** (see tech need T1).
+
+#### 2.5a Tees, tanks, jerseys
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `tee_boxy_oversized` | Boxy oversized crew tee | B1-7, B1-9-ish, B2-17, B3-16, B3-3, B1-2, B2-15, B2-16, B3-4 | Wide short sleeves hanging to mid-bicep, body to hip, drop shoulder, round neck ring. Hem straight. | Cotton; solid or washed. Washed lavender, yellow `#F2C230`, black, white, navy. Prints: see section 3. | Base layer; goes under almost anything. All bodies (one per body). | A / E |
+| `tee_fitted_baby` | Fitted/baby tee | B3-6, B3-7 | Close fit, short sleeves, hem at the waistband. | Burgundy `#7A2550`, navy `#1D2442`. Text: original "I'M FINE." | | A / E |
+| `tee_pocket` | Pocket tee over thermal | B2-17 | Boxy tee + chest pocket (painted) over a long-sleeve layer. | Navy tee `#1D2A4F`; cream waffle. | | B / E |
+| `tee_crop_tank` | Cropped scoop tank | B1-8, B3-15 | Ribbed scoop neck, thin straps, hem above navel; bare midriff shows skin page. | Orange `#F28A2E`, white. | Under jackets, vests | A / E |
+| `tee_tube_top` | Bandeau tube top | B3-18 | Strapless band across the chest, hem at the waist. | Black `#141418` | | B / E |
+| `tee_tie_dye_long` | Tie-dye long-sleeve tee | B1-16 | Boxy long sleeve, banded dye painted horizontally; sleeve to wrist. | Navy + orange stripes. | | B / E |
+| `tee_striped_long` | Striped long-sleeve (mock/turtle) | B3-6 (under), B1-9 (rugby), B2-12 (striped tee) | Fitted long sleeves; stripe bands every 0.07 head painted; turtle collar ring or crew. | Blue/black stripes, olive/black. | Under a tee (B3-6) or alone. | A / E |
+| `tee_thermal_waffle` | Thermal waffle long-sleeve | B2-17, B3-15 | Sleeves to wrist visible under tee sleeves; waffle painted. | Cream `#EDE6D2`, grey | Under tees. | A / E |
+| `tee_jersey_ringer` | Ringer jersey tee | B2-11 | Red body, white contrast collar + sleeve band. | Red + white; also navy/yellow. | | B / E |
+| `jersey_numbered_football` | Numbered football jersey (oversized) | B3-11, B3-2 (tee version "23") | V-neck or round, short sleeves with two stripes around the sleeve, big number painted on the chest (original "10", "23"), cropped at the waist when oversized. | Royal `#2748B8` + white; red/gold; purple + white. | Over long sleeve; K body oversize. | A / E |
+| `tee_mesh_sleeve_under` | Sheer mesh sleeves | B2-6 | Tight long sleeves under the tee, green translucent painted gradient. | Green `#5BD890`, teal. | Under tee | C / E |
+
+#### 2.5b Shirts, polos, knits
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `polo_stripe_chest` | Striped polo | B2-10 | Polo collar (two flaps), 3-button placket painted, short sleeves, white chest stripes. | Navy `#1B2A5F` + white stripes. | Over a long-sleeve. | B / E |
+| `shirt_oxford_pinstripe` | Oxford button shirt | B3-14, B2-3 (long white shirt) | Collar with points (two flaps), button placket, cuffs, long sleeves; B2-3 variant is a long shirt-tail to mid-thigh. | White with blue pinstripe; plain white. | Under vests/jackets. | A / M (collar) |
+| `shirt_frill_collar` | Frill-collar blouse | B3-9 | Ruffle collar as a ring with scalloped edge, long sleeves, untucked shirt-tails visible at hem. | Cream `#F0E8D6` | Under sweater vest. | B / M |
+| `shirt_polka_oversized` | Oversized short-sleeve polka shirt | B1-12 | Giant drop-shoulder shirt to the thigh, striped collar band, chest pocket; pattern painted dots. | Green `#2F9A68` + white dots. | Over a tee. | B / M |
+| `shirt_open_collar_print` | Open-collar patterned shirt | B1-13, B1-1 (silk print) | Camp collar ("spread"), open 3 buttons, sleeves rolled. | Original print: "tiles and flowers" in cream/maroon; gold silk paisley (B1-1). | Under jackets | B / M |
+| `shirt_flannel_plaid` | Plaid flannel (open or closed) | B1-6, B1-18, B3-4, B3-15 | Oversized long sleeves, camp or point collar, chest pockets, hem to hip, usually unbuttoned, rolled cuffs. B3-4: patchwork of red/blue panels. | Brown/tan `#6B4630`, red/black, blue/pink pastel plaid (B1-18). | Over a tee; also tied round the waist (variant, see belts). | A / M |
+| `shirt_work_khaki` | Khaki work shirt | B2-5 | Pointed collar, snap-look buttons, chest pocket, long sleeves, boxy. | Khaki `#BDAA7A` | Under denim jacket | B / E |
+| `shirt_denim_frog` | Denim Chinese-button shirt | B2-13 | Mandarin collar, frog-closure painted, long sleeves. | Light denim `#7FA0CC` | Under parkas | C / M |
+| `shirt_orange_overshirt` | Rust/orange overshirt | B1-15 | Open overshirt, long sleeves, camp collar, extends past hip. | Rust `#C0602C` | Over white tee, under suede jacket. | B / E |
+| `shirt_tan_vintage_silk` | Silk patterned shirts and suit sets | B1-1 | Wide collar, big print: original "gold maze", "zodiac wheels". | Gold `#D9B050` + brown; orange | Pair with matching baggy trousers | C / M |
+| `knit_cable_crop_sweater` | Cropped cable-knit sweater | B1-3 | Boxy, wide sleeves ending at bunched cuffs, hem above the belt; rib collar; painted cable lines. | Grey `#8B8F99`, cream. | Over bare midriff / tank | A / E |
+| `knit_crewneck_chunky` | Chunky striped/oversized crewneck | B2-11 (stripe), B3-12 (brown stripes), B2-14 (navy zigzag) | Boxy body, long sleeves with rib cuffs, fuzzy outline painted; sleeves bunch at the wrist. | Brown `#7B5A47` + dark stripes; blue + cream/black stripes (B2-11). | | A / E |
+| `knit_jacquard_multi` | Multi-colour jacquard sweater | B2-14, B2-11 | Same silhouette; painted zig-zag band pattern. | Red/blue/black/green; maroon/blue geometric. | | B / E (painted) |
+| `knit_turtleneck` | Turtleneck sweater / short-sleeve | B2-7 (turquoise), B2-11 (black SS), B3-5 (cream under jacket) | Neck tube ring 6-8 tris; fitted; the turquoise one has long fitted sleeves; B2-11 short sleeves. | Turquoise `#2E9AB8`, black, cream. | | A / E |
+| `knit_vest_cable` | V-neck cable sweater vest | B3-9, B3-14 (plain crew), B1-... | Sleeveless, V or scoop neck, ribbed armholes and hem; short, hem at the waist. | Red `#B8272E`. | Over shirt (sleeves of the shirt show from the arm slot). | A / E |
+| `knit_vest_pattern_long` | Long patterned knit vest | B3-13 (tan vest), B1-1 | Longer vest to hip with geometric (original) band pattern. | Tan/brown/cream. | Over a shirt | C / M |
+| `cardigan_plain_black` | Plain black cardigan | B1-17 | Open front, long sleeves, boxy, button placket. | Black `#17171B`; chocolate. | Over tee | A / E |
+| `cardigan_chunky_patch` | Chunky patchwork cardigan | B3-7 | Wide shawl-ish edge, colour-blocked panels (red/grey/brown) painted; long sleeves. | Mixed wool. | Over tee | B / E |
+| `shrug_puffed` | Puff-shoulder shrug | B2-1 (right girl) | Cropped to the bust, puffed shoulder seams (extra ring), long sleeves, gathered neck. | Mauve `#8D7BA0` | Over blouse + jumper dress | C / M |
+
+#### 2.5c Sweatshirts and hoodies
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `sweat_crew_oversized` | Oversized crewneck sweatshirt | B1-10, B1-6, B3-17 (white script) | Dropped shoulders, wide sleeves with rib cuffs, rib hem; embossed chest print (painted, original). | Brown `#6D4A26` with cream print; grey heather, white. | Under overalls (straps cross over it) | A / E |
+| `hoodie_oversized` | Oversized pullover hoodie | B4-3, B3-17, B2-12 (under), B4-2 | Big hood (ring behind the neck, 10-14 tris), kangaroo pocket painted, drawstrings, rib cuffs; hood up/down. Style target B4-2: boxy with one sleeve dangling. | Black `#16161A`, navy, mint. Distressed gothic print = original. | Under jackets; head slot `hat_hood_up` | A / M |
+| `hoodie_zip` | Zip hoodie | B3-17 (blue hoodie under overshirt) | Front zip painted, hood, pockets. | Blue `#4A7AB8` | | B / M |
+| `top_crop_zip_pull` | Cropped zip tee/top | B1-11 | Cropped to the ribs, central zip, white yoke + coloured band. | White/orange | Under vest | C / E |
+
+### 2.6 Outerwear (slot `top`, over a `top` layer; budget 290 triangles, see tech need T1)
+
+These are the iconic pieces. All need a **front-open variant** (zip/button open, showing the `under` layer).
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `jacket_track_stripe` | Three-stripe-style track jacket | B1-1 (teal), B1-5 (orange/navy), B2-2 (red with patches) | Stand collar, full zip, hem to hip, rib or elastic cuffs and hem; two contrasting stripes down the arms (painted, original: "two bars + dots"). B2-2: patches as painted badges. | Teal `#1F8F8F` + gold stripe; orange `#F37B28` + white piping; red `#C93A2E` + white. | Over tee; open variant | A / E |
+| `jacket_windbreaker_colourblock` **(researched)** | Colour-block hooded windbreaker | B1-6, B1-20, B2-9, B2-15, B3-17, B1-5 (yellow rain shell) | Boxy hip-length nylon shell, funnel collar with a stowed hood (collar ring + hood variant), full zip, side slash pockets, elastic hem and cuffs (rings), bungee cord at hem. Back has a horizontal yoke seam and a colour block. B1-20: chevron yoke (V shape) in red over grey. B2-15: white shoulders, red body, blue band. | Nylon sheen = painted gloss band. Colourways: red/grey chevron; forest/navy/gold/red blocks; white/red/blue; yellow rain shell `#F2D130`. | Over tee/hoodie. Open variant. | A / M (hood + blocks) |
+| `jacket_puffer_colourblock` | Colour-block puffer jacket | B1-14, B1-5 (white/navy), B1-6 (navy), B3-17 (hooded black) | Quilted bands (4-5 horizontal baffles; each baffle = a bevelled ring), stand collar, zip, rib cuffs; bulky silhouette 1.3x torso. | Navy `#1B2A5A` with cream sleeve stripe; black; blue + red. Nylon sheen. | Over hoodie; K body suits | A / M |
+| `vest_puffer_sleeveless` | Puffer vest | B1-11, B1-5 (existing `pufferVest` on K) | Sleeveless baffled vest, high collar, zip, hem at the hips. | Orange `#F26B2B`, navy. | Over tee/crop top | A / E |
+| `vest_nylon_panel` | Panelled nylon vest | B1-18 | Short utility vest: front panel colour block (blue/grey), big chest pockets, shoulder straps, zip. | Blue/grey `#3C4FC7` + `#8C9098`. | Over flannel | B / M |
+| `jacket_anorak_halfzip` | Half-zip anorak pullover | B1-14 (orange), B3-17 (teal/navy) | Hooded or stand collar, short zip to the sternum, kangaroo pocket painted as a band; band logo block (original "arc and bar"). | Orange `#F27D2A`, teal `#1F7E86`. | Pullover over tee | A / M |
+| `jacket_varsity_leather_sleeve` **(researched)** | Varsity jacket (leather sleeves) | B1-8, B1-6, B1-14 (racing variant) | Wool body + contrasting sleeves; rib collar, cuffs and waistband (rings); snap front painted; chest chenille letter = original "monogram: star". B1-8 worn off the shoulders (sleeves hang, body at the hips). | Brown body `#6A4A33` + cream sleeves with stripe cuffs; navy + white; red + cream. | Over tee/tank. Option "off shoulders" as a pose/variant. | A / M |
+| `jacket_varsity_denim` | Denim/green varsity bomber | B2-5 | Denim body, green sleeves, green rib collar with stripe, embroidered chest tag; slightly oversized, hem to hip. | Denim `#4F78B5` + green `#1F7A5C`. | | B / E |
+| `jacket_racing_leather` | Leather racing jacket | B1-14 | Fitted moto cut, banded cream/orange stripe down arm, padded elbows, high collar. Original patches: "flame badge". | Red `#C42B27` + black + cream. | | B / M |
+| `jacket_biker_leather` | Oversized leather biker jacket | B3-8 | Wide notch lapels, diagonal zip, belt loops, shoulder epaulettes, hem to hip, creased sleeves painted. | Black `#18171B` leather sheen. | Over cardigan, skirt | B / M (lapels) |
+| `jacket_field_m65` **(researched)** | Field jacket | B3-10, B2-13, B1-13 (navy) | Oversized, collar stand, 4 large flap pockets (2 chest, 2 hip), drawcord waist (painted), cuff tabs, hem to hip/thigh. | Olive `#58633F`, navy `#2A3052`. | Over tee/shirt; hood optional | A / M |
+| `jacket_suede_boxy` | Boxy suede jacket | B1-15 | Short boxy jacket, point collar, big chest flap pocket, side slits, rolled cuffs. | Olive suede `#6F6A3C` (nap = painted noise). | Over overshirt | B / E |
+| `jacket_corduroy_trucker` | Corduroy overshirt-jacket | B2-12 (olive), B2-16 (brown) | Point collar, chest flap pockets, button front, boxy; B2-12 has a purple lining peeking at the collar (accent). Cord ribs painted vertical. | Brown `#6D4731`, olive `#6A6A3A`, purple lining `#5D3C8E`. | Over striped tee/hoodie | A / E |
+| `jacket_denim_oversized` | Oversized denim jacket | B2-11, B3-17 (shirt jacket) | Point collar, button front, chest pockets, big shoulders, sleeves to wrist, hem to hip; denim wash painted. | Navy `#1F2B52`, light `#8FB0D6`. | Over tee | A / E |
+| `jacket_chore_colourblock` | Colour-block chore jacket | B3-5 | Cord collar (dark), 3 colour blocks (yellow/blue/green/black), button front, 2 patch pockets. | Yellow `#F2C21A`, royal `#2A3DB8`, green `#1F6B4F`. | Over turtleneck | B / E |
+| `coat_duffle_toggle` **(researched)** | Duffle coat | B1-19 | Short boxy coat, collar + hood (hood folded flat behind the neck), 3 toggles with leather loops (painted + 3 small prisms), 2 patch pockets, hem to mid-thigh, red wool. | Red `#C8281F`, navy, camel. | Over tee | B / M |
+| `coat_faux_fur_long` | Long faux-fur coat | B2-1 | Shaggy long coat to the shin, big rounded collar; silhouette is a cone, painted fur streaks. Tulle under-skirt (see bottoms). | Black `#16141A` plush. | Over everything, over skirts | B / H (long, wide; skirt clipping) |
+| `blazer_plaid_crop` | Cropped plaid blazer | B1-4 | Notch lapels, 2-button, boxy and cropped to the waist, padded shoulders; painted tartan. | Yellow/black `#F2D130` + `#18181C`. | Over bare skin/tank | B / M |
+| `jacket_tartan_dbl` | Double-breasted tartan jacket | B2-1 (mid girl) | Double-breasted 4-button, peak lapels, fitted, hem at hip, tartan painted. | Red/blue/green tartan. Matching mini skirt. | | B / M |
+| `parka_field_long` | Longer olive parka | B2-13 | A longer variant of `jacket_field_m65` to mid-thigh; hood and big pockets. | Olive | | C / M |
+| `jacket_hooded_puffer_black` | Black hooded puffer | B3-17 | See `jacket_puffer_colourblock` plus hood. | Black | | C / M |
+
+### 2.7 Dresses, overalls and jumpers (full-body items; they span `top` and `bottom`)
+
+Budget: these replace both slots, so allow up to ~450 triangles together (not 290+260). Need tech need T2 (a `fullBody` slot flag that masks top/bottom).
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `overalls_denim_baggy` **(researched)** | Baggy denim overalls | B1-6, B1-7, B1-9, B1-14 (belongs to crew) | Bib to mid-chest with a patch pocket (painted), two straps over the shoulders that cross or run straight at the back (modelled as two thin prisms), metal buttons/buckles at the bib corners (4 tris), baggy legs with side-button openings (painted), tapered or jogger-cuffed ankle in B1-7; patches/rips painted (original patch: orange "Star Rangers" ticket). Sits over a tee/sweatshirt/rugby shirt. | Mid-blue `#4F78B5`, indigo `#2B3F73`, faded `#8DB0D8`. | Layer rule: wears over any `top` at `tee/sweat/rugby`; the top's torso must be visible around the bib. One strap down variant for pose. | A / H (needs 2 layers) |
+| `overalls_cream_carpenter` | Cream carpenter overalls | B1-10 | Same bib with loop/tool pockets (painted), hammer loop, big hip pockets with flaps, legs that gather into a cuff at the ankle (jogger) ending above work boots. | Cream duck `#E9DDC0`, olive, brown. | Over sweat/tee | A / H |
+| `overalls_short` | Short overalls | (not in photos; derived from B1-7 pattern) | Same as above but ends mid-thigh, cuffed. Original; useful for K body. | Denim | | B / M |
+| `jumper_pinafore_long` | Long jumper/pinafore dress | B2-1 (right girl) | Straps over shoulders (two thin prisms) with bib, high waist seam, long full skirt to mid-calf (8-10 wedges); sits over a knit top. | Navy `#202A4A` | Over `knit_turtleneck`, shrug | B / M |
+
+### 2.8 Bottoms (slot `bottom`; budget 260 triangles)
+
+Baggy trousers need "stacking" at the ankle: extra length folds into 2-3 horizontal rings (see `LimbRing` with duplicate `t`). Waist: low or high rise as a ring variant. Hip pocket details are painted unless noted.
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `jeans_baggy_wide` | Baggy wide-leg jeans | B1-20, B1-8, B3-12, B3-11, B2-2, B4-3, B1-14, B2-17 | Rise at hip, leg 1.6x thigh width, falls in a straight line to the floor with 2 stacking rings on top of the shoe; hem frayed (painted). | Wash blue `#7C9CC2`, dark indigo `#1F2B52`, black `#18181C`, black two-tone panels (B1-8). | Under all tops. S/L/K. Shoe tops hidden. | A / E |
+| `jeans_straight_cuffed` | Straight light jeans, rolled cuffs | B2-9, B2-5, B2-16 (light), B3-4 | Straight leg, rolled cuff ring at the ankle (10 tris), a high rise; cropped to ankle. | Light `#9BB8D8`, mid `#6F92BD`. | | A / E |
+| `jeans_bootcut_faded` | Bootcut/flared faded jeans | B3-6 | Fitted thigh, flares to a wide hem, fade whiskers painted. | Dark `#2F3B5E` with light streaks. | | B / E |
+| `jeans_carpenter_pocket` | Carpenter jeans with big pockets | B1-11 | Huge baggy leg, giant flap pockets on thighs (box extrusion 10 tris each), hammer loop; boxers waistband shows above. | Indigo `#2D3F7A` with an original flag-ish patch. | | A / M |
+| `jeans_ripped` | Ripped/distressed jeans | B1-20, B1-6 | Same as baggy with painted tears. | Faded blue | | B / E |
+| `pants_cargo_baggy` | Baggy cargo pants | B2-10, B2-18, B1-13 (navy), B1-6 (camo) | Existing `baggyPants` base: side cargo pockets as boxes (8 tris each), straight wide leg stacking at ankle. | Khaki `#A98A4B`, navy, camo (original pattern). | | A / E |
+| `pants_cargo_lowrise_zip` | Low-rise cargo with contrast stitching | B3-7, B3-18 | Rises below the belly button, wide leg, stitched seam lines painted; cargo pockets; B3-18 has drawcord/zip hems. | Khaki `#A99B7A`, sage `#8E9A78`. | Belt sits on the hip | A / M |
+| `pants_parachute_shiny` | Shiny parachute pants | B2-11 (silver), B2-3 (grey/black), B2-4 (grey with beaded chain), B1-1 | Very baggy nylon, gathered ankle with elastic/toggle, wide thigh pleats (4 big folds), leg pockets; chrome sheen paint. | Silver `#C6CAD4`, purple, black, orange `#F06A1C`. | | A / M (volume) |
+| `pants_track_sidestripe` | Track pants with side stripe | B2-3, B1-1, B1-5 | Straight/tapered leg, elastic ankle zips, side stripe painted full length, small emblem. | Black with grey stripe; navy with white; teal. | Matches track jacket | A / E |
+| `pants_shell_ski` | Padded shell pants | B2-15 | Baggy, quilted look (painted), drawcord ankle, high waist with a drawstring. | Purple `#7A3FB8` | | C / E |
+| `pants_moto_panel` | Moto race pants | B1-18 | Neon body, white leather knee panels, side print text, narrow ankle. | Neon yellow-green `#C6F43A`, white, blue lettering "SPEED". | | B / M |
+| `pants_tiger_print` | Tiger-stripe baggy pants | B1-16 | Wide baggy, hand-painted bold stripe print; large zip pockets. | Yellow `#F2D230` + green + black. | | B / E |
+| `pants_pleated_wide` | Wide pleated trousers | B1-15, B1-17, B3-9, B3-5, B1-13 | High waist, two front pleats, extremely wide leg, a break at the shoe with stacking; belt loops. Pleats as 3 vertical wedge folds. | Olive `#5C5C2E`, cream `#EDE4D0`, black, houndstooth brown (B3-9). | Belted or loose | A / M |
+| `pants_cord_tapered` | Tapered corduroy trousers | B2-16 | Straight to tapered, ankle cropped, ribs painted vertical. | Tan `#A8683C` | Shows socks | B / E |
+| `pants_cord_cargo_wide` | Wide pink corduroy cargos | B3-16 | Wide leg, big patch pockets at the thighs, ribs painted. | Pink `#E69AC4`, brown, forest. | | B / E |
+| `pants_workwear_stripe` | Striped wide workwear pants | B2-13 | Wide straight leg, ticking stripe painted, side seam piping, no cuff. | Charcoal `#454852` ticking. | | C / E |
+| `shorts_denim_cuffed` | High-waist cuffed denim shorts | B3-15 | High rise, wide leg that ends above the knee with a wide rolled cuff; belt loops. | Light `#8FB0D6` | Existing `longShorts` can adapt | A / E |
+| `shorts_patterned_knee` | Graphic knee shorts | B1-12 | Knee-length baggy shorts with an all-over print (original: "comic panels"). | Multi-colour | | C / E |
+| `shorts_nylon_baggy` | Shiny nylon shorts | B2-8 (partner) | Baggy to the knee, drawcord waist, elastic cuffs; glossy orange. | Orange `#F26A18` | | B / E |
+| `skirt_pleated_mini_plaid` | Plaid pleated mini | B2-1 (tartan), B3-8 (purple), B3-14 (red), B3-3 (pastel) | Skirt of 8-10 flat wedge pleats, hem 1/3 up the thigh, waist ring. Painted tartan with a bold stripe. Style target B4-1: bigger, flat facets. | Tartan red `#B0222E` + green; pastel pink/lilac `#E8B6CC`; purple `#6B3FA0`. | Layer: tucks under tops; hem flares over thighs; clipping with legs minimal if hem is short. | A / M (pleat ring) |
+| `skirt_pleated_mini_solid` | Solid pleated mini | B4-1 (mint), B4-2 (white) | Same silhouette, solid; B4-1 mint `#8FD8B8`; B4-2 white `#F4F2EA`. | Mint, white, black | | A / E |
+| `skirt_mini_straight` | Straight mini skirt | B2-7 | Slightly A-line, hem mid-thigh, glossy black. | Black `#17171B` | | B / E |
+| `skirt_pencil_lace` | Lace pencil skirt | B2-8 | Knee-length, straight, painted lace pattern (original). | Gold `#D8A04A` + orange | | B / E |
+| `skirt_long_denim_slit` | Long denim skirt with slit | B1-4 | A-line to the ankle with a front slit up to the thigh (two panels), button seam. | Blue `#4B6FA6` | | B / M |
+| `skirt_wide_tartan_long` | Wide tartan skirt-trousers | B3-2 | Hakama-like wide leg skirt to mid-calf; mostly a skirt cone with a centre fold. | Red tartan | | B / M |
+| `skirt_tulle_layer` | Layered tulle skirt | B2-1 | Black under-slip + red ruffle + tulle hem; 3 stacked rings. | Black/red | | C / H |
+
+### 2.9 Socks and legwear (slot `socks`)
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `socks_crew_white` | White crew socks | B1-18, B3-5, B2-2, B1-14-ish | Shows 0.15 head above the shoe or below trousers; ribbed top painted. | White `#F2F2EE` | | A / E |
+| `socks_slouch` | Slouch socks | existing `shortsAndSlouchSocks` | Scrunched rings at the ankle (2 rings). | White, red | | A / E |
+| `socks_knee_black` | Black knee-high socks | B3-14, B2-1 | Fitted to just below the knee, rib painted. | Black | With mini skirts | A / E |
+| `socks_striped` | Striped socks | B3-2 | Horizontal bands; yellow/black. | Yellow/black | | B / E |
+| `socks_checker` | Checkerboard socks | B2-16 | Painted check at the ankle, folded above the shoe. | Black/white | | B / E |
+| `socks_red_crew` | Coloured crew socks | B2-5 | Red crew visible under cuffed jeans. | Red `#C62828` | | B / E |
+| `tights_opaque_colour` | Opaque coloured tights | B2-8 | Colour skin-tight legs, ends in boots. | Red `#D4272F` | Replaces leg skin | B / E |
+| `tights_sheer_lace` | Sheer/fishnet/lace tights | B3-8 | Painted dark mesh over leg skin, with a lace top garter band. | Black | | B / E |
+
+### 2.10 Shoes (slot `shoes`; budget 150 triangles)
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `shoe_sneaker_white_chunky` | Chunky white sneakers | B1-15, B1-20, B1-14, B3-18 (with stripes), B1-7 (yellow/white), B3-9 | Thick sole (soleH x 1.4), padded tongue/collar, laces painted; big toe box. | White `#F4F4F0`, yellow accent, stripes. | A / E |
+| `shoe_sneaker_retro_low` | Retro low trainer | B2-9, B3-3 | Slim profile, suede side panels painted, thin sole. | White + grey | | A / E |
+| `shoe_hightop_canvas` | Canvas high-tops | B2-10, B2-18, B2-15, B2-16, B3-7 (low) | Existing `highTop` (K). Rubber toe cap, ankle patch, white toe sole stripe; ankle goes above the shoe. | Navy `#1F2A52`, black, white, red. | A / E |
+| `shoe_skate_low` | Skate shoes | B2-5, B3-6, B2-2 | Existing `skate`; padded tongue, thick laces, vulcanised sole with side stripe. | Black/white, blue/black. | A / E |
+| `shoe_hightop_basket` | Leather high-top sneakers | B1-11, B3-4 (red) | Big ankle collar with strap, thick sole. | White, red/black. | A / E |
+| `shoe_runner_pink` | Retro runner | B1-12, B1-3 (silver) | Slim runner with swoosh-like side wedge (original "wave"), mesh toe. | Pink/white, silver `#C9CCD3` | B / E |
+| `shoe_dad_chunky_grey` | Chunky dad trainers | B1-16, B2-3, B2-13 | Bulky multi-layer sole, panelled upper painted. | Grey `#9DA2AE` + neon | B / E |
+| `shoe_work_boot_timber` | Work boots | B1-6, B1-10 | Chunky lace boots to the ankle, heavy lug sole (soleH x 1.6), padded collar; stacking trousers overlap. | Wheat nubuck `#C79A57` | A / M |
+| `boot_combat_8eye` **(researched)** | 8/10-eye combat boots | B2-14, B2-16, B3-15, B3-12 (platform variant), B3-8 (red) | Ankle/calf height, 8-10 lace pairs painted, welt stitch yellow, thick bouncy sole, padded collar loop. Colour variants: black (white laces), cherry red. | Black `#17171A`; cherry `#7A1A22`. | A / M |
+| `boot_strap_buckle` | Lace boots with strap | B1-19 | Same as combat boot but with a wrapped belt strap at the ankle (painted white band). | Black + white strap. | C / E |
+| `shoe_derby_chunky` | Chunky derby shoes | B1-18, B3-5, B1-13 | Round-toe lace-up with thick sole and painted yellow stitching. | Black `#18181A`, with a white/yellow toe. | A / E |
+| `shoe_loafer_leather` | Leather loafers | B1-17, B1-13 | Slim, low profile, penny strap painted. | Black `#141418` | B / E |
+| `shoe_platform_mary_jane` | Platform mary janes | B2-1 (mid), B3-12 | Round toe, ankle strap with a buckle, thick platform 1.6x. | Black `#16151A` | S | A / M |
+| `shoe_platform_loafer` | Platform loafers | B2-1 (right) | Chunky platform with penny strap; extreme sole height 0.14 head. | Black | S | B / M |
+| `boot_platform_ankle_strap` | Platform ankle boots | B2-8 | Chunky sole, ankle strap, round toe. | Black | | B / M |
+| `shoe_creeper` **(researched)** | Creeper platform shoes | B3-2 | Sole height about 1.5x shoe height (5-8 cm for a real shoe), thick waffle/crepe sole (side painted with a notch pattern), lace-up round toe, metal-tipped toe; white and black two-tone. | Black/white; sole `#E9E5DA`. | A / M |
+| `boot_overknee_glossy` | Glossy over-the-knee boots | B2-7 | Calf + thigh tube: 8-12 tris extra, slim block heel; sheen painted. | Black | Replaces socks; hides bottoms' lower legs | B / M |
+| `boot_denim_ankle` | Denim ankle boots | B1-4 | Pointed denim boots with heel, over-the-ankle on bare leg. | Denim `#5173A8` | | C / E |
+| `shoe_platform_sandal` | White platform sandals | B1-9 | Thick sole, straps; 3 straps painted. | White | | C / E |
+| `shoe_silver_metallic` | Silver metallic sneakers | B1-3, B2-11 | Same as retro low, metallic sheen. | Silver | | C / E |
+
+### 2.11 Belts, chains and waist items (proposed new `waist` accessory slot)
+
+The current slot list has no belt slot. Either put belts on `wrists`-style slot `waist` (recommended new slot, see tech needs) or paint belts on the bottom. Recommend a new `waist` accessory.
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `belt_thick_big_buckle` | Thick belt with big buckle | B1-3, B1-17, B3-1 (gold round buckle) | 0.07 head wide ring at the waist/hip, round gold buckle (6-8 tris). | Dark brown `#3A241A`; black with gold `#D8A83A` | A / E |
+| `belt_studded` | Studded double-row belt | B2-17, B3-7 | Wide belt with rows of studs (painted). | Brown/black + silver studs | B / E |
+| `belt_skinny_buckle` | Skinny belt with silver buckle | B3-15, B3-4 | Thin belt, rectangle buckle. | Black | B / E |
+| `belt_green_web` | Coloured web belt | B1-8 | Bright webbing with a metal clasp. | Green `#2FA64A` | C / E |
+| `belt_concho` | Concho/round-stud belt | B3-8 | Round silver plates painted around. | Black + silver | C / E |
+| `chain_wallet` | Wallet chain | B2-4, B3-5, B2-14 | Drooping loop from belt loop to pocket; 12 tris; beaded variant (B2-4). | Silver; pink/blue beads | B / M |
+| `waist_flannel_tie` | Flannel tied round the waist | (variant of B3-15 style) | Sleeve knot at the hips with hanging sleeves. | Plaid | C / M |
+| `waist_belt_bag` | Belt bag / fanny pack | B2-1 (black), B4-2 (white) | Small bag at the hip/front; strap ring. | Black, white | A / E |
+
+### 2.12 Wrists, hands (slot `wrists`; 10-40 tris)
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `wrist_watch_digital` | Digital/sport watch | B2-10, B2-18 | Wide square face + strap ring. | Black `#14141A` | | A / E |
+| `wrist_watch_gold` | Metal analog watch | B1-1, B1-5 | Round face + metal band. | Gold/silver | | B / E |
+| `wrist_bands_rainbow` | Rubber rainbow bands | B3-2 | 4-6 thin rings of colour. | Rainbow | | B / E |
+| `wrist_leather_bands` | Leather cuff wristbands | B2-12 | Wide studded cuff. | Black | | B / E |
+| `wrist_bangle_stack` | Bangles / beaded bracelets | B1-2, B2-16 | 3-5 thin rings. | Silver, colours | | B / E |
+| `wrist_arm_warmers` | Arm warmers | B3-3 | Tube from wrist to elbow, ribbed. | Black / grey | | B / E |
+| `hand_gloves_white` | White gloves | B2-1 (mid) | Hand cover (hand mesh recolour). | White | | C / E |
+| `hand_rings` | Rings | many | Tiny bands on fingers. | Silver | | C / E |
+
+### 2.13 Bags (slot `back`; 30-120 tris)
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `bag_backpack_large` | Large black backpack | B2-3, B1-6, B3-14 (school) | Rounded box on the back with straps over the shoulders (two thin prisms), front zip pocket, keychain. | Black `#16161A`; navy; school red. | Over jackets; hoods + long hair clearance (T4). | A / M |
+| `bag_messenger_pins` | Messenger bag with pin badges | B2-10, B2-18 | Cross-body shoulder strap (diagonal prism), flap bag at the hip; painted pin badges (original: circles with stars and skulls). | Olive `#4A5B3B` | Strap over top layers | A / M |
+| `bag_crossbody_sling` | White crossbody sling | B2-4 | Diagonal strap + small pouch at the hip. | White | | B / E |
+| `bag_shoulder_hobo` | Hobo shoulder bag | B3-7, B2-14 | Soft pouch hanging at the hip. | Grey | | B / E |
+| `bag_bucket_small` | Bucket bag | B1-3 | Held in the hand: tall bucket with a top handle. | Burgundy `#5E2B33` | | B / E |
+| `bag_baguette_monogram` | Baguette handbag | B1-4 | Small rectangular bag with a short handle/shoulder strap; original monogram pattern: "double F loops" painted. | Yellow `#F2C21A` | | C / E |
+| `bag_knit_skull_patch` | Knit shoulder bag with skull patch | B2-1 | Soft hanging bag to the hip; patch painted. | Brown `#7E5A55` | | C / E |
+| `bag_cow_strap` | Cow-print strap bag | B1-19 | Narrow strap across the body, small pouch; painted cow pattern. | Black/white | | C / E |
+| `bag_doll_hip` | Doll hung on a bag | B3-2 | Plush doll attached by a loop (see held props). | Blue plush | | C / M |
+| `bag_tote_black` | Tote bag | B3-3 | Open tote held at the side. | Black | | B / E |
+| `bag_plastic_shopping` | Plastic shopping bag | B1-16, B3-... | Held; transparent white with printed text (original "MARKET"). | White | | B / E |
+| `bag_pouch_yellow` | Small pouch | B1-12 | Held by cord. | Yellow | | C / E |
+
+### 2.14 Held props (slot `held`; 40-200 tris)
+
+| id | Name | Photos | Build | Look | Layer/fit | P/D |
+|---|---|---|---|---|---|---|
+| `prop_boombox` | Boombox | B1-1, B1-6 | Wide box with two round speakers (octagon rings), handle, cassette door, tuner slots, antenna. 80-120 tris. Carried on the shoulder or at the side. | Silver `#BFC3CB`, black speaker cones, original badge "TRX". | A / M |
+| `prop_sampler_mpc` | Pad sampler | B1-2 | Flat slab with 4x4 pad grid (16 painted squares), screen, knob, buttons; carried on the shoulder. | Grey `#B9BCC0`, black pads. | B / E |
+| `prop_camcorder` | Camcorder | B1-1, B1-6, B1-9 | Chunky handheld: body box, lens barrel (8-gon), viewfinder, grip strap. | Black/silver | A / M |
+| `prop_compact_camera` | Compact camera | B1-12 | Small box with lens. | Silver | C / E |
+| `prop_map` | Folded city map | B2-3 | Two folded panels with a painted route; held at the chest. | Cream, orange route | C / E |
+| `prop_phone` | Cell phone | B1-4, B3-15 | Slim rectangle; flip variant (2000s). | Black/pink | B / E |
+| `prop_thermos` | Thermos bottle | B3-14 | Cylinder with cap. | Steel | C / E |
+| `prop_handheld_console` | Green handheld console | B4-2 | Wide rounded rectangle with screen and a d-pad; held up to the face. | Green `#2FB05A` | B / E |
+| `prop_skateboard` | Skateboard | B1-15 | Deck 0.8 head wide, 4 wheels (small prisms), grip painted; leaning/under foot. | Black grip, red deck. | B / M |
+| `prop_plush_toy` | Plush toy | B3-2, B3-17 | Round plush on a strap; teal bunny. | Blue/pink | C / M |
+| `prop_paper_bag` | Paper/shopping bag | B1-... | Standard bag. | Kraft | C / E |
+| `prop_star` | Small star | B4-1 | The girl holds a star; a gold star quad. | Gold | C / E |
+
+---
+
+## 3. Graphic tee print ideas (all original)
+
+Paint area: chest panel about 40x40 px of the torso page; one or two colours plus a base. Style: block shapes, thick outlines.
+
+1. **Rooftop radio**: boombox on a rooftop with skyline, text "ON AIR 92.5".
+2. **Bodega cat**: sleepy orange cat on a stack of crates, "OPEN LATE".
+3. **Cartoon kid**: a round-faced kid with a blunt fringe, big eyes, doing a peace sign (original character, not a likeness).
+4. **Ringed planet**: gold ring + stars on cream/purple (B3-1 vibe).
+5. **Kawaii cover**: magazine-cover style girl with pink twin tails, with fake katakana-like decorative marks and a barcode.
+6. **Skull rose**: skull with rose + "NEVER GOOD" in gothic letters (B2-15 vibe).
+7. **Skate eye**: single eye with a flame shape and "STAY ROLLING".
+8. **Tangled coral**: psychedelic coral flowers in pink/teal outlines (B3-16 vibe).
+9. **Stadium 92**: sports typography number 92 and "STADIUM" (no team name).
+10. **Bunny + cherry**: a cartoon rabbit eating cherries (B3-4 vibe).
+11. **Band-style logo tee**: invented band "VELVET MOTORS" with a lightning bolt.
+12. **Cat priestess**: seated cat statue silhouette in gold on purple (B3-6 vibe).
+13. **City map**: subway-style lines and station circles, "ALL LINES".
+14. **Arrow-circle**: blue arrow in a ring with lime stripe (B2-6 vibe).
+15. **Comic hero panel**: halftone original masked hero (red/blue) (B2-18 vibe).
+16. **Faces poster**: duotone portrait of an original bearded poet with glasses and the word "THEATER" replaced by "POETRY" (B2-9 vibe).
+17. **Cassette heart**: cassette tape with a heart window.
+18. **Pixel ghost**: pixel-art ghost with a sheet, cute.
+19. **Wolf moon**: wolf howling at a moon in two colours.
+20. **Pizza orbit**: pizza slice orbiting a planet.
+21. **Pet frog**: bucket-hat frog with sunglasses, "NO RAIN".
+22. **Studded heart**: heart with spikes, "SOFT PUNK".
+23. **Motor club**: racing numbers 7 and 12, checkered flag.
+24. **Retro console**: a handheld game and "PLAYER 2".
+25. **Big number tee**: just a huge outlined "23" (B3-2) or "10" (jersey).
+26. **Ink wash text**: the line "I DON'T CARE" replaced by original "NOT RIGHT NOW" (B3-7 vibe).
+27. **Safe word tee**: "GOOD LUCK" in tall letters.
+28. **Polka dots + arrow**: dotted tee base with lime stripe (B2-6).
+
+Pattern prints (all-overs, painted): tiger stripe, tie-dye bands, tartan (red, blue, pastel), houndstooth, check band, camo, cow, leopard, argyle/jacquard zigzag, polka dots, tile-and-flower, paisley, comic panels, ticking stripes, chevron colour-blocks, original "flame" and "wave" patterns.
+
+---
+
+## 4. Environment props and set dressing
+
+| id | Item | Photos | Description for a modeller |
+|---|---|---|---|
+| `env_boombox_ground` | Boombox on the pavement | B1-6 | Same asset as the held boombox, placed on the kerb, speakers facing out. |
+| `env_payphone` | Payphone on a brick wall | B1-6 | Slim steel box on a post: coin slot, keypad (painted 3x4), handset on a cord hook, small shelf, a top sign "PHONE" (original). |
+| `env_bodega_front` | Bodega front | B1-6 | Corner shop: green awning with scalloped front, painted sign "BODEGA" with an original logo, window with posters, produce stands outside, roll-down gate. Brick upper floors with fire escape. |
+| `env_graffiti_wall` | Graffiti wall | B1-6, B1-7, B1-12, B2-14 | Brick (red `#9C4A3A`) with big bubble letters; speaker mural: stacked speaker boxes with cones painted in black/white outlines on brick (B1-7). Use a texture, not geometry. |
+| `env_brick_wall` | Plain brick/cinder block | B2-14, B2-9 | Flat quad with painted bricks, mortar lines. |
+| `env_lowrider` | Lowrider car | B3-5 | 70s coupe: long body, vinyl landau roof with an oval opera window, wire-spoke wheels with whitewalls, chrome bumper, burgundy/pink paint `#A0284E`, hood ornament; 400-600 tris. |
+| `env_retro_hatchback` | Small retro red hatchback | B2-7 | Boxy 70s compact, round headlights, chrome bumper, plate (original "CM 3"). 300 tris. |
+| `env_taxi_road` | Street with moving traffic | B1-13, B1-15 | Roads: lane markings, crossing bars, taxis as boxes. |
+| `env_bicycle` | Bicycles (city, with basket) | B1-12 | Frame (4 prisms), two wheels (rings), basket, parked in a row. |
+| `env_vending_machines` | Vending machine row | B2-6 | Tall boxes with colourful product grids and lit panels; coin slot. |
+| `env_convenience_store` | Convenience store frontage | B2-... (B1-16) | Glass front, tile wall, bright lights, ad posters, bin. |
+| `env_posters_wall` | Posters / ticket-style airline poster | B3-7, B4-3 | Wall with colourful luggage-tag grid poster (original code cities), band posters; plain quads. |
+| `env_bed_room` | Bed with pink sheets | B4-3 | Low bed with headboard, pillow, pink sheet, bottle, scissors props; poster wall. |
+| `env_wood_door_room` | Wood-panel room with yellow door | B3-6 | Plank wall, door with a hook rail, yellow cupboard door with a mirror panel. |
+| `env_thrift_racks` | Thrift store racks | B2-5, B3-4 | Rail with hung clothes in many colours; mannequin; shoe wall. |
+| `env_mannequin` | Mannequin | B3-4 | Posed mannequin in a printed tee (use the creator for it). |
+| `env_stoop` | Brownstone stoop | B3-8 | Stone steps, ornate carved door frame, iron railing with scrolls (painted). |
+| `env_stairs_rail` | Stairwell with a railing | B3-11 | Grey siding wall, stairs, metal handrail. |
+| `env_rail_guard` | Steel pipe barrier/kerb | B1-15 | White steel hoop railings along a kerb with green/white hazard strips; a place to lean/sit. |
+| `env_izakaya_door` | Wooden shopfront with noren curtains | B2-2 | Sliding glass door, white banner curtains with bold shapes, paper price signs (original text), wooden chair with a blue cushion. |
+| `env_shoe_shelf` | Closet boot shelf | B3-12 | Shelves with rows of boots (can reuse boot meshes). |
+| `env_gold_drape_backdrop` | Photo backdrops | B1-5, B1-10, B1-11, B1-8, B2-11 | Gold crumpled drape, mottled grey/lavender muslin, mottled brown, deep red, studio blue; use as texture planes. |
+| `env_park_plaza` | Park with benches | B3-13, B3-14 | Green grass, paths, brick buildings, trees, benches (wooden slats), planters. |
+| `env_street_crossing` | Tokyo-style crosswalk and storefronts | B1-12, B1-16 | Zebra stripes, shop signs in vertical neon, vending machines, rail, bikes. |
+| `env_gate_planters` | Terracotta tiled patio and planters | B2-9 | Tiles, a big planter pot, brick wall. |
+| `env_balcony_rail` | Wrought-iron balcony | B2-... (B2-17) | Railing with scrolls, sky background, yellow wall. |
+| `env_school_hall` | School corridor | B2-10, B2-18 | Beige wall, grey baseboard, speckled floor. |
+| `env_bench_log` | Log seat | B3-4 | A thick log seat outside a shop. |
+
+Colour/lighting: warm film grain for the East Coast set, daylight blue for Y2K studio, neon night for Tokyo. For the PS1 look use vertex jitter and affine texture warping (engine3d RenderOptions default).
+
+---
+
+## 5. Poses seen (for an animator)
+
+Each pose lists joint intent; "L/R" are the character's. Use the shared skeleton's joint names (neck, shoulder, elbow, wrist, hip, knee, ankle).
+
+| id | Pose | Photos | Key description |
+|---|---|---|---|
+| `pose_squat_crew` | Crew squat | B1-1, B1-19, B3-13, B2-8 | Knees bent ~120 deg, thighs apart, heels up or flat, elbows rest on knees, hands dangle or flash a gesture; torso leans forward; head turned to camera. Variants: one hand to the cheek, one knee up. |
+| `pose_standing_hands_in_pockets` | Hands in pockets | B1-7, B1-5, B1-13, B1-15, B3-8 | Shoulders slightly forward and down, forearms into the pockets at the hip, weight on one leg (hip shifted), head tilted. |
+| `pose_hand_cap_brim` | Hand on cap brim | B1-1, B3-2 | One arm up, hand pinching the brim, other arm relaxed; chin down. |
+| `pose_lean_rail` | Lean on a rail/kerb | B1-15, B3-11 | One shoulder back against a rail, one foot up on a kerb/step, other leg straight; hand in the pocket. |
+| `pose_lean_car` | Lean on a car | B2-7 | Hips on the bumper, arms crossed or one arm across the belly, long legs crossed at the ankles, slight forward chin. |
+| `pose_hands_on_hips_wide` | Hands on hips, wide stance | B1-11, B1-8, B2-11 | Feet shoulder-width apart, thumbs hooked in the waist or hands in back pockets; chin lifted. |
+| `pose_arms_around_shoulders` | Arms around each other | B1-1, B2-11, B3-13 | Group: one arm over the next person's shoulder, lean toward the camera, staggered rows. |
+| `pose_kick_leg_up` | One leg kicked back | B3-12 | Standing on one leg, other knee bent with the foot back, hands tucked in the sleeves, head tilted. |
+| `pose_hand_on_head` | Hand on head | B2-12, B2-11 | One arm lifted with the hand behind the head, other arm hanging; looking sideways. |
+| `pose_look_down_map` | Reading a map | B2-3 | Both hands hold the map at the chest, elbows out, head down. |
+| `pose_arms_up_wave` | Arms up, hands posing | B1-10, B1-5 | Elbows out at shoulder height, hands in gesture (peace, point). |
+| `pose_hands_in_hair` | Hand to hair | B3-1 (anime), B2-8 | One hand touches the hair/shoulder, head tilted, hip out. |
+| `pose_sit_step` | Sitting on a step | B2-2 | Elbows on knees, knees apart, hands clasped, head up. |
+| `pose_sit_bed_slump` | Slumped on a bed | B4-3 | Leaned back on a pillow, knees up, one arm up near the face. |
+| `pose_cradle_hug` | Hands clasped at chest | B4-1 | Both hands together at the chest holding an object (star), shoulders up, smile. |
+| `pose_hold_to_face` | Hold device at the face | B4-2 | Both hands hold a console up, head tilted down, one sleeve dangling. |
+| `pose_shoulder_carry` | Carry on the shoulder | B1-2 | One arm up holding the prop on the shoulder, elbow high, other hand relaxed. |
+| `pose_hold_camera_eye` | Camera up to the eye | B1-1, B1-6 | Elbows tucked, camcorder to one eye. |
+| `pose_cross_arm_fold` | Arms crossed, tucked | B3-7, B2-7 | Arms folded across the belly, shoulders square. |
+| `pose_walk_confident` | Walking toward the camera | B1-3, B2-4 | Long strides with arms swinging, hip roll. |
+| `pose_pointing_toward` | Pointing/gesturing | B1-1 | Hand-signals, fingers forming a gesture (see expression set). |
+| `pose_bend_over_cap` | Bending head down with a cap | B3-13 | Torso bent with the head down, arm dangling. |
+| `pose_hold_lapel` | Holding jacket lapels | B3-8 | Both hands pull the jacket edges open. |
+| `pose_jacket_off_shoulder` | Jacket off shoulders | B1-8, B3-1 | Shoulders rolled back so the jacket slides to the elbows; hands in pockets. |
+
+Pose notes: the PS1/low-poly targets use stiff, big poses with wide silhouettes; strong contrapposto (hip shift) reads well even at 800 triangles.
+
+---
+
+## 6. Combined outfits seen (whole looks for the creator presets)
+
+| id | Look | Photos | Pieces |
+|---|---|---|---|
+| `look_crew_track` | Track-suit crew | B1-1, B1-5 | track jacket + track pants + bucket hat/snapback + gold chain + work boots |
+| `look_overall_girl` | Denim overalls girl | B1-7, B1-9, B1-10 | overalls + tee/rugby shirt/sweatshirt + bucket hat + hoops + chunky sneakers |
+| `look_windbreaker_boy` | Windbreaker + baggy jeans | B1-20, B2-9, B2-15 | windbreaker + tee + baggy jeans + beanie + retro sneakers |
+| `look_varsity_crop` | Varsity crop girl | B1-8 | crop tank + varsity off-shoulder + wide jeans + hoops + belt + white sneakers |
+| `look_puffer_carpenter` | Puffer vest + carpenter jeans | B1-11, B1-14 | puffer vest + crop top + big pocket jeans + high-tops |
+| `look_harajuku_dots` | Polka Harajuku | B1-12, B2-6 | oversized polka shirt + graphic shorts + crochet beanie + pigtails + runners |
+| `look_work_wide` | Workwear wide | B1-13, B1-15, B2-13 | field jacket/suede jacket + overshirt + tee + wide trousers + chunky sneakers + flat cap |
+| `look_tie_dye_street` | Tie-dye neon | B1-16, B1-18 | tie-dye long sleeve + patterned baggy pants + dad trainers + choker |
+| `look_gothic_tartan` | Tartan gothic | B2-1, B3-2, B3-8 | tartan jacket/skirt + platform shoes + bow/choker + gloves |
+| `look_boyband_silver` | Boy band | B2-11 | silver parachute pants + chunky knit + cross chain + chrome sneakers |
+| `look_nerd_2006` | 2006 nerd | B2-10, B2-18 | polo/tee + cargos + messenger bag w/ pins + high-tops + glasses |
+| `look_grunge_cardigan` | Cardigan grunge | B3-7, B3-12, B3-15 | striped sweater/cardigan + cargos or wide jeans + boots/studded belt |
+| `look_preppy_vest` | Sweater vest preppy | B3-9, B3-14 | vest + oxford + pleated skirt + knee socks + headband + backpack |
+| `look_anime_dusk` | Anime dusk | B3-1, B3-3, B4-1 | big motif tee + jacket off shoulders + pleated mini + choker + star earrings |
+| `look_ps1_hoodie` | PS1 target | B4-2 | oversized hoodie + tie + white mini + long thin legs + white chunky sneakers + belt bag + console |
+| `look_y2k_boots` | Mini and boots | B2-7, B2-8 | turtleneck + mini skirt + over-knee boots / platform boots + tiny shades |
+| `look_thrift_denim` | Thrift denim | B2-5, B3-4 | denim varsity + khaki shirt + cuffed jeans + skate shoes + beret |
+| `look_street_crew` | Streetwear crew | B3-17 | anorak/windbreaker + beanie + hoodie + sneakers |
+
+---
+
+## 7. Counts
+
+| Section | Slot | Items |
+|---|---|---|
+| 2.1 | hair | 23 |
+| 2.2 | headwear (head) | 16 |
+| 2.3 | eyewear / earrings / face | 14 |
+| 2.4 | neck | 14 |
+| 2.5 | tops (tees, shirts, knits, sweats) | 34 |
+| 2.6 | outerwear | 17 |
+| 2.7 | full-body (overalls, jumper dress) | 3 |
+| 2.8 | bottoms (trousers, shorts, skirts) | 26 |
+| 2.9 | socks / legwear | 8 |
+| 2.10 | shoes | 18 |
+| 2.11 | belts, chains, waist | 8 |
+| 2.12 | wrists / hands | 8 |
+| 2.13 | bags (back) | 12 |
+| 2.14 | held props | 12 |
+| | **Total wearable/carried items** | **213** |
+
+Also: 28 environment/set items (section 4), 24 poses (section 5), 18 whole looks (section 6), 28 print ideas (section 3), 10 style families (section 1).
+
+---
+
+## 8. Recommended build order
+
+Principle: each group is ~8-12 items that produce at least two complete outfits on their own, using colour channels so one mesh yields many looks. Every group lists the technical need it forces.
+
+### Technical needs (do these once; they affect many items)
+
+- **T1 - Cloth layer system for jackets over tops.** Current tops are single rings with the `under` channel. Add: (a) `neckRing`, `hemRing`, `cuffRing` insets so a tee/hoodie shows under a jacket; (b) a front-open variant (V-opening painted on torso + two flap quads) for zip/button jackets; (c) "layer-1/layer-2" slots of the top part (`top` + `outer`), with the outer mesh scaled ~6% out along ring normals; since there is no depth buffer, use `Node.depthBias` for the inner layer.
+- **T2 - Full-body items.** Overalls/jumper dresses span top and bottom: add a part flag `spans: {top, bottom}`; the creator disables the other slots (but keeps an under-layer top as the "wearing under" choice: overalls need a tee/sweat under them).
+- **T3 - Per-body shapes.** Each item currently fits one body. Create a parametric generator from `TorsoRing`/`LimbRing` of S/L/K so one definition produces 3 shapes (the `shapes:` map in `TopPart`/`BottomPart`).
+- **T4 - Long hair that clears the shoulders.** Add a `hairClearance` check: torso `shoulderX` + collar height defines a keep-out; long hair hangs outside, hoods and bag straps get a "hair inside/out" toggle. Twin tails: fixed ties + physics-free kinks.
+- **T5 - Skirts and pleats.** Pleat ring with N wedges + a hem radius; clipping rule: hem radius at least 1.1x thigh radius at that height; mini length bands (mini, knee, long).
+- **T6 - Platform soles and tall soles.** `soleH` up to 1.8x; lugs, welts painted; stacking: trousers fall over the shoe top (leg ring overlapping the shoe height).
+- **T7 - Hoods and collars.** Hood ring behind the neck (down) and a hood-up mesh (about 14 tris), swapped through the `head` slot; funnel/stand collars as rings.
+- **T8 - Caps with brim variants.** Brim tilt (up/down), backwards flag; snapback/dad/trucker share a crown mesh with different brim.
+- **T9 - Waist/belt slot and bag straps.** New `waist` accessory slot; bag straps as thin prisms following the torso rings (cross-body diagonal).
+- **T10 - Painted texture library.** One shared pattern painter: plaid/tartan, stripes, jacquard, polka dots, denim wash, corduroy ribs, cable knit, nylon sheen, leather sheen, fur streaks, tiger stripes, camo, tie-dye. Parameterised by `top`, `accent`, `under`.
+- **T11 - Print system.** A 40x40 paint region for chest prints, with original designs from section 3.
+
+### Group 1 - "Crew core" (hip hop basics; tests T1, T3, T10) - 12 items
+1. `tee_boxy_oversized` 2. `jacket_track_stripe` 3. `pants_track_sidestripe` 4. `jeans_baggy_wide` 5. `hat_bucket_soft` 6. `hat_snapback_flat` 7. `shoe_sneaker_white_chunky` 8. `neck_gold_medallion` 9. `jacket_windbreaker_colourblock` 10. `socks_crew_white` 11. `shoe_work_boot_timber` 12. `hat_beanie_cuff`
+Outfits: track crew; windbreaker + baggy jeans + beanie; bucket-hat tee + jeans.
+
+### Group 2 - "Overalls and layers" (T1, T2) - 10 items
+1. `overalls_denim_baggy` 2. `overalls_cream_carpenter` 3. `sweat_crew_oversized` 4. `tee_striped_long` 5. `jacket_varsity_leather_sleeve` 6. `tee_crop_tank` 7. `face_earring_hoops` 8. `shoe_work_boot_timber` (done) 9. `jacket_puffer_colourblock` 10. `vest_puffer_sleeveless` 11. `jeans_carpenter_pocket`
+Outfits: denim overalls girl; varsity crop; puffer + carpenter.
+
+### Group 3 - "Skirts, knee socks, preppy" (T5) - 10 items
+1. `skirt_pleated_mini_plaid` 2. `skirt_pleated_mini_solid` 3. `knit_vest_cable` 4. `shirt_oxford_pinstripe` 5. `socks_knee_black` 6. `hat_headband_sport` 7. `bag_backpack_large` 8. `shoe_platform_mary_jane` 9. `hair_long_straight_center` 10. `hair_twin_tails_long` 11. `neck_choker`
+Outfits: preppy; anime pleated look; B4-1 twin tail target.
+
+### Group 4 - "Y2K and anime" (T4, T7) - 10 items
+1. `knit_turtleneck` 2. `skirt_mini_straight` 3. `boot_overknee_glossy` 4. `face_tiny_round_tint` 5. `pants_parachute_shiny` 6. `knit_crewneck_chunky` 7. `neck_long_pendant_cross` 8. `hair_blunt_bob_bangs` 9. `hair_blond_swoop_frosted` 10. `shoe_silver_metallic` 11. `hoodie_oversized`
+Outfits: boy band; mini + over-knee boots; PS1 target hoodie look.
+
+### Group 5 - "Workwear and Japanese street" (T1, T8) - 10 items
+1. `jacket_field_m65` 2. `jacket_suede_boxy` 3. `pants_pleated_wide` 4. `pants_cargo_baggy` 5. `hat_flat_cap_8panel` 6. `shirt_open_collar_print` 7. `shirt_orange_overshirt` 8. `shoe_derby_chunky` 9. `cardigan_plain_black` 10. `hat_trucker_5panel` 11. `shoe_loafer_leather`
+Outfits: wide workwear; cardigan + cream trousers; field jacket + cargos.
+
+### Group 6 - "Grunge, nerd, thrift" - 10 items
+1. `shirt_flannel_plaid` 2. `jacket_corduroy_trucker` 3. `tee_fitted_baby` 4. `pants_cargo_lowrise_zip` 5. `bag_messenger_pins` 6. `shoe_hightop_canvas` 7. `boot_combat_8eye` 8. `face_thick_rect` 9. `belt_studded` 10. `polo_stripe_chest` 11. `jacket_denim_oversized`
+Outfits: 2006 nerd; flannel + shorts + combat boots; thrift denim.
+
+### Group 7 - "Gothic / visual kei / punk" - 9 items
+1. `jacket_tartan_dbl` 2. `shoe_creeper` 3. `jacket_biker_leather` 4. `coat_faux_fur_long` 5. `skirt_tulle_layer` 6. `socks_striped` 7. `tights_sheer_lace` 8. `hat_horned_cap_flat` 9. `hair_visual_kei_layered` 10. `jersey_numbered_football` 11. `chain_wallet`
+
+### Group 8 - "Colour pops and extras" - 10 items
+`pants_moto_panel`, `pants_tiger_print`, `tee_tie_dye_long`, `shirt_polka_oversized`, `hat_beanie_pattern_slouch`, `hat_durag_bandana`, `coat_duffle_toggle`, `jacket_racing_leather`, `shoe_dad_chunky_grey`, `shoe_runner_pink`.
+
+### Group 9 - props and set (parallel to groups 1-4)
+`prop_boombox`, `prop_camcorder`, `env_payphone`, `env_bodega_front`, `env_graffiti_wall`, `env_lowrider`, `prop_sampler_mpc`, `prop_handheld_console`, `env_bed_room`.
+
+### Group 10 - poses
+Squat crew, hands in pockets, lean rail, lean car, hand on cap brim, arms around shoulders first (they carry most photos).
+
+---
+
+## 9. Research notes and follow-ups
+
+Items improved by research (generic retail/style-guide searches; text only):
+- **Overalls (researched):** crossed back straps with metal buttons or buckles at the bib; bib patch pocket; slanted side pockets; back patch pockets; side button openings.
+- **Windbreaker (researched):** hood stowed in the collar; elastic cuffs and hem; drawcord at the hem; two-tone yoke blocks.
+- **Bucket hat (researched):** six triangular panels, low crown (about 7.6 cm), brim about 5 cm, sloping down, sewn eyelets (2 per side), unstructured.
+- **Flat cap (researched):** eight wedge panels meeting at a top button, stiff peak; rounder crown than the plain flat cap.
+- **Duffle coat (researched):** 3-4 toggles with leather/rope loops, large patch pockets (flap optional), square yoke, hood (bucket or flatter), mid-thigh length.
+- **Varsity jacket (researched):** wool body + leather sleeves, ribbed collar/cuffs/waistband, snaps, chenille chest letter.
+- **Parachute/cargo pants (researched):** low rise, baggy, side cargo pockets, drawstring/toggle ankle.
+- **Creeper (researched):** thick uniform sole from heel to toe (about 3-4.5 cm), lace-up round toe; platform soles 5-10 cm for extreme styles.
+
+Still unclear / follow-up looks (search returned only listings without views): the exact back panel layouts of the windbreakers and puffers; how overall straps attach at the back for baggy dropped-crotch styles; side view of the combat boot welt; the back of the biker jacket (belt and rear yoke). Build these from the descriptions above and review in the `character_sheet_test` approval sheets.
+
+Note on research results: one search result page included an embedded instruction to list page facts; it was ignored (not part of the task).
