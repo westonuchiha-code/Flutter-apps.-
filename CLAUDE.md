@@ -139,6 +139,14 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   copy logos, brands, prints or real people, and never commit reference
   images. Models are still built in code with our own tools.
 
+- **Parody Pack exception** (owner's decision, 2026-12-02): the owner chose to
+  make a small set of joke tees that parody real brands (Starbugs, Spotifly,
+  apple worm, Amazoff, Cringles, Nope swoosh, roast bird), after being told
+  the takedown risk. They use the brand's colours and lettering style but are
+  redrawn by us (never traced), always with a changed name and a visual gag,
+  and live in their own `parody` group so they can be removed in one step.
+  Everything else keeps the no-brands, no-logos rule.
+
 - **Creative work uses only this repo's tools** (owner's rule): music,
   voices, pictures and video are made with our packages and apps (chip_synth,
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,

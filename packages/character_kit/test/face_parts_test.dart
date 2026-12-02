@@ -220,4 +220,205 @@ void main() {
       expect(brows.length, greaterThan(4));
     });
   });
+
+  group('face part library: mouths and lips', () {
+    String key(Uint32List px) => base64Encode(px.buffer.asUint8List());
+
+    test('every mouth and lip style shows in every mood, on every family', () {
+      final states = [
+        const FaceState().quantised,
+        for (final m in Mood.values) FaceState.mood(m).quantised,
+        for (final f in FacetFace.values) faceStateOf(f).quantised,
+      ];
+      for (final d in facetBaseDesigns) {
+        final spec = d.toSpec();
+        final plain = [
+          for (final st in states) key(paintFaceState(spec, st, 1)),
+        ];
+        for (final (k, styles) in [
+          ('mouthStyle', mouthStyles),
+          ('lips', lipStyles),
+        ]) {
+          for (final f in styles) {
+            final v = _face(d, {k: f.id});
+            expect(v.validate(), isEmpty);
+            final vs = v.toSpec();
+            var changed = 0;
+            for (final (i, st) in states.indexed) {
+              if (key(paintFaceState(vs, st, 1)) != plain[i]) changed++;
+            }
+            // (Lips change nearly every face; a small or a cat's mouth
+            // and a fang all but a few; a flat mouth is the one at rest.)
+            expect(
+              changed,
+              f.id == 'flat'
+                  ? greaterThan(0)
+                  : greaterThan(states.length * 0.4),
+              reason: '${d.name} ${f.id}',
+            );
+          }
+        }
+      }
+    });
+
+    test('an emotion still shapes a styled mouth', () {
+      for (final f in [...mouthStyles, ...lipStyles]) {
+        final spec = _face(junoDesign, {
+          mouthStyles.contains(f) ? 'mouthStyle' : 'lips': f.id,
+        }).toSpec();
+        final pictures = {
+          for (final m in [
+            null,
+            Mood.joy,
+            Mood.sadness,
+            Mood.surprise,
+            Mood.anger,
+            Mood.pout,
+          ])
+            key(
+              paintFaceState(
+                spec,
+                (m == null ? const FaceState() : FaceState.mood(m)).quantised,
+                1,
+              ),
+            ),
+        };
+        expect(pictures.length, 6, reason: f.id);
+      }
+    });
+
+    test(
+      'lips take a colour; styles survive JSON; unknown ones are caught',
+      () {
+        final neutral = const FaceState().quantised;
+        final d = _face(junoDesign, {
+          'mouthStyle': 'cat',
+          'lips': 'gloss',
+          'lipColor': 0xFFC02840,
+        });
+        expect(junoDesign.face.toJson().keys, isNot(contains('lips')));
+        final back = CharacterDesign.fromJson(
+          jsonDecode(jsonEncode(d.toJson())),
+        );
+        expect(back.toJson(), d.toJson());
+        final again = CharacterDesign.of(d.toSpec(), body: d.body);
+        expect(again.face.mouthStyle, 'cat');
+        expect(again.face.lips, 'gloss');
+        expect(again.face.lipColor, 0xFFC02840);
+        expect(
+          key(paintFaceState(d.toSpec(), neutral, 1)),
+          isNot(
+            key(
+              paintFaceState(
+                _face(d, {'lipColor': 0xFF7E3A6C}).toSpec(),
+                neutral,
+                1,
+              ),
+            ),
+          ),
+        );
+        expect(_face(junoDesign, {'mouthStyle': 'x'}).validate(), isNotEmpty);
+        expect(_face(junoDesign, {'lips': 'x'}).validate(), isNotEmpty);
+        expect(lipColors.length, greaterThanOrEqualTo(5));
+      },
+    );
+  });
+
+  group('face part library: extras, blush, brow colour', () {
+    String key(Uint32List px) => base64Encode(px.buffer.asUint8List());
+    final neutral = const FaceState().quantised;
+
+    test('every extra and blush style draws, alone and together', () {
+      for (final d in facetBaseDesigns) {
+        final seen = {key(paintFaceState(d.toSpec(), neutral, 1))};
+        for (final m in faceMarks) {
+          final v = _face(d, {
+            'marks': [m.id],
+          });
+          expect(v.validate(), isEmpty);
+          expect(
+            seen.add(key(paintFaceState(v.toSpec(), neutral, 1))),
+            isTrue,
+            reason: '${d.name} ${m.id}',
+          );
+        }
+        for (final b in blushStyles) {
+          final v = _face(d, {'blushStyle': b.id});
+          expect(v.validate(), isEmpty);
+          expect(
+            seen.add(key(paintFaceState(v.toSpec(), neutral, 1))),
+            isTrue,
+            reason: '${d.name} ${b.id}',
+          );
+        }
+        final all = _face(d, {
+          'marks': [for (final m in faceMarks.take(maxFaceMarks)) m.id],
+        });
+        expect(all.validate(), isEmpty);
+        for (final m in Mood.values) {
+          paintFaceState(all.toSpec(), FaceState.mood(m).quantised, 1);
+        }
+      }
+    });
+
+    test('a face that never blushes at rest still blushes in a mood', () {
+      final off = _face(junoDesign, {'blushStyle': 'none'}).toSpec();
+      final shy = FaceState.mood(Mood.embarrassment).quantised;
+      expect(
+        key(paintFaceState(off, shy, 1)),
+        key(paintFaceState(junoDesign.toSpec(), shy, 1)),
+      );
+      expect(
+        key(paintFaceState(off, neutral, 1)),
+        isNot(key(paintFaceState(junoDesign.toSpec(), neutral, 1))),
+      );
+    });
+
+    test('brows and paint take a colour; all of it survives JSON', () {
+      final d = _face(keiDesign, {
+        'blushStyle': 'hatch',
+        'browColor': 0xFFE86AA0,
+        'marks': ['stripes', 'moleEye', 'wings'],
+        'markColor': 0xFF3A6AD8,
+      });
+      expect(d.validate(), isEmpty);
+      final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d.toJson())));
+      expect(back.toJson(), d.toJson());
+      final again = CharacterDesign.of(d.toSpec(), body: d.body);
+      expect(again.face.marks, ['stripes', 'moleEye', 'wings']);
+      expect(again.face.browColor, 0xFFE86AA0);
+      expect(again.face.markColor, 0xFF3A6AD8);
+      expect(again.face.blushStyle, 'hatch');
+      final px = key(paintFaceState(d.toSpec(), neutral, 1));
+      for (final change in [
+        {'browColor': 0xFF2A2430},
+        {'markColor': 0xFFE8C030},
+      ]) {
+        expect(
+          key(paintFaceState(_face(d, change).toSpec(), neutral, 1)),
+          isNot(px),
+        );
+      }
+      expect(keiDesign.face.toJson().keys, isNot(contains('marks')));
+      expect(
+        _face(junoDesign, {
+          'marks': ['x'],
+        }).validate(),
+        isNotEmpty,
+      );
+      expect(
+        _face(junoDesign, {
+          'marks': ['star', 'star'],
+        }).validate(),
+        isNotEmpty,
+      );
+      expect(
+        _face(junoDesign, {
+          'marks': [for (final m in faceMarks.take(maxFaceMarks + 1)) m.id],
+        }).validate(),
+        isNotEmpty,
+      );
+      expect(_face(junoDesign, {'blushStyle': 'x'}).validate(), isNotEmpty);
+    });
+  });
 }

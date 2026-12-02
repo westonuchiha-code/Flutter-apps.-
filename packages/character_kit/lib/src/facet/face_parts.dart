@@ -105,6 +105,60 @@ const browStyles = [
   FaceFeature('tapered', 'Tapered wedge'),
 ];
 
+/// The mouth's own shape (in place of the plain one). Every emotion's
+/// mouth keeps to it: see [paintMouthBase] and [paintMouthOver].
+const mouthStyles = [
+  FaceFeature('small', 'Small "o"'),
+  FaceFeature('cat', 'Cat mouth'),
+  FaceFeature('fang', 'One fang'),
+  FaceFeature('flat', 'Flat line'),
+];
+
+/// How the lips are made up (none: only the mouth's line).
+const lipStyles = [
+  FaceFeature('gloss', 'Gloss'),
+  FaceFeature('line', 'Lip line'),
+  FaceFeature('full', 'Both lips'),
+  FaceFeature('tint', 'Soft tint'),
+];
+
+/// Lip colours a creator can offer.
+const lipColors = <(String, int)>[
+  ('Rose', 0xFFD8607A),
+  ('Coral', 0xFFE8705A),
+  ('Cherry', 0xFFC02840),
+  ('Plum', 0xFF7E3A6C),
+  ('Peach', 0xFFEFA088),
+  ('Black', 0xFF2A2430),
+];
+
+/// How the cheeks blush at rest (in place of the soft ovals). An
+/// emotion's blush still comes over any of them.
+const blushStyles = [
+  FaceFeature('none', 'No blush'),
+  FaceFeature('circles', 'Round spots'),
+  FaceFeature('hatch', 'Hatch lines'),
+  FaceFeature('band', 'Across the nose'),
+];
+
+/// The extras a face can have, several at once (up to [maxFaceMarks]).
+const faceMarks = [
+  FaceFeature('frecklesNose', 'Freckles across the nose'),
+  FaceFeature('frecklesHeavy', 'Freckles all over the cheeks'),
+  FaceFeature('moleEye', 'Mole under the eye'),
+  FaceFeature('moleLip', 'Mole by the mouth'),
+  FaceFeature('moleCheek', 'Mole on the cheek'),
+  FaceFeature('stripes', 'Face paint: cheek stripes'),
+  FaceFeature('whiskers', 'Face paint: whiskers'),
+  FaceFeature('star', 'Face paint: a star'),
+  FaceFeature('heart', 'Face paint: a heart'),
+  FaceFeature('plaster', 'A plaster on the nose'),
+  FaceFeature('scar', 'A scar on the cheek'),
+  FaceFeature('wings', 'Eyeliner wings'),
+  FaceFeature('shadow', 'Eye shadow'),
+];
+const maxFaceMarks = 6;
+
 FaceFeature? _named(List<FaceFeature> all, String? id) {
   for (final f in all) {
     if (f.id == id) return f;
@@ -116,6 +170,509 @@ FaceFeature? underEyeStyle(String? id) => _named(underEyeStyles, id);
 FaceFeature? highlightStyle(String? id) => _named(highlightStyles, id);
 FaceFeature? noseStyle(String? id) => _named(noseStyles, id);
 FaceFeature? browStyle(String? id) => _named(browStyles, id);
+FaceFeature? mouthStyle(String? id) => _named(mouthStyles, id);
+FaceFeature? lipStyle(String? id) => _named(lipStyles, id);
+FaceFeature? blushStyle(String? id) => _named(blushStyles, id);
+FaceFeature? faceMark(String? id) => _named(faceMarks, id);
+
+/// Draws the cheek at ([bx], [y]) blushing in [s]'s own style; false if
+/// it has none (the soft ovals are drawn then), and for the cheeks of an
+/// emotion that blushes on a face that does not at rest.
+bool paintBlush(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double bx,
+  double y,
+  double d,
+) {
+  final kind = s.head.blushStyle;
+  if (kind == null) return false;
+  final c = s.palette;
+  final strong = look.blush >= 0.5;
+  switch (kind) {
+    case 'none':
+      // (Nothing at rest; an emotion's blush as on any face.)
+      return !strong;
+    case 'circles':
+      final r = strong ? 3.4 : 2.6;
+      p.ellipse(bx + d * 0.6, y + 1.2, r, r, c.blush);
+      p.rect(
+        bx + d * 0.6 - 1.5,
+        y,
+        bx + d * 0.6 - 0.5,
+        y + 1,
+        mixColor(c.blush, 0xFFFFFFFF, 0.5),
+      );
+    case 'hatch':
+      if (strong) p.ellipse(bx, y, 4.6, 2.3, c.blush, dither: 0.5);
+      for (final o in [-2.4, 0.0, 2.4]) {
+        p.line(bx + o + 0.9, y - 1.6, bx + o - 0.9, y + 1.6, c.blush, width: 1);
+      }
+    case 'band':
+      // One flush from cheek to cheek, over the nose (each side its half).
+      final x0 = d < 0 ? bx - 4 : cx, x1 = d < 0 ? cx : bx + 4;
+      p.rect(x0, y - 1.5, x1, y + 1.5, c.blush, dither: 0.5);
+      p.rect(
+        x0 + 1,
+        y - 0.5,
+        x1 - 1,
+        y + 0.5,
+        c.blush,
+        dither: strong ? 1 : 0.5,
+      );
+      p.ellipse(bx, y, 3.2, strong ? 2.2 : 1.6, c.blush);
+    default:
+      return false;
+  }
+  return true;
+}
+
+/// Draws [s]'s extras on the skin (freckles, moles, face paint, a
+/// plaster, a scar), before the eyes and mouth are drawn over them.
+/// [cheekY], [eyeY], [noseY] and [mouthY] are rows of the face page.
+void paintFaceMarks(
+  Painter p,
+  FacetSpec s,
+  double cx,
+  double cheekY,
+  double eyeY,
+  double noseY,
+  double mouthY,
+  double gap,
+  double ew,
+  double eh,
+) {
+  final h = s.head, c = s.palette;
+  if (h.marks.isEmpty) return;
+  final paint = h.markColor ?? c.accent;
+  final freckle = mixColor(c.skinShade, c.line, 0.5);
+  final mole = mixColor(c.line, c.skinShade, 0.25);
+  void dot(double x, double y, int col) {
+    final rx = x.floorToDouble(), ry = y.floorToDouble();
+    p.rect(rx, ry, rx + 1, ry + 1, col);
+  }
+
+  double cheek(double d) => cx + d * (gap + 0.035 * 64);
+  for (final m in h.marks) {
+    switch (m) {
+      case 'frecklesNose':
+        for (final (i, x) in [-5.5, -3.5, -1.5, 0.5, 2.5, 4.5].indexed) {
+          dot(cx + x, cheekY - 2.4 + (i.isEven ? 0 : 1.2), freckle);
+        }
+      case 'frecklesHeavy':
+        for (final d in [-1.0, 1.0]) {
+          for (final (fx, fy) in [
+            (-3.0, -2.0),
+            (-1.0, -3.2),
+            (1.2, -1.4),
+            (3.2, -2.8),
+            (-2.2, 0.4),
+            (0.4, 1.0),
+            (2.8, 0.2),
+            (4.6, -0.8),
+          ]) {
+            dot(cheek(d) + fx * d, cheekY + fy, freckle);
+          }
+        }
+      case 'moleEye':
+        dot(cx + gap + ew * 0.28, eyeY + eh / 2 + 2.6, mole);
+      case 'moleLip':
+        dot(cx - 5.2, mouthY + 1.6, mole);
+      case 'moleCheek':
+        dot(cheek(1) + 3.4, cheekY + 3.4, mole);
+      case 'stripes':
+        for (final d in [-1.0, 1.0]) {
+          for (final o in [0.0, 2.6]) {
+            p.line(
+              cheek(d) - d * 2.6,
+              cheekY - 1.4 + o,
+              cheek(d) + d * 3.4,
+              cheekY - 0.2 + o,
+              paint,
+              width: 1.3,
+            );
+          }
+        }
+      case 'whiskers':
+        for (final d in [-1.0, 1.0]) {
+          for (final (dy0, dy1) in [(-0.4, -2.6), (0.6, 0.6), (1.6, 3.6)]) {
+            p.line(
+              cheek(d) - d * 0.5,
+              cheekY + dy0,
+              cheek(d) + d * 5.5,
+              cheekY + dy1,
+              mixColor(c.line, c.skinShade, 0.2),
+              width: 1,
+            );
+          }
+        }
+      case 'star':
+        final x = cheek(1).roundToDouble() + 1.5,
+            y = cheekY.roundToDouble() + 1.5;
+        p.rect(x - 0.5, y - 2.5, x + 0.5, y + 2.5, paint);
+        p.rect(x - 2.5, y - 0.5, x + 2.5, y + 0.5, paint);
+        p.rect(x - 1.5, y - 1.5, x + 1.5, y + 1.5, paint);
+        p.rect(
+          x - 0.5,
+          y - 0.5,
+          x + 0.5,
+          y + 0.5,
+          mixColor(paint, 0xFFFFFFFF, 0.6),
+        );
+      case 'heart':
+        final x = cheek(-1).roundToDouble() - 1, y = cheekY.roundToDouble() + 1;
+        p.rect(x - 2, y - 1, x, y + 1, paint);
+        p.rect(x + 1, y - 1, x + 3, y + 1, paint);
+        p.rect(x - 2, y, x + 3, y + 1, paint);
+        p.rect(x - 1, y + 1, x + 2, y + 2, paint);
+        p.rect(x, y + 2, x + 1, y + 3, paint);
+      case 'plaster':
+        // Across the bridge of the nose: a strip, its pad in the middle.
+        final y = ((eyeY + noseY) / 2 + 1).roundToDouble();
+        const strip = 0xFFF0E2C4, pad = 0xFFDCC8A0;
+        p.rect(cx - 4, y - 1, cx + 4, y + 1, strip);
+        p.rect(cx - 1.5, y - 1, cx + 1.5, y + 1, pad);
+        p.rect(cx - 4, y + 1, cx + 4, y + 1.6, c.skinShade);
+      case 'scar':
+        final x = cheek(1) + 1, col = mixColor(c.skinShade, 0xFF9A4040, 0.5);
+        p.line(x - 2, cheekY - 2.6, x + 1.6, cheekY + 3, col, width: 1);
+        p.line(x - 1.6, cheekY + 0.4, x + 0.8, cheekY - 0.6, col, width: 1);
+    }
+  }
+}
+
+/// Draws [s]'s eye make-up round the eye at ([ex], [ey]): the shadow
+/// [under] the eye's own drawing, the liner's wing over it.
+void paintEyeMakeup(
+  Painter p,
+  FacetSpec s,
+  EyeState eye,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d, {
+  required bool under,
+}) {
+  final h = s.head, c = s.palette;
+  if (h.marks.isEmpty) return;
+  if (under && h.marks.contains('shadow')) {
+    // Colour on the lid and a little above it, fading out.
+    final col = h.markColor ?? c.accent;
+    final sx = ex + d * 0.8, sy = ey - eh * 0.12;
+    p.shape(
+      ex - ew,
+      ey - eh * 1.2,
+      ex + ew,
+      sy,
+      (x, y) => _inEllipse(x, y, sx, sy, ew * 0.7, eh * 0.82),
+      col,
+      dither: 0.5,
+    );
+    p.shape(
+      ex - ew,
+      ey - eh * 1.2,
+      ex + ew,
+      sy,
+      (x, y) => _inEllipse(x, y, sx, sy, ew * 0.6, eh * 0.66),
+      col,
+    );
+  }
+  if (!under && h.marks.contains('wings')) {
+    if (eye.happy >= 0.5 || eye.spiral >= 0.5 || _lidDown(eye)) return;
+    final shut = eye.open < 0.15;
+    final ox = ex + d * ew * 0.5, oy = shut ? ey + eh * 0.12 : ey - eh * 0.22;
+    p.poly([
+      (ox - d * 1.8, oy - 1.0),
+      (ox + d * 4.8, oy - eh * 0.36 - 1.6),
+      (ox + d * 0.8, oy + 1.4),
+    ], c.line);
+  }
+}
+
+/// Where an emotion's mouth is, whatever it is drawn as: its corners
+/// (the character's right, then left), the height of its top and bottom
+/// in the middle (the same for a closed line), and whether it is open.
+class _Mouth {
+  const _Mouth(
+    this.xl,
+    this.yl,
+    this.xr,
+    this.yr,
+    this.top,
+    this.bottom, {
+    this.open = false,
+  });
+
+  /// A mouth [w] to each side of [cx], its corners at [y].
+  const _Mouth.even(
+    double cx,
+    double w,
+    double y,
+    this.top,
+    this.bottom, {
+    this.open = false,
+  }) : xl = cx - w,
+       xr = cx + w,
+       yl = y,
+       yr = y;
+  final double xl, yl, xr, yr, top, bottom;
+  final bool open;
+  double get cx => (xl + xr) / 2;
+  double get half => (xr - xl) / 2;
+}
+
+_Mouth _mouthOf(
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double my,
+  double wide,
+) {
+  switch (look.mouth) {
+    case MouthShape.curve:
+      final w = 3.6 * wide * look.mouthWidth;
+      final curve = look.mouthCurve, skew = look.mouthSkew;
+      final open = look.mouthOpen.clamp(0.0, 1.0);
+      final yl = my - (curve - skew) * 2.0, yr = my - (curve + skew) * 2.0;
+      final mid = my + curve * 1.1;
+      if (open < 0.1) return _Mouth(cx - w, yl, cx + w, yr, mid, mid);
+      return _Mouth(
+        cx - w,
+        yl,
+        cx + w,
+        yr,
+        mid - open * 1.4 - (curve > 0 ? curve * 1.3 : 0),
+        mid + open * 4.6 + (curve < 0 ? -curve * 0.6 : 0),
+        open: true,
+      );
+    case MouthShape.rest:
+      return _Mouth.even(cx, 2.8 * wide, my - 0.3, my + 0.5, my + 0.5);
+    case MouthShape.smile:
+      return s.head.eyes == EyeStyle.round
+          ? _Mouth.even(cx, 6.5, my - 2, my - 2, my + 3.8, open: true)
+          : _Mouth.even(cx, 4.6, my - 1.5, my + 1.2, my + 1.2);
+    case MouthShape.talk:
+      return _Mouth.even(
+        cx,
+        3.3 * wide,
+        my + 0.6,
+        my - 2.7,
+        my + 3.9,
+        open: true,
+      );
+    case MouthShape.frown:
+      return _Mouth.even(cx, 3.4 * wide, my + 1.3, my - 0.1, my - 0.1);
+    case MouthShape.smirk:
+      return _Mouth(
+        cx - 3 * wide,
+        my + 0.5,
+        cx + 4.4 * wide,
+        my - 1.9,
+        my + 0.7,
+        my + 0.7,
+      );
+    case MouthShape.pout:
+      return _Mouth.even(cx, 2, my + 0.9, my - 0.5, my - 0.5);
+    case MouthShape.wavy:
+      return _Mouth.even(cx, 4.2, my + 0.2, my + 0.7, my + 0.7);
+    case MouthShape.grit:
+      return _Mouth.even(
+        cx,
+        4.4 * wide,
+        my - 1.6,
+        my - 1.6,
+        my + 2.2,
+        open: true,
+      );
+    case MouthShape.round:
+      return _Mouth.even(cx, 2.3, my + 0.8, my - 2.1, my + 3.7, open: true);
+    case MouthShape.wide:
+      return _Mouth.even(
+        cx,
+        3.8 * wide,
+        my + 1.2,
+        my - 3.2,
+        my + 5.6,
+        open: true,
+      );
+    case MouthShape.teeth:
+      return _Mouth.even(
+        cx,
+        5 * wide,
+        my - 1.5,
+        my - 1.5,
+        my + 2.4,
+        open: true,
+      );
+    case MouthShape.shut:
+      return _Mouth.even(cx, 2.2 * wide, my + 0.15, my - 0.5, my + 0.8);
+    case MouthShape.laugh:
+      return _Mouth.even(cx, 6, my - 2.2, my - 2.2, my + 4.4, open: true);
+    case MouthShape.wail:
+      return _Mouth.even(cx, 4.6, my + 1, my - 1.3, my + 3.8, open: true);
+    case MouthShape.yuck:
+      return _Mouth.even(cx, 4, my + 1, my + 0.3, my + 0.3);
+    case MouthShape.aside:
+      return _Mouth(cx + 0.4, my + 0.5, cx + 4.2, my - 0.6, my + 0.2, my + 0.2);
+  }
+}
+
+/// How wide [s]'s mouth style makes every mouth (1: as drawn).
+double mouthScale(FacetSpec s) => s.head.mouthStyle == 'small' ? 0.7 : 1.0;
+
+/// Draws [look]'s mouth in [s]'s own mouth style, where the style has a
+/// drawing of its own for it (the mouths at rest, and a cat's closed
+/// smiles); false where it has not: the emotion's mouth is then drawn
+/// as ever, and [paintMouthOver] makes it this style's.
+bool paintMouthBase(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double my,
+  double wide,
+  int line,
+) {
+  final kind = s.head.mouthStyle;
+  if (kind == null) return false;
+  final m = _mouthOf(s, look, cx, my, wide);
+  final rest = look.mouth == MouthShape.rest;
+  switch (kind) {
+    case 'small':
+      if (!rest) return false;
+      // A tiny "o": two texels of mouth.
+      final x = cx.roundToDouble(), y = (my + 0.4).roundToDouble();
+      p.rect(x - 1, y - 1, x + 1, y + 1, 0xFF6E2630);
+      p.rect(x - 1, y - 1, x + 1, y, line);
+      return true;
+    case 'flat':
+      if (!rest) return false;
+      p.rect(cx - 2.6 * wide, my - 0.1, cx + 2.6 * wide, my + 0.9, line);
+      return true;
+    case 'cat':
+      // An "ω": the lip dips either side of a point in the middle. Any
+      // closed mouth that is not turned down.
+      final closedCurve =
+          look.mouth == MouthShape.curve && !m.open && look.mouthCurve > -0.2;
+      final smile = look.mouth == MouthShape.smile && !m.open;
+      if (!rest && !closedCurve && !smile) return false;
+      final w = math.max(m.half, 3.0), low = m.bottom + 0.9;
+      p.path(
+        [
+          (m.cx - w, m.yl),
+          (m.cx - w * 0.5, low),
+          (m.cx, low - 1.6),
+          (m.cx + w * 0.5, low),
+          (m.cx + w, m.yr),
+        ],
+        line,
+        width: 1.15,
+      );
+      return true;
+    default:
+      return false;
+  }
+}
+
+/// What [s]'s mouth and lip styles add to [look]'s mouth once it is
+/// drawn: a cat's point in the top lip, a fang, and the lips' make-up
+/// round whatever shape the emotion gave the mouth.
+void paintMouthOver(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double my,
+  double wide,
+  int line,
+) {
+  final h = s.head, c = s.palette;
+  if (h.mouthStyle == null && h.lips == null) return;
+  final m = _mouthOf(s, look, cx, my, wide);
+  const white = 0xFFFFFFFF;
+  if (h.mouthStyle == 'cat' && m.open) {
+    // The top lip comes to a point in the open mouth.
+    p.poly([
+      (m.cx - 1.8, m.top - 0.6),
+      (m.cx + 1.8, m.top - 0.6),
+      (m.cx, m.top + 1.7),
+    ], c.skin);
+    p.path(
+      [(m.cx - 1.8, m.top), (m.cx, m.top + 1.7), (m.cx + 1.8, m.top)],
+      line,
+      width: 1,
+    );
+  }
+  if (h.mouthStyle == 'fang') {
+    // One fang, on the character's left: in an open mouth it hangs from
+    // the top; over a closed one it shows below the line.
+    final fx = (m.cx + m.half * 0.45).roundToDouble();
+    final fy = m.open ? m.top : m.top * 0.55 + m.yr * 0.45 + 0.4;
+    p.poly([(fx - 1, fy), (fx + 1, fy), (fx, fy + 2.2)], white);
+    if (!m.open) p.rect(fx - 1, fy - 0.5, fx + 1, fy + 0.3, line);
+  }
+  final lips = h.lips;
+  if (lips == null) return;
+  final ink = h.lipColor ?? mixColor(c.blush, 0xFFC0304A, 0.5);
+  final w = math.max(1.7, m.half * 0.62);
+  // (A tongue hangs over the lower lip in disgust.)
+  final lower = look.mouth != MouthShape.yuck;
+  final lipY = m.bottom + (m.open ? 0.3 : 0.6);
+  bool lowerLip(double x, double y) =>
+      y >= lipY && _inEllipse(x, y, m.cx, lipY - 0.4, w, 2.4);
+  bool upperLip(double x, double y) =>
+      y <= m.top - (m.open ? 0.2 : 0.5) &&
+      _inEllipse(x, y, m.cx, m.top + 0.2, w * 1.05, 1.9) &&
+      // (The dip of the bow in the middle.)
+      !_inEllipse(x, y, m.cx, m.top - 2.0, 0.8, 1.0);
+  void fill(bool Function(double, double) f, int col, {double dither = 1}) =>
+      p.shape(
+        m.cx - w - 1,
+        m.top - 3,
+        m.cx + w + 1,
+        m.bottom + 4,
+        f,
+        col,
+        dither: dither,
+      );
+  switch (lips) {
+    case 'gloss':
+      if (lower) {
+        fill(lowerLip, ink);
+        // The shine: a light on the lip.
+        final gx = (m.cx - w * 0.35).roundToDouble();
+        p.rect(
+          gx,
+          lipY + 0.1,
+          gx + 1.6,
+          lipY + 1.0,
+          mixColor(ink, white, 0.75),
+        );
+      }
+      fill(upperLip, mixColor(ink, c.skin, 0.45));
+    case 'full':
+      if (lower) fill(lowerLip, ink);
+      fill(upperLip, shadeColor(ink, 0.82));
+    case 'tint':
+      if (lower) fill(lowerLip, mixColor(ink, c.skin, 0.35), dither: 0.5);
+    case 'line':
+      // No colour: the lower lip's outline under the mouth.
+      if (lower) {
+        p.path(
+          [
+            (m.cx - w * 0.8, lipY + 0.9),
+            (m.cx, lipY + 2.0),
+            (m.cx + w * 0.8, lipY + 0.9),
+          ],
+          mixColor(c.skinShade, c.line, 0.35),
+          width: 1,
+        );
+      }
+  }
+}
 
 /// Draws the nose style [s] has chosen, its tip at ([cx], [ny]); false if
 /// it has chosen none (the eye family's hint is drawn then). The head's
