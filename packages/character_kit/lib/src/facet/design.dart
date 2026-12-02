@@ -197,6 +197,8 @@ class CharacterDesign {
     this.colors = const {},
     this.print,
     this.backPrint,
+    this.backName,
+    this.number,
     this.outer,
     this.outerOpen = true,
     this.finishes = const {},
@@ -227,6 +229,11 @@ class CharacterDesign {
 
   /// The print on the back (a `PrintArt` id) of tops that take one.
   final String? backPrint;
+
+  /// The name and number across a jersey's back (the back print
+  /// `name_number`): the character's own name, and the number the chest
+  /// print ends in, if not given.
+  final String? backName, number;
 
   /// Outerwear over the [top]: a top part that can be an outer layer
   /// ([TopPart.isOuter]), by id. Worn open ([outerOpen]) the top shows
@@ -273,6 +280,8 @@ class CharacterDesign {
     colors: colors,
     print: print,
     backPrint: backPrint,
+    backName: backName,
+    number: number,
     finishes: finishes,
   );
 
@@ -290,6 +299,8 @@ class CharacterDesign {
     Map<String, int>? colors,
     String? print,
     String? backPrint,
+    String? backName,
+    String? number,
     String? outer,
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
@@ -307,6 +318,8 @@ class CharacterDesign {
     colors: colors ?? this.colors,
     print: print ?? this.print,
     backPrint: backPrint ?? this.backPrint,
+    backName: backName ?? this.backName,
+    number: number ?? this.number,
     outer: outer ?? this.outer,
     outerOpen: outerOpen ?? this.outerOpen,
     finishes: finishes ?? this.finishes,
@@ -370,6 +383,8 @@ class CharacterDesign {
     'colors': colors,
     if (print != null) 'print': print,
     if (backPrint != null) 'backPrint': backPrint,
+    if (backName != null) 'backName': backName,
+    if (number != null) 'number': number,
     if (outer != null) 'outer': outer,
     if (outer != null) 'outerOpen': outerOpen,
     if (finishes.isNotEmpty)
@@ -420,6 +435,8 @@ class CharacterDesign {
       colors: colors,
       print: j['print'] is String ? j['print'] as String : null,
       backPrint: j['backPrint'] is String ? j['backPrint'] as String : null,
+      backName: j['backName'] is String ? j['backName'] as String : null,
+      number: j['number'] is String ? j['number'] as String : null,
       outer: j['outer'] is String ? j['outer'] as String : null,
       outerOpen: j['outerOpen'] is bool ? j['outerOpen'] as bool : true,
       finishes: {
@@ -568,8 +585,8 @@ class CharacterDesign {
           most = outerOpen ? (most ?? 0) + FacetBudget.shell : outerPart.budget;
         }
         if (p == topPart && most != null && printPanels(spec)) {
-          if (printArt(print) != null) most += FacetBudget.print;
-          if (printArt(backPrint) != null) most += FacetBudget.backPrint;
+          if (frontArtOf(spec) != null) most += FacetBudget.print;
+          if (backArtOf(spec) != null) most += FacetBudget.backPrint;
         }
         if (most != null && spent[p.slot]! > most) {
           out.add('${p.label}: ${spent[p.slot]} triangles (its budget: $most)');
@@ -758,7 +775,9 @@ class CharacterDesign {
       shoes: shoeP.style,
       shoePart: shoeP.paintShoe == null && shoeP.build == null ? null : shoes,
       print: print,
-      backPrint: backPrint,
+      backPrint: backPrint ?? topP.prints?.defaultBack,
+      backName: backName,
+      number: number,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
       finishes: {
         for (final slot in FabricFinish.slots)
@@ -939,6 +958,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     shoePart: s.shoePart,
     print: s.print,
     backPrint: s.backPrint,
+    backName: s.backName,
+    number: s.number,
     accessories: s.accessories,
     sockPart: s.sockPart,
     finishes: s.finishes,

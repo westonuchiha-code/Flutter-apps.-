@@ -46,7 +46,16 @@ export 'src/facet/parts.dart';
 export 'src/facet/presets.dart';
 export 'src/facet/spec.dart';
 export 'src/facet/wardrobe/print_panel.dart'
-    show PrintArt, PrintPlacement, printArt, printArtIds, printPanels;
+    show
+        PrintArt,
+        PrintPlacement,
+        backArtOf,
+        frontArtOf,
+        jerseyBack,
+        printArt,
+        printArtIds,
+        printPanels,
+        wordPrint;
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'

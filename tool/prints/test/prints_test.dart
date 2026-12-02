@@ -29,6 +29,10 @@ void main() {
         'crest_comets_23',
         'crest_river_rats_7',
         'crest_walrus',
+        'slackr_logo',
+        'slackr_brb_never',
+        'slackr_not_trying',
+        'slackr_skate_back',
       ]) {
         expect(ids, contains(want));
       }

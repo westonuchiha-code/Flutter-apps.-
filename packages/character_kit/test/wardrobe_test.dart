@@ -26,6 +26,7 @@ CharacterDesign _baseOf(String body) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('big prints', bigPrintTests);
+  group('jerseys', jerseyTests);
 
   // A body type no garment was ever looked at on: its form is estimated
   // from its joints.
@@ -104,7 +105,14 @@ void main() {
           expect(
             spent,
             lessThanOrEqualTo(
-              p.budget! + (d.outer == null ? 0 : FacetBudget.shell),
+              p.budget! +
+                  (d.outer == null ? 0 : FacetBudget.shell) +
+                  // (A jersey's name and number are a panel cut into it.)
+                  (p.slot == PartSlot.top &&
+                          printPanels(spec) &&
+                          backArtOf(spec) != null
+                      ? FacetBudget.backPrint
+                      : 0),
             ),
             reason: p.id,
           );
@@ -1217,5 +1225,146 @@ void bigPrintTests() {
         expect(o.bodyPage[y * 128 + x], p.bodyPage[y * 128 + x]);
       }
     }
+  });
+}
+
+// Jerseys: a team on the chest, the wearer's name and number behind.
+void jerseyTests() {
+  String rows(PrintArt a) => [
+    for (var y = 0; y < a.h; y++)
+      [for (var x = 0; x < a.w; x++) a.ps1[y * a.w + x] == 0 ? '#' : '.']
+          .join(),
+  ].join('\n');
+
+  test('a jersey has its wearer\'s name and number on the back', () {
+    for (final base in facetBaseDesigns) {
+      final d = wardrobeOutfit('jersey_comets')!.on(base);
+      expect(d.validate(), isEmpty, reason: base.name);
+      expect(d.backPrint, isNull);
+      final spec = d.toSpec();
+      expect(spec.backPrint, jerseyBack);
+      final a = backArtOf(spec)!;
+      expect((a.w, a.h, a.kind), (40, 24, 'back'));
+      // Its own name, and the number its crest ends in.
+      final same = backArtOf(
+        d.copyWith(backName: base.name.toUpperCase(), number: '23').toSpec(),
+      )!;
+      expect(rows(a), rows(same));
+      expect(
+        rows(a),
+        isNot(rows(backArtOf(d.copyWith(number: '7').toSpec())!)),
+      );
+      expect(
+        rows(a),
+        isNot(rows(backArtOf(d.copyWith(backName: 'ACE').toSpec())!)),
+      );
+      // The clean picture is the same design, four times finer.
+      var on = 0;
+      for (var i = 0; i < a.clean.length; i++) {
+        if (a.clean[i] == 0) on++;
+      }
+      final lo = a.ps1.where((i) => i == 0).length;
+      expect(on / 16, closeTo(lo, lo * 0.15));
+    }
+    final named = wardrobeOutfit('jersey_river_rats')!
+        .on(keiDesign)
+        .copyWith(backName: 'Maxwell', number: '4');
+    final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(named)));
+    expect((back.backName, back.number), ('Maxwell', '4'));
+    expect(
+      FacetModel.build(back.toSpec()).bodyPage,
+      FacetModel.build(named.toSpec()).bodyPage,
+    );
+    // Old designs save as they did.
+    expect(junoDesign.toJson().keys, isNot(contains('backName')));
+  });
+
+  test('names fit: bold when short, plain when long, cut at the edge', () {
+    FacetSpec named(String n) =>
+        wardrobeOutfit('jersey_comets')!
+            .on(junoDesign)
+            .copyWith(backName: n)
+            .toSpec();
+    int width(String n) {
+      final a = backArtOf(named(n))!;
+      var lo = a.w, hi = 0;
+      // (The name's rows only.)
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < a.w; x++) {
+          if (a.ps1[y * a.w + x] == 0) {
+            lo = math.min(lo, x);
+            hi = math.max(hi, x + 1);
+          }
+        }
+      }
+      return hi - lo;
+    }
+
+    expect(width('BO'), 11);
+    expect(width('JUNO'), 23);
+    expect(width('MAXWELL'), lessThanOrEqualTo(40));
+    expect(width('BARTHOLOMEW'), lessThanOrEqualTo(40));
+    expect(width('BARTHOLOMEW'), width('BARTHOLO'));
+    // Small letters and odd signs are read as capitals, or left out.
+    expect(
+      rows(backArtOf(named('j.u-n_o'))!),
+      isNot(rows(backArtOf(named(''))!)),
+    );
+    expect(backArtOf(named('')), isNotNull);
+  });
+
+  test('a team word is written on the chest, in one or two lines', () {
+    final one = wardrobeOutfit('shooting_comets')!.on(junoDesign);
+    final two = wardrobeOutfit('shooting_river_rats')!.on(keiDesign);
+    for (final d in [one, two]) {
+      expect(d.validate(), isEmpty);
+      final a = frontArtOf(d.toSpec())!;
+      expect((a.w, a.h), (32, 32));
+      expect(a.ps1.where((i) => i == 0).length, greaterThan(60));
+    }
+    // (The shooting shirt has no name on its back unless asked for.)
+    expect(backArtOf(one.toSpec()), isNull);
+    expect(backArtOf(two.toSpec()), isNotNull);
+    expect(two.toSpec().number, '7');
+    // On pale cloth the letters are dark.
+    final pale = one.copyWith(
+      colors: {...one.colors, ColorChannel.top: 0xFFF4F2EA}
+        ..remove(ColorChannel.topShade),
+    );
+    expect(
+      frontArtOf(pale.toSpec())!.palette.first,
+      isNot(frontArtOf(one.toSpec())!.palette.first),
+    );
+  });
+
+  test('the tank is sleeveless; both dress every body', () {
+    for (final id in ['jersey_basketball_tank', 'shirt_shooting_warmup']) {
+      final part = FacetParts.top(id)!;
+      expect(part.defaultFinish, FabricFinish.redraw);
+      expect(part.colorways.length, greaterThanOrEqualTo(4));
+      for (final base in [...facetBaseDesigns, CharacterDesign.random(11)]) {
+        for (final cw in part.colorways) {
+          final d = wardrobeOutfit('tee_and_jeans')!
+              .on(base)
+              .copyWith(top: id, print: 'crest_comets_23')
+              .withColorway(cw);
+          expect(d.validate(), isEmpty, reason: '$id on ${base.name}');
+          FacetModel.build(d.toSpec());
+        }
+      }
+    }
+    // The tank's arm picture is skin from the shoulder down.
+    final spec = wardrobeOutfit('jersey_comets')!.on(junoDesign).toSpec();
+    final m = FacetModel.build(spec);
+    final skin = spec.palette.skin;
+    var bare = 0;
+    for (var y = 50; y < 86; y++) {
+      for (var x = 2; x < 30; x++) {
+        final c = m.bodyPage[y * 128 + x];
+        final dr = ((c >> 16) & 255) - ((skin >> 16) & 255);
+        if (dr.abs() < 70 && ((c >> 16) & 255) > (c & 255)) bare++;
+      }
+    }
+    expect(bare, greaterThan(36 * 28 * 0.9));
   });
 }

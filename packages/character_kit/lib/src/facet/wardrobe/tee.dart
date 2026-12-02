@@ -158,7 +158,7 @@ void _torso(Painter p, FacetSpec s) {
   chestPrint(s.print)?.paint(p, c, fx, chest + 2.5, c.top);
   // (A big print is a panel of its own; under an open jacket there is
   // no page room for one, and it is painted here, small.)
-  final big = printArt(s.print);
+  final big = frontArtOf(s);
   if (big != null && !printPanels(s)) {
     paintPrintSmall(p, big, fx, chest + 3, c.top);
   }

@@ -271,6 +271,8 @@ class FacetSpec {
     this.shoePart,
     this.print,
     this.backPrint,
+    this.backName,
+    this.number,
     this.outerPart,
     this.outer = const [],
     this.accessories = const {},
@@ -300,6 +302,10 @@ class FacetSpec {
 
   /// The picture printed on the back (a `PrintArt` id), if any.
   final String? backPrint;
+
+  /// The name and number on a jersey's back (`jerseyBack`): its own
+  /// name, and the number its chest print ends in, if not given.
+  final String? backName, number;
 
   /// A jacket worn open over the top (a `TopPart` id) and its shell's
   /// rings, hem to collar (the arms are then the jacket's sleeves).

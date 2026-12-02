@@ -3,7 +3,8 @@
 // look and body, the worst frames and what shows through what.
 //
 //   flutter test tool/layer_clip_scan_test.dart
-//       (--dart-define=LOOKS=crew_track,crew_track_zipped)
+//       (--dart-define=LOOKS=crew_track,crew_track_zipped; a look with
+//       another top under it: crew_track^jersey_basketball_tank)
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puppet_stage/src/cast.dart' show Character, euler;
@@ -25,7 +26,10 @@ void main() {
   test('scan', () async {
     for (final id in looks.split(',')) {
       for (final base in facetBaseDesigns) {
-        final c = await buildFacet(wardrobeOutfit(id)!.on(base).toSpec());
+        final at = id.indexOf('^');
+        var d = wardrobeOutfit(at < 0 ? id : id.substring(0, at))!.on(base);
+        if (at >= 0) d = d.copyWith(top: id.substring(at + 1));
+        final c = await buildFacet(d.toSpec());
         final pc = Character(
           'human',
           c.root,

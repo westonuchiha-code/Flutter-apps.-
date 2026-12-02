@@ -28,7 +28,9 @@ Pixel Forge to edit them.
   clean version has 4 pixels per unit and branches on `p.hi` for extra
   detail). `Pen` (`lib/src/pen.dart`) has shapes (ellipse, poly, capsule...),
   dither / hard-ramp shading, real halftone dots, hatching, outline, drop
-  shadow, distress, 3x5 and 5x7 pixel text (`font.dart`).
+  shadow, distress, 3x5, 4x7 and 5x7 pixel text (`font.dart`; the 4x7 `font4` is the one
+  that still reads at PS1 size, and the characters' jersey names use the
+  same letters).
 
 `make_print_data.dart` writes
 `packages/character_kit/lib/src/facet/wardrobe/print_data.g.dart`: every
