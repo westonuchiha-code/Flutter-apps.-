@@ -12,6 +12,7 @@ import 'hair.dart';
 import 'head.dart';
 import 'paint.dart';
 import 'pieces.dart';
+import 'props.dart';
 import 'rig.dart';
 import 'spec.dart';
 
@@ -81,12 +82,13 @@ class CharacterModel {
       buildLegs(body, p, wd, style);
       buildHead(body, p, shape, style, sw);
       if (spec.plan.animal) buildTail(body, p, style, sw);
-      buildHair(hair, p, shape, style, spec.accessories.any((a) => a.hat));
+      buildHair(hair, p, shape, style, spec.accessories.any((a) => a.hat), sw);
       buildGarmentPieces(cloth, hard, body, p, wd, style, sw);
     }
     buildHands(body, p, wd, style);
     buildFeet(body, p, wd, style);
     buildAccessories(acc, face, hard, p, shape, style, sw);
+    buildProps(acc, hard, p, style, sw);
     final k = p.height / 1.75;
     final parts = <ModelPart>[
       for (final (name, b, bias) in [
@@ -101,9 +103,7 @@ class CharacterModel {
         if (b.triangleCount > 0) ModelPart(name, b.build(), bias * k),
     ];
     final atlas = paintAtlas(spec, wd, style, sw);
-    final heads = {
-      for (final e in Expression.values) e: paintHead(spec, shape, style, e),
-    };
+    final heads = paintHeads(spec, shape, style);
     return CharacterModel._(spec, era, p, parts, atlas, heads);
   }
 }

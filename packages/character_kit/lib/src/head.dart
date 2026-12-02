@@ -49,18 +49,35 @@ class HeadShape {
 
   static List<HeadKey> _keys(BodyPlan plan, double fem) {
     if (plan == BodyPlan.human || plan == BodyPlan.robot) {
-      final j = 1 - 0.16 * fem; // softer, narrower jaw
+      // A softer, narrower jaw for the narrow shape, easing into the
+      // same cheekbones.
+      double j(double f) {
+        final t = ((f - 0.08) / 0.36).clamp(0.0, 1.0);
+        return 1 - 0.16 * fem * (1 - t * t * (3 - 2 * t));
+      }
+
+      final sq = 2.5 - 0.3 * fem; // a squarer jaw for the broad shape
+      double pw(double f) => lerp(sq, 2.5, ((f - 0.17) / 0.19).clamp(0.0, 1.0));
       return [
-        (0.0, 0.07 * j, 0.06, 0.05, 2.0, 0.31, 1),
-        (0.035, 0.15 * j, 0.11, 0.12, 2.0, 0.27, 0),
-        (0.12, 0.26 * j, 0.25, 0.25, 2.1, 0.13, 1),
-        (0.22, 0.325 * j, 0.36, 0.33, 2.4, 0.06, 0),
-        (0.33, 0.355, 0.415, 0.4, 2.6, 0.03, 0),
-        (0.44, 0.372, 0.43, 0.44, 2.7, 0.02, 1),
-        (0.55, 0.38, 0.425, 0.48, 2.8, 0.01, 0),
-        (0.665, 0.386, 0.445, 0.5, 2.8, 0.0, 1),
-        (0.8, 0.362, 0.4, 0.49, 2.5, -0.012, 0),
-        (0.92, 0.262, 0.27, 0.38, 2.3, -0.03, 0),
+        (0.0, 0.1 * j(0), 0.05, 0.05, 2.0, 0.3, 1),
+        (0.035, 0.172 * j(0.035), 0.1, 0.12, 2.2, 0.26, 0),
+        (0.1, 0.255 * j(0.1), 0.2, 0.22, sq, 0.16, 1),
+        (0.17, 0.3 * j(0.17), 0.3, 0.3, sq, 0.095, 0),
+        // The mouth: under the lip, lower lip, the line, upper lip.
+        (0.215, 0.318 * j(0.215), 0.345, 0.33, pw(0.215), 0.066, 1),
+        (0.268, 0.332 * j(0.268), 0.385, 0.36, pw(0.268), 0.048, 1),
+        (0.292, 0.338 * j(0.292), 0.397, 0.375, pw(0.292), 0.042, 1),
+        (0.318, 0.343 * j(0.318), 0.405, 0.39, pw(0.318), 0.037, 1),
+        (0.36, 0.35 * j(0.36), 0.415, 0.41, 2.5, 0.03, 0),
+        // Cheekbones, eyes, brow.
+        (0.44, 0.367, 0.43, 0.44, 2.6, 0.02, 1),
+        (0.5, 0.372, 0.43, 0.46, 2.7, 0.015, 1),
+        (0.55, 0.375, 0.425, 0.48, 2.8, 0.01, 0),
+        (0.6, 0.378, 0.43, 0.49, 2.8, 0.005, 1),
+        (0.645, 0.382, 0.443, 0.5, 2.8, 0.0, 1),
+        (0.72, 0.378, 0.435, 0.5, 2.7, -0.004, 1),
+        (0.8, 0.357, 0.4, 0.49, 2.5, -0.012, 0),
+        (0.92, 0.258, 0.27, 0.38, 2.3, -0.03, 0),
       ];
     }
     // Cartoon and animal heads: a big round cranium, a small jaw.
@@ -107,6 +124,40 @@ class HeadShape {
 
   double y(double f) => (f - chin) * hh;
 
+  /// How far the face stands forward (+) or sinks (-) at [x] (head
+  /// heights from the middle) and height [f], in head heights: brow
+  /// ridge, eye sockets, cheekbones, the mouth and lips, the chin.
+  double relief(double x, double f) {
+    if (plan != BodyPlan.human) return 0;
+    final ax = x.abs();
+    double g(double v, double c, double s) =>
+        math.exp(-(v - c) * (v - c) / (s * s));
+    return (0.02 - 0.009 * fem) *
+            g(f, 0.64, 0.03) *
+            (0.5 + 0.5 * g(ax, 0.16, 0.14)) -
+        0.028 * g(f, 0.552, 0.042) * g(ax, 0.165, 0.08) +
+        0.009 * g(f, 0.43, 0.08) * g(ax, 0.25, 0.11) -
+        0.004 * (1 - fem) * g(f, 0.27, 0.09) * g(ax, 0.27, 0.09) +
+        0.009 * g(f, 0.3, 0.075) * g(ax, 0, 0.2) +
+        (0.004 + 0.004 * fem) * g(f, 0.314, 0.016) * g(ax, 0, 0.08) +
+        (0.005 + 0.004 * fem) * g(f, 0.268, 0.018) * g(ax, 0, 0.07) -
+        0.003 * g(f, 0.292, 0.008) * g(ax, 0, 0.1) -
+        0.012 * g(f, 0.215, 0.025) * g(ax, 0, 0.09) +
+        (0.022 - 0.007 * fem) * g(f, 0.11, 0.055) * g(ax, 0, 0.09) -
+        0.008 * g(f, 0.66, 0.06) * g(ax, 0.34, 0.05);
+  }
+
+  /// [relief] in metres for a head-space point on the front of the head
+  /// (fading out towards the sides).
+  double reliefAt(Vector3 q) {
+    if (plan != BodyPlan.human || q.z <= 0) return 0;
+    final f = q.y / hh + chin;
+    final (hw, _, _, _, _) = at(f);
+    final t = (q.x.abs() / math.max(1e-6, hw * hh)).clamp(0.0, 1.0);
+    final fade = t < 0.8 ? 1.0 : 1 - (t - 0.8) / 0.2;
+    return relief(q.x / hh, f) * hh * fade;
+  }
+
   /// A point on the head's surface at angle [phi] (0 front, π/2 its left)
   /// and height [f], pushed [out] metres outward.
   Vector3 surface(double phi, double f, {double out = 0}) {
@@ -118,7 +169,8 @@ class HeadShape {
       zb * hh + out,
       p,
     );
-    return Vector3(x, y(f), z + zc * hh);
+    final q = Vector3(x, y(f), z + zc * hh);
+    return Vector3(q.x, q.y, q.z + reliefAt(q));
   }
 
   /// Half width of the face picture (the front projection's reach).
@@ -135,19 +187,32 @@ class HeadShape {
   static double hairline(HairStyle style, double phi) {
     if (style == HairStyle.none) return 2;
     final a = phi.abs(); // 0 front .. π back
+    if (style == HairStyle.fade) {
+      // A line-up: dead straight across the forehead, a square corner at
+      // the temple, then down in front of the ear.
+      if (a < 0.78) return 0.8;
+      if (a < 0.9) return lerp(0.8, 0.64, (a - 0.78) / 0.12);
+      if (a < 1.75) return lerp(0.64, 0.52, (a - 0.9) / 0.85);
+      return lerp(0.52, 0.34, ((a - 1.75) / (math.pi - 1.75)).clamp(0, 1));
+    }
     final front = switch (style) {
-      HairStyle.fade => 0.82,
       HairStyle.mohawk => 0.9,
       HairStyle.swept => 0.85,
-      _ => 0.8,
+      HairStyle.afro => 0.83,
+      HairStyle.ponytail || HairStyle.buns => 0.84,
+      _ => 0.81,
     };
     final back = switch (style) {
-      HairStyle.fade || HairStyle.mohawk => 0.36,
+      HairStyle.mohawk => 0.36,
       _ => 0.3,
     };
-    if (a < 0.9) return front + (a / 0.9) * -0.08; // temples a bit lower
+    if (a < 0.9) {
+      // Rounded at the temples.
+      final t = a / 0.9;
+      return front - 0.09 * t * t;
+    }
     if (a < 1.75) {
-      return lerp(front - 0.08, 0.58, (a - 0.9) / 0.85); // above the ears
+      return lerp(front - 0.09, 0.58, (a - 0.9) / 0.85); // above the ears
     }
     return lerp(0.58, back, ((a - 1.75) / (math.pi - 1.75)).clamp(0, 1));
   }
@@ -187,7 +252,7 @@ void buildHead(
   ];
   final from = b.triangleCount;
   final topF = keys.last.$1;
-  loft(
+  final rings = loft(
     b,
     st,
     sides: era.headSides,
@@ -195,6 +260,14 @@ void buildHead(
     capStartBulge: -0.02 * hh,
     capEndBulge: (1 - topF) * hh * 0.9,
   );
+  // Sculpt the face into the front of the loft.
+  for (final ring in rings) {
+    for (final v in ring) {
+      final q = b.position(v) - at;
+      final d = shape.reliefAt(q);
+      if (d != 0) b.move(v, at + Vector3(q.x, q.y, q.z + d));
+    }
+  }
   final hairStyle = p.spec.hair;
   final animal = p.plan.animal;
   final mascot = p.plan == BodyPlan.mascot;
@@ -237,31 +310,58 @@ void buildHead(
 void _nose(SkinBuilder b, Vector3 at, HeadShape s, EraStyle era) {
   final hh = s.hh;
   final w = {J.head: 1.0};
+  final fem = s.fem;
   Vector3 face(double x, double f, double out) {
     final sp = s.surface(0, f);
-    return at + Vector3(x, sp.y, sp.z + out);
+    return at + Vector3(x * hh, sp.y, sp.z + out * hh);
   }
 
-  final top = b.vertex(face(0, 0.6, -0.006 * hh), w);
-  final tip = b.vertex(face(0, 0.43, 0.085 * hh), w);
-  final l = b.vertex(face(0.068 * hh, 0.415, 0.006 * hh), w);
-  final r = b.vertex(face(-0.068 * hh, 0.415, 0.006 * hh), w);
-  final u = b.vertex(face(0, 0.395, 0.03 * hh), w);
-  final inside = face(0, 0.47, -0.05 * hh);
+  // A bridge from between the brows, the tip, the wings and the base.
+  final len = 0.104 - 0.02 * fem, wide = 0.066 - 0.014 * fem;
+  final tipF = 0.432 + 0.006 * fem;
+  final top = b.vertex(face(0, 0.585, -0.004), w);
+  final tip = b.vertex(face(0, tipF, len), w);
+  final l = b.vertex(face(wide, 0.412, 0.004), w);
+  final r = b.vertex(face(-wide, 0.412, 0.004), w);
+  final u = b.vertex(face(0, 0.392, 0.028), w, shade: 0.82);
+  final inside = face(0, 0.47, -0.05);
   final from = b.triangleCount;
   const z = (0.0, 0.0);
-  final tris = era.detail >= 2
-      ? [
-          [top, l, tip],
-          [top, tip, r],
-          [l, u, tip],
-          [tip, u, r],
-        ]
-      : [
-          [top, l, tip],
-          [top, tip, r],
-          [l, r, tip],
-        ];
+  final List<List<int>> tris;
+  if (era.detail >= 2) {
+    final mid = b.vertex(face(0, 0.52, len * 0.42), w);
+    final bl = b.vertex(face(0.03, 0.54, -0.004), w);
+    final br = b.vertex(face(-0.03, 0.54, -0.004), w);
+    final wl = b.vertex(face(wide * 0.92, 0.432, 0.03), w);
+    final wr = b.vertex(face(-wide * 0.92, 0.432, 0.03), w);
+    tris = [
+      [top, bl, mid],
+      [top, mid, br],
+      [bl, l, wl],
+      [br, wr, r],
+      [bl, wl, mid],
+      [br, mid, wr],
+      [mid, wl, tip],
+      [mid, tip, wr],
+      [wl, l, tip],
+      [wr, tip, r],
+      [l, u, tip],
+      [tip, u, r],
+    ];
+  } else if (era.detail == 1) {
+    tris = [
+      [top, l, tip],
+      [top, tip, r],
+      [l, u, tip],
+      [tip, u, r],
+    ];
+  } else {
+    tris = [
+      [top, l, tip],
+      [top, tip, r],
+      [l, r, tip],
+    ];
+  }
   for (final t in tris) {
     b.triangle(t[0], t[1], t[2], z, z, z, slot: Slot.head, inside: inside);
   }
@@ -283,8 +383,8 @@ void _ears(
     final sp = s.surface(side * math.pi / 2, 0.48);
     ball(
       b,
-      at + sp + Vector3(side * 0.012 * hh, 0, -0.06 * hh),
-      Vector3(0.035 * hh, 0.12 * hh, 0.07 * hh) * size,
+      at + sp + Vector3(side * 0.008 * hh, 0, -0.07 * hh),
+      Vector3(0.03 * hh, 0.105 * hh, 0.058 * hh) * size,
       w,
       sides: era.detail >= 2 ? 6 : 4,
       rings: era.detail >= 1 ? 3 : 2,

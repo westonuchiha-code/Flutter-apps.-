@@ -6,6 +6,7 @@ import 'package:pixel_kit/pixel_kit.dart' as pk;
 import 'atlas.dart';
 import 'body.dart';
 import 'era.dart';
+import 'face_paint.dart';
 import 'geometry.dart';
 import 'hair.dart';
 import 'head.dart';
@@ -159,27 +160,48 @@ Uint32List paintAtlas(
       spec.top == Top.crop ||
       spec.top == Top.tank) {
     // Chest and stomach hints on bare skin.
-    final d = shade(skin, 0.86);
-    t.line(0.44, yChest + 0.06, 0.56, yChest + 0.06, d);
-    t.line(0.5, yChest + 0.1, 0.5, yBelt - 0.04, d);
+    final d = shade(skin, 0.84);
+    if (spec.body.shape < 0.5) {
+      t.line(0.44, yChest + 0.06, 0.56, yChest + 0.06, d);
+    }
+    t.line(0.5, yChest + 0.12, 0.5, yBelt - 0.07, shade(skin, 0.9));
+    t.ellipse(0.49, yBelt - 0.06, 0.51, yBelt - 0.035, shade(skin, 0.6));
   }
   if (wd.pantsEnd > 0 || spec.bottom == Bottom.skirt) {
     _paintBottomsTorso(t, spec, yBelt, seed, fine);
   }
   if (spec.top != Top.none) {
-    _paintTop(t, spec, yCollar, yHem, yChest, seed, fine);
+    _paintTop(t, spec, wd, era, yCollar, yHem, yChest, seed, fine);
   }
+  _light(t, era, (u, v) {
+    final sv = 1 - v;
+    final side = math.exp(-math.pow(((u - 0.5).abs() - 0.25) / 0.075, 2));
+    final front = math.exp(-math.pow((u - 0.5) / 0.16, 2));
+    var k = 0.0;
+    // Under the arms, under the chin, the top's shadow on the trousers,
+    // under the chest, between the legs.
+    if (sv > wd.belt && sv < wd.collar) k -= 0.17 * side;
+    if (sv > wd.collar) k -= 0.1 + 0.5 * (sv - wd.collar);
+    if (spec.top != Top.none && sv < wd.topHem) {
+      k -= 0.26 * (1 - (wd.topHem - sv) / 0.06).clamp(0.0, 1.0);
+    }
+    k -=
+        (0.07 + 0.1 * spec.body.shape) *
+        math.exp(-math.pow((sv - wd.chestS + 0.085) / 0.035, 2)) *
+        front;
+    k += 0.05 * math.exp(-math.pow((sv - wd.chestS - 0.02) / 0.06, 2)) * front;
+    if (sv < 0.09) k -= 0.16 * (1 - sv / 0.09);
+    if (wd.band && sv > wd.topHem && sv < wd.topHem + 0.14) {
+      // The body blousing over its waistband.
+      final d = (sv - wd.topHem) / 0.14;
+      k += 0.07 * math.sin(d * math.pi) - 0.1 * (1 - d) * (1 - d);
+    }
+    return k;
+  });
 
   // ---- Arms ----
   final a = Pane(px, s, Atlas.arm);
-  a.fill(animal ? skin : skin);
-  if (!animal && fine) {
-    // Elbow crease and a little muscle shading.
-    a.each(
-      (x, y, c) =>
-          (y - 0.5).abs() < 0.02 && (x - 0.5).abs() < 0.12 ? shade(c, 0.9) : c,
-    );
-  }
+  a.fill(skin);
   final sleeve = wd.sleeveEnd / 2;
   if (sleeve > 0) {
     final top = spec.top == Top.armour ? 0xFF2A2C34 : o.main;
@@ -190,34 +212,72 @@ Uint32List paintAtlas(
     } else if (spec.top == Top.bomber) {
       a.rect(0.62, 0.1, 0.86, 0.22, shade(o.main, 0.8)); // sleeve pocket
       a.rect(0.65, 0.12, 0.83, 0.13, o.accent);
+      a.line(0.7, 0.13, 0.7, 0.22, shade(o.main, 1.5));
     } else if (spec.top == Top.jersey) {
-      a.rect(0, sleeve - 0.07, 1, sleeve - 0.03, o.accent);
+      a.rect(0, sleeve - 0.075, 1, sleeve - 0.02, o.accent);
+      a.rect(0, sleeve - 0.055, 1, sleeve - 0.04, o.trim);
+      a.rect(0.7, 0, 0.8, sleeve - 0.075, mix(o.main, o.trim, 0.85));
+      a.rect(0.735, 0, 0.765, sleeve - 0.075, o.accent);
     }
     if (sleeve >= 0.99) {
-      // Ribbed cuffs and creases at the elbow.
-      a.rect(
-        0,
-        0.93,
-        1,
-        1,
-        spec.top == Top.leather ? shade(top, 0.8) : shade(top, 0.85),
+      // Ribbed cuffs.
+      final cuff = Wardrobe.cuff / 2;
+      final rib = spec.top == Top.bomber
+          ? shade(top, 0.7)
+          : (spec.top == Top.tracksuit ? o.trim : shade(top, 0.82));
+      a.rect(0, cuff, 1, 1, rib);
+      a.each(
+        (x, y, c) =>
+            y > cuff && ((x * a.w).floor() % 3 == 0) ? shade(c, 0.82) : c,
       );
-      for (final yy in [0.46, 0.52, 0.56]) {
-        a.line(0.35, yy, 0.65, yy + 0.02, shade(top, 0.82));
+      if (spec.top == Top.bomber) {
+        a.rect(0, cuff + 0.02, 1, cuff + 0.035, o.accent);
       }
     } else {
-      a.rect(0, sleeve - 0.03, 1, sleeve, shade(top, 0.84)); // hem
+      a.rect(0, sleeve - 0.02, 1, sleeve, shade(top, 0.8)); // hem
     }
-    _folds(a, top, seed, 0, sleeve);
   }
-  if (spec.top == Top.tank) {
-    // Nothing on the arms.
-  }
+  _light(a, era, (u, v) {
+    final sv = v * 2;
+    var k = -0.13 * math.exp(-math.pow((u - 0.25) / 0.13, 2));
+    if (sv < 0.12) k -= 0.1 * (1 - sv / 0.12);
+    if (wd.sleeveEnd > 0 && wd.sleeveEnd < 1.9) {
+      // The sleeve's shadow on the arm.
+      final d = sv - wd.sleeveEnd;
+      if (d > 0 && d < 0.14) k -= 0.24 * (1 - d / 0.14);
+      if (d < 0 && d > -0.1) k -= 0.05;
+    }
+    if (wd.sleeveEnd >= 2) {
+      k += Wardrobe.foldAt(wd.armFolds, sv) / wd.k * 9;
+      if (sv > Wardrobe.cuff - 0.05 && sv < Wardrobe.cuff) k -= 0.12;
+    } else if (sv > wd.sleeveEnd && !animal) {
+      // Bare arms: the biceps, the elbow's crease, the forearm.
+      final front = math.exp(-math.pow((u - 0.5) / 0.14, 2));
+      k += 0.06 * math.exp(-math.pow((sv - 0.55) / 0.2, 2)) * front;
+      k -= 0.08 * math.exp(-math.pow((sv - 0.98) / 0.035, 2)) * front;
+      k += 0.05 * math.exp(-math.pow((sv - 1.25) / 0.16, 2)) * front;
+    }
+    return k;
+  });
 
   // ---- Legs ----
   final l = Pane(px, s, Atlas.leg);
   l.fill(skin);
   _paintLegs(l, spec, wd, seed, fine);
+  _light(l, era, (u, v) {
+    final sv = v * 2;
+    var k = -0.15 * math.exp(-math.pow((u - 0.25) / 0.13, 2));
+    if (sv < 0.15) k -= 0.12 * (1 - sv / 0.15);
+    k += Wardrobe.foldAt(wd.legFolds, sv) / wd.k * 9;
+    final front = math.exp(-math.pow((u - 0.5) / 0.15, 2));
+    k += 0.05 * math.exp(-math.pow((sv - 0.98) / 0.1, 2)) * front;
+    k -= 0.06 * math.exp(-math.pow((sv - 1.12) / 0.05, 2)) * front;
+    if (wd.pantsEnd > 0.05 && wd.pantsEnd < 1.9) {
+      final d = sv - wd.pantsEnd;
+      if (d > 0 && d < 0.14) k -= 0.24 * (1 - d / 0.14);
+    }
+    return k;
+  });
 
   // ---- Hands ----
   final h = Pane(px, s, Atlas.hand);
@@ -237,17 +297,52 @@ Uint32List paintAtlas(
     if (spec.plan != BodyPlan.mascot) h.line(x, 0.72, x, 1, lines);
   }
 
+  _light(h, era, (u, v) => -0.1 * math.exp(-math.pow((u - 0.25) / 0.15, 2)));
+
   // ---- Shoes ----
-  _paintShoes(Pane(px, s, Atlas.shoe), spec, seed);
+  final shoe = Pane(px, s, Atlas.shoe);
+  _paintShoes(shoe, spec, seed);
+  _light(shoe, era, (u, v) => v < 0.2 ? -0.08 : 0.06 * math.sin(v * math.pi));
 
   // ---- Hair strands ----
   final hp = Pane(px, s, Atlas.hair);
   hp.fill(spec.hairColor);
+  final hairLight = mix(spec.hairColor, 0xFFB08860, 0.5);
   hp.each((x, y, c) {
-    final n = _noise((x * 31).floor(), 0, seed);
-    final band = math.exp(-math.pow((y - 0.28) / 0.12, 2)) * 0.35;
-    final k = 0.82 + n * 0.3 + band * (fine ? 1 : 0.6);
-    return shade(c, k);
+    final ix = (x * hp.w).floor(), iy = (y * hp.h).floor();
+    switch (spec.hair) {
+      case HairStyle.fade:
+        // The scalp shell: v 1 is the hairline, 0 the crown. Skin shows
+        // through low on the sides and back (the fade); the front edge
+        // stays crisp. Fine rings of waves on top.
+        final phi = (x * 2 - 1) * math.pi;
+        final up = ((1 - y) / 0.55).clamp(0.0, 1.0);
+        final a = phi.abs() < 0.86 ? 1.0 : 0.12 + 0.88 * up * up * (3 - 2 * up);
+        final wave = fine ? 0.94 + 0.1 * math.sin(y * 34 + x * 9) : 1.0;
+        return mix(skin, shade(c, wave), a);
+      case HairStyle.afro:
+        // Tight curls: a speckle of light and dark.
+        final n = _noise(ix, iy, seed), m = _noise(ix ~/ 2, iy ~/ 2, seed + 7);
+        final top = math.exp(-math.pow((y - 0.68) / 0.25, 2));
+        return mix(
+          shade(c, 0.8 + m * 0.3),
+          hairLight,
+          n * n * 0.35 + top * (0.2 + 0.3 * n),
+        );
+      case HairStyle.locs:
+        // Twisted segments down each strand.
+        final seg = math.sin(y * math.pi * 11 + x * 5);
+        return mix(
+          shade(c, 0.8 + 0.25 * seg.abs()),
+          hairLight,
+          seg > 0.75 ? 0.35 : 0.0,
+        );
+      case _:
+        final n = _noise((x * 31).floor(), 0, seed);
+        final band = math.exp(-math.pow((y - 0.28) / 0.12, 2)) * 0.45;
+        final k = 0.8 + n * 0.3;
+        return mix(shade(c, k), hairLight, band * (fine ? 0.8 : 0.5) * n);
+    }
   });
 
   // ---- Cloth pieces: main, bottoms, trim, accent columns ----
@@ -292,6 +387,43 @@ Uint32List paintAtlas(
   return px;
 }
 
+/// Paints light and shade into a pane (u around, v along; [extra] adds
+/// to the brightness): turned from the light at the back, plus whatever
+/// the part knows about its own folds and overhangs. PS2 / GameCube gets
+/// smooth gradients, N64 a little stronger and softer, PS1 hard dithered
+/// steps.
+void _light(Pane p, EraStyle era, double Function(double u, double v) extra) {
+  final crunchy = era.detail == 0;
+  final gain = era.detail == 1 ? 1.15 : 1.0;
+  for (var y = p.y0; y < p.y1; y++) {
+    for (var x = p.x0; x < p.x1; x++) {
+      final u = (x - p.x0 + 0.5) / p.w, v = (y - p.y0 + 0.5) / p.h;
+      var k =
+          (0.11 * math.cos(2 * math.pi * (u - 0.5)) -
+              0.05 +
+              extra(u, v) * 1.3) *
+          gain;
+      if (crunchy) {
+        // Three or four flat tones, checkered where they meet.
+        final d = ((x + y) & 1) == 0 ? 0.025 : -0.025;
+        k = ((k + d) / 0.09).round() * 0.09;
+      }
+      final c = p.px[y * p.size + x];
+      p.px[y * p.size + x] = k >= 0
+          ? mix(c, 0xFFFFFFFF, (k * 0.9).clamp(0.0, 0.5))
+          : mix(c, _shadow(c), (-k * 1.7).clamp(0.0, 0.85));
+    }
+  }
+}
+
+/// The colour [c] falls to in shade: darker and a little cooler.
+int _shadow(int c) => pk.argb(
+  255,
+  _c((pk.redOf(c) * 0.42).round()),
+  _c((pk.greenOf(c) * 0.42).round()),
+  _c((pk.blueOf(c) * 0.5 + 6).round()),
+);
+
 /// Soft diagonal fold lines on cloth.
 void _folds(Pane p, int c, int seed, double from, double to) {
   final d = shade(c, 0.86);
@@ -317,8 +449,16 @@ void _paintBottomsTorso(
   if (spec.bottom == Bottom.jeans || spec.bottom == Bottom.baggy) {
     _denim(t, seed, yBelt, 1);
     // Back pockets and the fly.
-    t.rect(0.06, yBelt + 0.1, 0.17, yBelt + 0.22, shade(c, 0.85));
-    t.rect(0.83, yBelt + 0.1, 0.94, yBelt + 0.22, shade(c, 0.85));
+    final stitch = mix(c, 0xFFE0A050, 0.6);
+    for (final x in [0.06, 0.83]) {
+      t.rect(x, yBelt + 0.1, x + 0.11, yBelt + 0.22, shade(c, 0.85));
+      t.line(x, yBelt + 0.1, x + 0.11, yBelt + 0.1, stitch);
+      t.line(x + 0.02, yBelt + 0.14, x + 0.055, yBelt + 0.17, stitch);
+      t.line(x + 0.055, yBelt + 0.17, x + 0.09, yBelt + 0.14, stitch);
+    }
+    // Front pockets.
+    t.line(0.3, yBelt + 0.04, 0.36, yBelt + 0.11, stitch);
+    t.line(0.7, yBelt + 0.04, 0.64, yBelt + 0.11, stitch);
     t.line(0.52, yBelt + 0.04, 0.52, 0.94, shade(c, 0.75));
   }
   if (spec.bottom != Bottom.track && spec.bottom != Bottom.skirt) {
@@ -352,6 +492,8 @@ void _denim(Pane p, int seed, double from, double to) {
 void _paintTop(
   Pane t,
   CharacterSpec spec,
+  Wardrobe wd,
+  EraStyle era,
   double yCollar,
   double yHem,
   double yChest,
@@ -366,7 +508,15 @@ void _paintTop(
   final dark = shade(main, 0.8);
   switch (top) {
     case Top.tee || Top.crop:
-      t.rect(0, yCollar, 1, yCollar + 0.025, shade(main, 0.85)); // collar band
+      if (top == Top.crop) {
+        // A scooped neck.
+        t.ellipse(0.36, yCollar - 0.07, 0.64, yCollar + 0.085, dark);
+        t.ellipse(0.375, yCollar - 0.07, 0.625, yCollar + 0.07, spec.skin);
+        t.rect(0, yCollar, 0.36, yCollar + 0.02, dark);
+        t.rect(0.64, yCollar, 1, yCollar + 0.02, dark);
+      } else {
+        t.rect(0, yCollar, 1, yCollar + 0.025, shade(main, 0.85));
+      }
       t.rect(0, yHem - 0.02, 1, yHem, dark);
     case Top.tank:
       // Arm holes and a scoop neck.
@@ -374,15 +524,26 @@ void _paintTop(
       t.ellipse(0.67, yCollar - 0.02, 0.83, yChest + 0.04, spec.skin);
       t.ellipse(0.4, yCollar - 0.06, 0.6, yCollar + 0.09, spec.skin);
     case Top.jersey:
-      t.rect(0, yCollar, 1, yCollar + 0.03, o.accent);
+      // Mesh, contrast side panels, a V neck with a double trim.
+      if (fine) {
+        t.each((x, y, c) {
+          if (y < yCollar || y > yHem) return c;
+          final ix = (x * t.w).floor(), iy = (y * t.h).floor();
+          return (ix + iy).isEven && iy.isEven ? shade(c, 0.9) : c;
+        });
+      }
+      for (final x in [0.25, 0.75]) {
+        t.rect(x - 0.035, yCollar + 0.06, x + 0.035, yHem, o.trim);
+        t.rect(x - 0.012, yCollar + 0.06, x + 0.012, yHem, o.accent);
+      }
+      t.rect(0, yCollar, 1, yCollar + 0.028, o.accent);
       t.polygon([
-        (0.43, yCollar),
-        (0.57, yCollar),
-        (0.5, yCollar + 0.1),
+        (0.455, yCollar),
+        (0.545, yCollar),
+        (0.5, yCollar + 0.07),
       ], spec.skin);
-      t.rect(0.2, yCollar + 0.05, 0.25, yHem, o.trim);
-      t.rect(0.75, yCollar + 0.05, 0.8, yHem, o.trim);
-      t.rect(0, yHem - 0.03, 1, yHem, o.accent);
+      t.rect(0, yHem - 0.035, 1, yHem, o.accent);
+      t.rect(0, yHem - 0.024, 1, yHem - 0.014, o.trim);
     case Top.hoodie:
       t.rect(0, yHem - 0.045, 1, yHem, dark); // ribbed waistband
       // Kangaroo pocket.
@@ -402,7 +563,9 @@ void _paintTop(
     case Top.bomber || Top.leather:
       final leather = top == Top.leather;
       // Open front: the shirt underneath, zip edges.
-      final half = leather ? 0.05 : 0.04;
+      final half = era.torsoSides >= 12
+          ? wd.openHalf(era.torsoSides) - 0.6 / t.w
+          : 0.065;
       t.rect(0.5 - half, yCollar, 0.5 + half, yHem, o.trim);
       t.line(
         0.5 - half,
@@ -436,9 +599,40 @@ void _paintTop(
         t.rect(0.67, yChest - 0.05, 0.7, yHem - 0.1, shade(main, 1.25));
       } else {
         // Ribbed hem and collar with stripes.
-        t.rect(0, yHem - 0.05, 1, yHem, shade(main, 0.75));
-        t.rect(0, yHem - 0.035, 1, yHem - 0.025, o.accent);
-        t.rect(0.58, yChest - 0.02, 0.66, yChest + 0.05, o.accent); // patch
+        t.rect(0, yHem - 0.055, 1, yHem, shade(main, 0.7));
+        t.each(
+          (x, y, c) =>
+              y > yHem - 0.055 && y < yHem && (x * t.w).floor() % 3 == 0
+              ? shade(c, 0.75)
+              : c,
+        );
+        t.rect(0, yHem - 0.04, 1, yHem - 0.031, o.accent);
+        t.rect(0, yHem - 0.022, 1, yHem - 0.013, o.accent);
+        t.rect(0.6, yChest - 0.03, 0.68, yChest + 0.03, o.accent); // patch
+        t.rect(0.62, yChest - 0.015, 0.66, yChest + 0.015, shade(main, 1.2));
+        // Satin: a sheen down each side of the chest, slash pockets.
+        t.each((x, y, c) {
+          if (y < yCollar + 0.04 || y > yHem - 0.06) return c;
+          final sh =
+              math.exp(-math.pow((x - 0.36) / 0.03, 2)) +
+              math.exp(-math.pow((x - 0.64) / 0.03, 2)) +
+              math.exp(-math.pow((x - 0.08) / 0.04, 2)) +
+              math.exp(-math.pow((x - 0.92) / 0.04, 2));
+          return (x - 0.5).abs() < half + 0.01
+              ? c
+              : mix(c, 0xFF8A90A8, 0.22 * sh);
+        });
+        t.line(0.3, yHem - 0.19, 0.34, yHem - 0.09, shade(main, 0.5));
+        t.line(0.7, yHem - 0.19, 0.66, yHem - 0.09, shade(main, 0.5));
+        // The tee underneath: its collar.
+        t.rect(0.5 - half, yCollar, 0.5 + half, yCollar + 0.05, spec.skin);
+        t.rect(
+          0.5 - half,
+          yCollar + 0.05,
+          0.5 + half,
+          yCollar + 0.062,
+          shade(o.trim, 0.82),
+        );
       }
       t.rect(
         0,
@@ -448,10 +642,23 @@ void _paintTop(
         leather ? shade(main, 0.7) : o.accent,
       );
     case Top.tracksuit:
-      t.line(0.5, yCollar, 0.5, yHem, o.trim);
-      t.rect(0.22, yCollar + 0.02, 0.25, yHem, o.trim);
-      t.rect(0.75, yCollar + 0.02, 0.78, yHem, o.trim);
-      t.rect(0, yCollar, 1, yCollar + 0.035, o.trim);
+      // A zip with its pull, piping from the shoulders, a chest badge.
+      t.rect(0.492, yCollar, 0.508, yHem, shade(main, 0.7));
+      t.line(0.5, yCollar, 0.5, yHem, 0xFFD0D4DC);
+      t.rect(0.488, yCollar + 0.05, 0.512, yCollar + 0.075, 0xFFE8EAF0);
+      t.rect(0.22, yCollar + 0.02, 0.245, yHem, o.trim);
+      t.rect(0.755, yCollar + 0.02, 0.78, yHem, o.trim);
+      t.polygon([
+        (0.6, yChest - 0.03),
+        (0.66, yChest - 0.03),
+        (0.63, yChest + 0.02),
+      ], o.trim);
+      t.rect(0, yHem - 0.045, 1, yHem, shade(main, 0.82));
+      t.each(
+        (x, y, c) => y > yHem - 0.045 && y < yHem && (x * t.w).floor() % 3 == 0
+            ? shade(c, 0.8)
+            : c,
+      );
       t.rect(0, yHem - 0.03, 1, yHem, dark);
     case Top.armour || Top.none:
   }
@@ -582,12 +789,14 @@ void _paintLegs(Pane l, CharacterSpec spec, Wardrobe wd, int seed, bool fine) {
         });
         l.line(0.75, 0, 0.75, end, shade(c, 0.72));
         l.line(0.25, 0.05, 0.25, end, shade(c, 0.8));
-        final folds = spec.bottom == Bottom.baggy ? 5 : 2;
-        for (var i = 0; i < folds; i++) {
-          final y = end - 0.03 - i * 0.045;
-          l.line(0.3, y, 0.5, y - 0.02, shade(c, 0.78));
-          l.line(0.5, y - 0.02, 0.72, y + 0.005, shade(c, 0.78));
+        // Whiskers at the hip, stitching, a worn hem.
+        for (var i = 0; i < 3; i++) {
+          l.line(0.36, 0.05 + i * 0.03, 0.6, 0.035 + i * 0.03, shade(c, 1.18));
         }
+        l.line(0.77, 0, 0.77, end, mix(c, 0xFFE0A050, 0.55));
+        final hemY = math.min(1.0, end) - 0.02;
+        l.rect(0, hemY, 1, 1, shade(c, 1.15));
+        l.line(0, hemY, 1, hemY, mix(c, 0xFFE0A050, 0.6));
       case Bottom.cargo:
         l.rect(0.63, 0.26, 0.88, 0.44, shade(c, 0.9));
         l.rect(0.63, 0.26, 0.88, 0.29, shade(c, 0.78));
@@ -702,21 +911,112 @@ Uint32List paintHead(
   HeadShape shape,
   EraStyle era,
   Expression e,
+) => paintHeads(spec, shape, era)[e]!;
+
+/// The head texture for every expression (they share the skin's shading
+/// and the hairline, painted once).
+Map<Expression, Uint32List> paintHeads(
+  CharacterSpec spec,
+  HeadShape shape,
+  EraStyle era,
 ) {
+  if (spec.plan != BodyPlan.human) {
+    return {
+      for (final e in Expression.values)
+        e: _paintCreatureHead(spec, shape, era, e),
+    };
+  }
   final f = era.faceSize;
-  final px = Uint32List(f * f);
+  final base = Uint32List(f * f);
   final skin = spec.skin;
-  final hairC = spec.hairColor;
-  final animal = spec.plan.animal;
-  final light = animal
-      ? (spec.plan == BodyPlan.bear
-            ? mix(skin, 0xFFE8D0A8, 0.45)
-            : mix(skin, 0xFFFFF8F0, 0.78))
-      : mix(skin, 0xFFFFFFFF, 0.2);
-  final face = Pane(px, f, const UvRect(0, 0, HeadTex.faceU, 1));
   final seed = stableHash(spec.name);
-  // Swatches column.
-  Pane(px, f, const UvRect(HeadTex.faceU, 0, 1, 0.25)).fill(skin);
+  _headSwatches(base, f, spec, mix(skin, 0xFFFFFFFF, 0.2));
+  final half = shape.faceHalf / shape.hh;
+  Pane(base, f, const UvRect(0, 0, HeadTex.faceU, 1)).fill(skin);
+  final fc = FaceCanvas(base, f, half);
+  paintSkin(fc, spec, shape, era);
+  // Hair on the scalp, following the hairline.
+  final style = spec.hair;
+  final hc = spec.hairColor;
+  if (style != HairStyle.none) {
+    fc.paint(-half, 0.4, half, 1, (x, fv, c) {
+      final (hw, _, _, _, _) = shape.at(fv);
+      final sn = (x / math.max(0.05, hw)).clamp(-1.0, 1.0);
+      final phi = math.asin(sn);
+      final line = HeadShape.hairline(style, phi);
+      if (fv < line) {
+        // A soft shadow under the hairline (not under a razor-cut one).
+        if (style == HairStyle.fade) return c;
+        final d = (line - fv) / 0.035;
+        return d < 1 ? mix(c, shade(skin, 0.6), 0.3 * (1 - d)) : c;
+      }
+      final n = _noise((x * 300).floor(), (fv * 60).floor(), seed);
+      if (style == HairStyle.fade || style == HairStyle.mohawk) {
+        // Short at the sides: skin shows through. The front is cut sharp.
+        final depth = ((fv - line) / 0.1).clamp(0.0, 1.0);
+        final a = phi.abs() < 0.86 ? 1.0 : 0.3 + 0.7 * depth;
+        return mix(c, shade(hc, 0.92 + 0.12 * n), a);
+      }
+      return shade(hc, 0.86 + 0.22 * n);
+    });
+    // Sideburns for short hair.
+    if (spec.body.shape < 0.5 &&
+        (style == HairStyle.fade ||
+            style == HairStyle.spiky ||
+            style == HairStyle.swept)) {
+      fc.paint(-half, 0.46, half, 0.66, (x, fv, c) {
+        final (hw, _, _, _, _) = shape.at(fv);
+        final edge = x.abs() / math.max(0.05, hw);
+        if (edge < 0.9) return c;
+        return mix(c, hc, 0.75 * ((fv - 0.46) / 0.14).clamp(0.0, 1.0));
+      });
+    }
+  }
+  paintFacialHair(fc, spec, shape, seed);
+  // Features are drawn larger and shrunk (smooth edges), except on PS1,
+  // where the pixels stay hard.
+  final ss = era.detail == 0 ? 1 : 3;
+  final out = <Expression, Uint32List>{};
+  for (final e in Expression.values) {
+    if (ss == 1) {
+      final px = Uint32List.fromList(base);
+      paintFeatures(FaceCanvas(px, f, half), spec, shape, e, era);
+      out[e] = px;
+      continue;
+    }
+    final n = f * ss;
+    final big = Uint32List(n * n);
+    for (var y = 0; y < n; y++) {
+      final row = (y ~/ ss) * f;
+      for (var x = 0; x < n; x++) {
+        big[y * n + x] = base[row + x ~/ ss];
+      }
+    }
+    paintFeatures(FaceCanvas(big, n, half), spec, shape, e, era);
+    final px = Uint32List.fromList(base);
+    final w = (f * HeadTex.faceU).round();
+    for (var y = 0; y < f; y++) {
+      for (var x = 0; x < w; x++) {
+        var r = 0, g = 0, b = 0;
+        for (var j = 0; j < ss; j++) {
+          for (var i = 0; i < ss; i++) {
+            final c = big[(y * ss + j) * n + x * ss + i];
+            r += (c >> 16) & 255;
+            g += (c >> 8) & 255;
+            b += c & 255;
+          }
+        }
+        final q = ss * ss;
+        px[y * f + x] = pk.argb(255, r ~/ q, g ~/ q, b ~/ q);
+      }
+    }
+    out[e] = px;
+  }
+  return out;
+}
+
+void _headSwatches(Uint32List px, int f, CharacterSpec spec, int light) {
+  Pane(px, f, const UvRect(HeadTex.faceU, 0, 1, 0.25)).fill(spec.skin);
   Pane(
     px,
     f,
@@ -724,7 +1024,26 @@ Uint32List paintHead(
   ).fill(_hairSwatch(spec));
   Pane(px, f, const UvRect(HeadTex.faceU, 0.5, 1, 0.75)).fill(light);
   Pane(px, f, const UvRect(HeadTex.faceU, 0.75, 1, 1)).fill(0xFF1E1618);
+}
 
+/// Heads that aren't people: animals, mascots, a robot's face screen.
+Uint32List _paintCreatureHead(
+  CharacterSpec spec,
+  HeadShape shape,
+  EraStyle era,
+  Expression e,
+) {
+  final f = era.faceSize;
+  final px = Uint32List(f * f);
+  final skin = spec.skin;
+  final animal = spec.plan.animal;
+  final light = animal
+      ? (spec.plan == BodyPlan.bear
+            ? mix(skin, 0xFFE8D0A8, 0.45)
+            : mix(skin, 0xFFFFF8F0, 0.78))
+      : mix(skin, 0xFFFFFFFF, 0.2);
+  final face = Pane(px, f, const UvRect(0, 0, HeadTex.faceU, 1));
+  _headSwatches(px, f, spec, light);
   if (spec.plan == BodyPlan.robot) {
     _robotFace(face, spec, e);
     return px;
@@ -735,7 +1054,7 @@ Uint32List paintHead(
   double fy(double fv) => 1 - fv;
 
   face.fill(skin);
-  // Soft modelling: darker towards the edges, under the brow, under the chin.
+  // Soft modelling: darker towards the edges and under the chin.
   face.each((x, y, c) {
     final xx = (x - 0.5) * 2 * (half / hh); // head heights
     final fv = 1 - y;
@@ -745,49 +1064,10 @@ Uint32List paintHead(
     if (fv < 0.12) k *= 0.9;
     return shade(c, k);
   });
-  if (!animal && spec.plan != BodyPlan.mascot) {
-    // Hair on the scalp, following the hairline.
-    final style = spec.hair;
-    face.each((x, y, c) {
-      final xx = (x - 0.5) * 2 * (half / hh);
-      final fv = 1 - y;
-      final (hw, _, _, _, _) = shape.at(fv);
-      final sn = (xx / math.max(0.05, hw)).clamp(-1.0, 1.0);
-      final phi = math.asin(sn);
-      final line = HeadShape.hairline(style, phi);
-      if (fv < line) return c;
-      final n = _noise((x * 40).floor(), (y * 9).floor(), seed);
-      final hc = _hairSwatch(spec);
-      if (style == HairStyle.fade || style == HairStyle.mohawk) {
-        // Short at the edges: skin shows through.
-        final depth = ((fv - line) / 0.08).clamp(0.0, 1.0);
-        return mix(c, hc, 0.55 + 0.45 * depth * (0.8 + 0.2 * n));
-      }
-      return shade(hc, 0.9 + 0.2 * n);
-    });
-    // Sideburns for short hair.
-    if (spec.body.shape < 0.5 &&
-        (style == HairStyle.fade ||
-            style == HairStyle.spiky ||
-            style == HairStyle.swept)) {
-      for (final s in [-1.0, 1.0]) {
-        final x = fx(s * 0.33);
-        face.rect(
-          math.min(x, x + s * 0.04),
-          fy(0.66),
-          math.max(x, x + s * 0.04),
-          fy(0.5),
-          mix(skin, hairC, 0.7),
-        );
-      }
-    }
-  }
   if (animal) {
     _animalFace(face, spec, shape, e, light, fx, fy, era);
-  } else if (spec.plan == BodyPlan.mascot) {
-    _cartoonFace(face, spec, e, fx, fy, era);
   } else {
-    _humanFace(face, spec, shape, e, fx, fy, era);
+    _cartoonFace(face, spec, e, fx, fy, era);
   }
   return px;
 }
@@ -796,218 +1076,6 @@ int _hairSwatch(CharacterSpec spec) =>
     spec.plan.animal || spec.plan == BodyPlan.mascot
     ? shade(spec.skin, 0.9)
     : spec.hairColor;
-
-void _humanFace(
-  Pane p,
-  CharacterSpec spec,
-  HeadShape shape,
-  Expression e,
-  double Function(double) fx,
-  double Function(double) fy,
-  EraStyle era,
-) {
-  final skin = spec.skin;
-  final fem = spec.body.shape;
-  final fine = era.detail >= 2;
-  final n64 = era.detail == 1;
-  final big = (n64 ? 1.2 : 1.0) * (1.12 + 0.1 * fem); // game faces: big eyes
-  final dark = _lum(skin) < 90;
-  final line = dark ? 0xFF140C0A : 0xFF2A1A16;
-  final brow = mix(spec.hairColor, 0xFF000000, 0.25);
-  final lid = shade(skin, 0.78);
-  final white = 0xFFF2EEE6;
-  final ew = 0.075 * big, eh = 0.04 * big * (e == Expression.shout ? 1.3 : 1);
-  const ey = 0.545, ex = 0.158;
-
-  // Cheekbones and the nose's shadow (lit from the left of the picture).
-  p.ellipse(fx(-0.29), fy(0.47), fx(-0.17), fy(0.36), shade(skin, 0.93));
-  p.ellipse(fx(0.17), fy(0.47), fx(0.29), fy(0.36), shade(skin, 0.95));
-  p.rect(fx(-0.045), fy(0.55), fx(-0.022), fy(0.43), shade(skin, 0.88));
-  if (fine) {
-    p.ellipse(
-      fx(-0.2),
-      fy(0.38),
-      fx(-0.11),
-      fy(0.33),
-      mix(skin, 0xFFE07070, 0.12),
-    );
-    p.ellipse(
-      fx(0.11),
-      fy(0.38),
-      fx(0.2),
-      fy(0.33),
-      mix(skin, 0xFFE07070, 0.12),
-    );
-  }
-  // Nostrils.
-  p.rect(fx(-0.045), fy(0.418), fx(-0.025), fy(0.4), shade(skin, 0.6));
-  p.rect(fx(0.025), fy(0.418), fx(0.045), fy(0.4), shade(skin, 0.6));
-
-  for (final side in [-1.0, 1.0]) {
-    final cx = side * ex;
-    final l = fx(cx - ew), r = fx(cx + ew);
-    var top = fy(ey + eh), bot = fy(ey - eh);
-    // Brows.
-    final (bi, bo) = switch (e) {
-      Expression.shout => (0.615, 0.66),
-      Expression.cool => (0.615, 0.62),
-      Expression.smile => (0.655, 0.645),
-      _ => (0.645, 0.655),
-    };
-    final bw = fem > 0.5 ? 1 : (fine ? 3 : 2);
-    final inner = fx(side * (ex - ew * 0.9)),
-        outer = fx(side * (ex + ew * 1.15));
-    p.line(inner, fy(bi), outer, fy(bo), brow, width: bw);
-    if (e == Expression.blink) {
-      p.line(
-        l,
-        fy(ey - eh * 0.1),
-        r,
-        fy(ey - eh * 0.1),
-        line,
-        width: fine ? 2 : 1,
-      );
-      p.line(l, fy(ey - eh * 0.1), (l + r) / 2, fy(ey - eh * 0.45), line);
-      p.line(r, fy(ey - eh * 0.1), (l + r) / 2, fy(ey - eh * 0.45), line);
-      continue;
-    }
-    if (e == Expression.smile) bot = fy(ey - eh * 0.35);
-    // Eye white, iris (looking slightly to camera), pupil, shine.
-    p.ellipse(l, top, r, bot, white);
-    final ir = ew * 0.52;
-    p.ellipse(
-      fx(cx - ir),
-      fy(ey + ir * 1.0),
-      fx(cx + ir),
-      fy(ey - ir * 1.05),
-      spec.eyeColor,
-    );
-    if (fine) {
-      p.ellipse(
-        fx(cx - ir * 0.45),
-        fy(ey + ir * 0.45),
-        fx(cx + ir * 0.45),
-        fy(ey - ir * 0.5),
-        0xFF0A0808,
-      );
-      p.rect(
-        fx(cx - ir * 0.5),
-        fy(ey + ir * 0.7),
-        fx(cx - ir * 0.1),
-        fy(ey + ir * 0.3),
-        0xFFFFFFFF,
-      );
-    } else if (n64) {
-      p.rect(
-        fx(cx - ir * 0.4),
-        fy(ey + ir * 0.5),
-        fx(cx),
-        fy(ey + ir * 0.1),
-        0xFFFFFFFF,
-      );
-    }
-    // Lids over the top (half shut for "cool").
-    if (e == Expression.cool) {
-      p.rect(l, top, r, fy(ey + eh * 0.05), lid);
-      top = fy(ey + eh * 0.05);
-    }
-    if (e == Expression.smile) {
-      p.rect(l, bot, r, fy(ey - eh * 1.1), skin);
-    }
-    p.line(l, top, r, top, line, width: fine ? 2 : 1);
-    // Outer corner flick (lashes for the feminine shape).
-    final oc = side > 0 ? r : l;
-    p.line(
-      oc,
-      top,
-      oc + side * (fem > 0.5 ? 0.03 : 0.015),
-      top - 0.012,
-      line,
-      width: fem > 0.5 && fine ? 2 : 1,
-    );
-    if (fine) p.line(l, bot, r, bot, shade(skin, 0.82));
-  }
-
-  // Mouth.
-  final lip = spec.lips != 0
-      ? spec.lips
-      : mix(shade(skin, 0.78), 0xFFB04848, 0.3);
-  final mline = mix(lip, 0xFF200808, 0.6);
-  const my = 0.29;
-  final mw = 0.1 * (n64 ? 1.15 : 1);
-  switch (e) {
-    case Expression.smile:
-      p.ellipse(fx(-mw), fy(my + 0.025), fx(mw), fy(my - 0.055), mline);
-      p.rect(
-        fx(-mw * 0.8),
-        fy(my + 0.02),
-        fx(mw * 0.8),
-        fy(my - 0.005),
-        0xFFF4F0E8,
-      );
-      p.rect(
-        fx(-mw - 0.01),
-        fy(my + 0.03),
-        fx(mw + 0.01),
-        fy(my + 0.012),
-        skin,
-      );
-      p.line(
-        fx(-mw - 0.01),
-        fy(my + 0.02),
-        fx(-mw + 0.01),
-        fy(my + 0.005),
-        mline,
-      );
-      p.line(
-        fx(mw + 0.01),
-        fy(my + 0.02),
-        fx(mw - 0.01),
-        fy(my + 0.005),
-        mline,
-      );
-    case Expression.shout:
-      p.ellipse(
-        fx(-mw * 0.9),
-        fy(my + 0.04),
-        fx(mw * 0.9),
-        fy(my - 0.1),
-        0xFF2A0A0C,
-      );
-      p.rect(
-        fx(-mw * 0.7),
-        fy(my + 0.035),
-        fx(mw * 0.7),
-        fy(my + 0.01),
-        0xFFF4F0E8,
-      );
-      p.ellipse(
-        fx(-mw * 0.5),
-        fy(my - 0.05),
-        fx(mw * 0.5),
-        fy(my - 0.1),
-        0xFFB04050,
-      );
-    case Expression.cool:
-      p.line(
-        fx(-mw * 0.8),
-        fy(my),
-        fx(mw * 0.9),
-        fy(my + 0.018),
-        mline,
-        width: fine ? 2 : 1,
-      );
-      p.rect(fx(-mw * 0.5), fy(my - 0.012), fx(mw * 0.5), fy(my - 0.03), lip);
-    case _:
-      p.rect(fx(-mw * 0.6), fy(my - 0.008), fx(mw * 0.6), fy(my - 0.032), lip);
-      p.line(fx(-mw), fy(my), fx(mw), fy(my), mline, width: fine ? 2 : 1);
-  }
-  if (fem > 0.5 && e != Expression.shout) {
-    p.rect(fx(-mw * 0.8), fy(my + 0.02), fx(mw * 0.8), fy(my + 0.004), lip);
-  }
-  // Chin shadow.
-  p.rect(fx(-0.06), fy(0.17), fx(0.06), fy(0.15), shade(skin, 0.9));
-}
 
 void _cartoonFace(
   Pane p,

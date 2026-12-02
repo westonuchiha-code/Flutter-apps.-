@@ -99,13 +99,40 @@ enum Accessory {
   fingerless('Fingerless gloves'),
   wristbands('Wristbands'),
   headband('Headband'),
-  visor('Visor shades');
+  visor('Visor shades'),
+  headphonesNeck('Headphones round the neck');
 
   const Accessory(this.label);
   final String label;
 
   /// Worn on the head (a hat and a cap don't go together).
   bool get hat => this == capBack || this == bucketHat;
+}
+
+/// Things held in a hand (the hand closes round them; they follow it
+/// through every move).
+enum HeldProp {
+  none('Empty hand'),
+  mic('Microphone'),
+  micCable('Microphone with a cable'),
+  record('Vinyl record'),
+  boombox('Boombox'),
+  sprayCan('Spray can');
+
+  const HeldProp(this.label);
+  final String label;
+}
+
+/// Hair on the face.
+enum FacialHair {
+  none('Clean shaven'),
+  stubble('Stubble'),
+  goatee('Goatee'),
+  chinstrap('Chinstrap beard'),
+  moustache('Moustache');
+
+  const FacialHair(this.label);
+  final String label;
 }
 
 /// Prints and patterns painted on the top.
@@ -279,6 +306,9 @@ class CharacterSpec {
     this.outfit = const Outfit(),
     this.lips = 0,
     this.expression = Expression.neutral,
+    this.rightHand = HeldProp.none,
+    this.leftHand = HeldProp.none,
+    this.facialHair = FacialHair.none,
   });
 
   static const kind = 'character';
@@ -305,6 +335,13 @@ class CharacterSpec {
   /// The face it wears at rest.
   final Expression expression;
 
+  /// What each hand holds.
+  final HeldProp rightHand, leftHand;
+  final FacialHair facialHair;
+
+  /// What the hand on [side] (+1 its left, -1 its right) holds.
+  HeldProp held(double side) => side > 0 ? leftHand : rightHand;
+
   bool has(Accessory a) => accessories.contains(a);
 
   CharacterSpec copyWith({
@@ -323,6 +360,9 @@ class CharacterSpec {
     Outfit? outfit,
     int? lips,
     Expression? expression,
+    HeldProp? rightHand,
+    HeldProp? leftHand,
+    FacialHair? facialHair,
   }) => CharacterSpec(
     name: name ?? this.name,
     plan: plan ?? this.plan,
@@ -339,6 +379,9 @@ class CharacterSpec {
     outfit: outfit ?? this.outfit,
     lips: lips ?? this.lips,
     expression: expression ?? this.expression,
+    rightHand: rightHand ?? this.rightHand,
+    leftHand: leftHand ?? this.leftHand,
+    facialHair: facialHair ?? this.facialHair,
   );
 
   Map<String, Object?> toJson() => {
@@ -359,6 +402,9 @@ class CharacterSpec {
     'outfit': outfit.toJson(),
     'lips': lips,
     'expression': expression.name,
+    'rightHand': rightHand.name,
+    'leftHand': leftHand.name,
+    'facialHair': facialHair.name,
   };
 
   /// Reads [toJson]'s map. Unknown names fall back to defaults; throws a
@@ -396,6 +442,9 @@ class CharacterSpec {
       outfit: Outfit.fromJson(j['outfit']),
       lips: c('lips', 0),
       expression: pick(Expression.values, j['expression'], d.expression),
+      rightHand: pick(HeldProp.values, j['rightHand'], d.rightHand),
+      leftHand: pick(HeldProp.values, j['leftHand'], d.leftHand),
+      facialHair: pick(FacialHair.values, j['facialHair'], d.facialHair),
     );
   }
 }

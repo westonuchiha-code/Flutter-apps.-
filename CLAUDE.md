@@ -285,7 +285,11 @@ packages/    # shared Dart/Flutter packages
              #                   skeleton (same joint names: every move plays), CPU-skinned via engine3d's
              #                   Skin, pixel_kit-painted faces (5 expressions) + clothes, hair, outfits,
              #                   accessories, mascot/robot/animal plans, PS1/N64/PS2-GC eras (EraStyle),
+             #                   held props (HeldProp: the hand becomes a fist round gripCentre), sculpted
+             #                   faces (HeadShape.relief) painted by face_paint.dart, clothes shaped by
+             #                   Wardrobe (hang, folds, hems; one surface, no layers: no depth buffer),
              #                   'character' JSON; approval sheets: apps/puppet_stage/tool/character_sheet_test.dart
+             #                   (FACES=true adds faces_<category>.png)
              #   save_kit      - pure-Dart save manager core (port of the PC's): every console's card
              #                   format read+write, card scan, CardOps actions, CardStore safety
              #                   (emulator closed, unchanged, backed up, read back), favorites, slots

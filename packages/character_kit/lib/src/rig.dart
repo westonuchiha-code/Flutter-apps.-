@@ -107,45 +107,54 @@ class Proportions {
     headY = bb + neckLen;
     shoulderY = bb - bb * 0.04;
 
-    chestW = bb * (0.12 + 0.012 * muscle - 0.016 * fem) * widthK;
+    // Ribcage, waist and hips: a V for the broad shape, an hourglass for
+    // the narrow-waisted one (game proportions, a little idealised).
+    chestW = bb * (0.104 + 0.008 * muscle - 0.014 * fem) * widthK;
     waistW =
         bb *
-        (0.088 - 0.012 * fem - 0.005 * muscle + 0.05 * heavy) *
+        (0.08 - 0.014 * fem - 0.003 * muscle + 0.055 * heavy) *
         widthK *
-        (plan == BodyPlan.mascot ? 1.25 : 1);
-    hipW = bb * (0.098 + 0.016 * fem + 0.018 * heavy) * widthK;
-    chestFront = bb * (0.08 + 0.006 * muscle + 0.02 * heavy) * widthK;
-    chestBack = bb * (0.07 + 0.01 * heavy) * widthK;
-    waistFront = bb * (0.068 + 0.06 * heavy) * widthK;
-    waistBack = bb * (0.064 + 0.01 * heavy) * widthK;
-    hipFront = bb * (0.07 + 0.02 * heavy) * widthK;
-    hipBack = bb * (0.08 + 0.014 * fem + 0.02 * heavy) * widthK;
-    bust = bb * 0.03 * fem * (plan == BodyPlan.human ? 1 : 0);
+        (plan == BodyPlan.mascot ? 1.35 : 1);
+    hipW = bb * (0.09 + 0.016 * fem + 0.022 * heavy) * widthK;
+    chestFront = bb * (0.072 + 0.006 * muscle + 0.02 * heavy) * widthK;
+    chestBack = bb * (0.064 + 0.01 * heavy) * widthK;
+    waistFront = bb * (0.06 - 0.004 * fem + 0.06 * heavy) * widthK;
+    waistBack = bb * (0.056 + 0.01 * heavy) * widthK;
+    hipFront = bb * (0.064 + 0.02 * heavy) * widthK;
+    hipBack = bb * (0.074 + 0.014 * fem + 0.02 * heavy) * widthK;
+    bust = bb * 0.032 * fem * (plan == BodyPlan.human ? 1 : 0);
     belly = plan == BodyPlan.mascot ? bb * 0.06 : bb * 0.035 * heavy;
 
-    final limbW = widthK * (1 + 0.12 * muscle * (1 - fem) + 0.2 * heavy);
-    final armW = limbW * (1 - 0.12 * fem) * 1.18; // game proportions: sturdier
-    deltoidR = bb * 0.046 * armW;
-    bicepR = bb * 0.04 * armW;
-    elbowR = bb * 0.029 * armW;
-    forearmR = bb * 0.034 * armW;
-    wristR = bb * 0.022 * armW;
-    thighR = bb * (0.064 + 0.006 * fem) * limbW * 1.1;
-    kneeR = bb * 0.04 * limbW * 1.1;
-    calfR = bb * 0.046 * limbW * 1.12;
-    ankleR = bb * 0.025 * limbW * 1.1;
-    neckR = bb * (0.04 - 0.006 * fem) * (1 + 0.15 * heavy + 0.1 * muscle);
-    if (plan == BodyPlan.mascot) neckR *= 0.85;
+    final limbW = widthK * (1 + 0.1 * muscle * (1 - fem) + 0.22 * heavy);
+    // Arms: a real deltoid, a biceps that tapers into the elbow, a forearm
+    // that swells below it and narrows to the wrist.
+    final toon = plan == BodyPlan.human ? 1.0 : 1.25;
+    final armW = limbW * (1 - 0.14 * fem) * toon;
+    deltoidR = bb * 0.035 * armW;
+    bicepR = bb * 0.03 * armW;
+    elbowR = bb * 0.0235 * armW;
+    forearmR = bb * 0.027 * armW;
+    wristR = bb * 0.0175 * armW;
+    final legW = limbW * (plan == BodyPlan.human ? 1.0 : 1.2);
+    thighR = bb * (0.05 + 0.005 * fem) * legW;
+    kneeR = bb * 0.034 * legW;
+    calfR = bb * 0.039 * legW;
+    ankleR = bb * 0.023 * legW;
+    neckR =
+        bb *
+        (0.033 - 0.006 * fem) *
+        (1 + 0.15 * heavy + 0.08 * muscle * (1 - fem));
+    if (plan == BodyPlan.mascot) neckR *= 1.05;
 
-    shoulderX = chestW + deltoidR * 0.62;
-    legX = hipW * 0.52;
+    shoulderX = chestW + deltoidR * 0.5;
+    legX = math.max(hipW * 0.55, thighR * 0.92);
 
     final armK = lerp(1, 0.84, k) * limbs;
     upperArmLen = bb * 0.215 * armK;
     foreArmLen = bb * 0.19 * armK;
     final handK = plan == BodyPlan.mascot ? 1.5 : lerp(1.12, 1.3, k);
-    handLen = bb * 0.125 * handK;
-    handW = bb * 0.031 * handK * (1 - 0.1 * fem) * (1 + 0.15 * heavy);
+    handLen = bb * 0.116 * handK;
+    handW = bb * 0.029 * handK * (1 - 0.1 * fem) * (1 + 0.15 * heavy);
     handT = handW * 0.42;
     final footK = switch (spec.shoes) {
       Shoes.big => 1.45,
@@ -154,7 +163,7 @@ class Proportions {
       Shoes.paws => 0.95,
     };
     footLen = bb * 0.18 * footK * lerp(1.05, 1.2, k);
-    footW = bb * 0.04 * footK * lerp(1.05, 1.25, k);
+    footW = bb * 0.039 * footK * lerp(1.05, 1.3, k);
     footH = ankleY;
   }
 

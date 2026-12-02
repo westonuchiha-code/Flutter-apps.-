@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:character_kit/character_kit.dart';
 import 'package:character_kit/src/body.dart';
 import 'package:character_kit/src/geometry.dart';
+import 'package:character_kit/src/rig.dart' show J;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -143,6 +144,65 @@ void main() {
           for (final e in Expression.values) m.heads[e]!.join(','),
         };
         expect(faces.length, Expression.values.length, reason: spec.name);
+      }
+    });
+
+    test('a held prop adds its mesh, closes the fist and follows the hand', () {
+      const empty = CharacterSpec(name: 'Hands');
+      for (final prop in HeldProp.values.skip(1)) {
+        final held = empty.copyWith(rightHand: prop);
+        for (final era in Era.values) {
+          final a = CharacterModel.build(empty, era);
+          final b = CharacterModel.build(held, era);
+          expect(
+            b.triangleCount,
+            greaterThan(a.triangleCount),
+            reason: '$prop',
+          );
+          // Everything the prop adds follows the right hand (a cable's
+          // far end follows the hips).
+          final acc = b.parts
+              .firstWhere(
+                (p) =>
+                    p.name ==
+                    (prop == HeldProp.boombox ? 'hard' : 'accessories'),
+              )
+              .mesh;
+          expect(acc.joints.toSet(), contains(J.handR));
+        }
+      }
+      // The grip sits just inside the palm of the hand that holds.
+      final p = Proportions.of(empty.copyWith(leftHand: HeldProp.mic));
+      final g = gripCentre(p, 1);
+      expect(g.x, lessThan(p.joints()['handL']!.x));
+      expect(g.y, lessThan(p.joints()['handL']!.y));
+    });
+
+    test('people have shoulders, a waist and wrists (not tubes)', () {
+      for (final shape in [0.0, 1.0]) {
+        final p = Proportions.of(CharacterSpec(body: BodyShape(shape: shape)));
+        expect(p.waistW, lessThan(p.chestW * 0.86));
+        expect(p.elbowR, lessThan(p.bicepR));
+        expect(p.forearmR, greaterThan(p.elbowR));
+        expect(p.wristR, lessThan(p.forearmR * 0.7));
+        // Shoulders: wider than the hips for the broad shape, not by
+        // more than a head each side.
+        final across = p.shoulderX + p.deltoidR;
+        expect(across, lessThan(p.headH * 1.05));
+        if (shape == 0) expect(across, greaterThan(p.hipW * 1.3));
+        if (shape == 1) expect(p.hipW, greaterThan(p.chestW * 0.98));
+      }
+    });
+
+    test('faces: every expression differs in every era', () {
+      for (final spec in hipHopCrew) {
+        for (final era in Era.values) {
+          final m = CharacterModel.build(spec, era);
+          final faces = {
+            for (final e in Expression.values) m.heads[e]!.join(','),
+          };
+          expect(faces.length, Expression.values.length, reason: spec.name);
+        }
       }
     });
 

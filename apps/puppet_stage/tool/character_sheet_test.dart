@@ -3,7 +3,8 @@
 // PS2-GameCube builds, and two Puppet Stage moves mid-action.
 //
 //   flutter test tool/character_sheet_test.dart --dart-define=OUT=/some/dir
-//   (ONLY=Mascots to draw one sheet)
+//   (ONLY=Mascots to draw one sheet; FACES=1 also draws faces_<category>.png:
+//   every expression close up, a profile, and the N64 and PS1 faces)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -76,9 +77,9 @@ Scene _stage(Node actor, Era era, Vector3 target, double facing) {
   final scene = Scene(
     sky: 0xFFAEB6C4,
     skyHorizon: 0xFFDCDEE4,
-    ambient: 0xFF8A8C96,
-    sunDirection: Vector3(0.45, -0.75, -0.6),
-    sunColor: 0xFFE8E0D0,
+    ambient: 0xFF787A86,
+    sunDirection: Vector3(0.62, -0.7, -0.5),
+    sunColor: 0xFFF4EEDF,
     fogColor: 0xFFE0E2E6,
     fogNear: 30,
     fogFar: 60,
@@ -158,6 +159,76 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: '.');
   const only = String.fromEnvironment('ONLY');
+  const faces = bool.fromEnvironment('FACES');
+  if (faces) {
+    for (final entry in castCategories.entries) {
+      if (only.isNotEmpty && !entry.key.contains(only)) continue;
+      test('faces ${entry.key}', () async {
+        await _fonts();
+        final cast = entry.value;
+        const cols = 9;
+        final w = cellW * cols, h = cellH * cast.length;
+        final rec = ui.PictureRecorder();
+        final canvas = ui.Canvas(rec);
+        final r = Renderer();
+        const clean = RenderOptions(
+          lowRes: 0,
+          wobble: false,
+          smoothTextures: true,
+          fog: false,
+        );
+        for (var i = 0; i < cast.length; i++) {
+          final spec = cast[i];
+          final y = i * cellH;
+          void shot(BuiltCharacter b, int c, double turn, RenderOptions o) {
+            b.restPose();
+            b.root.rotation = Quaternion.axisAngle(
+              Vector3(0, 1, 0),
+              turn * math.pi / 180,
+            );
+            final p = b.model.proportions;
+            final headC = Vector3(0, p.headY + p.headH * 0.26, 0);
+            _cell(
+              canvas,
+              r,
+              _stage(b.root, b.model.era, headC, 0),
+              c * cellW,
+              y,
+              headC,
+              p.headH * 2.7,
+              30,
+              o,
+              lift: 0.02,
+            );
+          }
+
+          final main = await buildCharacter(spec, Era.ps2);
+          for (final (c, e) in Expression.values.indexed) {
+            main.setExpression(e);
+            shot(main, c, c.isEven ? 12 : -12, clean);
+            _text(canvas, e.label, c * cellW + 8, y + cellH - 22, size: 12);
+          }
+          main.setExpression(spec.expression);
+          shot(main, 5, 90, clean);
+          shot(main, 6, 180, clean);
+          main.dispose();
+          for (final (c, era) in [(7, Era.n64), (8, Era.ps1)]) {
+            final b = await buildCharacter(spec, era);
+            final o = era.style.render;
+            shot(b, c, 12, o.copyWith(lowRes: 150, fog: false));
+            _text(canvas, era.label, c * cellW + 8, y + cellH - 22, size: 12);
+            b.dispose();
+          }
+          _text(canvas, spec.name, 8, y + 6, size: 16, bold: true);
+        }
+        final img = await rec.endRecording().toImage(w.round(), h.round());
+        final png = await img.toByteData(format: ui.ImageByteFormat.png);
+        final name = entry.key.toLowerCase().replaceAll(RegExp('[^a-z]+'), '_');
+        File('$out/faces_$name.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
+      }, timeout: const Timeout(Duration(minutes: 10)));
+    }
+  }
   for (final entry in castCategories.entries) {
     if (only.isNotEmpty && !entry.key.contains(only)) continue;
     test('sheet ${entry.key}', () async {

@@ -105,75 +105,132 @@ void buildGarmentPieces(
   final spec = p.spec;
   final bb = p.shoulderLine;
   final sides = math.max(5, era.limbSides - 2);
-  // Hood bunched behind the neck.
+  final chestW = {J.chest: 0.75, J.neck: 0.25};
+  // A hood lying on the back: its rolled opening round the neck, dipping
+  // to a V at the throat, the bag hanging between the shoulder blades,
+  // and the drawstrings.
   if (spec.top == Top.hoodie) {
-    final pts = <(Vector3, double)>[];
-    const n = 7;
-    for (var i = 0; i <= n; i++) {
-      final a = lerp(-2.0, 2.0, i / n); // angle from the back
-      final back = math.cos(a * 0.75);
-      final r = p.neckR * (1.6 + 0.5 * back);
-      pts.add((
+    final n = era.detail >= 2 ? 12 : (era.detail == 1 ? 8 : 6);
+    final pts = <Vector3>[];
+    for (var i = 0; i < n; i++) {
+      final a = -math.pi + 2 * math.pi * i / n;
+      final back = (1 - math.cos(a)) / 2;
+      final r = p.neckR * (1.38 + 0.5 * back) + wd.topThick * 0.4;
+      pts.add(
         Vector3(
-          math.sin(a) * r,
-          p.neckY + 0.02 * bb + back * 0.035 * bb,
-          -math.cos(a) * r - 0.01 * bb,
+          math.sin(a) * r * 1.08,
+          p.neckY +
+              0.006 * bb +
+              0.034 * bb * back -
+              0.045 * bb * math.pow(1 - back, 3),
+          math.cos(a) * r * 0.95 - 0.014 * bb * back,
         ),
-        0.022 * bb + 0.03 * bb * back,
-      ));
+      );
     }
-    strand(
+    _loop(
       b,
       pts,
-      {J.chest: 0.75, J.neck: 0.25},
-      sides: sides,
+      0.016 * bb,
+      chestW,
+      sides: era.detail == 0 ? 3 : math.max(4, sides - 2),
+      rect: _clothCol(0),
+      flatten: 0.85,
+    );
+    final zb = p.chestBack + wd.topThick;
+    strand(
+      b,
+      [
+        (Vector3(0, p.neckY + 0.05 * bb, -p.neckR * 1.9), 0.05 * bb),
+        (Vector3(0, p.neckY - 0.025 * bb, -zb * 0.8 - 0.05 * bb), 0.088 * bb),
+        if (era.detail >= 1)
+          (Vector3(0, p.neckY - 0.11 * bb, -zb - 0.042 * bb), 0.08 * bb),
+        (Vector3(0, p.neckY - 0.2 * bb, -zb - 0.02 * bb), 0.026 * bb),
+      ],
+      {J.chest: 0.9, J.neck: 0.1},
+      sides: era.detail >= 2 ? 8 : 6,
       uv: _cloth(0, 0.5),
       rect: _clothCol(0),
-      flatten: 0.7,
+      flatten: 0.5,
       pointed: false,
+      up: Vector3(0, 0, 1),
     );
+    if (era.detail >= 1) {
+      final cord = sw.uv(spec.outfit.trim);
+      final zf = p.chestFront + p.bust * 0.6 + wd.topThick + 0.02 * bb;
+      for (final side in [1.0, -1.0]) {
+        strand(
+          b,
+          [
+            (
+              Vector3(
+                side * 0.016 * bb,
+                p.neckY - 0.022 * bb,
+                p.neckR * 1.5 + 0.02 * bb,
+              ),
+              0.006 * bb,
+            ),
+            (
+              Vector3(side * 0.024 * bb, p.chestY + 0.09 * bb, zf * 0.95),
+              0.006 * bb,
+            ),
+            (Vector3(side * 0.03 * bb, p.chestY + 0.03 * bb, zf), 0.006 * bb),
+          ],
+          {J.chest: 1},
+          sides: 3,
+          uv: cord,
+          pointed: false,
+        );
+      }
+    }
   }
-  // Collars.
-  if (spec.top == Top.bomber ||
-      spec.top == Top.leather ||
-      spec.top == Top.tracksuit) {
-    final col = spec.top == Top.tracksuit
-        ? 2
-        : (spec.top == Top.bomber ? 3 : 0);
-    final st = [
-      Station(
-        Vector3(0, p.neckY - 0.005 * bb, -0.006),
-        p.neckR * 1.55,
-        p.neckR * 1.35,
-        zb: p.neckR * 1.5,
-        w: {J.chest: 0.8, J.neck: 0.2},
-        v: 0,
-      ),
-      Station(
-        Vector3(0, p.neckY + 0.045 * bb, -0.01),
-        p.neckR * (spec.top == Top.tracksuit ? 1.3 : 1.62),
-        p.neckR * 1.3,
-        zb: p.neckR * 1.45,
-        w: {J.chest: 0.4, J.neck: 0.6},
-        v: 1,
-      ),
-    ];
-    final from = b.triangleCount;
-    loft(
-      b,
-      st,
-      sides: era.torsoSides,
-      rect: _clothCol(col),
-      capStart: false,
-      capEnd: false,
-      slot: Slot.atlasTwoSided,
-    );
-    // Jackets stay open at the front: drop the front faces.
-    if (spec.top.open) {
-      b.retexture(
-        from,
-        b.triangleCount,
-        (cs, n) => ([for (final _ in cs) _cloth(col, 0.5)], Slot.atlasTwoSided),
+  // Collars: a knitted stand-up one (bomber), a zipped funnel
+  // (tracksuit), a leather jacket's lying open on the shoulders.
+  if (spec.top == Top.leather) {
+    final (h, r0, r1, gap) = switch (spec.top) {
+      Top.bomber => (0.03, 1.42, 1.4, 0.5),
+      Top.tracksuit => (0.044, 1.4, 1.3, 0.22),
+      _ => (-0.006, 1.38, 2.2, 0.62),
+    };
+    final n = era.torsoSides;
+    final low = <int>[], high = <int>[];
+    for (var i = 0; i <= n; i++) {
+      final a = gap + (2 * math.pi - 2 * gap) * i / n;
+      final back = (1 - math.cos(a)) / 2;
+      Vector3 at(double r, double y) => Vector3(
+        math.sin(a) * p.neckR * r,
+        p.neckY + y * bb - 0.012 * bb * (1 - back),
+        math.cos(a) * p.neckR * r * 0.92 - 0.008,
+      );
+      low.add(b.vertex(at(r0, 0.016), {J.chest: 0.85, J.neck: 0.15}));
+      high.add(
+        b.vertex(
+          at(r1, 0.016 + h * (0.75 + 0.25 * back)),
+          spec.top == Top.leather
+              ? {J.chest: 0.9, J.neck: 0.1}
+              : {J.chest: 0.45, J.neck: 0.55},
+        ),
+      );
+    }
+    final rect = _clothCol(0);
+    for (var i = 0; i < n; i++) {
+      final u0 = (i * 3 / n) % 1.0, u1 = u0 + 3 / n;
+      b.triangle(
+        low[i],
+        low[i + 1],
+        high[i + 1],
+        rect.at(u0, 0.9),
+        rect.at(math.min(1, u1), 0.9),
+        rect.at(math.min(1, u1), 0.1),
+        slot: Slot.atlasTwoSided,
+      );
+      b.triangle(
+        low[i],
+        high[i + 1],
+        high[i],
+        rect.at(u0, 0.9),
+        rect.at(math.min(1, u1), 0.1),
+        rect.at(u0, 0.1),
+        slot: Slot.atlasTwoSided,
       );
     }
   }
@@ -438,22 +495,48 @@ void buildAccessories(
 
   if (spec.has(Accessory.chain)) {
     final gold = sw.uv(0xFFE8C04A);
-    final pts = <(Vector3, double)>[];
-    const n = 9;
-    for (var i = 0; i <= n; i++) {
-      final a = lerp(-1, 1, i / n);
-      final drop = (1 - a * a);
-      final z =
-          lerp(p.neckR * 1.05, p.chestFront * 0.86 + p.bust * 0.5, drop) +
-          0.012 * bb +
-          (spec.top.open ? 0.0 : wdTop(p) * drop);
-      pts.add((
-        Vector3(a * p.neckR * 1.9, p.neckY + 0.012 * bb - drop * 0.12 * bb, z),
-        0.008 * bb,
-      ));
+    // All the way round the neck, hanging to the chest in front.
+    final n = era.detail >= 2 ? 14 : (era.detail == 1 ? 10 : 7);
+    final zFront =
+        p.chestFront * 0.86 +
+        p.bust * 0.5 +
+        0.014 * bb +
+        (spec.top.open ? 0.0 : wdTop(p));
+    // Over a stand-up collar it rides higher and wider.
+    final stand = Wardrobe(spec, p).standCollar;
+    final wideK = stand ? 1.7 : 1.42;
+    final ring = <Vector3>[];
+    for (var i = 0; i < n; i++) {
+      final a = 2 * math.pi * i / n;
+      final front = (1 + math.cos(a)) / 2;
+      final side = math.sin(a) * math.sin(a);
+      ring.add(
+        Vector3(
+          math.sin(a) * p.neckR * (wideK + 0.12 * front),
+          p.neckY +
+              (stand ? 0.05 : 0.026) * bb +
+              0.014 * bb * side -
+              (stand ? 0.16 : 0.136) * bb * math.pow(front, 3),
+          lerp(
+                -p.neckR * (wideK - 0.1),
+                zFront,
+                math.pow(front, 1.15).toDouble(),
+              ) +
+              0.012 * bb * side,
+        ),
+      );
     }
-    strand(b, pts, {J.chest: 1}, sides: small, uv: gold, pointed: false);
-    final tip = pts[n ~/ 2].$1 + Vector3(0, -0.04 * bb, 0.006 * bb);
+    _loop(
+      b,
+      ring,
+      0.006 * bb,
+      {J.chest: 0.9, J.neck: 0.1},
+      sides: era.detail == 0 ? 3 : small,
+      rect: UvRect(gold.$1, gold.$2, gold.$1, gold.$2),
+    );
+    final pts = [(ring[0], 0.0)];
+    const n0 = 0;
+    final tip = pts[n0].$1 + Vector3(0, -0.04 * bb, 0.006 * bb);
     bevelBox(
       hard,
       tip,
@@ -498,8 +581,8 @@ void buildAccessories(
         bevelBox(
           face,
           c,
-          0.2 * hh,
-          0.1 * hh,
+          0.23 * hh,
+          0.125 * hh,
           0.02 * hh,
           head,
           uv: lens,
@@ -507,8 +590,8 @@ void buildAccessories(
         );
         bevelBox(
           face,
-          c + Vector3(0, 0.055 * hh, -0.004 * hh),
-          0.21 * hh,
+          c + Vector3(0, 0.066 * hh, -0.004 * hh),
+          0.24 * hh,
           0.02 * hh,
           0.03 * hh,
           head,
@@ -586,6 +669,80 @@ void buildAccessories(
       );
     }
   }
+  if (spec.has(Accessory.headphonesNeck)) {
+    // Resting on the collarbones, the band round the back of the neck.
+    final band = sw.uv(0xFF1E1E24);
+    final cup = sw.uv(o.accent);
+    final pad = sw.uv(0xFF34343C);
+    final wn = {J.chest: 0.85, J.neck: 0.15};
+    final r = p.neckR * 1.95 + wdTop(p) * 0.6;
+    final y = p.neckY + 0.004 * bb;
+    final n = era.detail >= 2 ? 8 : 5;
+    const a0 = 0.62;
+    strand(
+      b,
+      [
+        for (var i = 0; i <= n; i++)
+          () {
+            final a = a0 + (2 * math.pi - 2 * a0) * i / n;
+            final back = (1 - math.cos(a)) / 2;
+            return (
+              Vector3(
+                math.sin(a) * r,
+                y + 0.026 * bb * back,
+                math.cos(a) * r * 0.9 - 0.012 * bb * back,
+              ),
+              0.011 * bb,
+            );
+          }(),
+      ],
+      wn,
+      sides: 4,
+      uv: band,
+      flatten: 1.5,
+      pointed: false,
+      up: Vector3(0, 1, 0),
+    );
+    for (final side in [1.0, -1.0]) {
+      final c = Vector3(
+        side * math.sin(a0) * r,
+        y - 0.018 * bb,
+        math.cos(a0) * r * 0.9 + 0.006 * bb,
+      );
+      // The cups face each other across the throat.
+      final axis = Vector3(-side * 0.8, 0.15, 0.6).normalized();
+      var sx = axis.cross(Vector3(0, 1, 0)).normalized();
+      final fz = sx.cross(axis).normalized();
+      sx = sx.normalized();
+      loft(
+        b,
+        [
+          Station(c - axis * (0.012 * bb), 0.03 * bb, 0.034 * bb, w: wn),
+          Station(c + axis * (0.006 * bb), 0.036 * bb, 0.041 * bb, w: wn),
+        ],
+        sides: era.detail >= 1 ? 8 : 6,
+        rect: UvRect(cup.$1, cup.$2, cup.$1, cup.$2),
+        side: sx,
+        front: fz,
+        capStartBulge: -0.006 * bb,
+        capEnd: era.detail == 0,
+      );
+      if (era.detail == 0) continue;
+      loft(
+        b,
+        [
+          Station(c + axis * (0.006 * bb), 0.037 * bb, 0.042 * bb, w: wn),
+          Station(c + axis * (0.02 * bb), 0.03 * bb, 0.035 * bb, w: wn),
+        ],
+        sides: era.detail >= 1 ? 8 : 6,
+        rect: UvRect(pad.$1, pad.$2, pad.$1, pad.$2),
+        side: sx,
+        front: fz,
+        capStart: false,
+        capEndBulge: -0.004 * bb,
+      );
+    }
+  }
   // Hats.
   final cap = spec.has(Accessory.capBack),
       bucket = spec.has(Accessory.bucketHat);
@@ -594,7 +751,7 @@ void buildAccessories(
     final under = sw.uv(_shadeColor(bucket ? o.main : o.accent, 0.6));
     final lip = hairOut * 0.5 + 0.03 * hh;
     final n = era.headSides;
-    final rows = [0.68, 0.8, 0.9, 0.97];
+    final rows = bucket ? [0.73, 0.83, 0.92, 0.98] : [0.68, 0.8, 0.9, 0.97];
     final grid = <List<int>>[];
     for (var r = 0; r < rows.length; r++) {
       final row = <int>[];
@@ -662,7 +819,7 @@ void buildAccessories(
       final phi = bucket
           ? -math.pi + 2 * math.pi * k / m
           : math.pi + lerp(-0.95, 0.95, k / m);
-      final f = bucket ? 0.68 : 0.64;
+      final f = bucket ? 0.73 : 0.64;
       final base = at + s.surface(phi, f, out: lip);
       final dir = Vector3(math.sin(phi), 0, math.cos(phi));
       rim.add(b.vertex(base, head));
@@ -671,7 +828,7 @@ void buildAccessories(
           : 0.38 * hh * (1 - math.pow(((k / m) - 0.5) * 2, 4) * 0.35);
       outer.add(
         b.vertex(
-          base + dir * reach + Vector3(0, bucket ? -0.1 * hh : -0.02 * hh, 0),
+          base + dir * reach + Vector3(0, bucket ? -0.07 * hh : -0.02 * hh, 0),
           head,
         ),
       );

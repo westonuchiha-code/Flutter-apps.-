@@ -99,10 +99,10 @@ class EraStyle {
   static const n64 = EraStyle(
     limbSides: 8,
     torsoSides: 8,
-    headSides: 10,
+    headSides: 12,
     detail: 1,
     atlasSize: 64,
-    faceSize: 32,
+    faceSize: 64,
     fingers: false,
     hairSides: 4,
     handSides: 6,
@@ -116,10 +116,10 @@ class EraStyle {
   static const ps2 = EraStyle(
     limbSides: 12,
     torsoSides: 16,
-    headSides: 16,
+    headSides: 20,
     detail: 2,
     atlasSize: 256,
-    faceSize: 128,
+    faceSize: 256,
     fingers: true,
     hairSides: 5,
     handSides: 8,
@@ -130,7 +130,7 @@ class EraStyle {
       smoothTextures: true,
       drawDistance: 120,
     ),
-    triangleBudget: 4200,
+    triangleBudget: 5000,
     rimLight: true,
   );
 }

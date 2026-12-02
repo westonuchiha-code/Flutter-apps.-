@@ -79,6 +79,16 @@ class SkinBuilder {
 
   Vector3 position(int i) => Vector3(_p[i * 3], _p[i * 3 + 1], _p[i * 3 + 2]);
 
+  /// Moves vertex [i] to [p] (sculpting a loft after it is built).
+  void move(int i, Vector3 p) {
+    _p[i * 3] = p.x;
+    _p[i * 3 + 1] = p.y;
+    _p[i * 3 + 2] = p.z;
+  }
+
+  /// Darkens vertex [i] to [shade] (baked occlusion).
+  void setShade(int i, double shade) => _shade[i] = shade;
+
   /// A vertex at [p] following [w]; [shade] darkens it (baked occlusion).
   int vertex(Vector3 p, Weights w, {double shade = 1}) {
     _p.addAll([p.x, p.y, p.z]);
@@ -277,6 +287,7 @@ class Station {
     this.shade = 1,
     this.minDetail = 0,
     this.weightAt,
+    this.radial,
   }) : zb = zb ?? zf;
 
   /// Centre of the ring (bind pose, character space).
@@ -310,6 +321,10 @@ class Station {
   /// Weights by position around the ring (side: -1 right .. 1 left).
   Weights Function(double side, double front)? weightAt;
 
+  /// Metres added outward at angle a around the ring (0 front, π/2 the
+  /// ring's +side): shapes a plain superellipse can't make.
+  double Function(double a)? radial;
+
   Station scaled(double k) => Station(
     centre,
     rx * k,
@@ -322,6 +337,7 @@ class Station {
     shade: shade,
     minDetail: minDetail,
     weightAt: weightAt,
+    radial: radial,
   );
 }
 
@@ -370,7 +386,15 @@ List<List<int>> loft(
     final ring = <int>[];
     for (var k = 0; k < sides; k++) {
       final a = -math.pi + phase + 2 * math.pi * k / sides;
-      final (x, z) = ringPoint(a, s.rx, s.zf, s.zb, s.p);
+      var (x, z) = ringPoint(a, s.rx, s.zf, s.zb, s.p);
+      final extra = s.radial?.call(a) ?? 0;
+      if (extra != 0) {
+        final l = math.sqrt(x * x + z * z);
+        if (l > 1e-9) {
+          x += x / l * extra;
+          z += z / l * extra;
+        }
+      }
       final p = s.centre + sx * x + fz * z;
       final w =
           s.weightAt?.call(
