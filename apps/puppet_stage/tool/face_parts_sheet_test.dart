@@ -47,6 +47,8 @@ CharacterDesign face(
   String? eyes,
   String? under,
   String? highlight,
+  String? nose,
+  String? brow,
   int? iris,
   bool? lashes,
 }) => d.copyWith(
@@ -55,6 +57,8 @@ CharacterDesign face(
     'eyes': ?eyes,
     'under': ?under,
     'highlight': ?highlight,
+    'noseStyle': ?nose,
+    'browStyle': ?brow,
     'lashes': ?lashes,
   }),
   colors: {...d.colors, 'eye': ?iris},
@@ -271,6 +275,129 @@ void main() {
     await sheet(
       '$out/faceF1_mixes.png',
       'Face parts F1: mixes across moods (clean row, then PS1 row)',
+      [
+        for (final (name, _) in mixes) ...[name, '$name · PS1'],
+      ],
+      [
+        for (final (_, d) in mixes)
+          for (final look in [clean, ps1])
+            [for (final m in moods) (d, look, m, m?.name ?? 'neutral')],
+      ],
+    );
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('brows', () async {
+    final styles = <(String?, String)>[
+      (null, 'its own'),
+      for (final b in browStyles) (b.id, '${b.id}\n${b.label}'),
+    ];
+    final rows = <(String, CharacterDesign, FacetLook, Mood?)>[
+      ('Juno', junoDesign, clean, null),
+      ('Juno, PS1', junoDesign, ps1, null),
+      ('Anger', junoDesign, clean, Mood.anger),
+      ('PS1 anger', junoDesign, ps1, Mood.anger),
+      ('Sadness', junoDesign, clean, Mood.sadness),
+      ('Surprise', junoDesign, clean, Mood.surprise),
+      ('PS1 worry', junoDesign, ps1, Mood.worry),
+      ('Kei', keiDesign, clean, null),
+      ('Kei, PS1 smug', keiDesign, ps1, Mood.smug),
+      ('Bo', boDesign, clean, null),
+      ('Bo, PS1 joy', boDesign, ps1, Mood.joy),
+    ];
+    await sheet(
+      '$out/faceF2_brows.png',
+      'Face parts F2: brow styles (first column: the eye family\'s own)',
+      [for (final r in rows) r.$1],
+      [
+        for (final (_, d, look, mood) in rows)
+          [
+            for (final (id, label) in styles)
+              (face(d, brow: id), look, mood, label),
+          ],
+      ],
+    );
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('noses', () async {
+    final styles = <(String?, String)>[
+      (null, 'its own'),
+      for (final b in noseStyles) (b.id, '${b.id}\n${b.label}'),
+    ];
+    await sheet(
+      '$out/faceF2_noses.png',
+      'Face parts F2: nose styles (first column: the eye family\'s own)',
+      ['Juno', 'Juno, PS1', 'Kei', 'Kei, PS1', 'Bo', 'Bo, PS1'],
+      [
+        for (final d in facetBaseDesigns)
+          for (final look in [clean, ps1])
+            [
+              for (final (id, label) in styles)
+                (face(d, nose: id), look, null, label),
+            ],
+      ],
+    );
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('F2 mixes across moods', () async {
+    final mixes = <(String, CharacterDesign)>[
+      (
+        'Juno: glossy80s, thin arch, button',
+        face(junoDesign, eyes: 'glossy80s', brow: 'thinArch', nose: 'button'),
+      ),
+      (
+        'Juno: heavyLid, straight, tick, lower lashes',
+        face(
+          junoDesign,
+          eyes: 'heavyLid',
+          brow: 'straight',
+          nose: 'tick',
+          under: 'lowerLashes',
+        ),
+      ),
+      (
+        'Kei: narrow90s, tapered, bridge, hatch',
+        face(
+          keiDesign,
+          eyes: 'narrow90s',
+          brow: 'tapered',
+          nose: 'bridge',
+          under: 'hatch',
+        ),
+      ),
+      (
+        'Kei: catEye, thick, wedge, bags',
+        face(
+          keiDesign,
+          eyes: 'catEye',
+          brow: 'thick',
+          nose: 'wedge',
+          under: 'bags',
+        ),
+      ),
+      (
+        'Bo: chibiDot, dashes, no nose',
+        face(boDesign, eyes: 'chibiDot', brow: 'dashes', nose: 'none'),
+      ),
+      (
+        'Bo: innocent, bushy, nostrils',
+        face(boDesign, eyes: 'innocent', brow: 'bushy', nose: 'nostrils'),
+      ),
+    ];
+    const moods = <Mood?>[
+      null,
+      Mood.joy,
+      Mood.sadness,
+      Mood.anger,
+      Mood.surprise,
+      Mood.worry,
+      Mood.smug,
+      Mood.sleepiness,
+      Mood.determination,
+      Mood.confusion,
+    ];
+    await sheet(
+      '$out/faceF2_mixes.png',
+      'Face parts F2: mixes across moods (clean row, then PS1 row)',
       [
         for (final (name, _) in mixes) ...[name, '$name · PS1'],
       ],

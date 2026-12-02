@@ -192,6 +192,8 @@ class FacetHead {
     this.eyePart,
     this.underEye = 'none',
     this.highlight,
+    this.noseStyle,
+    this.browStyle,
     double? noseY,
   }) : noseY = noseY ?? eyeY - eyeH * 0.72;
 
@@ -222,6 +224,10 @@ class FacetHead {
   /// highlight style's id; null: the eye style's own).
   final String underEye;
   final String? highlight;
+
+  /// How the nose and the brows are drawn (ids of `noseStyles` and
+  /// `browStyles`; null: as the eye family draws them).
+  final String? noseStyle, browStyle;
 }
 
 /// A character of the base set: one body plan, measured by hand.

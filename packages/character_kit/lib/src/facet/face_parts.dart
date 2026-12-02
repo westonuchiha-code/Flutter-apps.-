@@ -84,6 +84,27 @@ const irisColors = <(String, int)>[
   ('Gold', 0xFFE8C030),
 ];
 
+/// How the nose can be drawn (in place of the eye family's own hint).
+const noseStyles = [
+  FaceFeature('none', 'None'),
+  FaceFeature('tick', 'Tick'),
+  FaceFeature('wedge', 'Shadow wedge'),
+  FaceFeature('button', 'Button'),
+  FaceFeature('tip', 'Triangle tip'),
+  FaceFeature('bridge', 'Long bridge line'),
+  FaceFeature('nostrils', 'Two dots'),
+];
+
+/// How the brows can be drawn (in place of the eye family's own).
+const browStyles = [
+  FaceFeature('thinArch', 'Thin, arched'),
+  FaceFeature('thick', 'Thick'),
+  FaceFeature('dashes', 'Short floating dashes'),
+  FaceFeature('straight', 'Straight'),
+  FaceFeature('bushy', 'Bushy'),
+  FaceFeature('tapered', 'Tapered wedge'),
+];
+
 FaceFeature? _named(List<FaceFeature> all, String? id) {
   for (final f in all) {
     if (f.id == id) return f;
@@ -93,6 +114,161 @@ FaceFeature? _named(List<FaceFeature> all, String? id) {
 
 FaceFeature? underEyeStyle(String? id) => _named(underEyeStyles, id);
 FaceFeature? highlightStyle(String? id) => _named(highlightStyles, id);
+FaceFeature? noseStyle(String? id) => _named(noseStyles, id);
+FaceFeature? browStyle(String? id) => _named(browStyles, id);
+
+/// Draws the nose style [s] has chosen, its tip at ([cx], [ny]); false if
+/// it has chosen none (the eye family's hint is drawn then). The head's
+/// own nose still stands out of the face under any of them.
+bool paintNose(Painter p, FacetSpec s, double cx, double ny, int skinLight) {
+  final h = s.head, c = s.palette;
+  final kind = h.noseStyle;
+  if (kind == null) return false;
+  final ink = mixColor(c.skinShade, c.line, 0.45);
+  final w = h.noseW;
+  switch (kind) {
+    case 'tick':
+      // One short slanted stroke beside the tip.
+      p.line(cx + 0.5, ny - 1.8, cx + 1.7, ny + 0.6, ink, width: 1);
+    case 'wedge':
+      // No line at all: a wedge of shade down one side.
+      p.poly([
+        (cx + 0.3, ny - 4.5 * h.nose),
+        (cx + 2.8 * w, ny + 1.1),
+        (cx + 0.3, ny + 1.1),
+      ], c.skinShade);
+      p.rect(cx - 0.9, ny - 1.6, cx + 0.1, ny - 0.6, skinLight);
+    case 'button':
+      // A little curve under a round tip, a light on it.
+      p.path(
+        [(cx - 1.9 * w, ny + 0.1), (cx, ny + 1.3), (cx + 1.9 * w, ny + 0.1)],
+        ink,
+        width: 1,
+      );
+      p.rect(cx - 0.9, ny - 1.7, cx + 0.3, ny - 0.5, skinLight);
+    case 'tip':
+      // A tiny open triangle: one side and the underside.
+      p.path(
+        [(cx - 0.1, ny - 2.2), (cx + 1.7, ny + 0.9), (cx - 1.3, ny + 0.9)],
+        ink,
+        width: 1,
+      );
+    case 'bridge':
+      // A long line down the bridge, hooked under the tip.
+      p.path(
+        [
+          (cx + 0.9, ny - 7.5 * h.nose),
+          (cx + 1.7, ny - 0.4),
+          (cx + 0.1, ny + 1.1),
+        ],
+        ink,
+        width: 1,
+      );
+      p.rect(cx - 1.6 * w, ny + 1.1, cx + 0.2, ny + 1.9, c.skinShade);
+    case 'nostrils':
+      final y = ny.roundToDouble();
+      p.rect(cx - 1.9 * w, y, cx - 1.9 * w + 1, y + 1, ink);
+      p.rect(cx + 0.9 * w, y, cx + 0.9 * w + 1, y + 1, ink);
+    default:
+      break;
+  }
+  return true;
+}
+
+/// Draws the brow style [s] has chosen over the eye at [ex] ([d]: which
+/// side), at height [by] (the emotion's raise is in it), tipped by
+/// [lift] and bowed by [arch] as the emotion asks; false if it has
+/// chosen none (the eye family's brow is drawn then).
+bool paintBrow(
+  Painter p,
+  FacetSpec s,
+  double d,
+  double ex,
+  double by,
+  double ew,
+  double lift,
+  double arch,
+  int ink,
+) {
+  final h = s.head;
+  final kind = h.browStyle;
+  if (kind == null) return false;
+  final t = h.browThick;
+  final inX = ex - d * ew * 0.48, outX = ex + d * ew * 0.56;
+  final midX = ex + d * ew * 0.1, midY = by - lift * 0.2 - arch;
+  switch (kind) {
+    case 'thinArch':
+      // One fine line, high in the middle.
+      p.path(
+        [
+          (inX, by + lift + 0.4),
+          (midX, midY - 1.5),
+          (outX + d * 0.6, by - lift + 0.5),
+        ],
+        ink,
+        width: math.max(1.0, 0.9 * t),
+      );
+    case 'thick':
+      p.poly([
+        (inX, by + lift - 1.4 * t),
+        (midX, midY - 1.7 * t),
+        (outX, by - lift - 0.8 * t),
+        (outX, by - lift + 1.0 * t),
+        (midX, midY + 0.9 * t),
+        (inX, by + lift + 1.3 * t),
+      ], ink);
+    case 'dashes':
+      // Short and floating: a stub over the inner half, well above the eye.
+      final x0 = ex - d * ew * 0.36, x1 = ex + d * ew * 0.08;
+      final y0 = by - 1.6 + lift * 0.8, y1 = by - 1.6 - lift * 0.3 - arch;
+      p.poly([
+        (x0, y0 - 1.0 * t),
+        (x1, y1 - 1.0 * t),
+        (x1 + d * 0.6, y1),
+        (x1, y1 + 1.0 * t),
+        (x0, y0 + 1.0 * t),
+        (x0 - d * 0.6, y0),
+      ], ink);
+    case 'straight':
+      // A flat bar: it tips with a mood, but never bows.
+      p.poly([
+        (inX, by + lift - 0.7 * t),
+        (outX, by - lift - 0.7 * t),
+        (outX, by - lift + 0.7 * t),
+        (inX, by + lift + 0.7 * t),
+      ], ink);
+    case 'bushy':
+      p.poly([
+        (inX - d * 0.4, by + lift - 1.5 * t),
+        (midX, midY - 1.8 * t),
+        (outX + d * 0.8, by - lift - 0.2 * t),
+        (midX, midY + 1.0 * t),
+        (inX - d * 0.4, by + lift + 1.5 * t),
+      ], ink);
+      // Hairs standing out of its top edge.
+      for (final k in [0.0, 0.3, 0.6, 0.85]) {
+        final x = inX + (outX - inX) * k;
+        final y =
+            by +
+            lift * (1 - 2 * k) -
+            (1.5 - 0.6 * k) * t -
+            (k > 0.15 && k < 0.7 ? arch + 0.3 : 0);
+        p.line(x, y + 0.5, x + d * 1.0, y - 1.3, ink, width: 1);
+      }
+    case 'tapered':
+      // A wedge: heavy at the nose, a point at the temple.
+      p.poly([
+        (inX, by + lift - 1.5 * t),
+        (midX, midY - 0.9 * t),
+        (outX + d * 1.2, by - lift - 0.3),
+        (midX, midY + 0.5 * t),
+        (inX, by + lift + 1.1 * t),
+      ], ink);
+    default:
+      break;
+  }
+  return true;
+}
 
 /// Draws the highlight style [s] has chosen in an iris at ([ix], [iy]),
 /// [irx] by [iry]; false if it has chosen none (the eye style then draws
@@ -186,14 +362,25 @@ void paintUnderEye(
         width: 1,
       );
     case 'bags':
-      p.ellipse(ex, y + 2.6, rx * 0.8, 1.7, c.skinShade, dither: 0.5);
+      // A dark crescent, well under the eye, and its crease.
+      final dark = mixColor(c.skinShade, 0xFF4A3A5C, 0.35);
+      p.shape(
+        ex - rx,
+        y + 0.8,
+        ex + rx,
+        y + 5.2,
+        (px, py) =>
+            _inEllipse(px, py, ex, y + 1.4, rx * 0.85, 3.4) &&
+            !_inEllipse(px, py, ex, y + 0.2, rx * 0.95, 2.6),
+        dark,
+      );
       p.path(
         [
-          (ex - d * rx * 0.7, y + 2.2),
-          (ex, y + 3.6),
-          (ex + d * rx * 0.75, y + 2.4),
+          (ex - d * rx * 0.75, y + 2.6),
+          (ex, y + 4.6),
+          (ex + d * rx * 0.8, y + 2.8),
         ],
-        ink,
+        mixColor(dark, c.line, 0.5),
         width: 1,
       );
     case 'blushHatch':
@@ -216,6 +403,12 @@ void paintUnderEye(
       }
   }
 }
+
+/// Whether a mood has brought the upper lid well down at the outer
+/// corner: wings and lashes drawn up from the open eye's corner would
+/// stand clear of the lid, so they are left off.
+bool _lidDown(EyeState e) =>
+    e.lidOut + (e.open < 1 ? (1 - e.open) * 0.9 : 0) > 0.3;
 
 /// The lower lid pushed up by a smile, for eyes with whites: skin over
 /// the bottom of the eye, and the lid's line.
@@ -349,7 +542,7 @@ void _glossy(
     (x, y) => _inEllipse(x, y, ex, ey, rx + 1, ry + 1.2),
     c.line,
   );
-  lashes(ey);
+  if (!_lidDown(eye)) lashes(ey);
   p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, white, _white);
   p.shape(ex - rx, ey - ry, ex + rx, ey - ry * 0.45, white, _shade);
   final ix = ex - d * 0.3 + look.gazeX, iy = ey + 0.9 + look.gazeY;
@@ -453,16 +646,18 @@ void _narrow(
   ];
   bool white(double x, double y) => _inPoly(shape, x, y);
   // The lid: one heavy stroke, two texels thick, rising to the wing.
+  // (Its tail past the corner goes when a mood brings the lid down.)
+  final tail = _lidDown(eye) ? 0.0 : 1.6;
   p.poly([
     (inX - d * 0.8, ey + ry * 0.15 - 0.6),
     (ex - d * rx * 0.25, ey - ry * 0.85 - 2),
-    (outX + d * 1.6, ey - ry * 1.05 - 2),
-    (outX + d * 1.2, ey + ry * 0.2),
+    (outX + d * tail, ey - ry * 1.05 - 2),
+    (outX + d * tail * 0.75, ey + ry * 0.2 * tail / 1.6),
     (outX - d * 0.4, ey - ry * 1.05 + 0.6),
     (ex - d * rx * 0.25, ey - ry * 0.85 + 0.5),
     (inX, ey + ry * 0.15 + 0.9),
   ], c.line);
-  wing();
+  if (!_lidDown(eye)) wing();
   p.shape(ex - rx - 1, ey - ry * 1.2, ex + rx + 1, ey + ry + 1, white, _white);
   p.shape(
     ex - rx - 1,
@@ -565,7 +760,7 @@ void _dot(
     c.line,
     width: 1.3,
   );
-  if (s.head.lashes) {
+  if (s.head.lashes && !_lidDown(eye)) {
     p.line(
       ex + d * rx * 1.7,
       ey - ry * 0.8,
@@ -645,7 +840,7 @@ void _heavy(
     (outX - d * 0.2, lid + 0.6),
     (inX, lid + 0.7),
   ], c.line);
-  if (s.head.lashes) {
+  if (s.head.lashes && !_lidDown(eye)) {
     p.line(outX + d * 1.2, lid - 0.6, outX + d * 3, lid - 1.8, c.line);
   }
   p.path(
@@ -738,7 +933,7 @@ void _innocent(
     );
     p.ellipse(ix + ir * 0.4, iy + ir * 0.45, 1.1, 1.1, _white);
   }
-  if (s.head.lashes) {
+  if (s.head.lashes && !_lidDown(eye)) {
     for (final k in [0.72, 1.0]) {
       p.line(
         ex + d * r * k,
@@ -804,7 +999,7 @@ void _cat(
     (ex - d * rx * 0.2, ey - ry * 0.8 + 0.4),
     (inX, ey + ry * 0.4 + 0.9),
   ], c.line);
-  wing();
+  if (!_lidDown(eye)) wing();
   p.shape(ex - rx - 1, ey - ry * 1.2, ex + rx + 2, ey + ry + 1, white, _white);
   p.shape(
     ex - rx - 1,

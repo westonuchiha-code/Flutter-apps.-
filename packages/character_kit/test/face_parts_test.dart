@@ -139,4 +139,85 @@ void main() {
       expect(irisColors.length, greaterThanOrEqualTo(8));
     });
   });
+
+  group('face part library: noses and brows', () {
+    final neutral = const FaceState().quantised;
+
+    test('every nose and brow style draws its own, on every eye family', () {
+      for (final d in facetBaseDesigns) {
+        final base = paintFaceState(d.toSpec(), neutral, 1);
+        for (final (key, styles) in [
+          ('noseStyle', noseStyles),
+          ('browStyle', browStyles),
+        ]) {
+          final seen = <String>{base64Encode(base.buffer.asUint8List())};
+          for (final f in styles) {
+            final v = _face(d, {key: f.id});
+            expect(v.validate(), isEmpty);
+            final px = paintFaceState(v.toSpec(), neutral, 1);
+            expect(
+              seen.add(base64Encode(px.buffer.asUint8List())),
+              isTrue,
+              reason: '${d.name} ${f.id}',
+            );
+          }
+        }
+      }
+    });
+
+    test('brows of every style still move with a mood', () {
+      for (final b in browStyles) {
+        final spec = _face(junoDesign, {'browStyle': b.id}).toSpec();
+        final pictures = {
+          for (final m in [null, Mood.anger, Mood.sadness, Mood.surprise])
+            base64Encode(
+              paintFaceState(
+                // (Only the brows: the rest of the face as at rest.)
+                spec,
+                m == null
+                    ? neutral
+                    : FaceState(
+                        browL: FaceState.mood(m).browL,
+                        browR: FaceState.mood(m).browR,
+                      ).quantised,
+                1,
+              ).buffer.asUint8List(),
+            ),
+        };
+        expect(pictures.length, 4, reason: b.id);
+      }
+    });
+
+    test('nose and brow styles survive JSON; unknown ones are caught', () {
+      expect(junoDesign.face.toJson().containsKey('noseStyle'), isFalse);
+      expect(junoDesign.face.toJson().containsKey('browStyle'), isFalse);
+      final d = _face(keiDesign, {'noseStyle': 'bridge', 'browStyle': 'thick'});
+      final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d.toJson())));
+      expect(back.face.noseStyle, 'bridge');
+      expect(back.face.browStyle, 'thick');
+      final again = CharacterDesign.of(d.toSpec(), body: d.body);
+      expect(again.face.noseStyle, 'bridge');
+      expect(again.face.browStyle, 'thick');
+      expect(_face(junoDesign, {'noseStyle': 'x'}).validate(), isNotEmpty);
+      expect(_face(junoDesign, {'browStyle': 'x'}).validate(), isNotEmpty);
+    });
+
+    test('random characters pick face styles too, and are valid', () {
+      final under = <String>{}, lights = <String?>{};
+      final noses = <String?>{}, brows = <String?>{};
+      for (var seed = 1; seed <= 80; seed++) {
+        final d = CharacterDesign.random(seed);
+        expect(d.validate(), isEmpty, reason: 'seed $seed');
+        expect(CharacterDesign.random(seed).toJson(), d.toJson());
+        under.add(d.face.under);
+        lights.add(d.face.highlight);
+        noses.add(d.face.noseStyle);
+        brows.add(d.face.browStyle);
+      }
+      expect(under.length, greaterThan(3));
+      expect(lights.length, greaterThan(3));
+      expect(noses.length, greaterThan(4));
+      expect(brows.length, greaterThan(4));
+    });
+  });
 }

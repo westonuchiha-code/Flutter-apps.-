@@ -377,7 +377,11 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
             _roundEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
         }
       }
-      if (mode != EyeMode.shut) _eyeExtras(p, s, eye, ex, ey, ew, eo, d);
+      if (mode != EyeMode.shut) {
+        // (The library's eyes have wider lids and wings: a mood's lid
+        // covers a little more round them.)
+        _eyeExtras(p, s, eye, ex, ey, ew, eo, d, own == null ? 0 : 1.6);
+      }
     }
     paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
     if (look.tears >= 0.5) _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
@@ -387,45 +391,47 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     final inX = ex - d * ew * 0.48, outX = ex + d * ew * 0.56;
     final lift = (h.browTilt + brow.tilt) * ew * 0.3;
     final arch = brow.arch * 1.4;
-    p.poly(
-      [
+    final browInk = h.eyes == EyeStyle.tall
+        ? c.hairShade
+        : mixColor(c.hairShade, c.line, 0.5);
+    if (!paintBrow(p, s, d, ex, by, ew, lift, arch, browInk)) {
+      p.poly([
         (inX, by + lift - 0.8 * t),
         (ex + d * ew * 0.1, by - 1.0 * t - lift * 0.2 - arch),
         (outX, by - lift + 0.1),
         (outX, by - lift + 0.9),
         (ex + d * ew * 0.1, by + 0.5 * t - lift * 0.2 - arch),
         (inX, by + lift + 0.9 * t),
-      ],
-      h.eyes == EyeStyle.tall
-          ? c.hairShade
-          : mixColor(c.hairShade, c.line, 0.5),
-    );
+      ], browInk);
+    }
   }
 
   // Nose: only a hint, where the model's own nose stands out: shade
   // under the tip and down one side, a touch of light on it.
   final ny = row(h.noseY);
-  p.poly([
-    (cx + 0.4, ny - 1.6),
-    (cx + 1.9, ny + 1),
-    (cx - 0.2, ny + 1),
-  ], c.skinShade);
-  p.rect(cx - 0.9, ny - 1.5, cx + 0.1, ny - 0.5, skinLight);
-  if (h.eyes == EyeStyle.sharp) {
-    p.rect(
-      cx - 1.4 * h.noseW,
-      ny + 1,
-      cx + 1.9 * h.noseW,
-      ny + 1.9,
-      c.skinShade,
-    );
-    p.line(
-      cx + 1.3,
-      ny - 5 * h.nose,
-      cx + 1.9,
-      ny - 1,
-      mixColor(c.skin, c.skinShade, 0.6),
-    );
+  if (!paintNose(p, s, cx, ny, skinLight)) {
+    p.poly([
+      (cx + 0.4, ny - 1.6),
+      (cx + 1.9, ny + 1),
+      (cx - 0.2, ny + 1),
+    ], c.skinShade);
+    p.rect(cx - 0.9, ny - 1.5, cx + 0.1, ny - 0.5, skinLight);
+    if (h.eyes == EyeStyle.sharp) {
+      p.rect(
+        cx - 1.4 * h.noseW,
+        ny + 1,
+        cx + 1.9 * h.noseW,
+        ny + 1.9,
+        c.skinShade,
+      );
+      p.line(
+        cx + 1.3,
+        ny - 5 * h.nose,
+        cx + 1.9,
+        ny - 1,
+        mixColor(c.skin, c.skinShade, 0.6),
+      );
+    }
   }
 
   // Mouth.
@@ -1048,8 +1054,9 @@ void _eyeExtras(
   double ey,
   double ew,
   double eh,
-  double d,
-) {
+  double d, [
+  double grow = 0,
+]) {
   final c = s.palette;
   final rx = ew / 2, ry = eh / 2;
   // (An eye less than fully open is its upper lid coming down.)
@@ -1057,8 +1064,8 @@ void _eyeExtras(
   final lidIn = eye.lidIn + shut, lidOut = eye.lidOut + shut;
   if (lidIn > 0 || lidOut > 0) {
     // The upper lid comes down over the eye: skin, with a heavy edge.
-    final inX = ex - d * (rx + 1.2), outX = ex + d * (rx + 2.8);
-    final top = ey - ry - 1.4;
+    final inX = ex - d * (rx + 1.2 + grow), outX = ex + d * (rx + 2.8 + grow);
+    final top = ey - ry - 1.4 - grow;
     final yIn = ey - ry - 0.6 + lidIn * eh, yOut = ey - ry - 0.6 + lidOut * eh;
     p.poly([(inX, top), (outX, top), (outX, yOut), (inX, yIn)], c.skin);
     p.line(

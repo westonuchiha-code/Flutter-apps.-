@@ -74,6 +74,8 @@ class FaceDesign {
     this.chin = 1,
     this.under = 'none',
     this.highlight,
+    this.noseStyle,
+    this.browStyle,
   });
 
   /// What is drawn under the eyes, and how their highlights are drawn
@@ -81,6 +83,10 @@ class FaceDesign {
   /// style's own highlights).
   final String under;
   final String? highlight;
+
+  /// How the nose and brows are drawn (ids of [noseStyles] and
+  /// [browStyles]; null: the eye family's own).
+  final String? noseStyle, browStyle;
 
   final String eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
@@ -92,6 +98,8 @@ class FaceDesign {
     eyes: h.eyePart ?? h.eyes.name,
     under: h.underEye,
     highlight: h.highlight,
+    noseStyle: h.noseStyle,
+    browStyle: h.browStyle,
     eyeY: h.eyeY,
     eyeGap: h.eyeGap,
     eyeW: h.eyeW,
@@ -132,6 +140,8 @@ class FaceDesign {
     'chin': chin,
     if (under != 'none') 'under': under,
     if (highlight != null) 'highlight': highlight,
+    if (noseStyle != null) 'noseStyle': noseStyle,
+    if (browStyle != null) 'browStyle': browStyle,
   };
 
   factory FaceDesign.fromJson(Object? j) {
@@ -160,6 +170,8 @@ class FaceDesign {
       chin: v('chin', d.chin),
       under: j['under'] is String ? j['under'] as String : d.under,
       highlight: j['highlight'] is String ? j['highlight'] as String : null,
+      noseStyle: j['noseStyle'] is String ? j['noseStyle'] as String : null,
+      browStyle: j['browStyle'] is String ? j['browStyle'] as String : null,
     );
   }
 }
@@ -503,6 +515,12 @@ class CharacterDesign {
     if (face.highlight != null && highlightStyle(face.highlight) == null) {
       out.add('No highlight style "${face.highlight}"');
     }
+    if (face.noseStyle != null && noseStyle(face.noseStyle) == null) {
+      out.add('No nose style "${face.noseStyle}"');
+    }
+    if (face.browStyle != null && browStyle(face.browStyle) == null) {
+      out.add('No brow style "${face.browStyle}"');
+    }
     for (final ch in _needed) {
       if (!colors.containsKey(ch)) out.add('No colour for $ch');
     }
@@ -711,6 +729,8 @@ class CharacterDesign {
         eyePart: eyes.paint == null ? null : eyes.id,
         underEye: face.under,
         highlight: face.highlight,
+        noseStyle: face.noseStyle,
+        browStyle: face.browStyle,
       ),
       palette: _palette(),
       // A part that is one of the built-in styles is worn as that style;
@@ -789,6 +809,11 @@ class CharacterDesign {
     int deep() => hsv(r.nextDouble() * 360, 0.3 + r.nextDouble() * 0.3, 0.42);
     const skins = [0xFFF6CDA8, 0xFFEEBE98, 0xFFD49A6C, 0xFFB67850, 0xFF8A5438];
     const pale = [0xFFF6EEDC, 0xFFF0EEE6, 0xFFF4F2EC, 0xFFE8ECF4];
+    // (The face's small parts have dice of their own: what a seed gave
+    // before there were any stays as it was.)
+    final fr = math.Random(seed * 7919 + 13);
+    String? maybe(List<FaceFeature> l, int outOf) =>
+        fr.nextInt(outOf) == 0 ? l[fr.nextInt(l.length)].id : null;
     return CharacterDesign(
       name: 'Random $seed',
       body: body.id,
@@ -801,6 +826,10 @@ class CharacterDesign {
       ),
       face: FaceDesign(
         eyes: part(PartSlot.eyes),
+        under: maybe(underEyeStyles, 2) ?? 'none',
+        highlight: maybe(highlightStyles, 3),
+        noseStyle: maybe(noseStyles, 2),
+        browStyle: maybe(browStyles, 2),
         eyeY: f.eyeY,
         eyeGap: f.eyeGap,
         eyeW: around(f.eyeW, 0.05),
@@ -881,6 +910,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       eyePart: h.eyePart,
       underEye: h.underEye,
       highlight: h.highlight,
+      noseStyle: h.noseStyle,
+      browStyle: h.browStyle,
     ),
     palette: s.palette,
     hair: s.hair,
