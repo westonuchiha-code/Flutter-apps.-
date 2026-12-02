@@ -254,74 +254,77 @@ final _grinSkull = PrintDesign(
       'knocked out of the picture itself (transparent pixels).',
   draw: (p) {
     final bone = p.c('bone'), dark = p.c('boneD'), v = p.c('void');
-    final cranium = ellipse(16, 9.6, 11.4, 8.8);
-    final jaw = rrect(5.2, 11.5, 26.8, 20.4, 3.2);
-    final head = union([cranium, jaw]);
-    p.paint(head, (x, y) {
-      final t = ((x - 6) / 20 * .5 + (y - 2) / 18 * .6);
-      return p.ramp([bone, dark], (t - .55) * 3, hard: !p.hi);
-    });
-    // eyes (cartoon sockets with a bright dot), nose, brow cracks
-    for (final ex in [11.2, 20.8]) {
-      p.fill(ellipse(ex, 9.8, 3.5, 3.9), v);
-      p.fill(
-        ellipse(
-          ex + (ex < 16 ? .9 : -.9),
-          10.6,
-          p.by(1.0, 1.1),
-          p.by(1.0, 1.1),
-        ),
-        bone,
-      );
-    }
-    p.fill(poly([14.6, 13.4, 17.4, 13.4, 16, 15.6]), v);
-    // grin: wide mouth with two rows of teeth
-    final mouth = rrect(6.6, 15.3, 25.4, 19.6, 1.8);
-    p.fill(mouth, v);
-    for (var i = 0; i < 6; i++) {
-      final x = 7.3 + i * 3.0;
-      p.fill(rectS(x, 15.3, x + 2, 17.6), bone);
-      p.fill(rectS(x + 1.5, 17.7, x + 3.5 > 25 ? 25 : x + 3.5, 19.6), bone);
-    }
-    if (p.hi) {
-      // cheekbone hatching and tooth shading
-      for (var i = 0; i < 5; i++) {
-        p.ppath(
-          [6.8 + i * .7, 12.6 + i * .5, 8.2 + i * .7, 13.2 + i * .5],
-          dark,
-          hi: 2,
-        );
-        p.ppath(
-          [25.2 - i * .7, 12.6 + i * .5, 23.8 - i * .7, 13.2 + i * .5],
-          dark,
-          hi: 2,
+    // (The skull a little smaller, to leave room for taller letters.)
+    p.frame(3.2, 0, sx: .8, () {
+      final cranium = ellipse(16, 9.6, 11.4, 8.8);
+      final jaw = rrect(5.2, 11.5, 26.8, 20.4, 3.2);
+      final head = union([cranium, jaw]);
+      p.paint(head, (x, y) {
+        final t = ((x - 6) / 20 * .5 + (y - 2) / 18 * .6);
+        return p.ramp([bone, dark], (t - .55) * 3, hard: !p.hi);
+      });
+      // eyes (cartoon sockets with a bright dot), nose, brow cracks
+      for (final ex in [11.2, 20.8]) {
+        p.fill(ellipse(ex, 9.8, 3.5, 3.9), v);
+        p.fill(
+          ellipse(
+            ex + (ex < 16 ? .9 : -.9),
+            10.6,
+            p.by(1.0, 1.1),
+            p.by(1.0, 1.1),
+          ),
+          bone,
         );
       }
+      p.fill(poly([14.6, 13.4, 17.4, 13.4, 16, 15.6]), v);
+      // grin: wide mouth with two rows of teeth
+      final mouth = rrect(6.6, 15.3, 25.4, 19.6, 1.8);
+      p.fill(mouth, v);
       for (var i = 0; i < 6; i++) {
         final x = 7.3 + i * 3.0;
-        p.fill(rectS(x + 1.4, 15.3, x + 2, 17.6), dark);
+        p.fill(rectS(x, 15.3, x + 2, 17.6), bone);
+        p.fill(rectS(x + 1.5, 17.7, x + 3.5 > 25 ? 25 : x + 3.5, 19.6), bone);
       }
-    }
-    // cracks
-    p.ppath([20, 1.6, 18.6, 3.6, 19.6, 5, 18.2, 6.6], v, hi: 2);
-    p.ppath([8, 4.4, 9.6, 5.8, 8.8, 7.6], v, hi: 2);
+      if (p.hi) {
+        // cheekbone hatching and tooth shading
+        for (var i = 0; i < 5; i++) {
+          p.ppath(
+            [6.8 + i * .7, 12.6 + i * .5, 8.2 + i * .7, 13.2 + i * .5],
+            dark,
+            hi: 2,
+          );
+          p.ppath(
+            [25.2 - i * .7, 12.6 + i * .5, 23.8 - i * .7, 13.2 + i * .5],
+            dark,
+            hi: 2,
+          );
+        }
+        for (var i = 0; i < 6; i++) {
+          final x = 7.3 + i * 3.0;
+          p.fill(rectS(x + 1.4, 15.3, x + 2, 17.6), dark);
+        }
+      }
+      // cracks
+      p.ppath([20, 1.6, 18.6, 3.6, 19.6, 5, 18.2, 6.6], v, hi: 2);
+      p.ppath([8, 4.4, 9.6, 5.8, 8.8, 7.6], v, hi: 2);
+    });
     // title
     for (final (t, x, y) in [
-      (font3.text('VELVET'), 4.5, 22.0),
-      (font3.text('MOTORS'), 3.0, 27.0),
+      (font4.text('VELVET'), 2.0, 17.0),
+      (font4.text('MOTORS'), 1.0, 25.0),
     ]) {
       p.fill(p.bitsShape(t, x, y, k: 1), bone);
     }
     // worn print: knock noise out (the skull; the words only a little)
     p.distress(
-      rectS(0, 0, 32, 21.2),
+      rectS(0, 0, 32, 16.6),
       freq: p.by(.5, .55),
       threshold: p.by(.82, .74),
       seed: 5,
       fine: p.by(.15, .2),
     );
     p.distress(
-      rectS(0, 21.2, 32, 32),
+      rectS(0, 16.6, 32, 32),
       freq: .7,
       threshold: p.by(.93, .85),
       seed: 9,
@@ -775,14 +778,14 @@ final _sitcomGrid = PrintDesign(
       _face(p, n, (n % 3) * 11.0, (n ~/ 3) * 8.0);
     }
     // banner
+    // (Tall 5x7 letters: 3x5 ones broke up at PS1 size.)
     final plate = rectS(0, 24.6, 32, 32);
     p.fill(plate, ink);
-    p.fill(rectS(1, 25.6, 31, 31), p.c('hot'));
-    final t = font3.text('KOOKS');
+    p.fill(rectS(0, 25, 32, 32), p.c('hot'));
+    final t = font5.text('KOOKS');
     final bx = ((32 - t.w) / 2).floorToDouble();
-    p.fill(p.bitsShape(t, bx, 26.0), p.c('white'));
-    if (p.hi) p.fill(p.bitsShape(t, bx + .5, 26.5), ink);
-    p.fill(p.bitsShape(t, bx, 26.0), p.c('white'));
+    if (p.hi) p.fill(p.bitsShape(t, bx + .5, 25.5), ink);
+    p.fill(p.bitsShape(t, bx, 25.0), p.c('white'));
     // rounded print corners (the card is the whole tile)
     p.erase(diff(rectS(0, 0, 32, 32), rrect(0, 0, 32, 32, p.by(1.6, 1.4))));
   },

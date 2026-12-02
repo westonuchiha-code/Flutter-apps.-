@@ -122,7 +122,25 @@ final _riverRats = PrintDesign(
     final teal = p.c('teal');
     final top = <Shape>[], bot = <Shape>[];
     _archText(p, 'RIVER', 16, 29, 26.5, p.c('white'), shapes: top);
-    _archText(p, 'RATS', 16, 3.2, 25.4, p.c('white'), top: false, shapes: bot);
+    if (p.hi) {
+      _archText(
+        p,
+        'RATS',
+        16,
+        3.2,
+        25.4,
+        p.c('white'),
+        top: false,
+        shapes: bot,
+      );
+    } else {
+      // (At PS1 size an arch of 3x5 letters broke up: straight 4x7 ones.)
+      final rats = font4.text('RATS');
+      p.fill(
+        p.bitsShape(rats, ((32 - rats.w) / 2).floorToDouble(), 25),
+        p.c('white'),
+      );
+    }
     if (p.hi) p.edge(union([...top, ...bot]), teal, px: 2, emptyOnly: true);
     final seven = font5.glyph('7');
     final sh = p.bitsShape(seven, 11, 8.2, k: 2);
@@ -130,7 +148,7 @@ final _riverRats = PrintDesign(
     p.edge(sh, teal, px: p.by(1, 2));
     p.dropShadow(p.c('trim'), p.by(1.0, .75), p.by(1.0, .75));
     // two river lines
-    for (final (y, c) in [(23.9, 'wave')]) {
+    for (final (y, c) in [(p.by(23.2, 23.9), 'wave')]) {
       final pts = <double>[];
       for (var i = 0; i <= 12; i++) {
         pts

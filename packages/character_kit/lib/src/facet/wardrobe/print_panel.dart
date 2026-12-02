@@ -10,6 +10,7 @@ import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
+import 'pixel_font.dart';
 import 'print_data.g.dart';
 
 /// Big prints: pictures of their own on the body page (32 x 32 texels on
@@ -109,6 +110,162 @@ PrintArt? printArt(String? id) {
   );
 }
 
+/// Prints made when the character is built: a team word on the chest
+/// (`word:COMETS`, `word:RIVER RATS`: one or two lines) and a jersey's
+/// back, the wearer's name over a big number ([jerseyBack]).
+const wordPrint = 'word:', jerseyBack = 'name_number';
+
+/// The chest print [s] wears, if any: a drawn one, or a team word.
+PrintArt? frontArtOf(FacetSpec s) {
+  final id = s.print;
+  if (id == null || !id.startsWith(wordPrint)) return printArt(id);
+  final (fill, edge) = _teamInks(s);
+  return _made('$id $fill $edge', () => _wordArt(id, fill, edge));
+}
+
+/// The back print [s] wears, if any: a drawn one, or its name and
+/// number ([FacetSpec.backName], or its own name; [FacetSpec.number], or
+/// the number its chest print ends in).
+PrintArt? backArtOf(FacetSpec s) {
+  if (s.backPrint != jerseyBack) return printArt(s.backPrint);
+  final name = pixelText(s.backName ?? s.name);
+  final number = pixelText(
+    s.number ?? RegExp(r'(\d+)$').firstMatch(s.print ?? '')?.group(1) ?? '0',
+  );
+  final (fill, edge) = _teamInks(s);
+  return _made(
+    'back $name $number $fill $edge',
+    () => _backArt(name, number, fill, edge),
+  );
+}
+
+/// Letters that show on the top of [s]: white with the accent round
+/// them, or on pale cloth the accent with the under colour.
+(int, int) _teamInks(FacetSpec s) {
+  final c = s.palette;
+  final t = c.top;
+  final lum =
+      (((t >> 16) & 255) * 0.3 + ((t >> 8) & 255) * 0.59 + (t & 255) * 0.11) /
+      255;
+  return lum > 0.6 ? (c.accent, c.under) : (0xFFF8F6EE, c.accent);
+}
+
+final _madeArts = <String, PrintArt>{};
+PrintArt _made(String key, PrintArt Function() make) {
+  if (_madeArts.length > 64) _madeArts.clear();
+  return _madeArts[key] ??= make();
+}
+
+/// A picture from layers of dots, back to front: each [w] x [h], with
+/// its palette index, the index of an outline round it (or -1) and how
+/// wide that is at PS1 size and on the clean page.
+PrintArt _layered(
+  String id,
+  String kind,
+  int w,
+  int h,
+  List<int> palette,
+  String roles,
+  List<(Bitmap, int, int, int, int)> layers,
+) {
+  const k = PrintArt.cleanScale;
+  final lo = Uint8List(w * h)..fillRange(0, w * h, 255);
+  final hi = Uint8List(w * h * k * k)..fillRange(0, w * h * k * k, 255);
+  void lay(Uint8List out, Bitmap b, int index) {
+    for (var i = 0; i < b.d.length; i++) {
+      if (b.d[i] != 0) out[i] = index;
+    }
+  }
+
+  for (final (b, fill, edge, edgeLo, edgeHi) in layers) {
+    final fine = b.doubled().doubled();
+    if (edge >= 0 && edgeLo > 0) lay(lo, b.grown(edgeLo), edge);
+    if (edge >= 0 && edgeHi > 0) lay(hi, fine.grown(edgeHi), edge);
+    lay(lo, b, fill);
+    lay(hi, fine, fill);
+  }
+  return PrintArt._(id, id, kind, w, h, palette, roles, lo, hi);
+}
+
+/// A line of [text] as wide as [room] allows: bold if it fits, cut
+/// short if even plain letters do not.
+(List<(Bitmap, int)>, int) _fitted(String text, int room) {
+  var t = text;
+  while (true) {
+    for (final bold in [true, false]) {
+      final l = pixelLine(t, bold: bold);
+      if (l.$2 <= room) return l;
+    }
+    t = t.substring(0, t.length - 1);
+  }
+}
+
+PrintArt _wordArt(String id, int fill, int edge) {
+  const w = 32, h = 32;
+  final words = pixelText(id.substring(wordPrint.length)).split(' ')
+    ..removeWhere((e) => e.isEmpty);
+  final lines = words.length <= 1
+      ? words
+      : [words.first, words.sublist(1).join(' ')];
+  final letters = Bitmap(w, h), line = Bitmap(w, h);
+  var y = lines.length > 1 ? 5 : 10;
+  var x0 = w, x1 = 0;
+  for (final t in lines) {
+    final (glyphs, width) = _fitted(t, w - 2);
+    final left = (w - width) ~/ 2;
+    for (final (g, x) in glyphs) {
+      letters.stamp(g, left + x, y);
+    }
+    x0 = left < x0 ? left : x0;
+    x1 = left + width > x1 ? left + width : x1;
+    y += 10;
+  }
+  // A swoosh under the word, thinning to its tail.
+  for (var x = x0 + 1; x < x1; x++) {
+    line.d[y * w + x] = 1;
+    if (x < x0 + (x1 - x0) * 0.6) line.d[(y + 1) * w + x] = 1;
+  }
+  return _layered(
+    id,
+    'front',
+    w,
+    h,
+    [fill, edge, 0xFF101018],
+    'iid',
+    [(line, 1, -1, 0, 0), (letters, 0, 2, 0, 1)],
+  );
+}
+
+PrintArt _backArt(String name, String number, int fill, int edge) {
+  const w = 40, h = 24;
+  final letters = Bitmap(w, h), digits = Bitmap(w, h);
+  if (name.isNotEmpty) {
+    final (glyphs, width) = _fitted(name, w);
+    final left = (w - width) ~/ 2;
+    for (final (g, x) in glyphs) {
+      // A shallow arch: the ends a dot lower.
+      final mid = (left + x + g.w / 2 - w / 2).abs();
+      letters.stamp(g, left + x, mid > w * 0.3 ? 1 : 0);
+    }
+  }
+  var n = number;
+  if (n.length > 3) n = n.substring(0, 3);
+  final (glyphs, width) = pixelLine(n, bold: true);
+  final left = (w - width * 2) ~/ 2;
+  for (final (g, x) in glyphs) {
+    digits.stamp(g, left + x * 2, 9, k: 2);
+  }
+  return _layered(
+    jerseyBack,
+    'back',
+    w,
+    h,
+    [fill, edge, 0xFF101018],
+    'iid',
+    [(digits, 0, 1, 1, 3), (letters, 0, 2, 0, 1)],
+  );
+}
+
 /// Every big print's id (chest prints and crests, then back prints).
 List<String> get printArtIds => [
   for (final e in printData.entries)
@@ -126,8 +283,13 @@ class PrintPlacement {
     this.frontHalf = 0.6,
     this.backY = 0.03,
     this.backHalf = 0.66,
+    this.defaultBack,
   });
   final double frontY, frontHalf, backY, backHalf;
+
+  /// The back print it has unless the design names one (a jersey:
+  /// [jerseyBack]).
+  final String? defaultBack;
 }
 
 /// Part of a print's picture ([sx], [sy], [sw] x [sh] texels of it) and
@@ -248,12 +410,20 @@ class _Panel {
   /// The torso picture's row (0..1) at the height [y].
   double torsoV(double y) {
     final rings = s.torso;
+    // (Where a hem doubles back over the seat, the outer cloth.)
+    double? v;
+    var widest = 0.0;
     for (var i = 0; i + 1 < rings.length; i++) {
       final lo = rings[i], hi = rings[i + 1];
       if (hi.y - lo.y < 1e-9 || y < lo.y || y > hi.y) continue;
-      return _rows[i] + (_rows[i + 1] - _rows[i]) * (y - lo.y) / (hi.y - lo.y);
+      final t = (y - lo.y) / (hi.y - lo.y);
+      final wide = lo.w + (hi.w - lo.w) * t;
+      if (wide > widest) {
+        widest = wide;
+        v = _rows[i] + (_rows[i + 1] - _rows[i]) * t;
+      }
     }
-    return y > rings.last.y ? _rows.last : _rows.first;
+    return v ?? (y > rings.last.y ? _rows.last : _rows.first);
   }
 
   /// The texel of the print's picture for ([u], [v]) of it, in [piece].
@@ -271,7 +441,7 @@ class _Panel {
 List<_Panel> _panels(FacetSpec s) {
   final at = FacetParts.topOf(s)?.prints;
   if (at == null || !printPanels(s)) return const [];
-  final front = printArt(s.print), back = printArt(s.backPrint);
+  final front = frontArtOf(s), back = backArtOf(s);
   return [
     if (front != null) _Panel(s, front, false, at),
     if (back != null) _Panel(s, back, true, at),
@@ -312,7 +482,7 @@ class PrintCut {
 
   /// Whether the torso's band between [lo] and [hi] is inside the panel.
   bool band(TorsoRing lo, TorsoRing hi) =>
-      hi.y - lo.y > 1e-6 && lo.y >= ys.first - 1e-6 && hi.y <= ys.last + 1e-6;
+      hi.y - lo.y > 1e-6 && lo.y >= ys.first - 2e-4 && hi.y <= ys.last + 2e-4;
 
   /// Whether it takes over [side] of the torso's tube.
   bool side(int side) =>

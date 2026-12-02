@@ -13,6 +13,7 @@ class Outfit {
     required this.shoes,
     this.print,
     this.backPrint,
+    this.number,
     this.outer,
     this.outerOpen = true,
     this.accessories = const {},
@@ -20,7 +21,7 @@ class Outfit {
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
-  final String? print, backPrint;
+  final String? print, backPrint, number;
 
   /// Socks (a `SockPart` id); the character's own if not given.
   final String? socks;
@@ -57,6 +58,7 @@ class Outfit {
     },
     print: print,
     backPrint: backPrint,
+    number: number,
     outer: outer,
     outerOpen: outerOpen,
   );
@@ -164,6 +166,118 @@ const wardrobeOutfits = [
     colors: {
       ColorChannel.top: 0xFFF4F2EA,
       ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  // SLACKR: our own attitude-tee brand, in faded colours.
+  Outfit(
+    id: 'slackr_purple',
+    label: 'SLACKR logo tee (skate fall on the back), washed purple',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'slackr_logo',
+    backPrint: 'slackr_skate_back',
+    colors: {
+      ColorChannel.top: 0xFF7A5C93,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'slackr_forest',
+    label: 'SLACKR "BRB NEVER" tee, forest green',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'slackr_brb_never',
+    colors: {
+      ColorChannel.top: 0xFF2F5A41,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFC79A57,
+    },
+  ),
+  Outfit(
+    id: 'slackr_charcoal',
+    label: 'SLACKR "TOTALLY NOT TRYING" tee, charcoal',
+    top: 'tee_boxy_oversized',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'slackr_not_trying',
+    backPrint: 'slackr_skate_back',
+    colors: {
+      ColorChannel.top: 0xFF3A3A42,
+      ColorChannel.bottom: 0xFF2F5A41,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  // Jerseys: the team on the chest, the wearer's name and number behind.
+  Outfit(
+    id: 'jersey_comets',
+    label: 'COMETS 23 basketball jersey, baggy jeans',
+    top: 'jersey_basketball_tank',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'crest_comets_23',
+    colors: {
+      ColorChannel.top: 0xFF1B2452,
+      ColorChannel.accent: 0xFFFFB81C,
+      ColorChannel.under: 0xFFF8F6EE,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'jersey_river_rats',
+    label: 'RIVER RATS 7 basketball jersey, track pants',
+    top: 'jersey_basketball_tank',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'crest_river_rats_7',
+    colors: {
+      ColorChannel.top: 0xFF1A1C24,
+      ColorChannel.accent: 0xFF16A6A0,
+      ColorChannel.under: 0xFFF8F6EE,
+      ColorChannel.bottom: 0xFF1A1C24,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'shooting_comets',
+    label: 'COMETS shooting shirt, track pants',
+    top: 'shirt_shooting_warmup',
+    bottom: 'pants_track_sidestripe',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'word:COMETS',
+    colors: {
+      ColorChannel.top: 0xFF1B2452,
+      ColorChannel.accent: 0xFFFFB81C,
+      ColorChannel.under: 0xFFF8F6EE,
+      ColorChannel.bottom: 0xFF1B2452,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'shooting_river_rats',
+    label: 'RIVER RATS shooting shirt (name and 7 behind), baggy jeans',
+    top: 'shirt_shooting_warmup',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'word:RIVER RATS',
+    backPrint: 'name_number',
+    number: '7',
+    colors: {
+      ColorChannel.top: 0xFF16A6A0,
+      ColorChannel.accent: 0xFF1A1C24,
+      ColorChannel.under: 0xFFF8F6EE,
+      ColorChannel.bottom: 0xFF2C3C70,
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFE9E5DA,
     },

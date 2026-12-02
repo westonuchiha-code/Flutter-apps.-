@@ -84,6 +84,8 @@ const _lav = 0xFF9AA0D6, _butter = 0xFFF2C230;
 /// (who, outfit, chest print, back print, cloth colour, extra).
 typedef _Look = (String, String, String?, String?, int, String);
 
+const _accents = {0xFFF4F2EA: 0xFF1B2452, 0xFF5A3B82: 0xFF2BA58A};
+
 const _sheets = <String, List<_Look>>{
   'tees_a': [
     ('juno', 'tee_and_jeans', 'airbrush_raccoons', null, _black, ''),
@@ -115,6 +117,41 @@ const _sheets = <String, List<_Look>>{
     ('kei', 'tee_and_jeans', 'oops', null, _lav, ''),
     ('bo', 'tee_and_jeans', 'cup_squiggle', null, _white, ''),
     ('bo', 'tee_and_jeans', 'crest_river_rats_7', 'back_number_23', _black, ''),
+  ],
+  // P2: the basketball jersey and the shooting shirt (0: the outfit's
+  // own colours).
+  'jerseys': [
+    ('juno', 'jersey_comets', null, null, 0, ''),
+    ('kei', 'jersey_river_rats', null, null, 0, ''),
+    ('bo', 'jersey_comets', null, null, 0xFFC4302B, 'red'),
+    ('juno', 'shooting_comets', null, null, 0, ''),
+    ('kei', 'shooting_river_rats', null, null, 0, ''),
+    ('bo', 'shooting_comets', null, 'name_number', 0xFF5A3B82, 'grape'),
+  ],
+  'jerseys_views': [
+    ('juno', 'jersey_comets', null, null, 0, 'views'),
+    ('kei', 'jersey_river_rats', null, null, 0, 'views'),
+    ('bo', 'jersey_comets', null, null, 0xFFC4302B, 'views'),
+    ('juno', 'shooting_comets', null, null, 0, 'views'),
+    ('kei', 'shooting_river_rats', null, null, 0, 'views'),
+    ('juno', 'jersey_comets', null, null, 0, 'move'),
+    ('kei', 'shooting_river_rats', null, null, 0, 'move'),
+  ],
+  'slackr': [
+    ('juno', 'slackr_purple', null, null, 0, ''),
+    ('kei', 'slackr_forest', null, null, 0, ''),
+    ('bo', 'slackr_charcoal', null, null, 0, ''),
+    ('kei', 'slackr_purple', 'slackr_not_trying', null, 0xFF2F5A41, ''),
+  ],
+  // Names on backs: the tee with a crest, a name set by hand, long names.
+  'names': [
+    ('kei', 'tee_and_jeans', 'crest_comets_23', 'name_number', _navy, ''),
+    ('bo', 'tee_and_jeans', 'crest_river_rats_7', 'name_number', _black, ''),
+    ('juno', 'jersey_comets', null, null, 0, 'name:ACE 99'),
+    ('kei', 'jersey_river_rats', null, null, 0, 'name:MAXWELL 4'),
+    ('bo', 'jersey_comets', null, null, 0xFFF4F2EA, 'name:BARTHOLOMEW 100'),
+    ('juno', 'tee_and_jeans', 'grin_skull', null, _black, ''),
+    ('kei', 'tee_and_jeans', 'sitcom_grid', null, _white, ''),
   ],
   // The edges of the system: the old small prints, a chain over a print,
   // socks of their own (the back print in five pieces), an open jacket
@@ -178,7 +215,7 @@ void main() {
       );
       _text(
         canvas,
-        'Big prints on the oversized tee (${e.key}): chest 32 x 32 and back '
+        'Big prints (${e.key}): chest 32 x 32 and back '
         '40 x 24 PS1 texels, 4x on the clean page',
         12,
         10,
@@ -190,8 +227,19 @@ void main() {
         d = d.copyWith(
           print: print,
           backPrint: back,
-          colors: {...d.colors, ColorChannel.top: cloth}
-            ..remove(ColorChannel.topShade),
+          colors: cloth == 0
+              ? d.colors
+              : ({
+                  ...d.colors,
+                  ColorChannel.top: cloth,
+                  ColorChannel.accent: ?_accents[cloth],
+                }..remove(ColorChannel.topShade)),
+          backName: extra.startsWith('name:')
+              ? extra.substring(5, extra.lastIndexOf(' '))
+              : null,
+          number: extra.startsWith('name:')
+              ? extra.substring(extra.lastIndexOf(' ') + 1)
+              : null,
           socks: extra == 'socks' ? 'socks_crew_white' : null,
         );
         expect(d.validate(), isEmpty, reason: '$who $print');
@@ -246,12 +294,21 @@ void main() {
           }
         } else {
           for (final (col, c, o, turn, close, tag) in [
-            (0, clean, cleanO, 0.0, false, 'front, clean'),
-            (1, clean, cleanO, 0.0, true, 'front, clean'),
-            (2, ps1, ps1O, 0.0, true, 'front, PS1'),
-            (3, clean, cleanO, 180.0, true, 'back, clean'),
-            (4, ps1, ps1O, 180.0, true, 'back, PS1'),
-            (5, ps1, ps1O, 145.0, true, '3/4 back, PS1'),
+            if (extra == 'views') ...[
+              (0, clean, cleanO, 35.0, false, '3/4, clean'),
+              (1, clean, cleanO, 35.0, true, '3/4, clean'),
+              (2, clean, cleanO, 90.0, true, 'side, clean'),
+              (3, clean, cleanO, 145.0, true, '3/4 back, clean'),
+              (4, ps1, ps1O, -90.0, true, 'other side, PS1'),
+              (5, ps1, ps1O, 180.0, false, 'back, PS1'),
+            ] else ...[
+              (0, clean, cleanO, 0.0, false, 'front, clean'),
+              (1, clean, cleanO, 0.0, true, 'front, clean'),
+              (2, ps1, ps1O, 0.0, true, 'front, PS1'),
+              (3, clean, cleanO, 180.0, true, 'back, clean'),
+              (4, ps1, ps1O, 180.0, true, 'back, PS1'),
+              (5, ps1, ps1O, 145.0, true, '3/4 back, PS1'),
+            ],
           ]) {
             _pose(c, turn);
             _cell(
@@ -268,7 +325,8 @@ void main() {
             _text(
               canvas,
               col == 0
-                  ? '${spec.name}: ${print ?? '-'} / ${back ?? '-'}'
+                  ? '${spec.name}: ${spec.print ?? '-'} / '
+                        '${spec.backPrint ?? '-'}'
                         '${extra.isEmpty ? '' : ' ($extra)'}'
                   : tag,
               col * cellW + 10,

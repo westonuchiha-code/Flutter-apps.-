@@ -538,9 +538,9 @@ Source: 24 more reference photos (reference only, not copied into the repo). Sev
 
 | id | Garment | Build | P/D |
 |---|---|---|---|
-| `jersey_basketball_tank` | Basketball tank jersey | Sleeveless, deep armholes and a scoop or V neck with contrast trim bands, long loose body; a big number, an arched team word above it, a number on the back. Our team: e.g. "COMETS" 23, "RIVER RATS" 7 | A / E |
+| `jersey_basketball_tank` **(built, P2)** | Basketball tank jersey | Sleeveless, deep armholes and a scoop or V neck with contrast trim bands, long loose body; a big number, an arched team word above it, a number on the back. Our team: e.g. "COMETS" 23, "RIVER RATS" 7 | A / E |
 | `jersey_hockey` | Hockey jersey | Very wide body and sleeves to the wrist, laced V collar, a big chest crest, two or three stripes round the sleeves and hem, number on the back and shoulders. Our crest: e.g. a snarling walrus in a ring | A / M (laced collar, width) |
-| `shirt_shooting_warmup` | 90s warm-up shooting shirt | Loose short-sleeved pullover in two colour blocks: body one colour, V-neck and wide side panels (running into the sleeves) another, piped between; a quarter-zip or plain V. Our team word on the chest | A / E |
+| `shirt_shooting_warmup` **(built, P2)** | 90s warm-up shooting shirt | Loose short-sleeved pullover in two colour blocks: body one colour, V-neck and wide side panels (running into the sleeves) another, piped between; a quarter-zip or plain V. Our team word on the chest | A / E |
 
 ### Patterned knits (chunky sweaters as knit pattern tiles)
 
@@ -566,6 +566,26 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - **Writing** reads the right way round on both sides (the panel's own mapping; nothing is drawn mirrored).
 - **Page room (128 x 128 PS1 page).** The page had 928 free texels in four scraps, no 32 x 32 block. The chest print takes the top 32 x 32 of the open jacket's shell picture (`Tex.outer`, free whenever no jacket is worn open). The back print (40 x 24) goes in the gaps: 32 x 24 where the socks' picture is plus an 8 x 24 strip beside the hands; if socks are worn as a part of their own, in five pieces round them. Pieces cost nothing on screen (the panel's facets are split along them).
 - **Limits.** Under an open jacket the shell needs its picture back: the chest print is then painted straight into the torso picture at half size (16 x 16), and the back print is left out (it is covered). A panel costs triangles (about 45 for the chest, 50 for the back, 110 for the back with socks): `FacetBudget.print` / `.backPrint` allow for them. Fine writing and halftones break up in the PS1 look at a distance, as they would have.
+
+### Jerseys, names and team words (P2, built)
+
+- **`jersey_basketball_tank`** (`wardrobe/jersey_tank.dart`): sleeveless, bare arms, armholes and a scoop neck painted as skin bound in trim (accent with a fine under-colour line), a side stripe from armhole to hem, two trim lines at the hem; mesh cloth (redraw by default). Colourways: Comets navy, River Rats black, away white, street red. Outfits `jersey_comets`, `jersey_river_rats`.
+- **`shirt_shooting_warmup`** (`wardrobe/shooting_shirt.dart`): loose pullover in two blocks: body in `top`, side panels, sleeves, V-neck and hem band in `accent`, piping in `under`; smooth warm-up cloth (redraw by default). Outfits `shooting_comets`, `shooting_river_rats`.
+- **A jersey reads like a real one:** the team's word and number on the chest (`crest_comets_23`, `crest_river_rats_7`), the **wearer's name over a big number on the back**. The back is made when the character is built (back print `name_number`, the default on the basketball jersey): the name is `CharacterDesign.backName`, or the character's own name; the number is `CharacterDesign.number`, or the number the chest print ends in. Letters are our own 4 x 7 pixel font (`wardrobe/pixel_font.dart`), bold when the name fits (up to 6 letters), plain up to 8, cut after that; the ends sit a texel lower (a shallow arch). The tee can wear it too.
+- **A team word alone** (warm-ups): chest print `word:COMETS`, `word:RIVER RATS` (any word; one or two lines), made the same way, with a swoosh under it. Letters are white with the accent round them, or on pale cloth the accent.
+- **Small writing at PS1 size:** KOOKS is now 5 x 7, VELVET MOTORS 4 x 7 (the skull a little smaller), RATS straight 4 x 7 at PS1 size (still arched on the clean page).
+- **SLACKR** (our own parody of the 90s attitude-tee brands; `tool/prints/lib/src/designs/tees_e.dart`): `slackr_logo` (the slacker over a boxy logo with a small line under it), `slackr_brb_never`, `slackr_not_trying`, back `slackr_skate_back` (falling off a skateboard, the logo in an oval). One bone ink with lime, for faded cloth. Outfits `slackr_purple`, `slackr_forest`, `slackr_charcoal`. (No hoodie yet to put them on.)
+- **Clip check** (`layer_clip_scan_test.dart`, now takes `outfit^top`): both tops under the track jacket and the windbreaker scan like the tee does (no new pokes; shell sorts within the tee's range, a little more under the track jacket on Bo with the shooting shirt).
+- **Known limits:** the crests' inks are fixed (white and gold, white and teal), so they are weak on a white jersey; the hockey jersey's shoulder numbers and sleeve stripes are still to come.
+
+### Queue (from the later references; all our own, none built)
+
+- Front + back pairs: a small chest mark with a big back print; our own city-corner back print; a drink-label print with invented text; a one-ink collage; a pocket long-sleeve tee variant.
+- Fighting-game character-select grid ("SELECT YOUR FIGHTER", our own cast); a big-hat B-boy back print ("NO WORRIES"); an all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a "CYBERSPACE" keyboard-surfer airbrush; a cereal-mascot kids' club tee; a loud all-over sports graphic with a giant word across the back; "NO RULES" sticker letters with three skaters.
+- Rainforest souvenir tees (generic eco slogans only): a framed jungle scene with a jagged neon border; a 2 x 3 pop-art bird grid; a globe with trees and curved text; a three-panel jungle back print; a tribal border frame with a hem band.
+- Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs; a naive-painted tree and a folk-art jungle panel, on a **raglan crewneck sweatshirt** (ribbed cuffs and hem: a garment to build).
+
+- **Parody Pack** (asked for, not started): joke-brand sticker tees that lean on real brands' colours and lettering. This goes against this catalogue's own rule above ("no brands, logos") and CLAUDE.md's ("never copy logos, brands"), so it waits for the owner to change the rule in writing; if it goes ahead, the prints get a `parody` group of their own so they can be taken out in one step.
 
 ### Still to do for the jerseys and knits
 

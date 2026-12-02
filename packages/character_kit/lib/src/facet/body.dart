@@ -192,9 +192,21 @@ List<double> torsoRows(FacetSpec s) {
   final rings = [...torso], rows = [...vs];
   for (final y in ys) {
     if (rings.any((r) => (r.y - y).abs() < 1e-4)) continue;
+    // (Where a hem doubles back over the seat, the outer cloth: the
+    // widest there.)
+    var at = -1, widest = 0.0;
     for (var i = 0; i + 1 < rings.length; i++) {
       final lo = rings[i], hi = rings[i + 1];
       if (hi.y - lo.y < 1e-9 || y < lo.y || y > hi.y) continue;
+      final wide = lo.w + (hi.w - lo.w) * (y - lo.y) / (hi.y - lo.y);
+      if (wide > widest) {
+        widest = wide;
+        at = i;
+      }
+    }
+    if (at >= 0) {
+      final i = at;
+      final lo = rings[i], hi = rings[i + 1];
       final t = (y - lo.y) / (hi.y - lo.y);
       double l(double a, double c) => a + (c - a) * t;
       rings.insert(
@@ -209,7 +221,6 @@ List<double> torsoRows(FacetSpec s) {
         ),
       );
       rows.insert(i + 1, l(rows[i], rows[i + 1]));
-      break;
     }
   }
   return (rings, rows);
