@@ -37,7 +37,8 @@ class FacetModel {
   final FacetLook look;
 
   /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
-  /// 'outer' (the shell of a jacket worn open over the top),
+  /// 'outer' (the shell of a jacket worn open over the top) and 'under'
+  /// (what shows of the top under it),
   /// and 'skull' (the head's sides and back) if they have their own paint.
   final Map<String, FacetMesh> parts;
 
@@ -63,7 +64,8 @@ class FacetModel {
 
   factory FacetModel.build(FacetSpec spec, [FacetLook look = FacetLook.ps1]) {
     final body = FacetBuilder(Tex.page.toDouble());
-    buildTorso(body, spec);
+    final under = FacetBuilder(Tex.page.toDouble());
+    buildTorso(body, spec, under);
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
       buildLeg(body, spec, side);
@@ -87,6 +89,7 @@ class FacetModel {
         if (skull.triangleCount > 0) 'skull': skull.build(),
         'hair': hair.build(),
         if (hat.triangleCount > 0) 'hat': hat.build(),
+        if (under.triangleCount > 0) 'under': under.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
       },
       paintBody(spec, look.textureScale),
@@ -357,6 +360,7 @@ Future<FacetCharacter> instantiateFacet(
     'skull': Surface(texture: page, lit: lit, name: 'skull'),
     'hair': Surface(texture: page, lit: lit, doubleSided: true, name: 'hair'),
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
+    'under': Surface(texture: page, lit: lit, name: 'under'),
     // (An open jacket shows its inside too.)
     'outer': Surface(texture: page, lit: lit, doubleSided: true, name: 'outer'),
   };
@@ -366,7 +370,10 @@ Future<FacetCharacter> instantiateFacet(
     'skull': 0.012,
     'hair': 0.03,
     'hat': 0.045,
-    'outer': 0.02,
+    // (What an open jacket covers of the top always loses to the jacket
+    // and its sleeves; the jacket itself sorts with the body.)
+    'under': -0.03,
+    'outer': 0.0,
   };
   for (final entry in model.parts.entries) {
     final fm = entry.value;

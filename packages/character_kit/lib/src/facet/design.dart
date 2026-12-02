@@ -593,8 +593,9 @@ class CharacterDesign {
     var shell = const <TorsoRing>[];
     if (outerP != null && outerOpen) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
-      shell = clearShell(cut.torso, topFit.torso, 0.03 * form.unit);
-      topFit = (torso: topFit.torso, arm: cut.arm);
+      final inner = underShell(topFit.torso, cut.torso);
+      shell = clearShell(cut.torso, inner, 0.03 * form.unit);
+      topFit = (torso: inner, arm: cut.arm);
     }
     final leg =
         bottomP.shapes[body] ?? need(bottomP.fit, '$bottom for "$body"')(form);

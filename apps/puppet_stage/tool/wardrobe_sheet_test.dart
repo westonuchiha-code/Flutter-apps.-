@@ -205,7 +205,8 @@ void main() {
     }
     await l.load();
     Directory(out).createSync(recursive: true);
-    final batch = _batches[name]!;
+    // (batch2b: batch 2 again, after the clipping fixes.)
+    final batch = _batches[name] ?? _batches[name.substring(0, 6)]!;
     final r = Renderer();
     final cleanO = FacetLook.clean.render.copyWith(fog: false);
     final ps1O = FacetLook.ps1.render.copyWith(lowRes: 220, fog: false);

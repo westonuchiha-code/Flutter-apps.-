@@ -9,10 +9,18 @@ import 'spec.dart';
 /// There is no depth buffer, so layers are solved in the geometry. The
 /// top underneath keeps only what shows (its front, and what hangs out
 /// below the jacket: see [buildTorso]); the arms are the jacket's sleeves
-/// alone; and the jacket's body is this shell, a piece of its own that
-/// stands clear of the top ([clearShell]), is drawn just after the body
-/// (`depthBias`) and has no front panel. It is two-sided: through the
-/// opening its inside shows behind the neck.
+/// alone; and the jacket's body is this shell, a piece of its own with no
+/// front panel. It is two-sided: through the opening its inside shows
+/// behind the neck.
+///
+/// Three things keep the top from showing through the shell:
+///  * the shell stands clear of the top all round ([clearShell]);
+///  * under the shell the top has its rings at the shell's own heights
+///    ([underShell]), so both bend the same way at every level (a ring of
+///    one between two of the other would cut across it in a deep bend);
+///  * what is left of the top under the shell is a piece of its own
+///    ('under') that is drawn before the body and the shell (`depthBias`),
+///    so sorting never puts it on top of the jacket or its sleeves.
 ///
 /// The shell's picture ([Tex.outer]) is one half of the jacket, mirrored
 /// onto the other.
@@ -43,8 +51,27 @@ void buildOuterShell(FacetBuilder b, FacetSpec s) {
     final sides = <List<int>>[];
     for (final side in [1.0, -1.0]) {
       final edge = pts[3];
-      // The facing turns in toward the chest.
-      final inner = Vector3(edge.x * 0.82, edge.y, edge.z - r.front * 0.2);
+      // The facing turns in and lies down on the top underneath (almost:
+      // it stays just clear of it), closing the gap at the front edge.
+      final under = _outlineAt(s.torso, r.y);
+      final Vector3 inner;
+      if (under == null) {
+        inner = Vector3(edge.x * 0.82, edge.y, edge.z - r.front * 0.2);
+      } else {
+        final on = ringPoints(
+          Vector3(0, r.y, under.z),
+          Tex.torsoSides,
+          under.w,
+          under.front,
+          under.back,
+          square: under.square,
+        )[3];
+        inner = Vector3(
+          (edge.x + (on.x - edge.x) * 0.7) * 0.9,
+          edge.y,
+          edge.z + (on.z - edge.z) * 0.7 + (edge.x - on.x).abs() * 0.3,
+        );
+      }
       sides.add([
         for (final p in [backMid, pts[0], pts[1], pts[2], edge, inner])
           b.vert(Vector3(p.x * side, p.y, p.z), w),
@@ -116,4 +143,49 @@ List<TorsoRing> clearShell(
         );
       }(),
   ];
+}
+
+/// [inner] (a torso, bottom to top) with its rings under [shell] moved to
+/// the shell's heights: what is below the shell's hem stays as it is, then
+/// a ring at each of the shell's levels (on the torso's own outline), then
+/// the torso's top.
+List<TorsoRing> underShell(List<TorsoRing> inner, List<TorsoRing> shell) {
+  if (shell.isEmpty) return inner;
+  final hem = shell.first.y, top = inner.last;
+  TorsoRing at(double y) => _outlineAt(inner, y) ?? top;
+
+  // (Rings closer together than this would read as a hem.)
+  const apart = 0.016;
+  final out = [
+    for (final r in inner)
+      if (r.y < hem - apart) r,
+  ];
+  for (final r in shell) {
+    if (r.y > top.y - apart) break;
+    if (out.isNotEmpty && r.y - out.last.y < apart) continue;
+    out.add(at(r.y));
+  }
+  return out..add(top);
+}
+
+/// The outline of [torso] at height [y] (the widest, where a hem doubles
+/// back), or null above and below it.
+TorsoRing? _outlineAt(List<TorsoRing> torso, double y) {
+  TorsoRing? best;
+  for (var i = 0; i + 1 < torso.length; i++) {
+    final lo = torso[i], hi = torso[i + 1];
+    if (hi.y - lo.y < 1e-9 || y < lo.y - 1e-9 || y > hi.y + 1e-9) continue;
+    final t = (y - lo.y) / (hi.y - lo.y);
+    double l(double a, double c) => a + (c - a) * t;
+    final r = TorsoRing(
+      y,
+      l(lo.w, hi.w),
+      l(lo.front, hi.front),
+      l(lo.back, hi.back),
+      square: l(lo.square, hi.square),
+      z: l(lo.z, hi.z),
+    );
+    if (best == null || r.w > best.w) best = r;
+  }
+  return best;
 }

@@ -266,6 +266,29 @@ void main() {
             );
           }
         }
+        // Under the shell the top has a ring at each of the shell's
+        // levels (they bend alike), and none of its own between them.
+        final hemY = spec.outer.first.y;
+        final under = [
+          for (final r in spec.torso)
+            if (r.y >= hemY - 1e-9 && r != spec.torso.last) r.y,
+        ];
+        expect(under, isNotEmpty);
+        for (final y in under) {
+          expect(
+            spec.outer.any((r) => (r.y - y).abs() < 1e-9),
+            isTrue,
+            reason: '$body: a ring of the top at $y',
+          );
+        }
+        for (var i = 1; i < spec.torso.length; i++) {
+          if (spec.torso[i].y < hemY) continue;
+          expect(
+            spec.torso[i].y - spec.torso[i - 1].y,
+            greaterThan(0.012),
+            reason: '$body: no false hems',
+          );
+        }
         // The top hangs out below the jacket's hem.
         expect(spec.torso.any((r) => r.y < spec.outer.first.y), isTrue);
         final m = FacetModel.build(spec);
@@ -289,15 +312,22 @@ void main() {
         return b.triangleCount;
       }
 
-      expect(layered.torso.length, tee.torso.length);
       expect(torso(layered), lessThan(torso(tee) - 20));
+      // Above the jacket's hem it is a piece of its own: the front only.
+      final m = FacetModel.build(layered);
+      final bands = layered.torso.where((r) => r.y >= layered.outer.first.y);
+      expect(m.parts['under']!.mesh.triangleCount, (bands.length - 1) * 6 + 6);
+      expect(FacetModel.build(tee).parts.containsKey('under'), isFalse);
     });
 
-    test('the shell is drawn after the body, before the hair', () async {
+    test('what is under the shell is drawn before it and the body', () async {
       final c = await buildFacet(open.toSpec());
       double bias(String part) =>
           c.root.children.firstWhere((n) => n.name == 'skin:$part').depthBias;
-      expect(bias('outer'), greaterThan(bias('body')));
+      // The covered part of the top always loses to the jacket and its
+      // sleeves (which sort together, as a zipped jacket's do).
+      expect(bias('under'), lessThan(bias('body')));
+      expect(bias('outer'), bias('body'));
       expect(bias('outer'), lessThan(bias('hair')));
       final shell = c.root.children.firstWhere((n) => n.name == 'skin:outer');
       expect(shell.material!.doubleSided, isTrue);

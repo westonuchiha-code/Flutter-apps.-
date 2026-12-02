@@ -159,25 +159,38 @@ List<int> _limbRing(
   return out;
 }
 
-void buildTorso(FacetBuilder b, FacetSpec s) {
+/// The torso and neck. Under an open jacket ([FacetSpec.outer]) only the
+/// front of the top shows, and what hangs out below the jacket's hem: the
+/// rest is left out, and what is left above the hem goes into [under] if
+/// given (a piece of its own, drawn before the body: see `layer.dart`).
+void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
   final top = s.torso.last.y, bottom = s.torso.first.y;
-  final rings = <List<int>>[];
+  final shellHem = s.outer.isEmpty ? null : s.outer.first.y;
+  // The first ring under the shell (all of them above it are).
+  var split = s.torso.length;
+  if (shellHem != null) {
+    split = s.torso.indexWhere((r) => r.y >= shellHem - 1e-6);
+    if (split < 0) split = s.torso.length;
+  }
+  final inner = split < s.torso.length ? under ?? b : b;
+  final rings = <List<int>>[], innerRings = <List<int>>[];
   final vs = <double>[];
-  for (final r in s.torso) {
-    rings.add(
-      _ring(
-        b,
-        ringPoints(
-          Vector3(0, r.y, r.z),
-          Tex.torsoSides,
-          r.w,
-          r.front,
-          r.back,
-          square: r.square,
-        ),
-        _torsoWeight(s, r.y),
-      ),
+  for (final (i, r) in s.torso.indexed) {
+    final pts = ringPoints(
+      Vector3(0, r.y, r.z),
+      Tex.torsoSides,
+      r.w,
+      r.front,
+      r.back,
+      square: r.square,
     );
+    final w = _torsoWeight(s, r.y);
+    if (i <= split) rings.add(_ring(b, pts, w));
+    if (i >= split) {
+      innerRings.add(
+        identical(inner, b) && i == split ? rings.last : _ring(inner, pts, w),
+      );
+    }
     vs.add(r.v ?? (top - r.y) / (top - bottom));
   }
   _hemRows(
@@ -187,20 +200,18 @@ void buildTorso(FacetBuilder b, FacetSpec s) {
     0.012,
     1.6 / Tex.torso.h,
   );
-  // Under an open jacket only the front of the top shows, and what hangs
-  // out below the jacket's hem: the rest is left out.
-  final shellHem = s.outer.isEmpty ? null : s.outer.first.y;
-  b.tube(
-    rings,
-    Tex.torso,
-    vs,
-    capStart: true,
-    capEnd: true,
-    skip: shellHem == null
-        ? null
-        : (band, side) =>
-              s.torso[band].y > shellHem + 0.01 && (side < 2 || side > 4),
-  );
+  if (innerRings.isEmpty) {
+    b.tube(rings, Tex.torso, vs, capStart: true, capEnd: true);
+  } else {
+    b.tube(rings, Tex.torso, vs.sublist(0, rings.length), capStart: true);
+    inner.tube(
+      innerRings,
+      Tex.torso,
+      vs.sublist(split),
+      capEnd: true,
+      skip: (band, side) => side < 2 || side > 4,
+    );
+  }
   // Neck: from inside the collar up into the head.
   final hh = s.head.height;
   final n0 = _ring(
