@@ -436,253 +436,257 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
 
   // Mouth.
   final my = row(h.mouthY);
-  final wide = h.eyes == EyeStyle.round ? 1.3 : 1.0;
-  switch (look.mouth) {
-    case MouthShape.curve:
-      _curveMouth(p, s, look, cx, my, wide, mouthLine, skinLight);
-    case MouthShape.rest:
-      p.path(
-        [
-          (cx - 2.8 * wide, my - 0.3),
-          (cx - 1, my + 0.5),
-          (cx + 1, my + 0.5),
-          (cx + 2.8 * wide, my - 0.3),
-        ],
-        mouthLine,
-        width: 1.1,
-      );
-      p.rect(cx - 1.4, my + 1.9, cx + 1.4, my + 2.7, c.skinShade);
-    case MouthShape.smile:
-      if (h.eyes == EyeStyle.round) {
-        // A big open grin with a gap in the teeth.
-        final m = [
-          (cx - 6.5, my - 2.0),
-          (cx + 6.5, my - 2.0),
-          (cx + 4.5, my + 2.4),
-          (cx, my + 3.8),
-          (cx - 4.5, my + 2.4),
-        ];
-        p.poly(m, 0xFF6E2630);
-        p.shape(
-          cx - 7,
-          my - 2,
-          cx + 7,
-          my - 0.2,
-          (x, y) => _inPoly(m, x, y),
-          white,
-        );
-        p.rect(cx - 0.5, my - 2, cx + 0.5, my - 0.2, 0xFF6E2630);
-        p.shape(
-          cx - 7,
-          my + 1.4,
-          cx + 7,
-          my + 4,
-          (x, y) => _inPoly(m, x, y) && _inEllipse(x, y, cx, my + 3.6, 3.4, 2),
-          0xFFE8747C,
-        );
-      } else {
+  final wide = (h.eyes == EyeStyle.round ? 1.3 : 1.0) * mouthScale(s);
+  if (!paintMouthBase(p, s, look, cx, my, wide, mouthLine)) {
+    switch (look.mouth) {
+      case MouthShape.curve:
+        _curveMouth(p, s, look, cx, my, wide, mouthLine, skinLight);
+      case MouthShape.rest:
         p.path(
           [
-            (cx - 4.6, my - 1.5),
-            (cx - 2.6, my + 0.5),
-            (cx, my + 1.2),
-            (cx + 2.6, my + 0.5),
-            (cx + 4.6, my - 1.5),
+            (cx - 2.8 * wide, my - 0.3),
+            (cx - 1, my + 0.5),
+            (cx + 1, my + 0.5),
+            (cx + 2.8 * wide, my - 0.3),
+          ],
+          mouthLine,
+          width: 1.1,
+        );
+        p.rect(cx - 1.4, my + 1.9, cx + 1.4, my + 2.7, c.skinShade);
+      case MouthShape.smile:
+        if (h.eyes == EyeStyle.round) {
+          // A big open grin with a gap in the teeth.
+          final m = [
+            (cx - 6.5, my - 2.0),
+            (cx + 6.5, my - 2.0),
+            (cx + 4.5, my + 2.4),
+            (cx, my + 3.8),
+            (cx - 4.5, my + 2.4),
+          ];
+          p.poly(m, 0xFF6E2630);
+          p.shape(
+            cx - 7,
+            my - 2,
+            cx + 7,
+            my - 0.2,
+            (x, y) => _inPoly(m, x, y),
+            white,
+          );
+          p.rect(cx - 0.5, my - 2, cx + 0.5, my - 0.2, 0xFF6E2630);
+          p.shape(
+            cx - 7,
+            my + 1.4,
+            cx + 7,
+            my + 4,
+            (x, y) =>
+                _inPoly(m, x, y) && _inEllipse(x, y, cx, my + 3.6, 3.4, 2),
+            0xFFE8747C,
+          );
+        } else {
+          p.path(
+            [
+              (cx - 4.6, my - 1.5),
+              (cx - 2.6, my + 0.5),
+              (cx, my + 1.2),
+              (cx + 2.6, my + 0.5),
+              (cx + 4.6, my - 1.5),
+            ],
+            mouthLine,
+            width: 1.15,
+          );
+          p.rect(cx - 1.5, my + 2.6, cx + 1.5, my + 3.3, c.skinShade);
+        }
+      case MouthShape.talk:
+        bool mouth(double x, double y) =>
+            _inEllipse(x, y, cx, my + 0.6, 3.3 * wide, 3.3);
+        p.shape(cx - 6, my - 4, cx + 6, my + 5, mouth, 0xFF6E2630);
+        p.shape(cx - 6, my - 4, cx + 6, my - 1.4, mouth, white);
+        p.shape(
+          cx - 6,
+          my + 1.6,
+          cx + 6,
+          my + 5,
+          (x, y) => mouth(x, y) && _inEllipse(x, y, cx, my + 3.6, 2.6, 1.9),
+          0xFFE8747C,
+        );
+      case MouthShape.frown:
+        p.path(
+          [
+            (cx - 3.4 * wide, my + 1.3),
+            (cx - 1.4, my - 0.1),
+            (cx + 1.4, my - 0.1),
+            (cx + 3.4 * wide, my + 1.3),
+          ],
+          mouthLine,
+          width: 1.1,
+        );
+        p.rect(cx - 1.4, my + 2, cx + 1.4, my + 2.8, c.skinShade);
+      case MouthShape.smirk:
+        p.path(
+          [
+            (cx - 3 * wide, my + 0.5),
+            (cx, my + 0.7),
+            (cx + 2.6 * wide, my - 0.2),
+            (cx + 4.4 * wide, my - 1.9),
           ],
           mouthLine,
           width: 1.15,
         );
-        p.rect(cx - 1.5, my + 2.6, cx + 1.5, my + 3.3, c.skinShade);
-      }
-    case MouthShape.talk:
-      bool mouth(double x, double y) =>
-          _inEllipse(x, y, cx, my + 0.6, 3.3 * wide, 3.3);
-      p.shape(cx - 6, my - 4, cx + 6, my + 5, mouth, 0xFF6E2630);
-      p.shape(cx - 6, my - 4, cx + 6, my - 1.4, mouth, white);
-      p.shape(
-        cx - 6,
-        my + 1.6,
-        cx + 6,
-        my + 5,
-        (x, y) => mouth(x, y) && _inEllipse(x, y, cx, my + 3.6, 2.6, 1.9),
-        0xFFE8747C,
-      );
-    case MouthShape.frown:
-      p.path(
-        [
-          (cx - 3.4 * wide, my + 1.3),
-          (cx - 1.4, my - 0.1),
-          (cx + 1.4, my - 0.1),
-          (cx + 3.4 * wide, my + 1.3),
-        ],
-        mouthLine,
-        width: 1.1,
-      );
-      p.rect(cx - 1.4, my + 2, cx + 1.4, my + 2.8, c.skinShade);
-    case MouthShape.smirk:
-      p.path(
-        [
-          (cx - 3 * wide, my + 0.5),
-          (cx, my + 0.7),
-          (cx + 2.6 * wide, my - 0.2),
-          (cx + 4.4 * wide, my - 1.9),
-        ],
-        mouthLine,
-        width: 1.15,
-      );
-      p.line(cx + 4.6 * wide, my - 3, cx + 5.4 * wide, my - 1.2, c.skinShade);
-      p.rect(cx - 1.2, my + 2.2, cx + 1.8, my + 3, c.skinShade);
-    case MouthShape.pout:
-      p.path(
-        [(cx - 2, my + 0.9), (cx, my - 0.5), (cx + 2, my + 0.9)],
-        mouthLine,
-        width: 1.2,
-      );
-      p.rect(cx - 1.7, my + 2, cx + 1.7, my + 3, c.skinShade);
-      p.rect(cx - 0.6, my + 0.9, cx + 0.6, my + 1.7, skinLight);
-    case MouthShape.wavy:
-      p.path(
-        [
-          (cx - 4.2, my + 0.2),
-          (cx - 2.1, my - 0.9),
-          (cx, my + 0.7),
-          (cx + 2.1, my - 0.9),
-          (cx + 4.2, my + 0.2),
-        ],
-        mouthLine,
-        width: 1.1,
-      );
-    case MouthShape.grit:
-      // Teeth bared, clenched.
-      final g = [
-        (cx - 4.4 * wide, my - 1.6),
-        (cx + 4.4 * wide, my - 1.6),
-        (cx + 3.6 * wide, my + 2.2),
-        (cx - 3.6 * wide, my + 2.2),
-      ];
-      p.poly(g, dark);
-      p.shape(
-        cx - 5 * wide + 0.9,
-        my - 0.8,
-        cx + 5 * wide - 0.9,
-        my + 1.4,
-        (x, y) => _inPoly(g, x, y),
-        white,
-      );
-      for (var x = cx - 3; x <= cx + 3.1; x += 2) {
-        p.rect(x - 0.3, my - 0.8, x + 0.3, my + 1.4, c.sockShade);
-      }
-      p.rect(cx - 4 * wide, my + 0.1, cx + 4 * wide, my + 0.6, c.sockShade);
-    case MouthShape.round:
-      bool o(double x, double y) => _inEllipse(x, y, cx, my + 0.8, 2.3, 2.9);
-      p.shape(cx - 4, my - 3, cx + 4, my + 5, o, dark);
-      p.shape(
-        cx - 4,
-        my + 1.8,
-        cx + 4,
-        my + 5,
-        (x, y) => o(x, y) && _inEllipse(x, y, cx, my + 3.6, 1.8, 1.5),
-        tongue,
-      );
-    case MouthShape.wide:
-      bool a(double x, double y) =>
-          _inEllipse(x, y, cx, my + 1.2, 3.8 * wide, 4.4);
-      p.shape(cx - 7, my - 4, cx + 7, my + 6, a, dark);
-      p.shape(cx - 7, my - 4, cx + 7, my - 1.6, a, white);
-      p.shape(
-        cx - 7,
-        my + 2.4,
-        cx + 7,
-        my + 6,
-        (x, y) => a(x, y) && _inEllipse(x, y, cx, my + 5, 3, 2.4),
-        tongue,
-      );
-    case MouthShape.teeth:
-      // Lips drawn back: both rows of teeth.
-      final e = [
-        (cx - 5 * wide, my - 1.5),
-        (cx + 5 * wide, my - 1.5),
-        (cx + 3.8 * wide, my + 2.4),
-        (cx - 3.8 * wide, my + 2.4),
-      ];
-      p.poly(e, dark);
-      bool inE(double x, double y) => _inPoly(e, x, y);
-      p.shape(cx - 7, my - 1.5, cx + 7, my - 0.1, inE, white);
-      p.shape(cx - 7, my + 1.3, cx + 7, my + 2.4, inE, c.sock);
-    case MouthShape.shut:
-      // Lips pressed together: a short firm line, tucked in at the ends.
-      p.rect(cx - 2.2 * wide, my - 0.5, cx + 2.2 * wide, my + 0.8, mouthLine);
-      for (final d in [-1.0, 1.0]) {
-        p.rect(
-          cx + d * 2.2 * wide - 0.5,
-          my + 0.8,
-          cx + d * 2.2 * wide + 0.5,
-          my + 1.8,
-          c.skinShade,
+        p.line(cx + 4.6 * wide, my - 3, cx + 5.4 * wide, my - 1.2, c.skinShade);
+        p.rect(cx - 1.2, my + 2.2, cx + 1.8, my + 3, c.skinShade);
+      case MouthShape.pout:
+        p.path(
+          [(cx - 2, my + 0.9), (cx, my - 0.5), (cx + 2, my + 0.9)],
+          mouthLine,
+          width: 1.2,
         );
-      }
-      p.rect(cx - 1.2, my + 2.4, cx + 1.2, my + 3.2, c.skinShade);
-    case MouthShape.laugh:
-      final l = [
-        (cx - 6, my - 2.2),
-        (cx + 6, my - 2.2),
-        (cx + 4.6, my + 2.6),
-        (cx, my + 4.4),
-        (cx - 4.6, my + 2.6),
-      ];
-      bool inL(double x, double y) => _inPoly(l, x, y);
-      p.poly(l, dark);
-      p.shape(cx - 7, my - 2.2, cx + 7, my - 0.4, inL, white);
-      p.shape(
-        cx - 7,
-        my + 1.4,
-        cx + 7,
-        my + 5,
-        (x, y) => inL(x, y) && _inEllipse(x, y, cx, my + 4.2, 3.4, 2.2),
-        tongue,
-      );
-    case MouthShape.wail:
-      // Open and turned down, trembling.
-      final v = [
-        (cx - 4.6, my + 1),
-        (cx - 2.2, my - 1.6),
-        (cx, my - 1),
-        (cx + 2.2, my - 1.6),
-        (cx + 4.6, my + 1),
-        (cx + 3.2, my + 3.8),
-        (cx - 3.2, my + 3.8),
-      ];
-      p.poly(v, dark);
-      p.shape(
-        cx - 5,
-        my + 2,
-        cx + 5,
-        my + 4,
-        (x, y) => _inPoly(v, x, y) && _inEllipse(x, y, cx, my + 4, 2.6, 1.6),
-        tongue,
-      );
-    case MouthShape.yuck:
-      p.path(
-        [
-          (cx - 4, my + 1),
-          (cx - 2, my - 0.8),
-          (cx, my + 0.3),
-          (cx + 2, my - 0.8),
-          (cx + 4, my + 1),
-        ],
-        mouthLine,
-        width: 1.2,
-      );
-      p.ellipse(cx + 1.4, my + 2.2, 1.7, 1.9, tongue);
-      p.line(cx + 1.4, my + 1.2, cx + 1.4, my + 3, dark, width: 0.7);
-    case MouthShape.aside:
-      p.path(
-        [(cx + 0.4, my + 0.5), (cx + 2.4, my + 0.2), (cx + 4.2, my - 0.6)],
-        mouthLine,
-        width: 1.2,
-      );
-      p.rect(cx + 0.8, my + 2, cx + 3, my + 2.8, c.skinShade);
+        p.rect(cx - 1.7, my + 2, cx + 1.7, my + 3, c.skinShade);
+        p.rect(cx - 0.6, my + 0.9, cx + 0.6, my + 1.7, skinLight);
+      case MouthShape.wavy:
+        p.path(
+          [
+            (cx - 4.2, my + 0.2),
+            (cx - 2.1, my - 0.9),
+            (cx, my + 0.7),
+            (cx + 2.1, my - 0.9),
+            (cx + 4.2, my + 0.2),
+          ],
+          mouthLine,
+          width: 1.1,
+        );
+      case MouthShape.grit:
+        // Teeth bared, clenched.
+        final g = [
+          (cx - 4.4 * wide, my - 1.6),
+          (cx + 4.4 * wide, my - 1.6),
+          (cx + 3.6 * wide, my + 2.2),
+          (cx - 3.6 * wide, my + 2.2),
+        ];
+        p.poly(g, dark);
+        p.shape(
+          cx - 5 * wide + 0.9,
+          my - 0.8,
+          cx + 5 * wide - 0.9,
+          my + 1.4,
+          (x, y) => _inPoly(g, x, y),
+          white,
+        );
+        for (var x = cx - 3; x <= cx + 3.1; x += 2) {
+          p.rect(x - 0.3, my - 0.8, x + 0.3, my + 1.4, c.sockShade);
+        }
+        p.rect(cx - 4 * wide, my + 0.1, cx + 4 * wide, my + 0.6, c.sockShade);
+      case MouthShape.round:
+        bool o(double x, double y) => _inEllipse(x, y, cx, my + 0.8, 2.3, 2.9);
+        p.shape(cx - 4, my - 3, cx + 4, my + 5, o, dark);
+        p.shape(
+          cx - 4,
+          my + 1.8,
+          cx + 4,
+          my + 5,
+          (x, y) => o(x, y) && _inEllipse(x, y, cx, my + 3.6, 1.8, 1.5),
+          tongue,
+        );
+      case MouthShape.wide:
+        bool a(double x, double y) =>
+            _inEllipse(x, y, cx, my + 1.2, 3.8 * wide, 4.4);
+        p.shape(cx - 7, my - 4, cx + 7, my + 6, a, dark);
+        p.shape(cx - 7, my - 4, cx + 7, my - 1.6, a, white);
+        p.shape(
+          cx - 7,
+          my + 2.4,
+          cx + 7,
+          my + 6,
+          (x, y) => a(x, y) && _inEllipse(x, y, cx, my + 5, 3, 2.4),
+          tongue,
+        );
+      case MouthShape.teeth:
+        // Lips drawn back: both rows of teeth.
+        final e = [
+          (cx - 5 * wide, my - 1.5),
+          (cx + 5 * wide, my - 1.5),
+          (cx + 3.8 * wide, my + 2.4),
+          (cx - 3.8 * wide, my + 2.4),
+        ];
+        p.poly(e, dark);
+        bool inE(double x, double y) => _inPoly(e, x, y);
+        p.shape(cx - 7, my - 1.5, cx + 7, my - 0.1, inE, white);
+        p.shape(cx - 7, my + 1.3, cx + 7, my + 2.4, inE, c.sock);
+      case MouthShape.shut:
+        // Lips pressed together: a short firm line, tucked in at the ends.
+        p.rect(cx - 2.2 * wide, my - 0.5, cx + 2.2 * wide, my + 0.8, mouthLine);
+        for (final d in [-1.0, 1.0]) {
+          p.rect(
+            cx + d * 2.2 * wide - 0.5,
+            my + 0.8,
+            cx + d * 2.2 * wide + 0.5,
+            my + 1.8,
+            c.skinShade,
+          );
+        }
+        p.rect(cx - 1.2, my + 2.4, cx + 1.2, my + 3.2, c.skinShade);
+      case MouthShape.laugh:
+        final l = [
+          (cx - 6, my - 2.2),
+          (cx + 6, my - 2.2),
+          (cx + 4.6, my + 2.6),
+          (cx, my + 4.4),
+          (cx - 4.6, my + 2.6),
+        ];
+        bool inL(double x, double y) => _inPoly(l, x, y);
+        p.poly(l, dark);
+        p.shape(cx - 7, my - 2.2, cx + 7, my - 0.4, inL, white);
+        p.shape(
+          cx - 7,
+          my + 1.4,
+          cx + 7,
+          my + 5,
+          (x, y) => inL(x, y) && _inEllipse(x, y, cx, my + 4.2, 3.4, 2.2),
+          tongue,
+        );
+      case MouthShape.wail:
+        // Open and turned down, trembling.
+        final v = [
+          (cx - 4.6, my + 1),
+          (cx - 2.2, my - 1.6),
+          (cx, my - 1),
+          (cx + 2.2, my - 1.6),
+          (cx + 4.6, my + 1),
+          (cx + 3.2, my + 3.8),
+          (cx - 3.2, my + 3.8),
+        ];
+        p.poly(v, dark);
+        p.shape(
+          cx - 5,
+          my + 2,
+          cx + 5,
+          my + 4,
+          (x, y) => _inPoly(v, x, y) && _inEllipse(x, y, cx, my + 4, 2.6, 1.6),
+          tongue,
+        );
+      case MouthShape.yuck:
+        p.path(
+          [
+            (cx - 4, my + 1),
+            (cx - 2, my - 0.8),
+            (cx, my + 0.3),
+            (cx + 2, my - 0.8),
+            (cx + 4, my + 1),
+          ],
+          mouthLine,
+          width: 1.2,
+        );
+        p.ellipse(cx + 1.4, my + 2.2, 1.7, 1.9, tongue);
+        p.line(cx + 1.4, my + 1.2, cx + 1.4, my + 3, dark, width: 0.7);
+      case MouthShape.aside:
+        p.path(
+          [(cx + 0.4, my + 0.5), (cx + 2.4, my + 0.2), (cx + 4.2, my - 0.6)],
+          mouthLine,
+          width: 1.2,
+        );
+        p.rect(cx + 0.8, my + 2, cx + 3, my + 2.8, c.skinShade);
+    }
   }
+  paintMouthOver(p, s, look, cx, my, wide, mouthLine);
   _marks(p, s, look, row);
   // Under the chin and jaw: shade.
   p.rect(0, row(0.02), 64, 64, c.skinShade);

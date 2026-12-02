@@ -220,4 +220,107 @@ void main() {
       expect(brows.length, greaterThan(4));
     });
   });
+
+  group('face part library: mouths and lips', () {
+    String key(Uint32List px) => base64Encode(px.buffer.asUint8List());
+
+    test('every mouth and lip style shows in every mood, on every family', () {
+      final states = [
+        const FaceState().quantised,
+        for (final m in Mood.values) FaceState.mood(m).quantised,
+        for (final f in FacetFace.values) faceStateOf(f).quantised,
+      ];
+      for (final d in facetBaseDesigns) {
+        final spec = d.toSpec();
+        final plain = [
+          for (final st in states) key(paintFaceState(spec, st, 1)),
+        ];
+        for (final (k, styles) in [
+          ('mouthStyle', mouthStyles),
+          ('lips', lipStyles),
+        ]) {
+          for (final f in styles) {
+            final v = _face(d, {k: f.id});
+            expect(v.validate(), isEmpty);
+            final vs = v.toSpec();
+            var changed = 0;
+            for (final (i, st) in states.indexed) {
+              if (key(paintFaceState(vs, st, 1)) != plain[i]) changed++;
+            }
+            // (Lips change nearly every face; a small or a cat's mouth
+            // and a fang all but a few; a flat mouth is the one at rest.)
+            expect(
+              changed,
+              f.id == 'flat'
+                  ? greaterThan(0)
+                  : greaterThan(states.length * 0.4),
+              reason: '${d.name} ${f.id}',
+            );
+          }
+        }
+      }
+    });
+
+    test('an emotion still shapes a styled mouth', () {
+      for (final f in [...mouthStyles, ...lipStyles]) {
+        final spec = _face(junoDesign, {
+          mouthStyles.contains(f) ? 'mouthStyle' : 'lips': f.id,
+        }).toSpec();
+        final pictures = {
+          for (final m in [
+            null,
+            Mood.joy,
+            Mood.sadness,
+            Mood.surprise,
+            Mood.anger,
+            Mood.pout,
+          ])
+            key(
+              paintFaceState(
+                spec,
+                (m == null ? const FaceState() : FaceState.mood(m)).quantised,
+                1,
+              ),
+            ),
+        };
+        expect(pictures.length, 6, reason: f.id);
+      }
+    });
+
+    test(
+      'lips take a colour; styles survive JSON; unknown ones are caught',
+      () {
+        final neutral = const FaceState().quantised;
+        final d = _face(junoDesign, {
+          'mouthStyle': 'cat',
+          'lips': 'gloss',
+          'lipColor': 0xFFC02840,
+        });
+        expect(junoDesign.face.toJson().keys, isNot(contains('lips')));
+        final back = CharacterDesign.fromJson(
+          jsonDecode(jsonEncode(d.toJson())),
+        );
+        expect(back.toJson(), d.toJson());
+        final again = CharacterDesign.of(d.toSpec(), body: d.body);
+        expect(again.face.mouthStyle, 'cat');
+        expect(again.face.lips, 'gloss');
+        expect(again.face.lipColor, 0xFFC02840);
+        expect(
+          key(paintFaceState(d.toSpec(), neutral, 1)),
+          isNot(
+            key(
+              paintFaceState(
+                _face(d, {'lipColor': 0xFF7E3A6C}).toSpec(),
+                neutral,
+                1,
+              ),
+            ),
+          ),
+        );
+        expect(_face(junoDesign, {'mouthStyle': 'x'}).validate(), isNotEmpty);
+        expect(_face(junoDesign, {'lips': 'x'}).validate(), isNotEmpty);
+        expect(lipColors.length, greaterThanOrEqualTo(5));
+      },
+    );
+  });
 }

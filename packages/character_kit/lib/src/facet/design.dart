@@ -77,6 +77,9 @@ class FaceDesign {
     this.highlight,
     this.noseStyle,
     this.browStyle,
+    this.mouthStyle,
+    this.lips,
+    this.lipColor,
   });
 
   /// What is drawn under the eyes, and how their highlights are drawn
@@ -88,6 +91,11 @@ class FaceDesign {
   /// How the nose and brows are drawn (ids of [noseStyles] and
   /// [browStyles]; null: the eye family's own).
   final String? noseStyle, browStyle;
+
+  /// The mouth's shape and the lips' make-up (ids of [mouthStyles] and
+  /// [lipStyles]; null: plain), and the lips' colour (null: a rose).
+  final String? mouthStyle, lips;
+  final int? lipColor;
 
   final String eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
@@ -101,6 +109,9 @@ class FaceDesign {
     highlight: h.highlight,
     noseStyle: h.noseStyle,
     browStyle: h.browStyle,
+    mouthStyle: h.mouthStyle,
+    lips: h.lips,
+    lipColor: h.lipColor,
     eyeY: h.eyeY,
     eyeGap: h.eyeGap,
     eyeW: h.eyeW,
@@ -143,6 +154,9 @@ class FaceDesign {
     if (highlight != null) 'highlight': highlight,
     if (noseStyle != null) 'noseStyle': noseStyle,
     if (browStyle != null) 'browStyle': browStyle,
+    if (mouthStyle != null) 'mouthStyle': mouthStyle,
+    if (lips != null) 'lips': lips,
+    if (lipColor != null) 'lipColor': lipColor,
   };
 
   factory FaceDesign.fromJson(Object? j) {
@@ -173,6 +187,9 @@ class FaceDesign {
       highlight: j['highlight'] is String ? j['highlight'] as String : null,
       noseStyle: j['noseStyle'] is String ? j['noseStyle'] as String : null,
       browStyle: j['browStyle'] is String ? j['browStyle'] as String : null,
+      mouthStyle: j['mouthStyle'] is String ? j['mouthStyle'] as String : null,
+      lips: j['lips'] is String ? j['lips'] as String : null,
+      lipColor: j['lipColor'] is int ? j['lipColor'] as int : null,
     );
   }
 }
@@ -531,6 +548,12 @@ class CharacterDesign {
     if (face.browStyle != null && browStyle(face.browStyle) == null) {
       out.add('No brow style "${face.browStyle}"');
     }
+    if (face.mouthStyle != null && mouthStyle(face.mouthStyle) == null) {
+      out.add('No mouth style "${face.mouthStyle}"');
+    }
+    if (face.lips != null && lipStyle(face.lips) == null) {
+      out.add('No lip style "${face.lips}"');
+    }
     for (final ch in _needed) {
       if (!colors.containsKey(ch)) out.add('No colour for $ch');
     }
@@ -745,6 +768,9 @@ class CharacterDesign {
         highlight: face.highlight,
         noseStyle: face.noseStyle,
         browStyle: face.browStyle,
+        mouthStyle: face.mouthStyle,
+        lips: face.lips,
+        lipColor: face.lipColor,
       ),
       palette: _palette(),
       // A part that is one of the built-in styles is worn as that style;
@@ -845,6 +871,8 @@ class CharacterDesign {
         highlight: maybe(highlightStyles, 3),
         noseStyle: maybe(noseStyles, 2),
         browStyle: maybe(browStyles, 2),
+        mouthStyle: maybe(mouthStyles, 3),
+        lips: maybe(lipStyles, 4),
         eyeY: f.eyeY,
         eyeGap: f.eyeGap,
         eyeW: around(f.eyeW, 0.05),
@@ -927,6 +955,9 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       highlight: h.highlight,
       noseStyle: h.noseStyle,
       browStyle: h.browStyle,
+      mouthStyle: h.mouthStyle,
+      lips: h.lips,
+      lipColor: h.lipColor,
     ),
     palette: s.palette,
     hair: s.hair,

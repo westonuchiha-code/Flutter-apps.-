@@ -26,6 +26,11 @@ export 'src/facet/face_parts.dart'
         highlightStyle,
         highlightStyles,
         irisColors,
+        lipColors,
+        lipStyle,
+        lipStyles,
+        mouthStyle,
+        mouthStyles,
         underEyeStyle,
         underEyeStyles;
 export 'src/facet/fit.dart';
