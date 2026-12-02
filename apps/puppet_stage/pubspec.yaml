@@ -51,6 +51,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # New characters (approval sheet and move tests only for now).
+  character_kit:
+    path: ../../packages/character_kit
   integration_test:
     sdk: flutter
 

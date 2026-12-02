@@ -281,6 +281,11 @@ packages/    # shared Dart/Flutter packages
              #   engine3d      - lightweight 3D: scene graph, meshes/terrain, glTF/OBJ loaders, orbit/
              #                   walk cameras, sorted-triangle renderer (PS1 look by default,
              #                   RenderOptions.clean), Viewport3D widget
+             #   character_kit - low-poly game characters for engine3d: bodies lofted on Puppet Stage's
+             #                   skeleton (same joint names: every move plays), CPU-skinned via engine3d's
+             #                   Skin, pixel_kit-painted faces (5 expressions) + clothes, hair, outfits,
+             #                   accessories, mascot/robot/animal plans, PS1/N64/PS2-GC eras (EraStyle),
+             #                   'character' JSON; approval sheets: apps/puppet_stage/tool/character_sheet_test.dart
              #   save_kit      - pure-Dart save manager core (port of the PC's): every console's card
              #                   format read+write, card scan, CardOps actions, CardStore safety
              #                   (emulator closed, unchanged, backed up, read back), favorites, slots

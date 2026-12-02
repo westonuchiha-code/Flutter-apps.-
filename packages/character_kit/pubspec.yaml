@@ -1,0 +1,21 @@
+name: character_kit
+description: "Low-poly game characters for engine3d: skinned lofted bodies, painted pixel faces and clothes, hair, outfits, accessories, creatures, PS1 / N64 / PS2-GameCube looks; saved as 'character' JSON."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+  pixel_kit:
+    path: ../pixel_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

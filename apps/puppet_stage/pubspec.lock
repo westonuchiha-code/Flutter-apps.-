@@ -54,6 +54,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  character_kit:
+    dependency: "direct dev"
+    description:
+      path: "../../packages/character_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   characters:
     dependency: transitive
     description:
@@ -542,6 +549,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.0"
+  pixel_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/pixel_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   platform:
     dependency: transitive
     description:
