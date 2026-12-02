@@ -1,0 +1,879 @@
+import 'dart:math' as math;
+
+import 'emotion.dart';
+import 'painter.dart';
+import 'parts.dart';
+import 'spec.dart';
+
+/// The face part library: styles of eyes, of the highlights in them and
+/// of what is drawn under them, for a creator to pick from. All our own
+/// drawings in the manner of anime of several decades (never a copy of
+/// any character).
+///
+/// They work inside the emotion system: an eye style paints the eye
+/// itself (open, shut, or with the cheeks pushed up) from the emotion's
+/// gaze and pupil; the lids, squints, sparkles and tears of a mood are
+/// drawn over it the same for every style. Each is drawn on whole texels
+/// where it matters, to read on the 64-texel PS1 face page.
+
+const _white = 0xFFFFFFFF, _shade = 0xFFC4CAE4;
+
+bool _inEllipse(
+  double x,
+  double y,
+  double cx,
+  double cy,
+  double rx,
+  double ry,
+) {
+  if (rx <= 0 || ry <= 0) return false;
+  final dx = (x - cx) / rx, dy = (y - cy) / ry;
+  return dx * dx + dy * dy <= 1;
+}
+
+bool _inPoly(List<(double, double)> p, double x, double y) {
+  var inside = false;
+  for (var i = 0, j = p.length - 1; i < p.length; j = i++) {
+    final (xi, yi) = p[i];
+    final (xj, yj) = p[j];
+    if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/// A style of one small thing on a face (under the eyes, a highlight).
+class FaceFeature {
+  const FaceFeature(this.id, this.label);
+  final String id, label;
+}
+
+/// What can be drawn under the eyes.
+const underEyeStyles = [
+  FaceFeature('none', 'Nothing'),
+  FaceFeature('hatch', 'Hatch lines'),
+  FaceFeature('softLid', 'Soft lower-lid line'),
+  FaceFeature('bags', 'Eye bags'),
+  FaceFeature('blushHatch', 'Blush hatching'),
+  FaceFeature('lowerLashes', 'Lower lashes'),
+];
+
+/// How the highlights in the eyes can be drawn (in place of the eye
+/// style's own).
+const highlightStyles = [
+  FaceFeature('star', 'Star sparkle'),
+  FaceFeature('double', 'Two round lights'),
+  FaceFeature('window', 'Window panes'),
+  FaceFeature('crescent', 'Low crescent'),
+  FaceFeature('none', 'None (flat)'),
+];
+
+/// Iris colours a creator can offer (any colour will do: these suit the
+/// styles).
+const irisColors = <(String, int)>[
+  ('Amber', 0xFFF09A1E),
+  ('Teal', 0xFF24B4AC),
+  ('Leaf', 0xFF3CA86C),
+  ('Sky', 0xFF4A9CF0),
+  ('Violet', 0xFF8A5AE0),
+  ('Rose', 0xFFE8527A),
+  ('Ruby', 0xFFC8283C),
+  ('Hazel', 0xFF9A6A3A),
+  ('Slate', 0xFF6B7890),
+  ('Gold', 0xFFE8C030),
+];
+
+FaceFeature? _named(List<FaceFeature> all, String? id) {
+  for (final f in all) {
+    if (f.id == id) return f;
+  }
+  return null;
+}
+
+FaceFeature? underEyeStyle(String? id) => _named(underEyeStyles, id);
+FaceFeature? highlightStyle(String? id) => _named(highlightStyles, id);
+
+/// Draws the highlight style [s] has chosen in an iris at ([ix], [iy]),
+/// [irx] by [iry]; false if it has chosen none (the eye style then draws
+/// its own).
+bool paintHighlight(
+  Painter p,
+  FacetSpec s,
+  double ix,
+  double iy,
+  double irx,
+  double iry,
+) {
+  final kind = s.head.highlight;
+  if (kind == null) return false;
+  // (On whole texels: a highlight is two or three texels on the PS1 page.)
+  final hx = (ix - irx * 0.45).roundToDouble() + 0.5,
+      hy = (iy - iry * 0.45).roundToDouble() + 0.5;
+  switch (kind) {
+    case 'star':
+      p.rect(hx - 0.5, hy - 2.5, hx + 0.5, hy + 2.5, _white);
+      p.rect(hx - 2.5, hy - 0.5, hx + 2.5, hy + 0.5, _white);
+      p.rect(hx - 1.5, hy - 1.5, hx + 1.5, hy + 1.5, _white, opacity: 0.5);
+      p.rect(
+        ix + irx * 0.4,
+        iy + iry * 0.45,
+        ix + irx * 0.4 + 1,
+        iy + iry * 0.45 + 1,
+        _white,
+      );
+    case 'double':
+      p.ellipse(hx, hy, 1.5, 1.5, _white);
+      p.ellipse(ix + irx * 0.4, iy + iry * 0.42, 1.0, 1.0, _white);
+    case 'window':
+      for (final (dx, dy) in [
+        (-1.5, -1.5),
+        (0.5, -1.5),
+        (-1.5, 0.5),
+        (0.5, 0.5),
+      ]) {
+        p.rect(hx + dx, hy + dy, hx + dx + 1.2, hy + dy + 1.2, _white);
+      }
+    case 'crescent':
+      p.shape(
+        ix - irx,
+        iy,
+        ix + irx,
+        iy + iry,
+        (x, y) =>
+            _inEllipse(x, y, ix, iy, irx * 0.8, iry * 0.82) &&
+            !_inEllipse(x, y, ix, iy - iry * 0.3, irx * 0.85, iry * 0.8),
+        _white,
+      );
+    default:
+      break;
+  }
+  return true;
+}
+
+/// Draws the under-eye style [id] for the eye at ([ex], [ey]).
+void paintUnderEye(
+  Painter p,
+  FacetSpec s,
+  String id,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+) {
+  if (id == 'none') return;
+  final c = s.palette;
+  final rx = ew / 2, ry = eh / 2;
+  final ink = mixColor(c.skinShade, c.line, 0.45);
+  final y = ey + ry;
+  switch (id) {
+    case 'hatch':
+      // Three short slanted strokes under the outer half.
+      for (final k in [0.05, 0.42, 0.8]) {
+        final x = ex + d * rx * k;
+        p.line(x + d * 0.9, y + 1.6, x - d * 0.6, y + 3.8, ink, width: 1);
+      }
+    case 'softLid':
+      p.path(
+        [
+          (ex - d * rx * 0.75, y + 1.2),
+          (ex - d * rx * 0.1, y + 2.1),
+          (ex + d * rx * 0.6, y + 1.9),
+          (ex + d * rx * 1.0, y + 0.9),
+        ],
+        mixColor(c.skinShade, c.line, 0.25),
+        width: 1,
+      );
+    case 'bags':
+      p.ellipse(ex, y + 2.6, rx * 0.8, 1.7, c.skinShade, dither: 0.5);
+      p.path(
+        [
+          (ex - d * rx * 0.7, y + 2.2),
+          (ex, y + 3.6),
+          (ex + d * rx * 0.75, y + 2.4),
+        ],
+        ink,
+        width: 1,
+      );
+    case 'blushHatch':
+      final bx = ex + d * rx * 0.25, by = y + 4.2;
+      p.ellipse(bx, by, rx * 0.95, 2.2, c.blush, dither: 0.5);
+      for (final o in [-3.0, -1.0, 1.0, 3.0]) {
+        p.line(
+          bx + o + 0.9,
+          by - 1.7,
+          bx + o - 0.9,
+          by + 1.7,
+          mixColor(c.blush, 0xFF6E2630, 0.4),
+          width: 1,
+        );
+      }
+    case 'lowerLashes':
+      for (final k in [0.35, 0.65, 0.92]) {
+        final x = ex + d * rx * k;
+        p.line(x, y + 0.6, x + d * 1.1, y + 2.6, c.line, width: 1);
+      }
+  }
+}
+
+/// The lower lid pushed up by a smile, for eyes with whites: skin over
+/// the bottom of the eye, and the lid's line.
+void _cheeks(
+  Painter p,
+  FacetPalette c,
+  double ex,
+  double ey,
+  double rx,
+  double ry,
+) {
+  p.shape(
+    ex - rx - 2,
+    ey + ry * 0.4,
+    ex + rx + 2,
+    ey + ry + 2.5,
+    (x, y) => !_inEllipse(x, y, ex, ey - ry * 0.9, rx * 1.6, ry * 1.62),
+    c.skin,
+  );
+  p.path(
+    [
+      (ex - rx * 0.8, ey + ry * 0.5),
+      (ex, ey + ry * 0.74),
+      (ex + rx * 0.8, ey + ry * 0.5),
+    ],
+    mixColor(c.skinShade, c.line, 0.5),
+    width: 1,
+  );
+}
+
+/// An iris: a dark rim, deep at the top, bright low down, a pupil.
+/// Returns nothing; [inside] keeps it to the eye's white.
+void _iris(
+  Painter p,
+  int eye,
+  bool Function(double x, double y) inside,
+  double ix,
+  double iy,
+  double irx,
+  double iry, {
+  double pupilX = 0.36,
+  double pupilY = 0.4,
+  double glow = 0.42,
+}) {
+  bool rim(double x, double y) =>
+      inside(x, y) && _inEllipse(x, y, ix, iy, irx, iry);
+  bool inner(double x, double y) =>
+      inside(x, y) && _inEllipse(x, y, ix, iy, irx - 0.9, iry - 0.9);
+  final x0 = ix - irx - 1,
+      x1 = ix + irx + 1,
+      y0 = iy - iry - 1,
+      y1 = iy + iry + 1;
+  p.shape(x0, y0, x1, y1, rim, shadeColor(eye, 0.34));
+  p.shape(x0, y0, x1, y1, inner, eye);
+  p.shape(x0, y0, x1, iy - iry * 0.05, inner, shadeColor(eye, 0.58));
+  p.shape(x0, iy + iry * glow, x1, y1, inner, mixColor(eye, _white, 0.5));
+  p.shape(
+    x0,
+    y0,
+    x1,
+    y1,
+    (x, y) =>
+        inner(x, y) &&
+        _inEllipse(x, y, ix, iy - iry * 0.08, irx * pupilX, iry * pupilY),
+    shadeColor(eye, 0.16),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// glossy80s
+
+/// Big, glossy 80s eyes: tall, a heavy lashed lid, a huge iris in bands
+/// of colour with layered highlights and a star in it.
+void _glossy(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+) {
+  final c = s.palette;
+  final rx = ew / 2 * 1.06, ry = eh / 2 * 1.08;
+  void lashes(double y) {
+    if (!s.head.lashes) return;
+    for (final (k, len) in [(0.55, 2.4), (0.85, 3.0), (1.05, 2.4)]) {
+      p.poly([
+        (ex + d * rx * (k - 0.16), y - ry * (1.02 - k * 0.5)),
+        (ex + d * (rx * k + len), y - ry * (1.25 - k * 0.55) - 1),
+        (ex + d * rx * (k + 0.1), y - ry * (0.8 - k * 0.5)),
+      ], c.line);
+    }
+  }
+
+  if (mode == EyeMode.shut) {
+    p.path(
+      [
+        (ex - rx, ey + ry * 0.05),
+        (ex - rx * 0.5, ey + ry * 0.45),
+        (ex + rx * 0.5, ey + ry * 0.45),
+        (ex + rx, ey + ry * 0.05),
+      ],
+      c.line,
+      width: 1.8,
+    );
+    if (s.head.lashes) {
+      for (final k in [0.3, 0.65, 1.0]) {
+        p.line(
+          ex + d * rx * k,
+          ey + ry * 0.3,
+          ex + d * (rx * k + 1.4),
+          ey + ry * 0.75,
+          c.line,
+        );
+      }
+    }
+    return;
+  }
+  bool white(double x, double y) =>
+      _inEllipse(x, y, ex, ey + 0.8, rx - 0.3, ry - 0.8);
+  // The lid: a thick dark arch, lashes sweeping out from its corner.
+  p.shape(
+    ex - rx - 1.5,
+    ey - ry - 1.5,
+    ex + rx + 1.5,
+    ey + ry * 0.1,
+    (x, y) => _inEllipse(x, y, ex, ey, rx + 1, ry + 1.2),
+    c.line,
+  );
+  lashes(ey);
+  p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, white, _white);
+  p.shape(ex - rx, ey - ry, ex + rx, ey - ry * 0.45, white, _shade);
+  final ix = ex - d * 0.3 + look.gazeX, iy = ey + 0.9 + look.gazeY;
+  final irx = ew * 0.37 * eye.pupil, iry = eh * 0.45 * eye.pupil;
+  _iris(p, c.eye, white, ix, iy, irx, iry, glow: 0.3);
+  // A band of light across the iris, under the pupil.
+  p.shape(
+    ix - irx,
+    iy + iry * 0.12,
+    ix + irx,
+    iy + iry * 0.3,
+    (x, y) => white(x, y) && _inEllipse(x, y, ix, iy, irx - 0.9, iry - 0.9),
+    mixColor(c.eye, _white, 0.25),
+  );
+  if (!paintHighlight(p, s, ix, iy, irx, iry)) {
+    // Layered lights: a big oval, a small round one, and a star.
+    p.ellipse(ix - irx * 0.4, iy - iry * 0.5, irx * 0.44, iry * 0.34, _white);
+    p.ellipse(ix + irx * 0.42, iy + iry * 0.5, 1.1, 1.1, _white);
+    final sx = (ix + irx * 0.4).roundToDouble() + 0.5,
+        sy = (iy - iry * 0.42).roundToDouble() + 0.5;
+    p.rect(sx - 0.5, sy - 1.5, sx + 0.5, sy + 1.5, _white);
+    p.rect(sx - 1.5, sy - 0.5, sx + 1.5, sy + 0.5, _white);
+  }
+  // The lower lid, and two little lashes under its outer end.
+  p.path(
+    [
+      (ex - d * rx * 0.3, ey + ry + 0.4),
+      (ex + d * rx * 0.4, ey + ry + 0.5),
+      (ex + d * rx * 0.9, ey + ry * 0.7),
+    ],
+    mixColor(c.skinShade, c.line, 0.5),
+    width: 1,
+  );
+  if (s.head.lashes) {
+    for (final k in [0.55, 0.85]) {
+      p.line(
+        ex + d * rx * k,
+        ey + ry * 0.92,
+        ex + d * (rx * k + 1),
+        ey + ry * 0.92 + 1.6,
+        c.line,
+      );
+    }
+  }
+  if (mode == EyeMode.cheeks) _cheeks(p, c, ex, ey, rx, ry);
+}
+
+// ---------------------------------------------------------------------------
+// narrow90s
+
+/// Sharp, narrow 90s eyes: long and low under a heavy slanted lid with a
+/// winged, lashed corner; a small iris half under the lid.
+void _narrow(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+) {
+  final c = s.palette;
+  final rx = ew / 2 * 1.14, ry = eh / 2 * 0.62;
+  final inX = ex - d * rx, outX = ex + d * rx;
+  void wing() {
+    if (!s.head.lashes) return;
+    p.poly([
+      (outX - d * 1.5, ey - ry * 0.9),
+      (outX + d * 3.2, ey - ry * 1.7 - 1),
+      (outX + d * 0.6, ey - ry * 0.1),
+    ], c.line);
+    p.line(
+      outX - d * 0.3,
+      ey + ry * 0.3,
+      outX + d * 2.2,
+      ey + ry * 0.1,
+      c.line,
+    );
+  }
+
+  if (mode == EyeMode.shut) {
+    p.path(
+      [(inX, ey + ry * 0.5), (ex, ey + ry * 0.75), (outX, ey - ry * 0.2)],
+      c.line,
+      width: 1.6,
+    );
+    wing();
+    return;
+  }
+  final squint = mode == EyeMode.cheeks ? 0.6 : 1.0;
+  final shape = [
+    (inX, ey + ry * 0.15),
+    (ex - d * rx * 0.25, ey - ry * 0.85),
+    (outX, ey - ry * 1.05),
+    (outX - d * 0.6, ey + ry * 0.25 * squint),
+    (ex + d * rx * 0.1, ey + ry * 0.95 * squint),
+    (inX + d * 1.6, ey + ry * 0.75 * squint),
+  ];
+  bool white(double x, double y) => _inPoly(shape, x, y);
+  // The lid: one heavy stroke, two texels thick, rising to the wing.
+  p.poly([
+    (inX - d * 0.8, ey + ry * 0.15 - 0.6),
+    (ex - d * rx * 0.25, ey - ry * 0.85 - 2),
+    (outX + d * 1.6, ey - ry * 1.05 - 2),
+    (outX + d * 1.2, ey + ry * 0.2),
+    (outX - d * 0.4, ey - ry * 1.05 + 0.6),
+    (ex - d * rx * 0.25, ey - ry * 0.85 + 0.5),
+    (inX, ey + ry * 0.15 + 0.9),
+  ], c.line);
+  wing();
+  p.shape(ex - rx - 1, ey - ry * 1.2, ex + rx + 1, ey + ry + 1, white, _white);
+  p.shape(
+    ex - rx - 1,
+    ey - ry * 1.2,
+    ex + rx + 1,
+    ey - ry * 0.35,
+    white,
+    _shade,
+  );
+  final ix = ex - d * 0.4 + look.gazeX, iy = ey - ry * 0.05 + look.gazeY;
+  final ir = math.min(rx * 0.5, ry * 1.25) * eye.pupil;
+  _iris(p, c.eye, white, ix, iy, ir, ir * 1.1, glow: 0.35);
+  if (!paintHighlight(p, s, ix, iy, ir, ir)) {
+    // One cold slit of light.
+    final hx = (ix - ir * 0.6).roundToDouble(),
+        hy = (iy - ir * 0.55).roundToDouble();
+    p.rect(hx, hy, hx + 2, hy + 1, _white);
+    p.rect(hx + 1, hy + 1, hx + 2, hy + 2, _white);
+  }
+  p.line(
+    ex - d * rx * 0.2,
+    ey + ry * squint + 0.5,
+    outX - d * 0.6,
+    ey + ry * 0.35 * squint + 0.4,
+    mixColor(c.skinShade, c.line, 0.55),
+    width: 1,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// chibiDot
+
+/// Chibi eyes: a tall dark dot with one light in it, and a line for the
+/// lid. No whites.
+void _dot(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex0,
+  double ey0,
+  double ew,
+  double eh,
+  double d,
+) {
+  final c = s.palette;
+  final ex = ex0.roundToDouble(), ey = ey0.roundToDouble();
+  final rx = (ew * 0.27).roundToDouble(), ry = (eh * 0.4).roundToDouble();
+  if (mode != EyeMode.open) {
+    // Shut: a line, arching up in a smile.
+    final up = mode == EyeMode.cheeks ? -1.0 : 1.0;
+    p.path(
+      [
+        (ex - rx * 1.5, ey + up * 1.2),
+        (ex, ey - up * 1.2),
+        (ex + rx * 1.5, ey + up * 1.2),
+      ],
+      c.line,
+      width: 1.6,
+    );
+    return;
+  }
+  final k = 0.75 + 0.25 * eye.pupil;
+  final dx = ex + look.gazeX * 0.8, dy = ey + 1 + look.gazeY * 0.8;
+  final ink = mixColor(c.line, c.eye, 0.18);
+  p.ellipse(dx, dy, rx * k, ry * k, ink);
+  // A glow of the eye's colour low in it; a light on top.
+  p.shape(
+    dx - rx,
+    dy + ry * 0.2,
+    dx + rx,
+    dy + ry,
+    (x, y) => _inEllipse(x, y, dx, dy + ry * 0.15, rx * k * 0.7, ry * k * 0.7),
+    mixColor(c.eye, ink, 0.35),
+  );
+  if (!paintHighlight(p, s, dx, dy, rx * k, ry * k)) {
+    p.rect(
+      dx - rx * 0.6,
+      dy - ry * 0.7,
+      dx - rx * 0.6 + 2,
+      dy - ry * 0.7 + 2,
+      _white,
+    );
+    p.rect(
+      dx + rx * 0.2,
+      dy + ry * 0.3,
+      dx + rx * 0.2 + 1,
+      dy + ry * 0.3 + 1,
+      _white,
+    );
+  }
+  // The lid: a short curved line, flicked at the corner.
+  p.path(
+    [
+      (ex - d * rx * 1.5, ey - ry * 0.75),
+      (ex, ey - ry * 1.15),
+      (ex + d * rx * 1.7, ey - ry * 0.8),
+    ],
+    c.line,
+    width: 1.3,
+  );
+  if (s.head.lashes) {
+    p.line(
+      ex + d * rx * 1.7,
+      ey - ry * 0.8,
+      ex + d * (rx * 1.7 + 1.6),
+      ey - ry * 1.15,
+      c.line,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// heavyLid
+
+/// Heavy-lidded eyes: the lid lies flat across the top third, a crease
+/// above it; a half-moon of iris below. Cool, or sleepy.
+void _heavy(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+) {
+  final c = s.palette;
+  final rx = ew / 2 * 1.04, ry = eh / 2 * 0.84;
+  final inX = ex - d * rx, outX = ex + d * rx;
+  final lid = (ey - ry * 0.22).roundToDouble();
+  void crease() => p.path(
+    [
+      (inX + d * 0.6, lid - ry * 0.55),
+      (ex, lid - ry * 0.85),
+      (outX + d * 0.8, lid - ry * 0.5),
+    ],
+    mixColor(c.skinShade, c.line, 0.4),
+    width: 1,
+  );
+  if (mode == EyeMode.shut) {
+    p.path(
+      [(inX, lid + ry * 0.5), (ex, lid + ry * 0.8), (outX, lid + ry * 0.45)],
+      c.line,
+      width: 1.7,
+    );
+    crease();
+    return;
+  }
+  bool white(double x, double y) =>
+      y > lid && _inEllipse(x, y, ex, ey + 0.4, rx - 0.3, ry);
+  // The lid's own skin, a shade down, between the crease and its edge.
+  p.shape(
+    ex - rx,
+    lid - ry * 0.7,
+    ex + rx,
+    lid,
+    (x, y) => _inEllipse(x, y, ex, ey + 0.4, rx + 0.4, ry + 1.4),
+    mixColor(c.skin, c.skinShade, 0.55),
+  );
+  crease();
+  p.shape(ex - rx, lid, ex + rx, ey + ry + 1.5, white, _white);
+  p.shape(ex - rx, lid, ex + rx, lid + 1.6, white, _shade);
+  final ix = ex - d * 0.3 + look.gazeX, iy = ey + 0.3 + look.gazeY;
+  final irx = ew * 0.33 * eye.pupil, iry = eh * 0.4 * eye.pupil;
+  _iris(p, c.eye, white, ix, iy, irx, iry, glow: 0.38);
+  if (!paintHighlight(p, s, ix, iy + iry * 0.35, irx, iry)) {
+    final hx = (ix - irx * 0.6).roundToDouble(),
+        hy = (iy + iry * 0.1).roundToDouble();
+    p.rect(hx, hy, hx + 2, hy + 1.2, _white);
+  }
+  // The lid's heavy edge, dipping at the outer corner; one flick.
+  p.poly([
+    (inX - d * 0.8, lid - 1.4),
+    (outX + d * 1.4, lid - 1.6),
+    (outX + d * 1.6, lid + 1.6),
+    (outX - d * 0.2, lid + 0.6),
+    (inX, lid + 0.7),
+  ], c.line);
+  if (s.head.lashes) {
+    p.line(outX + d * 1.2, lid - 0.6, outX + d * 3, lid - 1.8, c.line);
+  }
+  p.path(
+    [
+      (ex - d * rx * 0.5, ey + ry + 0.6),
+      (ex + d * rx * 0.2, ey + ry + 0.9),
+      (ex + d * rx * 0.9, ey + ry * 0.5),
+    ],
+    mixColor(c.skinShade, c.line, 0.4),
+    width: 1,
+  );
+  if (mode == EyeMode.cheeks) _cheeks(p, c, ex, ey, rx, ry);
+}
+
+// ---------------------------------------------------------------------------
+// innocent
+
+/// Round, innocent eyes: a full circle, finely outlined, the iris nearly
+/// filling it, two big round lights.
+void _innocent(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex0,
+  double ey0,
+  double ew,
+  double eh,
+  double d,
+) {
+  final c = s.palette;
+  final ex = ex0.roundToDouble(), ey = ey0.roundToDouble();
+  final r = (math.min(ew, eh) * 0.53).roundToDouble();
+  final ry = r * (eh > ew ? 1.08 : 1.0);
+  if (mode != EyeMode.open) {
+    final up = mode == EyeMode.cheeks ? -1.0 : 1.0;
+    p.path(
+      [
+        (ex - r, ey + up * ry * 0.3),
+        (ex - r * 0.5, ey - up * ry * 0.15),
+        (ex + r * 0.5, ey - up * ry * 0.15),
+        (ex + r, ey + up * ry * 0.3),
+      ],
+      c.line,
+      width: 1.6,
+    );
+    return;
+  }
+  bool white(double x, double y) => _inEllipse(x, y, ex, ey + 0.5, r, ry);
+  // A soft ring all round, heavy over the top.
+  p.ellipse(
+    ex,
+    ey + 0.5,
+    r + 0.9,
+    ry + 0.9,
+    mixColor(c.skinShade, c.line, 0.55),
+  );
+  p.shape(
+    ex - r - 2,
+    ey - ry - 2,
+    ex + r + 2,
+    ey - ry * 0.1,
+    (x, y) => _inEllipse(x, y, ex, ey + 0.3, r + 1.1, ry + 1.5),
+    c.line,
+  );
+  p.shape(ex - r, ey - ry, ex + r, ey + ry + 1, white, _white);
+  p.shape(ex - r, ey - ry, ex + r, ey - ry * 0.55, white, _shade);
+  final ix = ex - d * 0.3 + look.gazeX, iy = ey + 0.7 + look.gazeY;
+  final ir = r * 0.84 * eye.pupil;
+  _iris(
+    p,
+    c.eye,
+    white,
+    ix,
+    iy,
+    ir,
+    ir * (ry / r),
+    pupilX: 0.3,
+    pupilY: 0.32,
+    glow: 0.2,
+  );
+  if (!paintHighlight(p, s, ix, iy, ir, ir)) {
+    p.ellipse(
+      (ix - ir * 0.38).roundToDouble() + 0.5,
+      (iy - ir * 0.42).roundToDouble() + 0.5,
+      math.max(1.5, ir * 0.34),
+      math.max(1.5, ir * 0.34),
+      _white,
+    );
+    p.ellipse(ix + ir * 0.4, iy + ir * 0.45, 1.1, 1.1, _white);
+  }
+  if (s.head.lashes) {
+    for (final k in [0.72, 1.0]) {
+      p.line(
+        ex + d * r * k,
+        ey - ry * (1.1 - k * 0.5),
+        ex + d * (r * k + 1.6),
+        ey - ry * (1.35 - k * 0.5),
+        c.line,
+      );
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// catEye
+
+/// Cat eyes: almonds tipped up at the outer corner under a winged line,
+/// a tall narrow iris with a slit of a pupil.
+void _cat(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+) {
+  final c = s.palette;
+  final rx = ew / 2 * 1.08, ry = eh / 2 * 0.84;
+  final inX = ex - d * rx, outX = ex + d * rx;
+  void wing() => p.poly([
+    (outX - d * 1.6, ey - ry * 0.95),
+    (outX + d * 3.4, ey - ry * 1.75),
+    (outX + d * 0.4, ey - ry * 0.15),
+  ], c.line);
+  if (mode == EyeMode.shut) {
+    p.path(
+      [(inX, ey + ry * 0.55), (ex, ey + ry * 0.7), (outX + d, ey - ry * 0.5)],
+      c.line,
+      width: 1.6,
+    );
+    wing();
+    return;
+  }
+  final squint = mode == EyeMode.cheeks ? 0.6 : 1.0;
+  final shape = [
+    (inX, ey + ry * 0.4),
+    (ex - d * rx * 0.2, ey - ry * 0.8),
+    (outX + d * 0.6, ey - ry * 1.0),
+    (outX - d * 0.9, ey + ry * 0.2 * squint),
+    (ex, ey + ry * 0.95 * squint),
+    (inX + d * 1.4, ey + ry * 0.85 * squint),
+  ];
+  bool white(double x, double y) => _inPoly(shape, x, y);
+  // The liner: thick along the top, out to the wing.
+  p.poly([
+    (inX - d * 0.8, ey + ry * 0.4 - 0.5),
+    (ex - d * rx * 0.2, ey - ry * 0.8 - 1.8),
+    (outX + d * 1.2, ey - ry * 1.0 - 1.8),
+    (outX + d * 0.4, ey - ry * 1.0 + 0.4),
+    (ex - d * rx * 0.2, ey - ry * 0.8 + 0.4),
+    (inX, ey + ry * 0.4 + 0.9),
+  ], c.line);
+  wing();
+  p.shape(ex - rx - 1, ey - ry * 1.2, ex + rx + 2, ey + ry + 1, white, _white);
+  p.shape(
+    ex - rx - 1,
+    ey - ry * 1.2,
+    ex + rx + 2,
+    ey - ry * 0.35,
+    white,
+    _shade,
+  );
+  final ix = ex + look.gazeX, iy = ey + look.gazeY;
+  final irx = ew * 0.25 * eye.pupil, iry = eh * 0.43 * eye.pupil;
+  _iris(
+    p,
+    c.eye,
+    white,
+    ix,
+    iy,
+    irx,
+    iry,
+    pupilX: 0.26,
+    pupilY: 0.78,
+    glow: 0.5,
+  );
+  if (!paintHighlight(p, s, ix, iy, irx, iry)) {
+    final hx = (ix - irx * 0.7).roundToDouble(),
+        hy = (iy - iry * 0.6).roundToDouble();
+    p.rect(hx, hy, hx + 1.4, hy + 2.4, _white);
+  }
+  p.line(
+    ex - d * rx * 0.1,
+    ey + ry * squint + 0.4,
+    outX - d * 0.9,
+    ey + ry * 0.3 * squint + 0.3,
+    mixColor(c.line, c.skinShade, 0.4),
+    width: 1,
+  );
+}
+
+/// The eye styles of the face part library.
+const faceEyeParts = <EyePart>[
+  EyePart(
+    id: 'glossy80s',
+    label: 'Big and glossy (80s)',
+    style: EyeStyle.tall,
+    paint: _glossy,
+  ),
+  EyePart(
+    id: 'narrow90s',
+    label: 'Sharp and narrow (90s)',
+    style: EyeStyle.sharp,
+    paint: _narrow,
+  ),
+  EyePart(
+    id: 'chibiDot',
+    label: 'Chibi dots',
+    style: EyeStyle.round,
+    paint: _dot,
+  ),
+  EyePart(
+    id: 'heavyLid',
+    label: 'Heavy-lidded',
+    style: EyeStyle.tall,
+    paint: _heavy,
+  ),
+  EyePart(
+    id: 'innocent',
+    label: 'Round and innocent',
+    style: EyeStyle.round,
+    paint: _innocent,
+  ),
+  EyePart(id: 'catEye', label: 'Cat eyes', style: EyeStyle.sharp, paint: _cat),
+];

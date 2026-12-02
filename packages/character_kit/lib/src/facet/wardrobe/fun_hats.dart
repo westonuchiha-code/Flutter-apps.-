@@ -1665,23 +1665,17 @@ Vector3 _pressUnderTiara(FacetSpec s, Vector3 p) {
 void _buildTiara(FacetBuilder b, FacetSpec s) {
   final h = HatBuilder(b, s);
   final foot = h.ring(_tiaraY, 1, _tiaraPad, tilt: _tiaraTilt, square: 0);
-  final rim = h.ring(
-    _tiaraY + 0.045,
-    1,
-    _tiaraPad,
-    tilt: _tiaraTilt,
-    square: 0,
-  );
+  final rim = h.ring(_tiaraY + 0.03, 1, _tiaraPad, tilt: _tiaraTilt, square: 0);
   final arch = h.ring(
-    _tiaraY + 0.17,
-    1.02,
+    _tiaraY + 0.085,
+    1.0,
     _tiaraPad,
     tilt: _tiaraTilt,
     square: 0,
   );
   final peak = h.ring(
-    _tiaraY + 0.27,
-    1.04,
+    _tiaraY + 0.14,
+    1.0,
     _tiaraPad,
     tilt: _tiaraTilt,
     square: 0,
@@ -1701,14 +1695,16 @@ void _buildTiara(FacetBuilder b, FacetSpec s) {
       ],
     );
     if (k < 2 || k > 4) continue;
+    // (Slender points: each stands on the middle of its span only.)
     final from = k == 3 ? peak : arch;
+    final a = b.pos(rim[k]), c = b.pos(rim[k1]);
     final tip = b.vert((b.pos(from[k]) + b.pos(from[k1])) / 2.0, hatWt);
     bothSides(
       b,
-      [rim[k], rim[k1], tip],
+      [b.vert(a + (c - a) * 0.3, hatWt), b.vert(a + (c - a) * 0.7, hatWt), tip],
       [
-        Tex.extra.at(u0, 0.5),
-        Tex.extra.at(u1, 0.5),
+        Tex.extra.at(u0 + (u1 - u0) * 0.3, 0.5),
+        Tex.extra.at(u0 + (u1 - u0) * 0.7, 0.5),
         Tex.extra.at((u0 + u1) / 2, 0.02),
       ],
     );

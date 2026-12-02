@@ -1,3 +1,4 @@
+import 'face_parts.dart';
 import 'fit.dart';
 import 'hair.dart';
 import 'paint.dart';
@@ -23,6 +24,7 @@ final List<FacetPart> builtinParts = [
   const EyePart(id: 'tall', label: 'Tall, bright', style: EyeStyle.tall),
   const EyePart(id: 'sharp', label: 'Sharp', style: EyeStyle.sharp),
   const EyePart(id: 'round', label: 'Round', style: EyeStyle.round),
+  ...faceEyeParts,
   // Hair.
   const HairPart(
     id: 'bob',

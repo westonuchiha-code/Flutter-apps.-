@@ -189,6 +189,9 @@ class FacetHead {
     this.sidePaint = false,
     this.nose = 1,
     this.noseW = 1,
+    this.eyePart,
+    this.underEye = 'none',
+    this.highlight,
     double? noseY,
   }) : noseY = noseY ?? eyeY - eyeH * 0.72;
 
@@ -208,6 +211,17 @@ class FacetHead {
   /// The nose: how far it stands out and how wide it is (1: the base
   /// head's), and the height of its tip (under the eyes if not given).
   final double nose, noseW, noseY, earSize;
+
+  /// The eye style worn in place of [eyes]' own painting (an `EyePart`
+  /// id with a painter of its own; [eyes] is then the family it belongs
+  /// to, which the brows, nose and mouth go by).
+  final String? eyePart;
+
+  /// What is drawn under the eyes (an under-eye style's id; see
+  /// `face_parts.dart`), and how the eyes' highlights are drawn (a
+  /// highlight style's id; null: the eye style's own).
+  final String underEye;
+  final String? highlight;
 }
 
 /// A character of the base set: one body plan, measured by hand.

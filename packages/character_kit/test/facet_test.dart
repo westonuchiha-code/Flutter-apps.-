@@ -363,9 +363,13 @@ void main() {
         'lean',
         'kid',
       ]);
-      for (final slot in [PartSlot.eyes, PartSlot.hair]) {
-        expect(FacetParts.inSlot(slot).length, 3, reason: slot.name);
-      }
+      expect(FacetParts.inSlot(PartSlot.hair).length, 3);
+      // (The base set's three eyes, then the face part library's.)
+      expect(FacetParts.inSlot(PartSlot.eyes).take(3).map((p) => p.id), [
+        'tall',
+        'sharp',
+        'round',
+      ]);
       // Hair and eyes fit every head; the base set's clothes the body they
       // were measured on; the wardrobe's (cut from the body's form) all.
       expect(FacetParts.fitting(PartSlot.hair, 'kid').length, 3);

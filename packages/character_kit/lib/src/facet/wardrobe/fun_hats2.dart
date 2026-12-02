@@ -608,7 +608,8 @@ void _buildDrinking(FacetBuilder b, FacetSpec s) {
         head,
         head + Vector3(side * 0.04 * hh, 0.13 * hh, 0.06 * hh),
         Vector3(side * (w + 0.13 * hh), s.chinY + 0.7 * hh, f * 0.55),
-        Vector3(side * (jw + 0.05 * hh), mouth + 0.03 * hh, jf * 0.8),
+        // (Up from beside the chin, not across the cheek.)
+        Vector3(side * (jw * 0.72), mouth - 0.07 * hh, jf + 0.03 * hh),
         Vector3(side * 0.07 * hh, mouth, f + 0.03 * hh),
       ],
       [0.02 * hh, 0.02 * hh, 0.02 * hh, 0.02 * hh, 0.018 * hh],

@@ -1,6 +1,7 @@
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import 'body.dart';
+import 'emotion.dart';
 import 'accessories.dart';
 import 'fit.dart';
 import 'layer.dart';
@@ -164,10 +165,42 @@ class BodyPart extends FacetPart {
 
 /// An eye shape.
 class EyePart extends FacetPart {
-  const EyePart({required super.id, required super.label, required this.style})
-    : super(slot: PartSlot.eyes, channels: const [ColorChannel.eye]);
+  const EyePart({
+    required super.id,
+    required super.label,
+    required this.style,
+    this.paint,
+  }) : super(slot: PartSlot.eyes, channels: const [ColorChannel.eye]);
+
+  /// The family it belongs to (what the brows, nose and mouth go by);
+  /// with no [paint], the style it is.
   final EyeStyle style;
+
+  /// Paints one eye in place of the family's own (see `face_parts.dart`).
+  final EyePaint? paint;
 }
+
+/// How an eye is, for its painter: open, shut, or open with the cheeks
+/// pushed up under it (a smile).
+enum EyeMode { open, shut, cheeks }
+
+/// Paints one eye of [s] on the face picture: its box is [ew] by [eh]
+/// texels round ([ex], [ey]); [d] is 1 for the eye on the picture's
+/// right (its outer corner is toward +[d]). [look] and [eye] are the
+/// emotion's (gaze, pupil size); lids, squints and tears are drawn over
+/// it afterwards, the same for every style.
+typedef EyePaint = void Function(
+  Painter p,
+  FacetSpec s,
+  EyeMode mode,
+  FaceState look,
+  EyeState eye,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+);
 
 /// A hair style (or hair under a hat): how it is built, and what the
 /// head's own pictures need to know about it.

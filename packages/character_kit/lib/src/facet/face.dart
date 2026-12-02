@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'body.dart';
 import 'emotion.dart';
+import 'face_parts.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts.dart';
@@ -33,8 +34,6 @@ bool _inEllipse(
   final dx = (x - cx) / rx, dy = (y - cy) / ry;
   return dx * dx + dy * dy <= 1;
 }
-
-enum _Eyes { open, shut, cheeks }
 
 const _both = FaceState.both;
 
@@ -347,8 +346,8 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     final eye = d > 0 ? look.eyeL : look.eyeR;
     final brow = d > 0 ? look.browL : look.browR;
     final mode = eye.open < 0.15
-        ? _Eyes.shut
-        : (eye.smile >= 0.5 ? _Eyes.cheeks : _Eyes.open);
+        ? EyeMode.shut
+        : (eye.smile >= 0.5 ? EyeMode.cheeks : EyeMode.open);
     if (eye.happy >= 0.5) {
       // Shut in a happy arch.
       p.path(
@@ -365,16 +364,22 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
       _spiralEye(p, s, ex, ey, ew, eh);
     } else {
       final eo = eh * (eye.open > 1.0 ? eye.open : 1.0);
-      switch (h.eyes) {
-        case EyeStyle.tall:
-          _tallEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
-        case EyeStyle.sharp:
-          _sharpEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
-        case EyeStyle.round:
-          _roundEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
+      final own = FacetParts.eyes(h.eyePart)?.paint;
+      if (own != null) {
+        own(p, s, mode, look, eye, ex, ey, ew, eo, d);
+      } else {
+        switch (h.eyes) {
+          case EyeStyle.tall:
+            _tallEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
+          case EyeStyle.sharp:
+            _sharpEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
+          case EyeStyle.round:
+            _roundEye(p, s, mode, look, eye, ex, ey, ew, eo, d);
+        }
       }
-      if (mode != _Eyes.shut) _eyeExtras(p, s, eye, ex, ey, ew, eo, d);
+      if (mode != EyeMode.shut) _eyeExtras(p, s, eye, ex, ey, ew, eo, d);
     }
+    paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
     if (look.tears >= 0.5) _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
     // Brow: thicker at the nose, lifting (or frowning) to the outside.
     final by = ey - eh * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) - brow.raise;
@@ -705,7 +710,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
 void _tallEye(
   Painter p,
   FacetSpec s,
-  _Eyes mode,
+  EyeMode mode,
   FaceState look,
   EyeState eye,
   double ex,
@@ -716,7 +721,7 @@ void _tallEye(
 ) {
   final c = s.palette;
   final rx = ew / 2, ry = eh / 2;
-  if (mode == _Eyes.shut) {
+  if (mode == EyeMode.shut) {
     p.path(
       [
         (ex - rx, ey + ry * 0.05),
@@ -806,8 +811,18 @@ void _tallEye(
     shadeColor(c.eye, 0.18),
   );
   // Highlights, on the same side of both eyes.
-  p.ellipse(ix - irx * 0.42, iy - iry * 0.5, irx * 0.36, iry * 0.3, 0xFFFFFFFF);
-  p.ellipse(ix + irx * 0.45, iy + iry * 0.5, 0.75, 0.75, 0xFFFFFFFF);
+  if (paintHighlight(p, s, ix, iy, irx, iry)) {
+    // (A highlight style of the face's own.)
+  } else {
+    p.ellipse(
+      ix - irx * 0.42,
+      iy - iry * 0.5,
+      irx * 0.36,
+      iry * 0.3,
+      0xFFFFFFFF,
+    );
+    p.ellipse(ix + irx * 0.45, iy + iry * 0.5, 0.75, 0.75, 0xFFFFFFFF);
+  }
   // Lower lid: a short line under the outer half; the crease above.
   p.line(
     ex + d * rx * 0.15,
@@ -817,7 +832,7 @@ void _tallEye(
     mixColor(c.skinShade, c.line, 0.45),
     width: 0.9,
   );
-  if (mode == _Eyes.cheeks) {
+  if (mode == EyeMode.cheeks) {
     // Cheeks push the lower lids up.
     p.shape(
       ex - rx - 1,
@@ -842,7 +857,7 @@ void _tallEye(
 void _sharpEye(
   Painter p,
   FacetSpec s,
-  _Eyes mode,
+  EyeMode mode,
   FaceState look,
   EyeState eye,
   double ex,
@@ -854,7 +869,7 @@ void _sharpEye(
   final c = s.palette;
   final rx = ew / 2, ry = eh / 2;
   final inX = ex - d * rx, outX = ex + d * rx;
-  if (mode == _Eyes.shut) {
+  if (mode == EyeMode.shut) {
     p.path(
       [(inX, ey + 0.2), (ex, ey + ry * 0.5), (outX, ey - 0.2)],
       c.line,
@@ -862,7 +877,7 @@ void _sharpEye(
     );
     return;
   }
-  final squint = mode == _Eyes.cheeks ? 0.7 : 1.0;
+  final squint = mode == EyeMode.cheeks ? 0.7 : 1.0;
   final shape = [
     (inX, ey - ry * 0.35),
     (outX, ey - ry * 0.95),
@@ -924,10 +939,12 @@ void _sharpEye(
     (x, y) => inner(x, y) && _inEllipse(x, y, ix, iy, ir * 0.36, iry * 0.4),
     shadeColor(c.eye, 0.15),
   );
-  final hx = (ix - ir * 0.75).roundToDouble(),
-      hy = (iy - iry * 0.7).roundToDouble();
-  p.rect(hx, hy, hx + 2, hy + 2, 0xFFFFFFFF);
-  p.ellipse(ix + ir * 0.45, iy + iry * 0.5, 0.75, 0.75, 0xFFFFFFFF);
+  if (!paintHighlight(p, s, ix, iy, ir, iry)) {
+    final hx = (ix - ir * 0.75).roundToDouble(),
+        hy = (iy - iry * 0.7).roundToDouble();
+    p.rect(hx, hy, hx + 2, hy + 2, 0xFFFFFFFF);
+    p.ellipse(ix + ir * 0.45, iy + iry * 0.5, 0.75, 0.75, 0xFFFFFFFF);
+  }
   p.line(
     ex - d * rx * 0.1,
     ey + ry * squint + 0.3,
@@ -941,7 +958,7 @@ void _sharpEye(
 void _roundEye(
   Painter p,
   FacetSpec s,
-  _Eyes mode,
+  EyeMode mode,
   FaceState look,
   EyeState eye,
   double ex0,
@@ -956,9 +973,9 @@ void _roundEye(
   // square highlight. (An outline all round turns to noise that small.)
   final ex = ex0.roundToDouble(), ey = ey0.roundToDouble();
   final rx = (ew).round() / 2, ry = (eh).round() / 2;
-  if (mode == _Eyes.shut || mode == _Eyes.cheeks) {
+  if (mode == EyeMode.shut || mode == EyeMode.cheeks) {
     // Shut tight, arching up when grinning.
-    final up = mode == _Eyes.cheeks ? -1.0 : 1.0;
+    final up = mode == EyeMode.cheeks ? -1.0 : 1.0;
     p.path(
       [
         (ex - rx, ey + up * ry * 0.3),
@@ -1006,9 +1023,11 @@ void _roundEye(
         iris(x, y) && _inEllipse(x, y, ix, iy - 0.3, irx * 0.42, iry * 0.42),
     shadeColor(c.eye, 0.16),
   );
-  final hx = (ix - irx * 0.75).roundToDouble(),
-      hy = (iy - iry * 0.8).roundToDouble();
-  p.rect(hx, hy, hx + 2, hy + 2, 0xFFFFFFFF);
+  if (!paintHighlight(p, s, ix, iy, irx, iry)) {
+    final hx = (ix - irx * 0.75).roundToDouble(),
+        hy = (iy - iry * 0.8).roundToDouble();
+    p.rect(hx, hy, hx + 2, hy + 2, 0xFFFFFFFF);
+  }
   // The lower lid: a soft line under the outer half.
   p.line(
     ex - d * rx * 0.2,

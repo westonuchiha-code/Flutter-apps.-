@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'face_parts.dart';
 import 'fit.dart';
 import 'layer.dart';
 import 'painter.dart';
@@ -71,7 +72,15 @@ class FaceDesign {
     this.width = 1,
     this.jaw = 1,
     this.chin = 1,
+    this.under = 'none',
+    this.highlight,
   });
+
+  /// What is drawn under the eyes, and how their highlights are drawn
+  /// (ids of [underEyeStyles] and [highlightStyles]; null: the eye
+  /// style's own highlights).
+  final String under;
+  final String? highlight;
 
   final String eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
@@ -80,7 +89,9 @@ class FaceDesign {
   final bool freckles, lashes, ears;
 
   factory FaceDesign.of(FacetHead h) => FaceDesign(
-    eyes: h.eyes.name,
+    eyes: h.eyePart ?? h.eyes.name,
+    under: h.underEye,
+    highlight: h.highlight,
     eyeY: h.eyeY,
     eyeGap: h.eyeGap,
     eyeW: h.eyeW,
@@ -119,6 +130,8 @@ class FaceDesign {
     'width': width,
     'jaw': jaw,
     'chin': chin,
+    if (under != 'none') 'under': under,
+    if (highlight != null) 'highlight': highlight,
   };
 
   factory FaceDesign.fromJson(Object? j) {
@@ -145,6 +158,8 @@ class FaceDesign {
       width: v('width', d.width),
       jaw: v('jaw', d.jaw),
       chin: v('chin', d.chin),
+      under: j['under'] is String ? j['under'] as String : d.under,
+      highlight: j['highlight'] is String ? j['highlight'] as String : null,
     );
   }
 }
@@ -482,6 +497,12 @@ class CharacterDesign {
     ]) {
       if (!(v >= lo && v <= hi)) out.add('Face $name is $v (from $lo to $hi)');
     }
+    if (underEyeStyle(face.under) == null) {
+      out.add('No under-eye style "${face.under}"');
+    }
+    if (face.highlight != null && highlightStyle(face.highlight) == null) {
+      out.add('No highlight style "${face.highlight}"');
+    }
     for (final ch in _needed) {
       if (!colors.containsKey(ch)) out.add('No colour for $ch');
     }
@@ -687,6 +708,9 @@ class CharacterDesign {
         nose: face.nose,
         noseW: face.noseW,
         noseY: face.noseY,
+        eyePart: eyes.paint == null ? null : eyes.id,
+        underEye: face.under,
+        highlight: face.highlight,
       ),
       palette: _palette(),
       // A part that is one of the built-in styles is worn as that style;
@@ -854,6 +878,9 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       nose: h.nose,
       noseW: h.noseW,
       noseY: h.noseY,
+      eyePart: h.eyePart,
+      underEye: h.underEye,
+      highlight: h.highlight,
     ),
     palette: s.palette,
     hair: s.hair,
