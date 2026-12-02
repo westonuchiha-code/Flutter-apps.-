@@ -145,7 +145,10 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   the takedown risk. They use the brand's colours and lettering style but are
   redrawn by us (never traced), always with a changed name and a visual gag,
   and live in their own `parody` group so they can be removed in one step.
-  Everything else keeps the no-brands, no-logos rule.
+  The owner later widened this (2026-12-02): more little parodies are fine
+  (e.g. a rooster-badge parody from their references), always our own drawing
+  with a changed name and a gag, never the actual logo, and always in the
+  `parody` group. Everything else keeps the no-brands, no-logos rule.
 
 - **Creative work uses only this repo's tools** (owner's rule): music,
   voices, pictures and video are made with our packages and apps (chip_synth,
