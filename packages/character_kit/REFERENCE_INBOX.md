@@ -12,3 +12,4 @@ here with what it's for and its status, so we gradually get to them.
 | Graphic tees, jerseys, patterned knits (24) | print styles, jerseys, sweaters | to catalogue; queued after fun hats |
 | Fun hats (owner's list, 23) | silly hats | building in small batches |
 | 80s/90s anime faces + low-poly anime models (20) | face parts for the creator: eye styles, under-eye line detail, noses, mouths, brows (make our own variations); also colour and clothes reference | waiting; next after wardrobe batches |
+| PS1/PS2/Dreamcast-era game art (16) | atmosphere and environments, how textures are used, character models, faces and hair, art direction and colour | waiting; for sets/environments and the creator's look |
