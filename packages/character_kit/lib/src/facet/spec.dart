@@ -270,6 +270,7 @@ class FacetSpec {
     this.legPart,
     this.shoePart,
     this.print,
+    this.backPrint,
     this.outerPart,
     this.outer = const [],
     this.accessories = const {},
@@ -296,6 +297,9 @@ class FacetSpec {
   /// The picture printed on the chest of tops that take one (a
   /// `ChestPrint` id), if any.
   final String? print;
+
+  /// The picture printed on the back (a `PrintArt` id), if any.
+  final String? backPrint;
 
   /// A jacket worn open over the top (a `TopPart` id) and its shell's
   /// rings, hem to collar (the arms are then the jacket's sleeves).

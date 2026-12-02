@@ -12,6 +12,7 @@ class Outfit {
     required this.bottom,
     required this.shoes,
     this.print,
+    this.backPrint,
     this.outer,
     this.outerOpen = true,
     this.accessories = const {},
@@ -19,7 +20,7 @@ class Outfit {
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
-  final String? print;
+  final String? print, backPrint;
 
   /// Socks (a `SockPart` id); the character's own if not given.
   final String? socks;
@@ -55,6 +56,7 @@ class Outfit {
       ...colors,
     },
     print: print,
+    backPrint: backPrint,
     outer: outer,
     outerOpen: outerOpen,
   );
@@ -120,6 +122,50 @@ const wardrobeOutfits = [
       ColorChannel.bottom: 0xFF26262E,
       ColorChannel.shoe: 0xFFEFE6D0,
       ColorChannel.sole: 0xFF1F2B5A,
+    },
+  ),
+  // Big prints (print panels: see `print_panel.dart`).
+  Outfit(
+    id: 'tee_monsters',
+    label: 'Monsters tee (GET READY on the back), baggy jeans',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'monster_lineup',
+    backPrint: 'monster_lineup_back',
+    colors: {
+      ColorChannel.top: 0xFFF1E6CF,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_tiger_night',
+    label: 'Tiger tee, indigo jeans',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'tiger_rawr',
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.bottom: 0xFF2C3C70,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFC79A57,
+    },
+  ),
+  Outfit(
+    id: 'tee_zoot',
+    label: 'ZOOT tee, black jeans',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'bubble_word',
+    colors: {
+      ColorChannel.top: 0xFFF4F2EA,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
     },
   ),
   // `look_crew_track`: the track suit, open over a tee.

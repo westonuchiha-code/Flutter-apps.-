@@ -5,6 +5,7 @@ import 'package:engine3d/engine3d.dart';
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/print_panel.dart';
 
 /// Where each part's picture sits on the body page (PS1 texels).
 abstract final class Tex {
@@ -166,23 +167,76 @@ List<int> _limbRing(
   return out;
 }
 
+/// The texture row (0..1 down the torso picture) of each ring of the
+/// torso of [s].
+List<double> torsoRows(FacetSpec s) {
+  final top = s.torso.last.y, bottom = s.torso.first.y;
+  final vs = [for (final r in s.torso) r.v ?? (top - r.y) / (top - bottom)];
+  _hemRows(
+    vs,
+    [for (final r in s.torso) r.y],
+    [for (final r in s.torso) r.w],
+    0.012,
+    1.6 / Tex.torso.h,
+  );
+  return vs;
+}
+
+/// [torso] and its rows [vs] with a ring more at each of the heights
+/// [ys] (on its own outline: the shape stays as it is).
+(List<TorsoRing>, List<double>) _withRings(
+  List<TorsoRing> torso,
+  List<double> vs,
+  List<double> ys,
+) {
+  final rings = [...torso], rows = [...vs];
+  for (final y in ys) {
+    if (rings.any((r) => (r.y - y).abs() < 1e-4)) continue;
+    for (var i = 0; i + 1 < rings.length; i++) {
+      final lo = rings[i], hi = rings[i + 1];
+      if (hi.y - lo.y < 1e-9 || y < lo.y || y > hi.y) continue;
+      final t = (y - lo.y) / (hi.y - lo.y);
+      double l(double a, double c) => a + (c - a) * t;
+      rings.insert(
+        i + 1,
+        TorsoRing(
+          y,
+          l(lo.w, hi.w),
+          l(lo.front, hi.front),
+          l(lo.back, hi.back),
+          square: l(lo.square, hi.square),
+          z: l(lo.z, hi.z),
+        ),
+      );
+      rows.insert(i + 1, l(rows[i], rows[i + 1]));
+      break;
+    }
+  }
+  return (rings, rows);
+}
+
 /// The torso and neck. Under an open jacket ([FacetSpec.outer]) only the
 /// front of the top shows, and what hangs out below the jacket's hem: the
 /// rest is left out, and what is left above the hem goes into [under] if
 /// given (a piece of its own, drawn before the body: see `layer.dart`).
 void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
-  final top = s.torso.last.y, bottom = s.torso.first.y;
   final shellHem = s.outer.isEmpty ? null : s.outer.first.y;
-  // The first ring under the shell (all of them above it are).
-  var split = s.torso.length;
-  if (shellHem != null) {
-    split = s.torso.indexWhere((r) => r.y >= shellHem - 1e-6);
-    if (split < 0) split = s.torso.length;
+  // Print panels are cut into the torso: rings at their edges.
+  final cuts = printCuts(s);
+  var torso = s.torso;
+  var vs = torsoRows(s);
+  if (cuts.isNotEmpty) {
+    (torso, vs) = _withRings(torso, vs, [for (final c in cuts) ...c.ys]);
   }
-  final inner = split < s.torso.length ? under ?? b : b;
+  // The first ring under the shell (all of them above it are).
+  var split = torso.length;
+  if (shellHem != null) {
+    split = torso.indexWhere((r) => r.y >= shellHem - 1e-6);
+    if (split < 0) split = torso.length;
+  }
+  final inner = split < torso.length ? under ?? b : b;
   final rings = <List<int>>[], innerRings = <List<int>>[];
-  final vs = <double>[];
-  for (final (i, r) in s.torso.indexed) {
+  for (final (i, r) in torso.indexed) {
     final pts = ringPoints(
       Vector3(0, r.y, r.z),
       Tex.torsoSides,
@@ -198,17 +252,27 @@ void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
         identical(inner, b) && i == split ? rings.last : _ring(inner, pts, w),
       );
     }
-    vs.add(r.v ?? (top - r.y) / (top - bottom));
   }
-  _hemRows(
-    vs,
-    [for (final r in s.torso) r.y],
-    [for (final r in s.torso) r.w],
-    0.012,
-    1.6 / Tex.torso.h,
-  );
   if (innerRings.isEmpty) {
-    b.tube(rings, Tex.torso, vs, capStart: true, capEnd: true);
+    b.tube(
+      rings,
+      Tex.torso,
+      vs,
+      capStart: true,
+      capEnd: true,
+      skip: cuts.isEmpty
+          ? null
+          : (band, side) => cuts.any(
+              (c) => c.side(side) && c.band(torso[band], torso[band + 1]),
+            ),
+    );
+    for (final c in cuts) {
+      for (var j = 0; j + 1 < torso.length; j++) {
+        if (c.band(torso[j], torso[j + 1])) {
+          c.build(b, torso[j], torso[j + 1], vs[j], vs[j + 1]);
+        }
+      }
+    }
   } else {
     b.tube(rings, Tex.torso, vs.sublist(0, rings.length), capStart: true);
     inner.tube(

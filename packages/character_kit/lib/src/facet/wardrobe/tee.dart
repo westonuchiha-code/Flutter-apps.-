@@ -8,6 +8,7 @@ import '../parts.dart';
 import '../spec.dart';
 import 'fabric.dart';
 import 'patterns.dart';
+import 'print_panel.dart';
 import 'prints.dart';
 
 const _white = 0xFFFFFFFF;
@@ -155,6 +156,12 @@ void _torso(Painter p, FacetSpec s) {
     p.rect(o + bx - 9, 5, o + bx + 9, 5.8, c.topShade, opacity: 0.5);
   });
   chestPrint(s.print)?.paint(p, c, fx, chest + 2.5, c.top);
+  // (A big print is a panel of its own; under an open jacket there is
+  // no page room for one, and it is painted here, small.)
+  final big = printArt(s.print);
+  if (big != null && !printPanels(s)) {
+    paintPrintSmall(p, big, fx, chest + 3, c.top);
+  }
   // The crew neck: dark inside, a ribbed band, its shadow on the cloth.
   p.rect(0, 0, w, 1.1, deep);
   p.rect(0, 1.1, w, 3.2, shadeColor(c.top, 1.1));
@@ -226,6 +233,7 @@ const teeBoxyOversized = TopPart(
   fit: _fit,
   paintTorso: _torso,
   paintArm: _arm,
+  prints: PrintPlacement(),
   channels: [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
   colorways: [
     Colorway('Cream', {

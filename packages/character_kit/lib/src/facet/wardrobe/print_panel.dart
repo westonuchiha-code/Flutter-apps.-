@@ -1,0 +1,497 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
+
+import '../body.dart';
+import '../layer.dart';
+import '../mesh.dart';
+import '../painter.dart';
+import '../parts.dart';
+import '../spec.dart';
+import 'print_data.g.dart';
+
+/// Big prints: pictures of their own on the body page (32 x 32 texels on
+/// the chest, 40 x 24 on the back; four times finer on the clean page),
+/// drawn in `tool/prints` and brought in as data by its
+/// `bin/make_print_data.dart`.
+///
+/// A print is a panel of the torso itself: the top's front (or back) is
+/// cut along the panel's edges and the facets inside sample the print's
+/// own picture, about two and a half times finer than the torso's.
+/// (Nothing lies on anything: there is no depth buffer to sort a decal
+/// with.) The panel's ground is the torso picture's own texels from
+/// that place (cloth, folds, shading), so only the ink is new.
+///
+/// Where the pictures go on the 128 x 128 page (see [printPieces]): the
+/// page has no free 32 x 32, so the chest print takes the top of
+/// [Tex.outer] (free unless a jacket is worn open; then the print is
+/// painted into the torso picture at half size, as the small prints are),
+/// and the back print goes in the gaps round the socks' picture.
+class PrintArt {
+  PrintArt._(
+    this.id,
+    this.label,
+    this.kind,
+    this.w,
+    this.h,
+    this.palette,
+    this.roles,
+    this.ps1,
+    this.clean,
+  );
+
+  final String id, label;
+
+  /// 'front', 'back' or 'crest'.
+  final String kind;
+
+  /// Size in PS1 texels ([clean] is [cleanScale] times finer).
+  final int w, h;
+  final List<int> palette;
+
+  /// Per palette colour: i (ink), c (the cloth shows), d (the cloth,
+  /// darker), l (the cloth, lighter).
+  final String roles;
+
+  /// Palette indices, 255 where nothing is printed.
+  final Uint8List ps1, clean;
+
+  static const cleanScale = 4;
+
+  /// The palette index at ([u], [v]) (0..1 across and down), from the
+  /// clean picture if [fine].
+  int at(double u, double v, bool fine) {
+    final k = fine ? cleanScale : 1;
+    final x = (u * w * k).floor().clamp(0, w * k - 1),
+        y = (v * h * k).floor().clamp(0, h * k - 1);
+    return (fine ? clean : ps1)[y * w * k + x];
+  }
+
+  /// The colour of palette entry [i] on cloth of the colour [ground].
+  int colorOn(int i, int ground) => switch (roles.codeUnitAt(i)) {
+    0x63 => ground,
+    0x64 => shadeColor(ground, 0.78),
+    0x6C => mixColor(ground, 0xFFFFFFFF, 0.3),
+    _ => palette[i],
+  };
+}
+
+Uint8List _unpack(String data, int length) {
+  final runs = base64Decode(data);
+  final out = Uint8List(length);
+  var at = 0;
+  for (var i = 0; i + 1 < runs.length; i += 2) {
+    out.fillRange(at, at + runs[i], runs[i + 1]);
+    at += runs[i];
+  }
+  return out;
+}
+
+final _arts = <String, PrintArt>{};
+
+/// The big print called [id], if there is one.
+PrintArt? printArt(String? id) {
+  final d = printData[id];
+  if (d == null) return null;
+  const k = PrintArt.cleanScale;
+  return _arts[id!] ??= PrintArt._(
+    id,
+    d.$1,
+    d.$2,
+    d.$3,
+    d.$4,
+    d.$5,
+    d.$6,
+    _unpack(d.$7, d.$3 * d.$4),
+    _unpack(d.$8, d.$3 * d.$4 * k * k),
+  );
+}
+
+/// Every big print's id (chest prints and crests, then back prints).
+List<String> get printArtIds => [
+  for (final e in printData.entries)
+    if (e.value.$2 != 'back') e.key,
+  for (final e in printData.entries)
+    if (e.value.$2 == 'back') e.key,
+];
+
+/// Where a top takes its big prints: heights from the chest joint in
+/// torso lengths (hips to neck), half widths as a share of the garment's
+/// own half width there.
+class PrintPlacement {
+  const PrintPlacement({
+    this.frontY = -0.1,
+    this.frontHalf = 0.6,
+    this.backY = 0.03,
+    this.backHalf = 0.66,
+  });
+  final double frontY, frontHalf, backY, backHalf;
+}
+
+/// Part of a print's picture ([sx], [sy], [sw] x [sh] texels of it) and
+/// where it is on the body page.
+typedef PrintPiece = ({int sx, int sy, int sw, int sh, TexRect at});
+
+/// Whether [s] wears a top that shows big prints as panels (a jacket
+/// worn open over it needs the page room: the chest print is then
+/// painted small, and the back is covered).
+bool printPanels(FacetSpec s) =>
+    FacetParts.topOf(s)?.prints != null && s.outer.isEmpty;
+
+/// The page room of the print on the front ([back]: on the back) of
+/// [s]: its picture in as few pieces as fit.
+List<PrintPiece> printPieces(FacetSpec s, {required bool back}) {
+  if (!back) {
+    return const [(sx: 0, sy: 0, sw: 32, sh: 32, at: TexRect(0, 88, 32, 32))];
+  }
+  // Without socks of their own their picture's room is free too.
+  if (s.sockPart == null) {
+    return const [
+      (sx: 0, sy: 0, sw: 32, sh: 24, at: TexRect(32, 104, 32, 24)),
+      (sx: 32, sy: 0, sw: 8, sh: 24, at: TexRect(120, 40, 8, 24)),
+    ];
+  }
+  return const [
+    (sx: 0, sy: 0, sw: 16, sh: 24, at: TexRect(48, 104, 16, 24)),
+    (sx: 16, sy: 0, sw: 8, sh: 24, at: TexRect(120, 40, 8, 24)),
+    (sx: 24, sy: 0, sw: 16, sh: 12, at: TexRect(32, 116, 16, 12)),
+    (sx: 24, sy: 12, sw: 16, sh: 8, at: TexRect(0, 120, 16, 8)),
+    (sx: 24, sy: 20, sw: 16, sh: 4, at: TexRect(16, 120, 16, 4)),
+  ];
+}
+
+/// A panel on the torso: its middle height, half width and half height
+/// (metres), and which way it faces.
+class _Panel {
+  _Panel(this.s, this.art, this.back, PrintPlacement at) {
+    final u = s.neckY - s.hipsY;
+    cy = s.chestY + (back ? at.backY : at.frontY) * u;
+    final r = torsoOutlineAt(s.torso, cy) ?? s.torso.last;
+    final edge = _ring(r, cy);
+    hw = math.min(r.w * (back ? at.backHalf : at.frontHalf), edge.$2.x * 0.96);
+    hh = hw * art.h / art.w;
+    // (Clear of the collar.)
+    final top = s.torso.last.y - 0.1 * u;
+    if (cy + hh > top) cy = top - hh;
+  }
+  final FacetSpec s;
+  final PrintArt art;
+  final bool back;
+  late double cy, hw, hh;
+
+  /// The corner of the flat plane and the side's point at [y], and the
+  /// ring there.
+  (Vector3, Vector3) _ring(TorsoRing r, double y) {
+    final pts = ringPoints(
+      Vector3(0, y, r.z),
+      Tex.torsoSides,
+      r.w,
+      r.front,
+      r.back,
+      square: r.square,
+    );
+    return back ? (pts[0], pts[1]) : (pts[3], pts[2]);
+  }
+
+  (Vector3, Vector3) cornerAt(double y) =>
+      _ring(torsoOutlineAt(s.torso, y) ?? s.torso.last, y);
+
+  /// Where the print's ([u], [v]) (0..1, as it reads) is on the figure.
+  /// (Read from the front, left to right runs from the figure's right
+  /// to its left; from behind, the other way.)
+  (double, double) place(double u, double v) =>
+      ((back ? 1 - 2 * u : 2 * u - 1) * hw, cy + hh - v * 2 * hh);
+
+  /// The four corners of [r]'s ring the panel's side of the torso runs
+  /// through, in the torso picture's order.
+  List<Vector3> line(TorsoRing r) {
+    final pts = ringPoints(
+      Vector3(0, r.y, r.z),
+      Tex.torsoSides,
+      r.w,
+      r.front,
+      r.back,
+      square: r.square,
+    );
+    return back
+        ? [pts[6], pts[7], pts[0], pts[1]]
+        : [pts[2], pts[3], pts[4], pts[5]];
+  }
+
+  /// How far along [line] the figure's [x] is: 0..1 the first slanted
+  /// side, 1..2 the flat one, 2..3 the other slanted side.
+  double along(List<Vector3> l, double x) {
+    // (The front's line runs from the figure's left to its right.)
+    final q = back ? x : -x;
+    final cx = math.max(l[2].x.abs(), 1e-6), edge = l[3].x.abs();
+    if (q.abs() <= cx) return 1 + (q + cx) / (2 * cx);
+    final t = edge - cx < 1e-9
+        ? 0.0
+        : ((q.abs() - cx) / (edge - cx)).clamp(0.0, 1.0);
+    return q < 0 ? 1 - t : 2 + t;
+  }
+
+  /// The torso picture's column (0..1) at [sigma] along the line
+  /// ([after]: on the side after a corner, not before it).
+  double torsoU(double sigma, {bool after = false}) {
+    const n = Tex.torsoSides;
+    if (!back) return (2 + sigma) / n;
+    return sigma > 2 || (sigma == 2 && after)
+        ? (sigma - 2) / n
+        : (6 + sigma) / n;
+  }
+
+  late final _rows = torsoRows(s);
+
+  /// The torso picture's row (0..1) at the height [y].
+  double torsoV(double y) {
+    final rings = s.torso;
+    for (var i = 0; i + 1 < rings.length; i++) {
+      final lo = rings[i], hi = rings[i + 1];
+      if (hi.y - lo.y < 1e-9 || y < lo.y || y > hi.y) continue;
+      return _rows[i] + (_rows[i + 1] - _rows[i]) * (y - lo.y) / (hi.y - lo.y);
+    }
+    return y > rings.last.y ? _rows.last : _rows.first;
+  }
+
+  /// The texel of the print's picture for ([u], [v]) of it, in [piece].
+  (double, double) texel(PrintPiece piece, double u, double v) {
+    const inset = 0.3;
+    final fu = ((u * art.w - piece.sx) / piece.sw).clamp(0.0, 1.0),
+        fv = ((v * art.h - piece.sy) / piece.sh).clamp(0.0, 1.0);
+    return (
+      piece.at.x + inset + fu * (piece.at.w - 2 * inset),
+      piece.at.y + inset + fv * (piece.at.h - 2 * inset),
+    );
+  }
+}
+
+List<_Panel> _panels(FacetSpec s) {
+  final at = FacetParts.topOf(s)?.prints;
+  if (at == null || !printPanels(s)) return const [];
+  final front = printArt(s.print), back = printArt(s.backPrint);
+  return [
+    if (front != null) _Panel(s, front, false, at),
+    if (back != null) _Panel(s, back, true, at),
+  ];
+}
+
+/// A print panel as a cut in the torso: the heights it needs rings at,
+/// the sides of the torso it takes over between them, and their facets.
+class PrintCut {
+  PrintCut._(this._p, this._pieces) {
+    final (_, top) = _p.place(0, 0);
+    final (_, bottom) = _p.place(1, 1);
+    ys = {
+      top,
+      bottom,
+      for (final q in _pieces) ...[
+        _p.place(0, q.sy / _p.art.h).$2,
+        _p.place(0, (q.sy + q.sh) / _p.art.h).$2,
+      ],
+    }.toList()..sort();
+    final us = {
+      0.0,
+      1.0,
+      for (final q in _pieces) ...[q.sx / _p.art.w, (q.sx + q.sw) / _p.art.w],
+    };
+    // Where the cuts fall along the torso's line at the panel's middle:
+    // they stay on those sides of its corners at every height.
+    final mid = _p.line(torsoOutlineAt(_p.s.torso, _p.cy) ?? _p.s.torso.last);
+    _xs = [for (final u in us) _p.place(u, 0).$1];
+    _ref = [for (final x in _xs) _p.along(mid, x)];
+  }
+  final _Panel _p;
+  final List<PrintPiece> _pieces;
+
+  /// The heights the torso is cut at, bottom to top.
+  late final List<double> ys;
+  late final List<double> _xs, _ref;
+
+  /// Whether the torso's band between [lo] and [hi] is inside the panel.
+  bool band(TorsoRing lo, TorsoRing hi) =>
+      hi.y - lo.y > 1e-6 && lo.y >= ys.first - 1e-6 && hi.y <= ys.last + 1e-6;
+
+  /// Whether it takes over [side] of the torso's tube.
+  bool side(int side) =>
+      _p.back ? side == 6 || side == 7 || side == 0 : side >= 2 && side <= 4;
+
+  /// Builds the band between the rings [lo] and [hi] (their texture rows
+  /// [v0], [v1]) on the panel's side of the torso.
+  void build(FacetBuilder b, TorsoRing lo, TorsoRing hi, double v0, double v1) {
+    final p = _p;
+    // Points along the line, per ring: its corners and the cuts.
+    final order = [
+      (0.0, -1),
+      (1.0, -1),
+      (2.0, -1),
+      (3.0, -1),
+      for (var i = 0; i < _ref.length; i++) (_ref[i], i),
+    ]..sort((a, c) => a.$1.compareTo(c.$1));
+    List<(Vector3, double)> row(TorsoRing r) {
+      final l = p.line(r);
+      return [
+        for (final (ref, cut) in order)
+          () {
+            var sg = ref;
+            if (cut >= 0) {
+              // (On the same side of the corners as at the middle.)
+              final part = ref.floor().clamp(0, 2);
+              sg = p
+                  .along(l, _xs[cut])
+                  .clamp(part.toDouble(), part + 1.0)
+                  .toDouble();
+            }
+            final i = sg.floor().clamp(0, 2);
+            return (l[i] + (l[i + 1] - l[i]) * (sg - i), sg);
+          }(),
+      ];
+    }
+
+    final w0 = torsoWeight(p.s, lo.y), w1 = torsoWeight(p.s, hi.y);
+    final r0 = row(lo), r1 = row(hi);
+    final i0 = [for (final (q, _) in r0) b.vert(q, w0)];
+    final i1 = [for (final (q, _) in r1) b.vert(q, w1)];
+    final inside = Vector3(0, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
+    double pu(double x) => (((p.back ? -x : x) / p.hw + 1) / 2).clamp(0.0, 1.0);
+    double pv(double y) => ((p.cy + p.hh - y) / (2 * p.hh)).clamp(0.0, 1.0);
+    for (var k = 0; k + 1 < order.length; k++) {
+      final midRef = (order[k].$1 + order[k + 1].$1) / 2;
+      if (order[k + 1].$1 - order[k].$1 < 1e-9) continue;
+      // Is this stretch inside the panel, and in which piece?
+      final um =
+              (pu(r0[k].$1.x) +
+                  pu(r0[k + 1].$1.x) +
+                  pu(r1[k].$1.x) +
+                  pu(r1[k + 1].$1.x)) /
+              4,
+          vm = (pv(lo.y) + pv(hi.y)) / 2;
+      final lowRef = _ref.reduce(math.min), highRef = _ref.reduce(math.max);
+      PrintPiece? piece;
+      if (midRef > lowRef && midRef < highRef) {
+        for (final q in _pieces) {
+          if (um * p.art.w >= q.sx &&
+              um * p.art.w <= q.sx + q.sw &&
+              vm * p.art.h >= q.sy &&
+              vm * p.art.h <= q.sy + q.sh) {
+            piece = q;
+          }
+        }
+      }
+      final corners = [
+        (i0[k + 1], r0[k + 1], lo.y, v0, true),
+        (i0[k], r0[k], lo.y, v0, false),
+        (i1[k], r1[k], hi.y, v1, false),
+        (i1[k + 1], r1[k + 1], hi.y, v1, true),
+      ];
+      final idx = <int>[];
+      final tx = <(double, double)>[];
+      for (final (n, (i, (pos, sg), y, v, far)) in corners.indexed) {
+        final prev = corners[(n + 3) % 4].$2.$1;
+        if ((pos - prev).length2 < 1e-10) continue;
+        idx.add(i);
+        tx.add(
+          piece != null
+              ? p.texel(piece, pu(pos.x), pv(y))
+              : Tex.torso.at(p.torsoU(sg, after: !far), v),
+        );
+      }
+      if (idx.length >= 3) b.polyFacing(idx, tx, inside);
+    }
+  }
+}
+
+/// The print panels [s] wears, as cuts in its torso.
+List<PrintCut> printCuts(FacetSpec s) => [
+  for (final p in _panels(s)) PrintCut._(p, printPieces(s, back: p.back)),
+];
+
+/// Paints the print panels' pictures (after the torso's own: they take
+/// its texels as their ground).
+void paintPrints(Painter p, FacetSpec s) {
+  final n = p.pixels, k = p.scale;
+  for (final panel in _panels(s)) {
+    final art = panel.art;
+    for (final piece in printPieces(s, back: panel.back)) {
+      final r = piece.at;
+      final px0 = (r.x * k).round(), py0 = (r.y * k).round();
+      final pw = (r.w * k).round(), ph = (r.h * k).round();
+      for (var y = 0; y < ph; y++) {
+        for (var x = 0; x < pw; x++) {
+          final u = (piece.sx + (x + 0.5) / k) / art.w,
+              v = (piece.sy + (y + 0.5) / k) / art.h;
+          final (wx, wy) = panel.place(u, v);
+          final sg = panel.along(
+            panel.line(torsoOutlineAt(s.torso, wy) ?? s.torso.last),
+            wx,
+          );
+          final tu = panel.torsoU(sg) % 1, tv = panel.torsoV(wy);
+          final gx = ((Tex.torso.x + tu * Tex.torso.w) * k).floor().clamp(
+            0,
+            n - 1,
+          );
+          final gy = ((Tex.torso.y + tv * Tex.torso.h) * k).floor().clamp(
+            0,
+            n - 1,
+          );
+          final ground = p.px[gy * n + gx];
+          final i = art.at(u, v, k > 1);
+          p.px[(py0 + y) * n + px0 + x] = i == 255
+              ? ground
+              : art.colorOn(i, ground);
+        }
+      }
+    }
+  }
+}
+
+/// Paints [art] small, straight into the torso picture (the current
+/// region), [w] texels wide about ([cx], [cy]), on cloth of the colour
+/// [ground]: what is left of a big print under an open jacket. (The
+/// torso picture runs from the figure's left to its right across the
+/// chest: it is drawn mirrored, to read the right way round.)
+void paintPrintSmall(
+  Painter p,
+  PrintArt art,
+  double cx,
+  double cy,
+  int ground, {
+  double w = 16,
+}) {
+  final h = w * art.h / art.w;
+  final fine = p.scale > 1;
+  final src = fine ? PrintArt.cleanScale : 1;
+  // Source pixels per pixel painted, each way: the commonest wins (thin
+  // lines survive better than by skipping).
+  final step = math.max(1, (art.w * src / (w * p.scale)).round());
+  final count = <int, int>{};
+  int? pick(double x, double y) {
+    final u = 1 - (x - (cx - w / 2)) / w, v = (y - (cy - h / 2)) / h;
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;
+    final sx = (u * art.w * src).floor() ~/ step * step,
+        sy = (v * art.h * src).floor() ~/ step * step;
+    count.clear();
+    for (var j = 0; j < step; j++) {
+      for (var i = 0; i < step; i++) {
+        final c = art.at(
+          (sx + i + 0.5) / (art.w * src),
+          (sy + j + 0.5) / (art.h * src),
+          fine,
+        );
+        count[c] = (count[c] ?? 0) + (c == 255 ? 2 : 3);
+      }
+    }
+    var best = 255, most = 0;
+    count.forEach((c, m) {
+      if (m > most) {
+        most = m;
+        best = c;
+      }
+    });
+    return best == 255 ? null : art.colorOn(best, ground);
+  }
+
+  p.plotEach(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, pick);
+}
