@@ -9,6 +9,7 @@ import 'painter.dart';
 import 'parts_builtin.dart';
 import 'spec.dart';
 import 'wardrobe/fabric.dart';
+import 'wardrobe/print_panel.dart' show PrintPlacement;
 
 /// Where a part goes on a character. The last six are the accessory
 /// slots.
@@ -67,6 +68,11 @@ abstract final class FacetBudget {
   /// What a jacket's shell may add to the top's share when it is worn
   /// open over another top.
   static const shell = 120;
+
+  /// What a print panel may add to the top's share (the torso is cut
+  /// along its edges): one on the chest, one on the back (which is in up
+  /// to five pieces on the page).
+  static const print = 52, backPrint = 115;
   static const perSlot = {
     PartSlot.hair: 200,
     PartSlot.top: 290,
@@ -221,6 +227,7 @@ class TopPart extends FacetPart {
     this.paintArm,
     this.paintShell,
     this.buildExtra,
+    this.prints,
     super.fits,
     super.channels,
     super.triangles,
@@ -239,6 +246,10 @@ class TopPart extends FacetPart {
   /// Adds what its rings cannot give it (a hood): into the body when it
   /// is the top, into its shell when it is worn open.
   final void Function(FacetBuilder b, FacetSpec s)? buildExtra;
+
+  /// Where it takes big prints (`PrintArt`: a chest print, a back
+  /// print), if it does.
+  final PrintPlacement? prints;
 
   /// Whether it can be worn over another top.
   bool get isOuter => paintShell != null && fit != null;

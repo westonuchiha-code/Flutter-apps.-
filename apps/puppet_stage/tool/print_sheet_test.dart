@@ -1,0 +1,288 @@
+// Approval sheets for the big prints (character_kit's print panels: a
+// chest print and a back print with pictures of their own on the page).
+// Each row is one look: whole figure, then the torso close up from the
+// front and the back, clean and PS1.
+//
+//   flutter test tool/print_sheet_test.dart --dart-define=OUT=/some/dir
+//       --dart-define=NAME=P1
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:puppet_stage/src/cast.dart' show Character, euler;
+import 'package:puppet_stage/src/moves.dart' show clipsFor, restPose;
+
+const cellW = 320.0, cellH = 400.0, headerH = 44.0;
+const grey = 0xFF8C8C90;
+
+void _text(ui.Canvas c, String s, double x, double y, {double size = 13}) {
+  final pb =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size),
+        )
+        ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFF2F2F4)))
+        ..addText(s);
+  final p = pb.build()..layout(const ui.ParagraphConstraints(width: 1800));
+  c.drawParagraph(p, ui.Offset(x, y));
+}
+
+void _cell(
+  ui.Canvas canvas,
+  Renderer r,
+  Node actor,
+  int col,
+  int row,
+  Vector3 target,
+  double distance,
+  RenderOptions o, {
+  double lift = 0.05,
+}) {
+  final scene = Scene(
+    sky: grey,
+    ambient: 0xFFB4B4B8,
+    sunDirection: Vector3(0.45, -0.6, -0.66),
+    sunColor: 0xFF5C5A54,
+    fogNear: 50,
+    fogFar: 90,
+  )..root.add(actor);
+  canvas.save();
+  canvas.translate(col * cellW, headerH + row * cellH);
+  canvas.clipRect(const ui.Rect.fromLTWH(0, 0, cellW, cellH));
+  r.paint(
+    canvas,
+    const ui.Size(cellW, cellH),
+    scene,
+    Camera(
+      position: target + Vector3(0, lift, distance),
+      pitch: -math.atan2(lift, distance),
+      fov: 30,
+    ),
+    o,
+  );
+  canvas.restore();
+  r.clearCache();
+}
+
+void _pose(FacetCharacter c, double degrees) {
+  c.restPose();
+  c.joints['upperArmL']!.rotation = euler(0, 0, 24);
+  c.joints['upperArmR']!.rotation = euler(0, 0, -24);
+  c.root.rotation = Quaternion.axisAngle(
+    Vector3(0, 1, 0),
+    degrees * math.pi / 180,
+  );
+}
+
+const _cream = 0xFFF1E6CF, _white = 0xFFF4F2EA, _black = 0xFF23232C;
+const _navy = 0xFF1B2452, _red = 0xFFC4302B, _teal = 0xFF1F8F8F;
+const _lav = 0xFF9AA0D6, _butter = 0xFFF2C230;
+
+/// (who, outfit, chest print, back print, cloth colour, extra).
+typedef _Look = (String, String, String?, String?, int, String);
+
+const _sheets = <String, List<_Look>>{
+  'tees_a': [
+    ('juno', 'tee_and_jeans', 'airbrush_raccoons', null, _black, ''),
+    (
+      'juno',
+      'tee_and_jeans',
+      'monster_lineup',
+      'monster_lineup_back',
+      _cream,
+      '',
+    ),
+    ('kei', 'tee_and_jeans', 'bubble_word', null, _white, ''),
+    ('kei', 'tee_and_jeans', 'tiger_rawr', null, _black, ''),
+    ('bo', 'tee_and_jeans', 'cartoon_racer', null, _white, ''),
+    ('bo', 'tee_and_jeans', 'crest_comets_23', 'back_number_23', _navy, ''),
+  ],
+  'tees_b': [
+    ('juno', 'tee_and_jeans', 'yo_mascots', null, _butter, ''),
+    ('juno', 'tee_and_jeans', 'wire_dunk', 'back_number_23', _black, ''),
+    ('kei', 'tee_and_jeans', 'halftone_animal', null, _cream, ''),
+    ('kei', 'tee_and_jeans', 'crest_walrus', 'back_number_23', _teal, ''),
+    ('bo', 'tee_and_jeans', 'sitcom_grid', 'monster_lineup_back', _lav, ''),
+    ('bo', 'tee_and_jeans', 'grin_skull', null, _red, ''),
+  ],
+  'tees_c': [
+    ('juno', 'tee_and_jeans', 'checker_race', null, _white, ''),
+    ('juno', 'tee_and_jeans', 'etched_sailboat', null, _cream, ''),
+    ('kei', 'tee_and_jeans', 'shoe_jump', null, _white, ''),
+    ('kei', 'tee_and_jeans', 'oops', null, _lav, ''),
+    ('bo', 'tee_and_jeans', 'cup_squiggle', null, _white, ''),
+    ('bo', 'tee_and_jeans', 'crest_river_rats_7', 'back_number_23', _black, ''),
+  ],
+  // The edges of the system: the old small prints, a chain over a print,
+  // socks of their own (the back print in five pieces), an open jacket
+  // (the chest print painted small), and a dance move.
+  'checks': [
+    ('juno', 'tee_and_jeans', 'ringedPlanet', null, _cream, 'old print'),
+    ('kei', 'tee_and_jeans_night', 'bigNumber', null, _black, 'old print'),
+    ('juno', 'bucket_tee', 'tiger_rawr', 'back_number_23', _black, 'chain'),
+    (
+      'kei',
+      'tee_and_jeans',
+      'yo_mascots',
+      'monster_lineup_back',
+      _cream,
+      'socks',
+    ),
+    (
+      'bo',
+      'crew_track',
+      'cartoon_racer',
+      'back_number_23',
+      _white,
+      'open jacket',
+    ),
+    (
+      'juno',
+      'tee_and_jeans',
+      'monster_lineup',
+      'monster_lineup_back',
+      _cream,
+      'move',
+    ),
+  ],
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const out = String.fromEnvironment('OUT', defaultValue: '.');
+  const name = String.fromEnvironment('NAME', defaultValue: 'P1');
+  const only = String.fromEnvironment('ONLY');
+  test('print sheets', () async {
+    final l = FontLoader('Inter');
+    final f = File('/usr/share/fonts/opentype/inter/Inter-Regular.otf');
+    if (f.existsSync()) {
+      l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+    await l.load();
+    Directory(out).createSync(recursive: true);
+    final r = Renderer();
+    final cleanO = FacetLook.clean.render.copyWith(fog: false);
+    final ps1O = FacetLook.ps1.render.copyWith(lowRes: 220, fog: false);
+    final people = {'juno': junoDesign, 'kei': keiDesign, 'bo': boDesign};
+    for (final e in _sheets.entries) {
+      if (only.isNotEmpty && e.key != only) continue;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      final w = cellW * 6, h = headerH + cellH * e.value.length;
+      canvas.drawRect(
+        ui.Rect.fromLTWH(0, 0, w, h),
+        ui.Paint()..color = const ui.Color(grey),
+      );
+      _text(
+        canvas,
+        'Big prints on the oversized tee (${e.key}): chest 32 x 32 and back '
+        '40 x 24 PS1 texels, 4x on the clean page',
+        12,
+        10,
+        size: 18,
+      );
+      for (final (row, (who, outfit, print, back, cloth, extra))
+          in e.value.indexed) {
+        var d = wardrobeOutfit(outfit)!.on(people[who]!);
+        d = d.copyWith(
+          print: print,
+          backPrint: back,
+          colors: {...d.colors, ColorChannel.top: cloth}
+            ..remove(ColorChannel.topShade),
+          socks: extra == 'socks' ? 'socks_crew_white' : null,
+        );
+        expect(d.validate(), isEmpty, reason: '$who $print');
+        final spec = d.toSpec();
+        final clean = await buildFacet(spec, look: FacetLook.clean);
+        final ps1 = await buildFacet(spec);
+        final mid = Vector3(0, spec.height * 0.5, 0);
+        final dist = spec.height * 2.1 + 0.5;
+        final torso = Vector3(0, (spec.hipsY + spec.neckY) / 2 + 0.02, 0);
+        if (extra == 'move') {
+          for (final (col, (id, t, turn)) in const [
+            ('shimmy', 0.2, 20.0),
+            ('cheer', 0.25, -30.0),
+            ('crouch', 0.9, 40.0),
+            ('walk', 0.3, 200.0),
+            ('kick', 0.4, 160.0),
+            ('sit', 0.9, 30.0),
+          ].indexed) {
+            final c = col.isEven ? clean : ps1;
+            final pc = Character(
+              'human',
+              c.root,
+              c.joints,
+              c.rest,
+              c.hipsY,
+              liftRef: FacetCharacter.liftRef,
+            );
+            final clip = clipsFor(pc)[id]!;
+            restPose(pc);
+            clip.apply(clip.duration * t);
+            c.root.rotation = Quaternion.axisAngle(
+              Vector3(0, 1, 0),
+              turn * math.pi / 180,
+            );
+            _cell(
+              canvas,
+              r,
+              c.root,
+              col,
+              row,
+              mid - Vector3(0, 0.1, 0),
+              dist * 0.8,
+              col.isEven ? cleanO : ps1O,
+              lift: 0.15,
+            );
+            _text(
+              canvas,
+              'Move: $id (${col.isEven ? 'clean' : 'PS1'})',
+              col * cellW + 10,
+              headerH + row * cellH + cellH - 22,
+            );
+          }
+        } else {
+          for (final (col, c, o, turn, close, tag) in [
+            (0, clean, cleanO, 0.0, false, 'front, clean'),
+            (1, clean, cleanO, 0.0, true, 'front, clean'),
+            (2, ps1, ps1O, 0.0, true, 'front, PS1'),
+            (3, clean, cleanO, 180.0, true, 'back, clean'),
+            (4, ps1, ps1O, 180.0, true, 'back, PS1'),
+            (5, ps1, ps1O, 145.0, true, '3/4 back, PS1'),
+          ]) {
+            _pose(c, turn);
+            _cell(
+              canvas,
+              r,
+              c.root,
+              col,
+              row,
+              close ? torso : mid,
+              close ? 1.55 : dist,
+              o,
+              lift: close ? 0.05 : 0.15,
+            );
+            _text(
+              canvas,
+              col == 0
+                  ? '${spec.name}: ${print ?? '-'} / ${back ?? '-'}'
+                        '${extra.isEmpty ? '' : ' ($extra)'}'
+                  : tag,
+              col * cellW + 10,
+              headerH + row * cellH + cellH - 22,
+            );
+          }
+        }
+        clean.dispose();
+        ps1.dispose();
+      }
+      final img = await rec.endRecording().toImage(w.round(), h.round());
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/${name}_${e.key}.png')
+          .writeAsBytesSync(png!.buffer.asUint8List());
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
+}

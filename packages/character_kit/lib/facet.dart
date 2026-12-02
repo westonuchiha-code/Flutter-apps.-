@@ -32,6 +32,8 @@ export 'src/facet/painter.dart' show Painter, mixColor, shadeColor;
 export 'src/facet/parts.dart';
 export 'src/facet/presets.dart';
 export 'src/facet/spec.dart';
+export 'src/facet/wardrobe/print_panel.dart'
+    show PrintArt, PrintPlacement, printArt, printArtIds, printPanels;
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'

@@ -6,6 +6,7 @@ import 'mesh.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/print_panel.dart';
 
 const _white = 0xFFFFFFFF;
 
@@ -32,6 +33,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
     a.paint?.call(p, s);
   }
   if (s.head.sidePaint) _side(p, s);
+  paintPrints(p, s);
   if (scale == 1) p.to15Bit();
   return p.px;
 }

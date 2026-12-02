@@ -8,6 +8,7 @@ styles"). Originals only: invented words, our own characters, no brands.
     dart run tool/prints/bin/make_prints.dart --out <dir>      # everything
     dart run tool/prints/bin/make_prints.dart --out <dir> oops  # one print
     cd tool/prints && dart test
+    dart run tool/prints/bin/make_print_data.dart              # into the wardrobe
 
 Per print `<id>` it writes `<id>.pixel_sprite.json` + `<id>.png` (PS1 size:
 32x32 chest, 40x24 back) and `<id>_clean.*` (4x, the same design with more
@@ -28,3 +29,9 @@ Pixel Forge to edit them.
   detail). `Pen` (`lib/src/pen.dart`) has shapes (ellipse, poly, capsule...),
   dither / hard-ramp shading, real halftone dots, hatching, outline, drop
   shadow, distress, 3x5 and 5x7 pixel text (`font.dart`).
+
+`make_print_data.dart` writes
+`packages/character_kit/lib/src/facet/wardrobe/print_data.g.dart`: every
+print at both sizes as palette indices with each colour's role. Run it after
+changing or adding a design; the characters' tees wear them as print panels
+(`print_panel.dart`: `CharacterDesign.print` / `.backPrint`).

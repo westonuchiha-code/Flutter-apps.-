@@ -510,7 +510,7 @@ Pattern prints (all-overs, painted): tiger stripe, tie-dye bands, tartan (red, b
 
 ---
 
-## 3b. Graphic tees, jerseys and patterned knits (owner's second set of photos; planned, not built)
+## 3b. Graphic tees, jerseys and patterned knits (owner's second set of photos; print system and 20 prints built, garments planned)
 
 Source: 24 more reference photos (reference only, not copied into the repo). Several show licensed things: a real team, brand marks, cartoon characters, a band, real people. **Only the look is taken.** Every print, word, team and mascot below is our own: no brands, sports teams, logos, cartoon characters, real people or band names.
 
@@ -556,13 +556,22 @@ All on the `knit_crewneck_chunky` silhouette (boxy, rib collar, cuffs and hem), 
 | `knit_chevron_mono` | Black and white zigzag chevron | Bold nested chevrons across the body, flecked yarn |
 | `knit_burst` | Purple firework bursts | Big radiating starbursts in cream and gold over purple |
 
-### What this needs from the print system (T11, to do before building these)
+### The print system (P1, built)
 
-- **Bigger, finer chest prints.** A print is about 14 x 12 PS1 texels today: enough for a planet or a number, not for an airbrushed scene or a photo grid. These need a print picture of their own (64 x 64 or more) that the chest samples, not a few texels of the torso picture.
-- **Back prints.** Nothing prints on the back yet (the monsters tee, jersey numbers, hockey names).
-- **Sleeve and shoulder marks** for jerseys (numbers, stripes), and **arched text** (a small original block alphabet drawn along a curve).
+Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.dart` (written by `dart run tool/prints/bin/make_print_data.dart` from the designs in `tool/prints`). Sheets: `apps/puppet_stage/tool/print_sheet_test.dart`.
+
+- **Built prints (all 20 from `tool/prints`):** chest `airbrush_raccoons`, `halftone_animal`, `bubble_word`, `cartoon_racer`, `cup_squiggle`, `yo_mascots`, `grin_skull`, `shoe_jump`, `wire_dunk`, `sitcom_grid`, `checker_race`, `monster_lineup`, `oops`, `tiger_rawr`, `etched_sailboat`; crests `crest_comets_23`, `crest_river_rats_7`, `crest_walrus`; back `monster_lineup_back`, `back_number_23`. The three small prints (`ringedPlanet`, `pixelGhost`, `bigNumber`) still work as before.
+- **Size:** chest 32 x 32 PS1 texels, back 40 x 24, each four times finer on the clean page (the design's own clean drawing, not an upscale). On the body that is about 2.5 times the torso picture's density.
+- **How it is worn:** `CharacterDesign.print` (chest) and `.backPrint` (back), on any top with a `TopPart.prints` placement (the oversized tee so far). The panel is part of the torso: the top is cut along the panel's edges and those facets sample the print's picture (a decal lying on the cloth tore in the triangle sort at 3/4 views). The panel's ground is the torso picture's own texels from that place, so folds and shading run through and only the ink is new. Cloth roles: `cloth` shows the garment's colour, `cloth_dark` / `cloth_light` darken / lighten it.
+- **Writing** reads the right way round on both sides (the panel's own mapping; nothing is drawn mirrored).
+- **Page room (128 x 128 PS1 page).** The page had 928 free texels in four scraps, no 32 x 32 block. The chest print takes the top 32 x 32 of the open jacket's shell picture (`Tex.outer`, free whenever no jacket is worn open). The back print (40 x 24) goes in the gaps: 32 x 24 where the socks' picture is plus an 8 x 24 strip beside the hands; if socks are worn as a part of their own, in five pieces round them. Pieces cost nothing on screen (the panel's facets are split along them).
+- **Limits.** Under an open jacket the shell needs its picture back: the chest print is then painted straight into the torso picture at half size (16 x 16), and the back print is left out (it is covered). A panel costs triangles (about 45 for the chest, 50 for the back, 110 for the back with socks): `FacetBudget.print` / `.backPrint` allow for them. Fine writing and halftones break up in the PS1 look at a distance, as they would have.
+
+### Still to do for the jerseys and knits
+
+- **Sleeve and shoulder marks** for jerseys (numbers, stripes).
 - **All-over tiles** for the knits and the squiggle: a repeating tile mapped round the torso and sleeves, with the ribs kept plain.
-- The torso picture runs right to left across the chest, so anything with writing is drawn mirrored (as the "23" already is).
+- **A small chest mark** (a pocket-sized front print with a big back print), and more prints from the later references: our own city-corner back print, a drink-label print with invented text, a one-ink collage; a long-sleeve pocket variant of the tee.
 
 ---
 

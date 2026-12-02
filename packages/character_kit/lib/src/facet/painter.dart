@@ -157,6 +157,27 @@ class Painter {
     }
   }
 
+  /// Colours the box pixel by pixel: [color] gives the colour at each
+  /// pixel's centre (texel coordinates), or null to leave it.
+  void plotEach(
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    int? Function(double x, double y) color,
+  ) {
+    final ax = ((_ox + math.max(0, x0)) * scale).floor(),
+        ay = ((_oy + math.max(0, y0)) * scale).floor(),
+        bx = ((_ox + math.min(_w, x1)) * scale).ceil(),
+        by = ((_oy + math.min(_h, y1)) * scale).ceil();
+    for (var y = ay; y < by; y++) {
+      for (var x = ax; x < bx; x++) {
+        final c = color((x + 0.5) / scale - _ox, (y + 0.5) / scale - _oy);
+        if (c != null) _canvas.plot(x, y, c);
+      }
+    }
+  }
+
   void rect(
     double x0,
     double y0,

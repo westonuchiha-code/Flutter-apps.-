@@ -25,6 +25,7 @@ CharacterDesign _baseOf(String body) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  group('big prints', bigPrintTests);
 
   // A body type no garment was ever looked at on: its form is estimated
   // from its joints.
@@ -1067,5 +1068,154 @@ void main() {
           .hatAccent,
       0xFF112233,
     );
+  });
+}
+
+// Big prints (print panels).
+void bigPrintTests() {
+  CharacterDesign tee({String? print, String? back, String? outfit}) =>
+      CharacterDesign.fromJson({
+        ...wardrobeOutfit(outfit ?? 'tee_and_jeans')!.on(junoDesign).toJson()
+          ..remove('print'),
+        'print': ?print,
+        'backPrint': ?back,
+      });
+
+  test('every big print is read, at both sizes', () {
+    expect(printArtIds.length, greaterThanOrEqualTo(20));
+    for (final id in printArtIds) {
+      final a = printArt(id)!;
+      expect(a.ps1.length, a.w * a.h, reason: id);
+      expect(a.clean.length, a.w * a.h * 16, reason: id);
+      expect(a.roles.length, a.palette.length, reason: id);
+      expect(a.ps1.any((i) => i != 255), isTrue, reason: id);
+      for (final i in [...a.ps1, ...a.clean]) {
+        expect(i == 255 || i < a.palette.length, isTrue, reason: id);
+      }
+      expect((a.w, a.h), a.kind == 'back' ? (40, 24) : (32, 32), reason: id);
+    }
+    expect(printArt('ringedPlanet'), isNull);
+    expect(printArt(null), isNull);
+  });
+
+  test('a chest print and a back print get pictures of their own', () {
+    final plain = FacetModel.build(tee().toSpec());
+    final d = tee(print: 'bubble_word', back: 'back_number_23');
+    expect(d.validate(), isEmpty);
+    final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+    expect(back.backPrint, 'back_number_23');
+    final spec = d.toSpec();
+    expect(printPanels(spec), isTrue);
+    for (final look in FacetLook.values) {
+      final m = FacetModel.build(spec, look);
+      final p0 = FacetModel.build(tee().toSpec(), look);
+      final k = look.textureScale, n = m.pageSize;
+      int differ(int x0, int y0, int w, int h) {
+        var c = 0;
+        for (var y = y0 * k; y < (y0 + h) * k; y++) {
+          for (var x = x0 * k; x < (x0 + w) * k; x++) {
+            if (m.bodyPage[y * n + x] != p0.bodyPage[y * n + x]) c++;
+          }
+        }
+        return c;
+      }
+
+      // The chest print's room, and the back print's two pieces.
+      expect(differ(0, 88, 32, 32), greaterThan(300 * k * k));
+      expect(differ(32, 104, 32, 24), greaterThan(100 * k * k));
+      expect(differ(120, 40, 8, 24), greaterThan(40 * k * k));
+      // The torso's own picture is as it was.
+      expect(differ(0, 0, 64, 48), 0);
+    }
+    // The torso is cut, not covered: more facets, the same outline.
+    final m = FacetModel.build(spec);
+    expect(m.parts.keys, plain.parts.keys);
+    expect(
+      m.parts['body']!.mesh.triangleCount,
+      greaterThan(plain.parts['body']!.mesh.triangleCount),
+    );
+    (double, double) span(FacetMesh f, int axis) {
+      var lo = double.infinity, hi = -double.infinity;
+      for (var i = axis; i < f.mesh.positions.length; i += 3) {
+        lo = math.min(lo, f.mesh.positions[i]);
+        hi = math.max(hi, f.mesh.positions[i]);
+      }
+      return (lo, hi);
+    }
+
+    for (final axis in [0, 1, 2]) {
+      final (a0, a1) = span(m.parts['body']!, axis);
+      final (b0, b1) = span(plain.parts['body']!, axis);
+      expect(a0, closeTo(b0, 1e-6));
+      expect(a1, closeTo(b1, 1e-6));
+    }
+    // Every texel the panel's facets use is inside the print's rooms or
+    // the body's own pictures (never outside the page).
+    for (final uv in m.parts['body']!.mesh.uvs) {
+      expect(uv, inInclusiveRange(0, 1));
+    }
+  });
+
+  test('writing reads the right way round, front and back', () {
+    // A print with all its ink in its left half lands on the figure's
+    // right on the chest, and on its left on the back.
+    final spec = tee(print: 'bubble_word', back: 'back_number_23').toSpec();
+    final m = FacetModel.build(spec);
+    final mesh = m.parts['body']!.mesh;
+    var frontLeft = 0.0, backLeft = 0.0, nf = 0, nb = 0;
+    for (var i = 0; i < mesh.vertexCount; i++) {
+      final u = mesh.uvs[i * 2] * 128, v = mesh.uvs[i * 2 + 1] * 128;
+      final x = mesh.positions[i * 3];
+      // (The picture's left edge.)
+      if (v >= 88 && v <= 120 && u < 1) {
+        frontLeft += x;
+        nf++;
+      }
+      if (v >= 104 && u >= 32 && u < 33) {
+        backLeft += x;
+        nb++;
+      }
+    }
+    expect(nf, greaterThan(0));
+    expect(nb, greaterThan(0));
+    expect(frontLeft / nf, lessThan(0));
+    expect(backLeft / nb, greaterThan(0));
+  });
+
+  test('socks of their own move the back print; a jacket takes its room', () {
+    final socks = CharacterDesign.fromJson({
+      ...tee(print: 'oops', back: 'monster_lineup_back').toJson(),
+      'socks': 'socks_crew_white',
+    });
+    expect(socks.validate(), isEmpty);
+    final a = FacetModel.build(socks.toSpec());
+    final b = FacetModel.build(
+      CharacterDesign.fromJson(socks.toJson()..remove('backPrint')).toSpec(),
+    );
+    // The socks' picture is the socks' own either way.
+    for (var y = 104; y < 116; y++) {
+      for (var x = 32; x < 48; x++) {
+        expect(a.bodyPage[y * 128 + x], b.bodyPage[y * 128 + x]);
+      }
+    }
+    expect(a.bodyPage, isNot(b.bodyPage));
+    // Under an open jacket: no panels, the same mesh as with a small
+    // print, the chest print painted into the torso picture.
+    final open = tee(
+      print: 'bubble_word',
+      back: 'back_number_23',
+      outfit: 'crew_track',
+    );
+    expect(open.validate(), isEmpty);
+    expect(printPanels(open.toSpec()), isFalse);
+    final o = FacetModel.build(open.toSpec());
+    final p = FacetModel.build(tee(outfit: 'crew_track').toSpec());
+    expect(o.parts['under']!.mesh.positions, p.parts['under']!.mesh.positions);
+    expect(o.bodyPage, isNot(p.bodyPage));
+    for (var y = 88; y < 128; y++) {
+      for (var x = 0; x < 32; x++) {
+        expect(o.bodyPage[y * 128 + x], p.bodyPage[y * 128 + x]);
+      }
+    }
   });
 }
