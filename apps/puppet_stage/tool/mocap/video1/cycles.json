@@ -1,0 +1,223 @@
+{
+ "runningMan": {
+  "file": "01_running_man",
+  "dancer": "B",
+  "start": 5.672333333333333,
+  "period": 2.001719690455718,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 48,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   436,
+   260,
+   1094,
+   918
+  ]
+ },
+ "rogerRabbit": {
+  "file": "02_roger_rabbit",
+  "dancer": "B",
+  "start": 8.049708333333333,
+  "period": 1.9398108340498714,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 47,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   414,
+   250,
+   1124,
+   961
+  ]
+ },
+ "tomAndJerry": {
+  "file": "03_tom_and_jerry",
+  "dancer": "B",
+  "start": 10.176833333333333,
+  "period": 1.9398108340498714,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 47,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   353,
+   242,
+   1064,
+   954
+  ]
+ },
+ "flyGirls": {
+  "file": "04_fly_girls",
+  "dancer": "B",
+  "start": 13.888874999999999,
+  "period": 2.146173688736028,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 51,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   365,
+   276,
+   1052,
+   962
+  ]
+ },
+ "bizMarkie": {
+  "file": "05_biz_markie",
+  "dancer": "B",
+  "start": 16.141125,
+  "period": 2.0636285468615654,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 49,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   341,
+   156,
+   1174,
+   989
+  ]
+ },
+ "roboCop": {
+  "file": "06_robocop",
+  "dancer": "B",
+  "start": 21.584062499999998,
+  "period": 2.1255374032674124,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 51,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   401,
+   315,
+   1071,
+   985
+  ]
+ },
+ "rooftop": {
+  "file": "07_rooftop",
+  "dancer": "B",
+  "start": 25.69233333333333,
+  "period": 2.0429922613929494,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 49,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   346,
+   66,
+   1311,
+   1031
+  ]
+ },
+ "baseballBat": {
+  "file": "09_baseball_bat",
+  "dancer": "B",
+  "start": 30.259395833333333,
+  "period": 1.9398108340498714,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 47,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   338,
+   222,
+   1174,
+   1058
+  ]
+ },
+ "houseParty": {
+  "file": "10_house_party",
+  "dancer": "B",
+  "start": 32.32395833333333,
+  "period": 2.1049011177987964,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 50,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   352,
+   182,
+   1239,
+   1069
+  ]
+ },
+ "creep": {
+  "file": "11_creep",
+  "dancer": "B",
+  "start": 36.74504166666666,
+  "period": 1.9398108340498714,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 47,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   415,
+   246,
+   1212,
+   1043
+  ]
+ },
+ "bartSimpson": {
+  "file": "12_bart_simpson",
+  "dancer": "B",
+  "start": 40.686479166666665,
+  "period": 2.001719690455718,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 48,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   421,
+   172,
+   1314,
+   1065
+  ]
+ },
+ "newSchoolShake": {
+  "file": "15_new_school_shake",
+  "dancer": "B",
+  "start": 49.9874375,
+  "period": 2.001719690455718,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 48,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   493,
+   289,
+   1211,
+   1008
+  ]
+ },
+ "oldSchoolShake": {
+  "file": "16_old_school_shake",
+  "dancer": "A2",
+  "start": 53.34495833333333,
+  "period": 1.5999999999999999,
+  "count": 1,
+  "fps": 23.976023976023978,
+  "frames": 38,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   47,
+   193,
+   886,
+   1032
+  ]
+ }
+}

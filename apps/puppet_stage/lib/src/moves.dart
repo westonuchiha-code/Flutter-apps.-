@@ -8,7 +8,8 @@ import 'cast.dart';
 import 'moves_dance.dart';
 import 'moves_more.dart';
 
-/// Joint angles in degrees (x: bend, y: twist, z: side). Special keys:
+/// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
+/// has a limit); 'hips' turns the whole body. Special keys:
 /// 'lift' moves the hips up/down in metres (scaled to the figure's size),
 /// 'rise' in plain metres (flying), 'slide' = (sideways x, forward z) of the
 /// hips in metres scaled like 'lift' (weight shifts, push-ups), and 'sit' (0..1, four legs) drops the

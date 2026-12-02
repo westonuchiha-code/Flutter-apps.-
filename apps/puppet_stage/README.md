@@ -51,6 +51,13 @@ Windows, Android, Linux. Little 3D movies without skill (roadmap #19,
 Pure-Dart core (tested): `cast.dart`, `moves.dart`, `movie.dart`,
 `sets.dart`, `export.dart`, `look.dart`, `places.dart`, `staging.dart`.
 
+- **Hip hop steps** (`moves_dance.dart`): 20 old-school steps (Running
+  Man, Roger Rabbit, Tom & Jerry, Fly Girls, Biz Markie, RoboCop, Rooftop,
+  Wop, Baseball Bat, House Party, Creep, Bart Simpson, Cabbage Patch,
+  Fila, New/Old School Shake, Smurf, Prep, Reebok, Happy Feet) as 4-beat
+  loops at 100 BPM. Measured from reference videos of dancers and fitted
+  to our skeleton (hips, chest, knees, planted feet): see `tool/MOCAP.md`.
+
 `tool/liquid_logic.dart` is the music video for "Liquid Logic"
 (`tool/album`), written as a movie; `tool/liquid_logic_test.dart` saves it
 as JSON, renders a contact sheet of its shots, or the whole video.

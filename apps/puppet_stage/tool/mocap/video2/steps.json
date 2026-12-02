@@ -1,0 +1,131 @@
+{
+ "video": "ref.mp4",
+ "bpm": 108,
+ "smooth": [
+  1.8,
+  4.0
+ ],
+ "tracks": {
+  "smurf": {
+   "file": "raw_smurf.npz"
+  },
+  "prep": {
+   "file": "raw_prep.npz"
+  },
+  "reebok": {
+   "file": "raw_reebok.npz"
+  },
+  "wop": {
+   "file": "raw_wop.npz"
+  },
+  "cabbage": {
+   "file": "raw_cabbage.npz"
+  },
+  "happy": {
+   "file": "raw_happy.npz"
+  },
+  "fila": {
+   "file": "raw_fila.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "smurf",
+   "label": "The Smurf",
+   "file": "smurf",
+   "dancer": "smurf",
+   "dancers": [
+    "smurf"
+   ],
+   "start": 32.1,
+   "end": 39.8,
+   "beats": 4,
+   "cycles": 1
+  },
+  {
+   "id": "prep",
+   "label": "The Prep",
+   "file": "prep",
+   "dancer": "prep",
+   "dancers": [
+    "prep"
+   ],
+   "start": 43.3,
+   "end": 48.5,
+   "beats": 4,
+   "cycles": 1
+  },
+  {
+   "id": "reebok",
+   "label": "The Reebok",
+   "file": "reebok",
+   "dancer": "reebok",
+   "dancers": [
+    "reebok"
+   ],
+   "start": 87.7,
+   "end": 90.9,
+   "beats": 4,
+   "cycles": 1
+  },
+  {
+   "id": "wop",
+   "label": "The Wop",
+   "file": "wop",
+   "dancer": "wop",
+   "dancers": [
+    "wop"
+   ],
+   "start": 137.3,
+   "end": 142.0,
+   "beats": 4,
+   "cycles": 1,
+   "gain": {
+    "arms": 1.35,
+    "chest": 1.5,
+    "bounce": 1.7,
+    "hips": 1.4,
+    "slide": 1.3
+   }
+  },
+  {
+   "id": "cabbagePatch",
+   "label": "Cabbage Patch",
+   "file": "cabbage",
+   "dancer": "cabbage",
+   "dancers": [
+    "cabbage"
+   ],
+   "start": 172.3,
+   "end": 175.6,
+   "beats": 4,
+   "cycles": 1
+  },
+  {
+   "id": "happyFeet",
+   "label": "Happy Feet",
+   "file": "happy",
+   "dancer": "happy",
+   "dancers": [
+    "happy"
+   ],
+   "start": 200.7,
+   "end": 204.2,
+   "beats": 4,
+   "cycles": 1
+  },
+  {
+   "id": "fila",
+   "label": "The Fila",
+   "file": "fila",
+   "dancer": "fila",
+   "dancers": [
+    "fila"
+   ],
+   "start": 230.7,
+   "end": 234.0,
+   "beats": 4,
+   "cycles": 1
+  }
+ ]
+}

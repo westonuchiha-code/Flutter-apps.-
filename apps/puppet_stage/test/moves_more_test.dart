@@ -105,8 +105,9 @@ void main() {
     });
   }
 
-  test('hip hop steps: 16, on the beat, looping, in the catalogue', () {
-    expect(danceMoves.length, 16);
+  test('hip hop steps: on the beat, looping, in the catalogue', () {
+    expect(danceMoves.length, danceOrder.length);
+    expect(danceMoves.length, 20);
     final c = buildCharacter(Kind.woman, defaultLooks[Kind.woman]!);
     final clips = clipsFor(c);
     for (final m in danceMoves) {
@@ -114,25 +115,149 @@ void main() {
       expect(m.loop, isTrue, reason: m.id);
       final beats = m.duration / danceBeat;
       expect(beats, closeTo(beats.round(), 1e-6), reason: '${m.id} beats');
-      expect(beats.round(), inInclusiveRange(1, 4), reason: m.id);
-      for (var i = 0; i <= 24; i++) {
+      expect(beats.round(), danceBeats[m.id], reason: m.id);
+      expect(beats.round(), inInclusiveRange(1, 8), reason: m.id);
+      var last = -1.0;
+      for (final k in m.keys) {
+        expect(k.$1, greaterThan(last), reason: '${m.id} key times rise');
+        last = k.$1;
+      }
+      expect(m.keys.last.$1, closeTo(m.duration, 1e-9), reason: m.id);
+      for (var i = 0; i <= 48; i++) {
         restPose(c);
-        clips[m.id]!.apply(m.duration * i / 24);
+        clips[m.id]!.apply(m.duration * i / 48);
         for (final v in _state(c)) {
           expect(v.isFinite, isTrue, reason: m.id);
         }
       }
-      // The loop closes: the last key is the first.
+      // The loop closes: the last key is the first (q and -q are the same
+      // turn).
       restPose(c);
       clips[m.id]!.apply(0);
-      final a = _state(c);
+      final a = {
+        for (final e in c.joints.entries)
+          e.key: Quaternion.copy(e.value.rotation),
+      };
+      final ha = c.joints['hips']!.position.clone();
       restPose(c);
       clips[m.id]!.apply(m.duration * 0.999999);
-      final z = _state(c);
-      for (var i = 0; i < a.length; i++) {
-        expect(z[i], closeTo(a[i], 2e-3), reason: '${m.id} closes its loop');
+      for (final e in c.joints.entries) {
+        final p = a[e.key]!, q = e.value.rotation;
+        final dot = (p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w).abs();
+        expect(dot, greaterThan(1 - 1e-5), reason: '${m.id} closes its loop');
+      }
+      expect(
+        (c.joints['hips']!.position - ha).length,
+        lessThan(2e-3),
+        reason: '${m.id} closes its loop',
+      );
+      // No jump from one key to the next either (round the loop).
+      for (var i = 0; i + 1 < m.keys.length; i++) {
+        final p = m.keys[i].$2, q = m.keys[i + 1].$2;
+        expect(
+          (p['lift']!.$1 - q['lift']!.$1).abs(),
+          lessThan(0.08),
+          reason: '${m.id} hips jump at key $i',
+        );
       }
     }
+  });
+
+  test('hip hop steps move the whole body', () {
+    // The first pass only moved the arms: these bend the knees, bounce,
+    // shift and turn the hips and groove with the chest.
+    var bouncy = 0, groovy = 0;
+    for (final m in danceMoves) {
+      double range(String joint, double Function((double, double, double)) f) {
+        final v = [for (final k in m.keys) f(k.$2[joint]!)];
+        return v.reduce(math.max) - v.reduce(math.min);
+      }
+
+      final knee = math.max(
+        [for (final k in m.keys) k.$2['lowerLegL']!.$1].reduce(math.max),
+        [for (final k in m.keys) k.$2['lowerLegR']!.$1].reduce(math.max),
+      );
+      expect(knee, greaterThan(18), reason: '${m.id} bends a knee');
+      final hips =
+          range('lift', (e) => e.$1) +
+          range('slide', (e) => e.$1) +
+          range('slide', (e) => e.$2);
+      expect(hips, greaterThan(0.03), reason: '${m.id} moves the hips');
+      if (range('lift', (e) => e.$1) > 0.03) bouncy++;
+      final chest =
+          range('chest', (e) => e.$1) +
+          range('chest', (e) => e.$2) +
+          range('chest', (e) => e.$3) +
+          range('hips', (e) => e.$2);
+      if (chest > 20) groovy++;
+      final arms =
+          range('upperArmL', (e) => e.$1) + range('upperArmR', (e) => e.$1);
+      expect(arms, greaterThan(15), reason: '${m.id} moves the arms');
+    }
+    expect(bouncy, greaterThanOrEqualTo(15));
+    expect(groovy, greaterThanOrEqualTo(15));
+  });
+
+  test('hip hop steps keep planted feet still (Juno)', () async {
+    final b = await buildFacet(juno);
+    final c = Character(
+      'human',
+      b.root,
+      b.joints,
+      b.rest,
+      b.hipsY,
+      liftRef: FacetCharacter.liftRef,
+    );
+    final clips = clipsFor(c);
+    Map<String, Vector3> at(String id, double t) {
+      restPose(c);
+      clips[id]!.apply(t);
+      final out = <String, Vector3>{};
+      b.root.visit(Matrix4.identity(), (n, w) {
+        if (n.name == 'footL' || n.name == 'footR') {
+          out[n.name] = w.getTranslation();
+        }
+      });
+      return out;
+    }
+
+    final ankle = b.model.bindJoints['footL']!.y;
+    var checked = 0;
+    for (final m in danceMoves) {
+      final plants = dancePlants[m.id]!;
+      final n = plants.length;
+      expect(n, m.keys.length - 1, reason: m.id);
+      for (var i = 0; i < n; i++) {
+        final j = (i + 1) % n;
+        final t0 = m.keys[i].$1, t1 = m.keys[i + 1].$1;
+        for (final (foot, on) in [
+          ('footL', plants[i].$1 && plants[j].$1),
+          ('footR', plants[i].$2 && plants[j].$2),
+        ]) {
+          if (!on) continue;
+          final a = at(m.id, t0)[foot]!;
+          for (final u in [0.5, 0.999]) {
+            final p = at(m.id, t0 + (t1 - t0) * u)[foot]!;
+            final slip = math.sqrt(
+              math.pow(p.x - a.x, 2) + math.pow(p.z - a.z, 2),
+            );
+            expect(slip, lessThan(0.012), reason: '${m.id} $foot key $i');
+            // On the floor (a raised heel lifts the ankle a little).
+            expect(p.y, greaterThan(ankle - 0.012), reason: '${m.id} $foot');
+            expect(p.y, lessThan(ankle + 0.09), reason: '${m.id} $foot');
+            checked++;
+          }
+        }
+      }
+      // No foot under the floor at any time (ankle height).
+      for (var i = 0; i < 64; i++) {
+        final p = at(m.id, m.duration * i / 64);
+        expect(p['footL']!.y, greaterThan(ankle - 0.02), reason: m.id);
+        expect(p['footR']!.y, greaterThan(ankle - 0.02), reason: m.id);
+      }
+    }
+    expect(checked, greaterThan(400));
+    b.dispose();
   });
 
   test('big jumps: timing for a game matches the keys', () {

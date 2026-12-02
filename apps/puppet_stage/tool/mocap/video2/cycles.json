@@ -1,0 +1,121 @@
+{
+ "smurf": {
+  "file": "smurf",
+  "dancer": "smurf",
+  "start": 34.5,
+  "period": 2.2222222222222223,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 56,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   159,
+   28,
+   504,
+   373
+  ]
+ },
+ "prep": {
+  "file": "prep",
+  "dancer": "prep",
+  "start": 46.1,
+  "period": 2.088888888888889,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   164,
+   21,
+   517,
+   374
+  ]
+ },
+ "reebok": {
+  "file": "reebok",
+  "dancer": "reebok",
+  "start": 88.62,
+  "period": 2.1777777777777776,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 54,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   157,
+   16,
+   519,
+   378
+  ]
+ },
+ "wop": {
+  "file": "wop",
+  "dancer": "wop",
+  "start": 137.42,
+  "period": 2.2,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 55,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   182,
+   37,
+   508,
+   363
+  ]
+ },
+ "cabbagePatch": {
+  "file": "cabbage",
+  "dancer": "cabbage",
+  "start": 172.4,
+  "period": 2.3555555555555556,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 59,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   118,
+   35,
+   440,
+   357
+  ]
+ },
+ "happyFeet": {
+  "file": "happy",
+  "dancer": "happy",
+  "start": 201.98,
+  "period": 2.1333333333333333,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 53,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   175,
+   13,
+   530,
+   368
+  ]
+ },
+ "fila": {
+  "file": "fila",
+  "dancer": "fila",
+  "start": 231.3,
+  "period": 2.088888888888889,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   207,
+   20,
+   553,
+   366
+  ]
+ }
+}

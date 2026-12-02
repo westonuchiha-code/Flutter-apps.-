@@ -12,6 +12,7 @@ import '../cast.dart';
 import '../look.dart';
 import '../movie.dart';
 import '../moves.dart' show moveById;
+import '../moves_dance.dart' show danceBeats;
 import '../props.dart';
 import '../sets.dart';
 import 'song_map.dart';
@@ -227,11 +228,12 @@ class Director {
     // ---- Moves, bar by bar: everyone their own. ----
     final bar = map.barSeconds;
     final beat = bar / 4;
-    // Dances made at 86 BPM play at the song's tempo.
+    // Dances made at 86 BPM play at the song's tempo; the hip hop steps
+    // know how many beats they are.
     double rateFor(String id) {
       final d = moveById(id)?.duration ?? 0;
       if (d <= 0) return 1;
-      final beats = math.max(1, (d / beat).round());
+      final beats = danceBeats[id] ?? math.max(1, (d / beat).round());
       return d / (beats * beat);
     }
 

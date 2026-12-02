@@ -4,6 +4,7 @@
 //
 //   flutter test tool/juno_clips_test.dart --dart-define=OUT=/some/dir
 //   (--dart-define=ONLY=01,05 for some clips; SHEETS_ONLY=true skips GIFs)
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -51,7 +52,7 @@ class ClipSpec {
     this.lookAt = false,
     this.follow = false,
     this.window,
-    this.ref,
+    this.cycle = 0,
     this.shadow = const [0.34, 0.24],
   });
   final String file;
@@ -80,8 +81,8 @@ class ClipSpec {
   /// The part of the clip the contact sheet shows (start, end).
   final List<double>? window;
 
-  /// A reference picture (labelled frame strips, 8 fps) to compare against.
-  final String? ref;
+  /// Frames of one cycle of the first move to write as a strip (0: none).
+  final int cycle;
   final List<double> shadow;
 
   double get total {
@@ -94,15 +95,32 @@ class ClipSpec {
   }
 }
 
-const clips = <ClipSpec>[
-  ClipSpec(
+/// Hip hop steps one after the other, each for one loop, crossfading on
+/// the bar line; the last fades back into the first so the clip loops.
+List<Seg> routine(List<String> ids, {double fade = 0.3}) {
+  final out = <Seg>[];
+  for (final (i, id) in [...ids, ids.first].indexed) {
+    final d = moveById(id)!.duration;
+    if (i == 0) {
+      out.add(Seg(id, d));
+    } else if (i < ids.length) {
+      out.add(Seg(id, d + fade, from: d - fade, fade: fade));
+    } else {
+      out.add(Seg(id, fade, from: d - fade, fade: fade));
+    }
+  }
+  return out;
+}
+
+final clips = <ClipSpec>[
+  const ClipSpec(
     '01_walk',
     [Seg('walk', 4.0)],
     treadmill: true,
     yaw: 0.55,
     faces: [(0.0, FacetFace.smile)],
   ),
-  ClipSpec(
+  const ClipSpec(
     '02_run',
     [Seg('run', 3.72)],
     treadmill: true,
@@ -110,7 +128,7 @@ const clips = <ClipSpec>[
     distance: 4.2,
     faces: [(0.0, FacetFace.smile)],
   ),
-  ClipSpec(
+  const ClipSpec(
     '03_jump',
     [
       Seg('idle', 0.6),
@@ -134,14 +152,14 @@ const clips = <ClipSpec>[
       (4.5, FacetFace.smile),
     ],
   ),
-  ClipSpec(
+  const ClipSpec(
     '04_idle',
     [Seg('idle', 4.8)],
     yaw: 0.35,
     distance: 3.2,
     target: [0, 0.8, 0],
   ),
-  ClipSpec(
+  const ClipSpec(
     '05_long_idle',
     [Seg('idleLong', 14.0)],
     faces: [
@@ -159,30 +177,24 @@ const clips = <ClipSpec>[
   ),
   ClipSpec(
     '06_dance_short',
-    [Seg('roboCop', 2.4), Seg('runningMan', 1.8, fade: 0.25)],
+    routine(['runningMan', 'roboCop']),
     delay: 3,
     sway: 0.7,
     distance: 3.6,
-    faces: [(0.0, FacetFace.smile)],
+    faces: const [(0.0, FacetFace.smile)],
   ),
   ClipSpec(
     '07_dance_long',
-    [
-      Seg('runningMan', 2.4),
-      Seg('rogerRabbit', 2.4, fade: 0.3),
-      Seg('flyGirls', 2.4, fade: 0.3),
-      Seg('bizMarkie', 2.4, fade: 0.3),
-      Seg('roboCop', 2.4, fade: 0.3),
-      Seg('wop', 2.4, fade: 0.3),
-      Seg('oldSchoolShake', 2.4, fade: 0.3),
-    ],
-    delay: 5,
+    routine([
+      'runningMan', 'rogerRabbit', 'smurf', 'wop', 'roboCop', 'cabbagePatch', //
+    ]),
+    delay: 4,
     size: 400,
-    orbit: 0.4189,
+    orbit: 2 * math.pi / 14.4,
     distance: 3.6,
-    faces: [(0.0, FacetFace.smile)],
+    faces: const [(0.0, FacetFace.smile)],
   ),
-  ClipSpec(
+  const ClipSpec(
     '08_fidget',
     [Seg('fidget', 9.0)],
     faces: [
@@ -195,7 +207,7 @@ const clips = <ClipSpec>[
     distance: 3.2,
     target: [0, 0.8, 0],
   ),
-  ClipSpec(
+  const ClipSpec(
     '09_pushups',
     [Seg('pushUp', 12.6)],
     faces: [
@@ -210,7 +222,7 @@ const clips = <ClipSpec>[
     shadow: [0.9, 0.3],
     loops: false,
   ),
-  ClipSpec(
+  const ClipSpec(
     '10_angry_fists',
     [Seg('angryFists', 2.4, fade: 0.3), Seg('angryFists', 2.4)],
     yaw: 0.2,
@@ -218,7 +230,7 @@ const clips = <ClipSpec>[
     target: [0, 0.9, 0],
     faces: [(0.0, FacetFace.angry)],
   ),
-  ClipSpec(
+  const ClipSpec(
     '11_sad_kneel',
     [Seg('sadKneel', 13.55)],
     faces: [
@@ -235,7 +247,7 @@ const clips = <ClipSpec>[
     target: [0, 0.72, -0.1],
     loops: false,
   ),
-  ClipSpec(
+  const ClipSpec(
     '03b_jump_big',
     [
       Seg('idle', 0.7),
@@ -258,7 +270,7 @@ const clips = <ClipSpec>[
     window: [0.2, 3.2],
     shadow: [0.5, 0.34],
   ),
-  ClipSpec(
+  const ClipSpec(
     '03c_jump_big_forward',
     [
       Seg('idle', 0.6),
@@ -281,7 +293,7 @@ const clips = <ClipSpec>[
     window: [0.4, 3.0],
     shadow: [0.5, 0.34],
   ),
-  ClipSpec(
+  const ClipSpec(
     '12_select_idle',
     [Seg('selectIdle', 10.0)],
     faces: [
@@ -303,39 +315,29 @@ const clips = <ClipSpec>[
   ),
 ];
 
-const refDir =
-    '/tmp/claude-0/-home-user/3fce3537-3e16-5f69-b391-f9530f050ea4/scratchpad/dance_ref';
-const refNames = [
-  '01_running_man',
-  '02_roger_rabbit',
-  '03_tom_and_jerry',
-  '04_fly_girls',
-  '05_biz_markie',
-  '06_robocop',
-  '07_rooftop',
-  '08_wop',
-  '09_baseball_bat',
-  '10_house_party',
-  '11_creep',
-  '12_bart_simpson',
-  '13_cabbage_patch',
-  '14_fila',
-  '15_new_school_shake',
-  '16_old_school_shake',
-];
+/// Where the retarget tool noted each step's cycle in its reference video
+/// (cycles.json files, comma separated): the dance clips then also get a
+/// strip of one cycle with a frame per video frame, to set beside it.
+const cyclesArg = String.fromEnvironment('CYCLES');
 
-/// Each hip hop step on its own: three cycles, front on, with its
-/// reference strip to compare against.
+final Map<String, dynamic> _cycles = {
+  for (final p in cyclesArg.split(','))
+    if (p.isNotEmpty && File(p).existsSync())
+      ...jsonDecode(File(p).readAsStringSync()) as Map<String, dynamic>,
+};
+
+/// Each hip hop step on its own, front on like the reference videos.
 final danceClips = <ClipSpec>[
   for (final (i, m) in danceMoves.indexed)
     ClipSpec(
-      'd${refNames[i]}',
+      'd${(i + 1).toString().padLeft(2, '0')}_${m.id}',
       [Seg(m.id, m.duration * math.max(2, (3.6 / m.duration).round()))],
-      yaw: 0.12,
-      distance: 3.5,
-      target: const [0, 0.8, 0],
+      yaw: 0,
+      distance: 3.3,
+      size: 360,
+      target: const [0, 0.74, 0],
       faces: const [(0.0, FacetFace.smile)],
-      ref: '$refDir/${refNames[i]}.png',
+      cycle: ((_cycles[m.id] as Map?)?['frames'] as num?)?.toInt() ?? 0,
     ),
 ];
 
@@ -621,7 +623,7 @@ void main() {
           print(
             '  below floor ${(runStart * dt).toStringAsFixed(2)}s-'
             '${(k * dt).toStringAsFixed(2)}s, down to ${m.toStringAsFixed(3)} at '
-            '${frames[mq].minAt} ${yz('handL')} ${yz('footL')} ${yz('hips')}',
+            '${frames[mq].minAt} ${yz('footL')} ${yz('footR')} ${yz('hips')}',
           );
           runStart = -1;
         }
@@ -755,56 +757,32 @@ void main() {
             .asUint8List(),
       );
 
-      if (spec.ref != null) {
-        // Reference frames (8 fps, 16 of them) over Juno's at the same times.
-        const cw = 200.0;
-        final bytes = File(spec.ref!).readAsBytesSync();
-        final codec = await ui.instantiateImageCodec(bytes);
-        final ref = (await codec.getNextFrame()).image;
+      if (spec.cycle > 0) {
+        // One cycle of the move, a frame per frame of the reference.
+        final m = moveById(spec.segs.first.move)!;
         final crec = ui.PictureRecorder();
         final cc = ui.Canvas(crec);
-        cc.drawRect(
-          const ui.Rect.fromLTWH(0, 0, cw * 8, cw * 4),
-          ui.Paint()..color = const ui.Color(0xFF202028),
-        );
-        final cellRef = ref.width / 8;
-        for (var q = 0; q < 16; q++) {
-          cc.drawImageRect(
-            ref,
-            ui.Rect.fromLTWH(
-              (q % 8) * cellRef,
-              (q ~/ 8) * cellRef,
-              cellRef,
-              cellRef,
-            ),
-            ui.Rect.fromLTWH((q % 8) * cw, (q ~/ 8) * cw, cw, cw),
-            ui.Paint()..filterQuality = ui.FilterQuality.medium,
+        for (var q = 0; q < spec.cycle; q++) {
+          final t = m.duration * (1 + q / spec.cycle);
+          poseAt(c, cl, spec, t);
+          final f = measure(b);
+          b.root.position = Vector3(0, f.minY < 0 ? -f.minY : 0, 0);
+          b.setFace(spec.faces.first.$2);
+          cc.save();
+          cc.translate(q * size.toDouble(), 0);
+          cc.clipRect(ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()));
+          r.paint(
+            cc,
+            ui.Size(size.toDouble(), size.toDouble()),
+            stage.scene,
+            stage.camera(0),
+            opts,
           );
-          final k = math.min(n - 1, (q * 0.125 / dt).round());
-          final img = await imageFromArgb(
-            Uint32List.fromList([
-              for (var i = 0; i < size * size; i++)
-                0xFF000000 |
-                    (rgba[k][i * 4] << 16) |
-                    (rgba[k][i * 4 + 1] << 8) |
-                    rgba[k][i * 4 + 2],
-            ]),
-            size,
-            size,
-          );
-          cc.drawImageRect(
-            img,
-            ui.Rect.fromLTWH(0, 0, size.toDouble(), size.toDouble()),
-            ui.Rect.fromLTWH((q % 8) * cw, (2 + q ~/ 8) * cw, cw, cw),
-            ui.Paint()..filterQuality = ui.FilterQuality.medium,
-          );
-          img.dispose();
+          cc.restore();
+          r.clearCache();
         }
-        final cimg = await crec.endRecording().toImage(
-          (cw * 8).round(),
-          (cw * 4).round(),
-        );
-        File('$out/${spec.file}_compare.png').writeAsBytesSync(
+        final cimg = await crec.endRecording().toImage(size * spec.cycle, size);
+        File('$out/${spec.file}_cycle.png').writeAsBytesSync(
           (await cimg.toByteData(format: ui.ImageByteFormat.png))!.buffer
               .asUint8List(),
         );
