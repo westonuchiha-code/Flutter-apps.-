@@ -249,6 +249,22 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
   small "corruption kit" test scene before any game. Game engine work lives in
   the Game Prototypes session, so plan it with that session.
 
+## Proposed · skateboard game with the creator's characters (owner's idea, 2026-12-02)
+
+- ⬜ **Skate game.** Tony Hawk-style skating starring the character creator's cast
+  (Juno and friends). Not started. Reuse the Rat Quest session's ride/grind code
+  as a reference to port: repo westonuchiha-code/Rat-Quest, branch
+  claude/new-session-0uiaps (commit 125883f) — src/data/tuning.ts (TUNING.ride,
+  .slide, .grind: push, slope pull, ollie, kickflip/spin timing, landing
+  forgiveness, trick speed boost, vert launch, grind snap), src/world/grind.ts
+  (finds ledges and rails in level geometry automatically), src/world/rails.ts
+  (curved light rails), src/player/controller.ts (ride/grind state machine:
+  slopeBelow, beginRide, endRide, startGrind, grindStep, rideClimb, rideStep,
+  vert launch, spin/landing checks; MoveEvent list), src/player/trickLog.ts
+  (tricks per air, boost on clean landing), src/levels/toybox.ts (skate park
+  layout), tests ride/grind/tricks/toybox (frame-by-frame behaviour checklist).
+  Plain TypeScript logic, portable to Dart/Flame or the Game Prototypes engine.
+
 ## On hold · needs AI (voices or a language model)
 
 The owner won't pay a per-minute voice or AI service. These wait until voices can
