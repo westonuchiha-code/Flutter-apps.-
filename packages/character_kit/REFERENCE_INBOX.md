@@ -1,0 +1,13 @@
+# Reference inbox (owner's inspiration photos, back burner)
+
+The owner sends inspiration photos over time, mostly for reference before
+making models or design decisions. They are reference only: never committed,
+never copied (no logos, brands, characters, real people). Each batch is listed
+here with what it's for and its status, so we gradually get to them.
+
+| Batch | What it's for | Status |
+|---|---|---|
+| Street fashion moodboard (59) | clothing, colour, style, poses, accessories, props | catalogued in WARDROBE_CATALOG.md; Group 1 built |
+| Fabric close-ups (34) + owner's metal textures | materials for clothes and hardware | Fabric/Metal Lab done; applying to clothes next |
+| Graphic tees, jerseys, patterned knits (24) | print styles, jerseys, sweaters | to catalogue; queued after fun hats |
+| Fun hats (owner's list, 23) | silly hats | building in small batches |
