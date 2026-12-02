@@ -37,8 +37,76 @@ enum LegStyle { shortsAndSlouchSocks, baggyPants, longShorts }
 
 enum ShoeStyle { platform, skate, highTop }
 
-/// The faces a character can wear (each is its own face picture).
-enum FacetFace { neutral, smile, blink, talk }
+/// The faces a character can wear (each is its own face picture). The
+/// first four are the base set every timeline uses ([FacetCharacter.faceAt]);
+/// then the emotions, then mouth shapes for lip sync ([visemes]). New
+/// faces are only ever added at the end.
+enum FacetFace {
+  neutral,
+  smile,
+  blink,
+  talk,
+  angry,
+  sad,
+  crying,
+  surprised,
+  scared,
+  worried,
+  determined,
+  smirk,
+
+  /// A wink of the character's own left / right eye.
+  winkLeft,
+  winkRight,
+  laughing,
+  pout,
+  sleepy,
+  embarrassed,
+  disgusted,
+  excited,
+  thinking,
+
+  /// Mouth shapes with the eyes at rest: wide open ("ah"), round ("oh"),
+  /// teeth showing ("ee"), and lips shut ("m", "b", "p").
+  mouthA,
+  mouthO,
+  mouthE,
+  mouthClosed;
+
+  /// The emotions (everything that is not a blink or a mouth shape).
+  static const expressions = [
+    neutral,
+    smile,
+    angry,
+    sad,
+    crying,
+    surprised,
+    scared,
+    worried,
+    determined,
+    smirk,
+    winkLeft,
+    winkRight,
+    laughing,
+    pout,
+    sleepy,
+    embarrassed,
+    disgusted,
+    excited,
+    thinking,
+  ];
+
+  /// Mouth shapes for lip sync, from shut to wide open.
+  static const visemes = [mouthClosed, mouthE, mouthO, talk, mouthA];
+
+  /// The face called [name] (as [Enum.name]), or null.
+  static FacetFace? named(String name) {
+    for (final f in values) {
+      if (f.name == name) return f;
+    }
+    return null;
+  }
+}
 
 /// Colours of a character (ARGB).
 class FacetPalette {
@@ -89,6 +157,7 @@ class FacetHead {
     this.lashes = true,
     this.ears = false,
     this.earSize = 1,
+    this.sidePaint = false,
     this.nose = 1,
     this.noseW = 1,
     double? noseY,
@@ -102,6 +171,10 @@ class FacetHead {
   final EyeStyle eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
   final bool freckles, lashes, ears;
+
+  /// The sides and back of the head take a painted picture of their own
+  /// (hairline round the ear, sideburns, nape) instead of plain colour.
+  final bool sidePaint;
 
   /// The nose: how far it stands out and how wide it is (1: the base
   /// head's), and the height of its tip (under the eyes if not given).

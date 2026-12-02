@@ -23,6 +23,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
   _neck(p, s);
   _hair(p, s);
   if (s.hair == HairStyle.bucketHat) _hat(p, s);
+  if (s.head.sidePaint) _side(p, s);
   if (scale == 1) p.to15Bit();
   return p.px;
 }
@@ -1302,5 +1303,73 @@ void _hat(Painter p, FacetSpec s) {
     p.rect(0, h * y, w, h * y + 0.8, c.accentShade);
   }
   p.rect(0, h * 0.845, w, h * 0.86, light);
-  p.rect(0, h * 0.86, w, h, shadeColor(c.accentShade, 0.6));
+  // The under side (it shows where the brim is turned up).
+  p.rect(0, h * 0.86, w, h, mixColor(c.accent, c.accentShade, 0.25));
+  p.rect(0, h * 0.86, w, h * 0.9, c.accentShade);
+  p.rect(0, h * 0.95, w, h * 0.965, c.accentShade);
+}
+
+/// How high the hair comes down the side of the head, [u] of the way from
+/// the face's edge to the back (head heights above the chin): above the
+/// ear, then down behind it to the nape.
+double sideHairline(FacetSpec s, double u) {
+  const pts = [(0.0, 0.6), (0.2, 0.57), (0.34, 0.46), (0.6, 0.3), (1.0, 0.24)];
+  for (var i = 0; i + 1 < pts.length; i++) {
+    final (u0, y0) = pts[i];
+    final (u1, y1) = pts[i + 1];
+    if (u <= u1) return y0 + (y1 - y0) * ((u - u0) / (u1 - u0));
+  }
+  return pts.last.$2;
+}
+
+/// The side of the head: skin turning into the jaw's shade, the hair cut
+/// short round the ear (it is the under layer of the big clumps), with
+/// its ragged edge, strands and the shadow behind the ear.
+void _side(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.side);
+  final w = p.w, h = p.h;
+  double row(double y) => (1 - y) * h;
+  final under = mixColor(c.hair, c.hairShade, 0.6);
+  final deep = mixColor(c.hairShade, c.line, 0.35);
+  p.fill(mixColor(c.skin, c.skinShade, 0.12));
+  // Toward the back of the neck and under the jaw: shade.
+  p.tint(0, 0, w, h, c.skinShade, (x, y) => (x / w - 0.45) * 1.6, max: 0.7);
+  p.tint(
+    0,
+    row(0.24),
+    w,
+    h,
+    c.skinShade,
+    (x, y) => (y - row(0.24)) / (h - row(0.24)),
+    max: 0.9,
+  );
+  // The hair, down to its line.
+  final edge = <(double, double)>[
+    for (var x = 0.0; x <= w; x += 1) (x, row(sideHairline(s, x / w))),
+  ];
+  p.poly([(0, 0), ...edge, (w, 0)], under);
+  // Its shadow on the skin, then the ragged ends of the cut.
+  p.poly([
+    for (final (x, y) in edge) (x, y + 1.6),
+    for (final (x, y) in edge.reversed) (x, y),
+  ], c.skinShade);
+  final rnd = math.Random(s.name.length * 5 + 1);
+  for (var x = 0.5; x < w; x += 2) {
+    final y = row(sideHairline(s, x / w));
+    final len = 1.2 + rnd.nextDouble() * 1.6;
+    p.poly([(x, y - 0.5), (x + 2, y - 0.5), (x + 0.4, y + len)], under);
+  }
+  // Strands, swept back and down; light on the crown side.
+  for (var i = 0; i < 9; i++) {
+    final x = w * (0.06 + i * 0.105);
+    final y1 = row(sideHairline(s, x / w)) - 1;
+    final y0 = math.max(0.0, y1 - 6 - rnd.nextDouble() * 5);
+    p.line(x - 2.4, y0, x, y1, i.isEven ? deep : c.hairShade, width: 0.9);
+    if (i % 3 == 1) p.line(x - 1.2, y0, x + 1.2, y1 - 2, c.hair, width: 0.9);
+  }
+  p.tint(0, 0, w, row(0.62), c.hair, (x, y) => 1 - y / row(0.62), max: 0.7);
+  // Behind the ear: a pocket of shade.
+  p.ellipse(w * 0.2, row(0.44), 2.6, 3.2, c.skinShade);
+  p.ellipse(w * 0.17, row(0.44), 1.4, 2.4, mixColor(c.skinShade, c.line, 0.2));
 }

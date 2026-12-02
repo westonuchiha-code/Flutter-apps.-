@@ -17,6 +17,14 @@ abstract final class Tex {
   static const neck = TexRect(104, 56, 16, 8);
   static const extra = TexRect(64, 64, 64, 40);
 
+  /// The head seen from its side: the face's edge at the left, the back
+  /// of the head at the right, crown at the top.
+  static const side = TexRect(64, 104, 40, 24);
+
+  /// Where the side picture's left and right edges are, in head heights
+  /// in front of the head's middle.
+  static const sideFront = 0.08, sideBack = -0.54;
+
   /// Sides of the torso, arm and leg rings.
   static const torsoSides = 8, armSides = 5, legSides = 6;
   static const armTurn = 0.25;
@@ -474,7 +482,10 @@ const earTex = TexRect(5, 0, 6, 7);
 /// The head: a faceted mask with a pointed chin, wide cheeks and a hint of
 /// a nose; its front takes the face picture flat on (like PS1 faces), the
 /// rest a strip of skin and hair colours by height.
-void buildHead(FacetBuilder b, FacetSpec s) {
+/// With [skull] (and [FacetHead.sidePaint]) the sides and back go into it,
+/// textured from the body page's side picture ([Tex.side]).
+void buildHead(FacetBuilder b, FacetSpec s, [FacetBuilder? skull]) {
+  final sides = s.head.sidePaint ? skull : null;
   final h = s.head, hh = h.height;
   final o = Vector3(0, s.chinY, s.headZ);
   const w = Wt(FJ.head);
@@ -483,18 +494,28 @@ void buildHead(FacetBuilder b, FacetSpec s) {
     final kx = h.width * (i == 0 ? h.chin : (i == 1 ? h.jaw : 1));
     Vector3 p(double x, double z) =>
         o + Vector3(x * kx * hh, r.$1 * hh, z * hh);
+    final pts = [
+      p(0, r.$9),
+      p(r.$7, r.$8),
+      p(r.$2, r.$3),
+      p(r.$5, r.$6),
+      p(0, r.$4),
+      p(-r.$5, r.$6),
+      p(-r.$2, r.$3),
+      p(-r.$7, r.$8),
+    ];
+    // (The same points, numbered the same, in both pieces.)
     rings.add([
-      b.vert(p(0, r.$9), w),
-      b.vert(p(r.$7, r.$8), w),
-      b.vert(p(r.$2, r.$3), w),
-      b.vert(p(r.$5, r.$6), w),
-      b.vert(p(0, r.$4), w),
-      b.vert(p(-r.$5, r.$6), w),
-      b.vert(p(-r.$2, r.$3), w),
-      b.vert(p(-r.$7, r.$8), w),
+      for (final q in pts)
+        () {
+          sides?.vert(q, w);
+          return b.vert(q, w);
+        }(),
     ]);
   }
-  final topPoint = b.vert(o + Vector3(0, hh, -0.04 * hh), w);
+  final top = o + Vector3(0, hh, -0.04 * hh);
+  sides?.vert(top, w);
+  final topPoint = b.vert(top, w);
   final centre = o + Vector3(0, hh * 0.5, -0.03 * hh);
   const page = Tex.facePage;
   (double, double) front(int i) {
@@ -510,6 +531,16 @@ void buildHead(FacetBuilder b, FacetSpec s) {
   (double, double) strip(int i, double column) {
     final p = b.pos(i) - o;
     return (column, (page - p.y / hh * page).clamp(0.5, page - 0.5).toDouble());
+  }
+
+  (double, double) sideTex(int i) {
+    final p = b.pos(i) - o;
+    return Tex.side.at(
+      ((Tex.sideFront - p.z / hh) / (Tex.sideFront - Tex.sideBack))
+          .clamp(0.0, 1.0)
+          .toDouble(),
+      (1 - p.y / hh).clamp(0.0, 1.0).toDouble(),
+    );
   }
 
   Vector3 soft(int i) {
@@ -539,6 +570,10 @@ void buildHead(FacetBuilder b, FacetSpec s) {
     } else {
       // The jaw is skin, lit as softly as the face; the rest is hair.
       final jaw = low && n.z > -0.1;
+      if (!jaw && sides != null) {
+        sides.polyFacing(q, [for (final i in q) sideTex(i)], centre);
+        return;
+      }
       b.polyFacing(
         q,
         [for (final i in q) strip(i, jaw ? 2.3 : 0.7)],

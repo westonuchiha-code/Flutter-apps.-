@@ -3,7 +3,9 @@
 // face close up in every expression, PS1 beside clean, the bare facets
 // with their edges, Puppet Stage moves mid-action (all unlit: the paint
 // and the light baked into the facets, the default), and the same model
-// lit by the scene instead. A second sheet (<name>_detail.png) has the head
+// lit by the scene instead. A third sheet (<name>_faces.png) is every
+// face: the emotions and the lip-sync mouths on the model, and the PS1
+// face pictures themselves. A second sheet (<name>_detail.png) has the head
 // from the side and back, the legs close up and the deep bends.
 //
 //   flutter test tool/base_set_sheet_test.dart --dart-define=OUT=/some/dir
@@ -22,6 +24,14 @@ import 'package:puppet_stage/src/moves.dart' show clipsFor, moveById, restPose;
 
 const cellW = 320.0, cellH = 440.0, headerH = 44.0;
 const grey = 0xFF8C8C90;
+
+/// The four faces the main sheet shows (the rest are on the faces sheet).
+const _baseFaces = [
+  FacetFace.neutral,
+  FacetFace.smile,
+  FacetFace.blink,
+  FacetFace.talk,
+];
 
 const posesFor = {
   'Juno': [('shimmy', 0.2), ('cheer', 0.25), ('walk', 0.0)],
@@ -256,6 +266,85 @@ Future<void> _savePage(Uint32List argb, int size, String path, int up) async {
   File(path).writeAsBytesSync(png!.buffer.asUint8List());
 }
 
+/// Every face: on the clean model close up, with the PS1 pictures (as
+/// painted, 64 texels square) along the bottom.
+Future<void> _faces(
+  FacetSpec spec,
+  FacetCharacter clean,
+  FacetCharacter ps1,
+  Renderer r,
+  RenderOptions cleanO,
+  String path,
+) async {
+  const cols = 7, cw = 228.0, ch = 236.0, tex = 96.0;
+  final all = FacetFace.values;
+  final rows = (all.length / cols).ceil();
+  final texRows = (all.length / 14).ceil();
+  const w = cols * cw;
+  final h = headerH + rows * ch + 30 + texRows * (tex + 16) + 10;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  canvas.drawRect(
+    ui.Rect.fromLTWH(0, 0, w, h),
+    ui.Paint()..color = const ui.Color(grey),
+  );
+  final hh = spec.head.height;
+  final headC = Vector3(0, spec.chinY + hh * 0.5, 0);
+  clean.restPose();
+  for (final (i, f) in all.indexed) {
+    final x = (i % cols) * cw, y = headerH + (i ~/ cols) * ch;
+    clean.setFace(f);
+    _turn(clean, i.isEven ? 10 : -10);
+    _cell(
+      canvas,
+      r,
+      clean.root,
+      x,
+      y,
+      headC,
+      hh * 4.3,
+      cleanO,
+      lift: 0.02,
+      fov: 24,
+      w: cw,
+      h: ch,
+    );
+    final kind = FacetFace.visemes.contains(f) && f != FacetFace.talk
+        ? ' (lip sync)'
+        : '';
+    _text(canvas, '${f.name}$kind', x + 8, y + ch - 20, size: 12);
+  }
+  clean.setFace(FacetFace.neutral);
+  final ty = headerH + rows * ch + 30;
+  _text(canvas, 'PS1 face pictures (64², 15-bit)', 8, ty - 22, size: 12);
+  final nearest = ui.Paint()..filterQuality = ui.FilterQuality.none;
+  for (final (i, f) in all.indexed) {
+    final img = await imageFromArgb(ps1.model.faces[f]!, 64, 64);
+    canvas.drawImageRect(
+      img,
+      const ui.Rect.fromLTWH(0, 0, 64, 64),
+      ui.Rect.fromLTWH(
+        8 + (i % 14) * (tex + 16),
+        ty + (i ~/ 14) * (tex + 16),
+        tex,
+        tex,
+      ),
+      nearest,
+    );
+  }
+  _text(
+    canvas,
+    '${spec.name}: ${all.length} faces',
+    12,
+    10,
+    size: 22,
+    bold: true,
+  );
+  final img = await rec.endRecording().toImage(w.round(), h.round());
+  final png = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+}
+
 /// The detail sheet: the head turned, the legs close up, the deep bends.
 Future<void> _detail(
   FacetSpec spec,
@@ -443,7 +532,7 @@ void main() {
       // Row 2: the face, every expression.
       final hh = spec.head.height;
       final headC = Vector3(0, spec.chinY + hh * 0.52, 0);
-      for (final (c, f) in FacetFace.values.indexed) {
+      for (final (c, f) in _baseFaces.indexed) {
         clean.restPose();
         clean.setFace(f);
         _turn(clean, const [0.0, 22.0, -22.0, 12.0][c]);
@@ -480,7 +569,7 @@ void main() {
           ui.Rect.fromLTWH(x + 32, y + 24, 256, 256),
           nearest,
         );
-        for (final (i, f) in FacetFace.values.indexed) {
+        for (final (i, f) in _baseFaces.indexed) {
           final img = await imageFromArgb(ps1.model.faces[f]!, 64, 64);
           canvas.drawImageRect(
             img,
@@ -585,10 +674,11 @@ void main() {
         1,
       );
       await _detail(spec, clean, ps1, r, cleanO, '$out/${name}_detail.png');
+      await _faces(spec, clean, ps1, r, cleanO, '$out/${name}_faces.png');
       cleanLit.dispose();
       ps1Lit.dispose();
       final faces = Uint32List(256 * 64);
-      for (final (i, f) in FacetFace.values.indexed) {
+      for (final (i, f) in _baseFaces.indexed) {
         for (var y = 0; y < 64; y++) {
           faces.setRange(
             y * 256 + i * 64,

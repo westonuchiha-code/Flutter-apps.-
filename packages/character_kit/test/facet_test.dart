@@ -4,6 +4,17 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _junoGolden = <String, int>{
+  'body': 1584840633,
+  'neutral': 2676977683,
+  'smile': 847790113,
+  'blink': 2402817780,
+  'talk': 174839675,
+  'mesh body': 1539170175,
+  'mesh head': 2998521648,
+  'mesh hair': 2877468906,
+};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -11,6 +22,49 @@ void main() {
     expect(facetBaseSet.length, 3);
     expect({for (final s in facetBaseSet) s.name}.length, 3);
     expect({for (final s in facetBaseSet) s.hair}.length, 3);
+  });
+
+  test('faces: the base four first, then emotions and mouth shapes', () {
+    // Timelines and saved scenes number the faces: new ones go at the end.
+    expect(FacetFace.values.take(4), [
+      FacetFace.neutral,
+      FacetFace.smile,
+      FacetFace.blink,
+      FacetFace.talk,
+    ]);
+    expect(FacetFace.values.length, greaterThanOrEqualTo(25));
+    expect(FacetFace.expressions.toSet().length, FacetFace.expressions.length);
+    // Every face is an emotion, a mouth shape or the blink.
+    expect({
+      ...FacetFace.expressions,
+      ...FacetFace.visemes,
+      FacetFace.blink,
+    }, FacetFace.values.toSet());
+    expect(FacetFace.visemes.first, FacetFace.mouthClosed);
+    expect(FacetFace.visemes.last, FacetFace.mouthA);
+    expect(FacetFace.named('crying'), FacetFace.crying);
+    expect(FacetFace.named('nope'), isNull);
+  });
+
+  test('Juno is approved: her model and base pictures stay as they are', () {
+    int hash(Iterable<num> v) {
+      var h = 0x811C9DC5;
+      for (final x in v) {
+        h =
+            ((h ^ (x is int ? x : (x * 100000).round())) * 0x01000193) &
+            0xFFFFFFFF;
+      }
+      return h;
+    }
+
+    final m = FacetModel.build(juno);
+    final got = {
+      'body': hash(m.bodyPage),
+      for (final f in FacetFace.values.take(4)) f.name: hash(m.faces[f]!),
+      for (final e in m.parts.entries)
+        'mesh ${e.key}': hash([...e.value.mesh.positions, ...e.value.mesh.uvs]),
+    };
+    expect(got, _junoGolden);
   });
 
   for (final spec in facetBaseSet) {
@@ -197,9 +251,10 @@ void main() {
       });
 
       test('every face is its own picture', () {
-        final seen = <String>{};
+        final seen = <String, FacetFace>{};
         for (final f in FacetFace.values) {
-          expect(seen.add(model.faces[f]!.join(',')), isTrue, reason: f.name);
+          final was = seen.putIfAbsent(model.faces[f]!.join(','), () => f);
+          expect(was, f, reason: '${f.name} is the same as ${was.name}');
         }
       });
 
@@ -262,7 +317,14 @@ void main() {
           }
         }
         lit.dispose();
-        // Faces swap; the timeline blinks and talks.
+        // Faces swap (every one of them); the timeline blinks and talks.
+        final head = c.root.children.firstWhere((n) => n.name == 'skin:head');
+        final seen = <Object?>{};
+        for (final f in FacetFace.values) {
+          c.setFace(f);
+          expect(c.face, f);
+          expect(seen.add(head.material!.texture), isTrue, reason: f.name);
+        }
         c.setFace(FacetFace.smile);
         expect(c.face, FacetFace.smile);
         final faces = {

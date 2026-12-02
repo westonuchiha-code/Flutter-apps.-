@@ -34,7 +34,8 @@ class FacetModel {
   final FacetSpec spec;
   final FacetLook look;
 
-  /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', and 'hat' if worn.
+  /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
+  /// and 'skull' (the head's sides and back) if they have their own paint.
   final Map<String, FacetMesh> parts;
 
   /// Body texture page, ARGB, [pageSize] square.
@@ -61,7 +62,8 @@ class FacetModel {
       buildShoe(body, spec, side);
     }
     final head = FacetBuilder(Tex.facePage.toDouble());
-    buildHead(head, spec);
+    final skull = FacetBuilder(Tex.page.toDouble());
+    buildHead(head, spec, skull);
     final hair = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
     buildHair(hair, hat, spec);
@@ -71,6 +73,7 @@ class FacetModel {
       {
         'body': body.build(),
         'head': head.build(),
+        if (skull.triangleCount > 0) 'skull': skull.build(),
         'hair': hair.build(),
         if (hat.triangleCount > 0) 'hat': hat.build(),
       },
@@ -209,10 +212,17 @@ Future<FacetCharacter> instantiateFacet(
   final surfaces = {
     'body': Surface(texture: page, lit: lit, name: 'body'),
     'head': headSurface,
+    'skull': Surface(texture: page, lit: lit, name: 'skull'),
     'hair': Surface(texture: page, lit: lit, doubleSided: true, name: 'hair'),
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
   };
-  const bias = {'body': 0.0, 'head': 0.012, 'hair': 0.03, 'hat': 0.045};
+  const bias = {
+    'body': 0.0,
+    'head': 0.012,
+    'skull': 0.012,
+    'hair': 0.03,
+    'hat': 0.045,
+  };
   for (final entry in model.parts.entries) {
     final fm = entry.value;
     // Each node owns its mesh (skinning rewrites the positions).
