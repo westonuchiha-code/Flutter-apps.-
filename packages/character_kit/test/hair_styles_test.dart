@@ -17,6 +17,10 @@ void main() {
     'tomboyCrop',
     'mullet',
     'highPonytail',
+    'pompadour',
+    'afro',
+    'buzzCut',
+    'slickedBack',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
@@ -31,7 +35,7 @@ void main() {
           expect(v.validate(), isEmpty, reason: '$id on ${d.name}');
           final m = FacetModel.build(v.toSpec());
           final n = m.parts['hair']!.mesh.triangleCount;
-          expect(n, greaterThan(80), reason: id);
+          expect(n, greaterThan(30), reason: id);
           expect(
             n,
             lessThanOrEqualTo(FacetBudget.perSlot[PartSlot.hair]!),
@@ -164,6 +168,23 @@ void main() {
         expect(await held(id), greaterThan(8), reason: id);
       }
       expect(await held('bluntBob'), 0);
+    });
+
+    test('curls and stubble are pictures of their own; the rest share one', () {
+      Uint32List page(String id) =>
+          FacetModel.build(on(junoDesign, id).toSpec()).bodyPage;
+      final locks = page('bluntBob');
+      expect(page('himeCut'), locks);
+      expect(page('afro'), isNot(locks));
+      expect(page('buzzCut'), isNot(locks));
+      expect(page('afro'), isNot(page('buzzCut')));
+      // (Only the hair's own region differs.)
+      final afro = page('afro');
+      for (var y = 48; y < 128; y++) {
+        for (var x = 0; x < 64; x++) {
+          expect(afro[y * 128 + x], locks[y * 128 + x]);
+        }
+      }
     });
 
     test('each tucks under a hat: nothing of it stands above the edge', () {

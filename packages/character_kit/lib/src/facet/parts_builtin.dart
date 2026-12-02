@@ -1,4 +1,5 @@
 import 'face_parts.dart';
+import 'hair_paint.dart';
 import 'fit.dart';
 import 'hair.dart';
 import 'paint.dart';
@@ -123,6 +124,43 @@ final List<FacetPart> builtinParts = [
     build: buildPonytailHair,
     hairline: 0.8,
     fringeShadow: 0.66,
+    sideHair: 0.46,
+  ),
+  const HairPart(
+    id: 'pompadour',
+    label: 'Pompadour',
+    build: buildPompadourHair,
+    hairline: 0.84,
+    fringeShadow: 0.76,
+    sideHair: 0.46,
+  ),
+  const HairPart(
+    id: 'afro',
+    label: 'Round afro',
+    build: buildAfroHair,
+    paintHair: paintCurlHair,
+    hairline: 0.8,
+    fringeShadow: 0.68,
+    sideHair: 0.1,
+    sidePaint: false,
+  ),
+  const HairPart(
+    id: 'buzzCut',
+    label: 'Buzz cut',
+    build: buildBuzzHair,
+    paintHair: paintStubbleHair,
+    // (Nothing of it on the face's own picture: the stubble is the cap.)
+    hairline: 1.1,
+    fringeShadow: 1.1,
+    sideHair: 1.1,
+    sidePaint: false,
+  ),
+  const HairPart(
+    id: 'slickedBack',
+    label: 'Slicked back',
+    build: buildSlickHair,
+    hairline: 0.86,
+    fringeShadow: 0.82,
     sideHair: 0.46,
   ),
   // Tops.

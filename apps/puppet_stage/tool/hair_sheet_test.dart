@@ -67,7 +67,10 @@ void main() {
       final part = FacetParts.hair(hair)!;
       return d.copyWith(
         hair: hair,
-        face: FaceDesign.fromJson({...d.face.toJson(), 'ears': part.sidePaint}),
+        face: FaceDesign.fromJson({
+          ...d.face.toJson(), // (Cut to the scalp, the ears show whatever the sides are.)
+          'ears': part.sidePaint || part.sideHair > 1,
+        }),
         accessories: {PartSlot.head: ?hat},
       );
     }

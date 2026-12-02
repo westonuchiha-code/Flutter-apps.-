@@ -24,7 +24,13 @@ Uint32List paintBody(FacetSpec s, int scale) {
   _shoe(p, s);
   _hand(p, s);
   _neck(p, s);
-  _hair(p, s);
+  final ownHair = FacetParts.hairOf(s).paintHair;
+  if (ownHair == null) {
+    _hair(p, s);
+  } else {
+    p.region(Tex.hair);
+    ownHair(p, s);
+  }
   // (A hat worn as an accessory takes the place of the hair style's own.)
   final hat = FacetParts.accessoryOf(s, PartSlot.head);
   if (hat == null) FacetParts.hairOf(s).paintExtra?.call(p, s);
