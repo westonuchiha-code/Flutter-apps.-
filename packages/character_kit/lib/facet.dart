@@ -18,6 +18,11 @@ export 'src/facet/face.dart' show faceStateOf;
 export 'src/facet/face_parts.dart'
     show
         FaceFeature,
+        blushStyle,
+        blushStyles,
+        faceMark,
+        faceMarks,
+        maxFaceMarks,
         browStyle,
         browStyles,
         noseStyle,

@@ -80,6 +80,10 @@ class FaceDesign {
     this.mouthStyle,
     this.lips,
     this.lipColor,
+    this.blushStyle,
+    this.browColor,
+    this.marks = const [],
+    this.markColor,
   });
 
   /// What is drawn under the eyes, and how their highlights are drawn
@@ -97,6 +101,14 @@ class FaceDesign {
   final String? mouthStyle, lips;
   final int? lipColor;
 
+  /// The cheeks' blush at rest (an id of [blushStyles]; null: soft
+  /// ovals), the brows' colour (null: from the hair), and the extras
+  /// (ids of [faceMarks]) with the colour of the painted ones (null: the
+  /// accent).
+  final String? blushStyle;
+  final int? browColor, markColor;
+  final List<String> marks;
+
   final String eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
   final double nose, noseW, earSize, width, jaw, chin;
@@ -112,6 +124,10 @@ class FaceDesign {
     mouthStyle: h.mouthStyle,
     lips: h.lips,
     lipColor: h.lipColor,
+    blushStyle: h.blushStyle,
+    browColor: h.browColor,
+    marks: h.marks,
+    markColor: h.markColor,
     eyeY: h.eyeY,
     eyeGap: h.eyeGap,
     eyeW: h.eyeW,
@@ -157,6 +173,10 @@ class FaceDesign {
     if (mouthStyle != null) 'mouthStyle': mouthStyle,
     if (lips != null) 'lips': lips,
     if (lipColor != null) 'lipColor': lipColor,
+    if (blushStyle != null) 'blushStyle': blushStyle,
+    if (browColor != null) 'browColor': browColor,
+    if (marks.isNotEmpty) 'marks': marks,
+    if (markColor != null) 'markColor': markColor,
   };
 
   factory FaceDesign.fromJson(Object? j) {
@@ -190,6 +210,14 @@ class FaceDesign {
       mouthStyle: j['mouthStyle'] is String ? j['mouthStyle'] as String : null,
       lips: j['lips'] is String ? j['lips'] as String : null,
       lipColor: j['lipColor'] is int ? j['lipColor'] as int : null,
+      blushStyle: j['blushStyle'] is String ? j['blushStyle'] as String : null,
+      browColor: j['browColor'] is int ? j['browColor'] as int : null,
+      marks: [
+        if (j['marks'] is List)
+          for (final m in j['marks'] as List)
+            if (m is String) m,
+      ],
+      markColor: j['markColor'] is int ? j['markColor'] as int : null,
     );
   }
 }
@@ -554,6 +582,18 @@ class CharacterDesign {
     if (face.lips != null && lipStyle(face.lips) == null) {
       out.add('No lip style "${face.lips}"');
     }
+    if (face.blushStyle != null && blushStyle(face.blushStyle) == null) {
+      out.add('No blush style "${face.blushStyle}"');
+    }
+    for (final m in face.marks) {
+      if (faceMark(m) == null) out.add('No face mark "$m"');
+    }
+    if (face.marks.length > maxFaceMarks) {
+      out.add('${face.marks.length} face marks (at most $maxFaceMarks)');
+    }
+    if (face.marks.toSet().length != face.marks.length) {
+      out.add('A face mark is listed twice');
+    }
     for (final ch in _needed) {
       if (!colors.containsKey(ch)) out.add('No colour for $ch');
     }
@@ -771,6 +811,10 @@ class CharacterDesign {
         mouthStyle: face.mouthStyle,
         lips: face.lips,
         lipColor: face.lipColor,
+        blushStyle: face.blushStyle,
+        browColor: face.browColor,
+        marks: face.marks,
+        markColor: face.markColor,
       ),
       palette: _palette(),
       // A part that is one of the built-in styles is worn as that style;
@@ -873,6 +917,14 @@ class CharacterDesign {
         browStyle: maybe(browStyles, 2),
         mouthStyle: maybe(mouthStyles, 3),
         lips: maybe(lipStyles, 4),
+        blushStyle: maybe(blushStyles, 3),
+        marks: [
+          for (final m in [
+            maybe(faceMarks, 3),
+            maybe(faceMarks, 5),
+          ].nonNulls.toSet())
+            m,
+        ],
         eyeY: f.eyeY,
         eyeGap: f.eyeGap,
         eyeW: around(f.eyeW, 0.05),
@@ -958,6 +1010,10 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       mouthStyle: h.mouthStyle,
       lips: h.lips,
       lipColor: h.lipColor,
+      blushStyle: h.blushStyle,
+      browColor: h.browColor,
+      marks: h.marks,
+      markColor: h.markColor,
     ),
     palette: s.palette,
     hair: s.hair,

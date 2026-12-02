@@ -197,6 +197,10 @@ class FacetHead {
     this.mouthStyle,
     this.lips,
     this.lipColor,
+    this.blushStyle,
+    this.browColor,
+    this.marks = const [],
+    this.markColor,
     double? noseY,
   }) : noseY = noseY ?? eyeY - eyeH * 0.72;
 
@@ -237,6 +241,15 @@ class FacetHead {
   /// (null: a rose mixed from the blush).
   final String? mouthStyle, lips;
   final int? lipColor;
+
+  /// How the cheeks blush at rest (an id of `blushStyles`; null: the
+  /// soft ovals), the brows' colour (null: from the hair), and the
+  /// extras on the face (ids of `faceMarks`: freckles, moles, face
+  /// paint, eye make-up) with the colour of the painted ones (null: the
+  /// accent).
+  final String? blushStyle;
+  final int? browColor, markColor;
+  final List<String> marks;
 }
 
 /// A character of the base set: one body plan, measured by hand.

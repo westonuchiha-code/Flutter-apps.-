@@ -52,6 +52,10 @@ CharacterDesign face(
   String? mouth,
   String? lips,
   int? lipColor,
+  String? blush,
+  int? browColor,
+  List<String>? marks,
+  int? markColor,
   int? iris,
   bool? lashes,
 }) => d.copyWith(
@@ -65,6 +69,10 @@ CharacterDesign face(
     'mouthStyle': ?mouth,
     'lips': ?lips,
     'lipColor': ?lipColor,
+    'blushStyle': ?blush,
+    'browColor': ?browColor,
+    'marks': ?marks,
+    'markColor': ?markColor,
     'lashes': ?lashes,
   }),
   colors: {...d.colors, 'eye': ?iris},
@@ -561,6 +569,159 @@ void main() {
         for (final (name, _) in mixes) ...[name, '$name · PS1'],
       ],
       across([for (final (_, d) in mixes) d]),
+    );
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('F4 extras', () async {
+    List<Cell> both(List<(CharacterDesign, String)> l, FacetLook look) => [
+      for (final (d, s) in l) (d, look, null, s),
+    ];
+    final marks = [
+      for (final m in faceMarks)
+        (face(junoDesign, marks: [m.id]), '${m.id}\n${m.label}'),
+    ];
+    final onKei = [
+      for (final m in faceMarks)
+        (
+          face(keiDesign, marks: [m.id], markColor: 0xFF3A6AD8),
+          '${m.id} (blue paint)',
+        ),
+    ];
+    final blush = [
+      (junoDesign, 'blush: its own'),
+      for (final b in blushStyles)
+        (face(junoDesign, blush: b.id), 'blush: ${b.id}\n${b.label}'),
+      (face(junoDesign, lashes: false), 'lashes off'),
+      (
+        face(junoDesign, eyes: 'glossy80s', lashes: false),
+        'glossy80s, lashes off',
+      ),
+      for (final (name, col) in const [
+        ('brows: black', 0xFF2A2430),
+        ('brows: brown', 0xFF6A4630),
+        ('brows: blond', 0xFFD8B050),
+        ('brows: pink', 0xFFE86AA0),
+        ('brows: white', 0xFFE8E8F0),
+      ])
+        (face(junoDesign, browColor: col, brow: 'thick'), name),
+    ];
+    await sheet(
+      '$out/faceF4_extras.png',
+      'Face parts F4: extras, blush styles, lashes, brow colours',
+      [
+        'Extras',
+        'Extras, PS1',
+        'On Kei',
+        'On Kei, PS1',
+        'Blush, lashes, brows',
+        'PS1',
+      ],
+      [
+        both(marks, clean),
+        both(marks, ps1),
+        both(onKei, clean),
+        both(onKei, ps1),
+        both(blush, clean),
+        both(blush, ps1),
+      ],
+    );
+    // Blush styles under an emotion's blush.
+    await sheet(
+      '$out/faceF4_blush.png',
+      'Face parts F4: blush styles at rest and in blushing moods',
+      [
+        for (final b in [null, ...blushStyles.map((b) => b.id)]) ...[
+          'blush: ${b ?? 'its own'}',
+          '${b ?? 'its own'} · PS1',
+        ],
+      ],
+      [
+        for (final b in [null, ...blushStyles.map((b) => b.id)])
+          for (final look in [clean, ps1])
+            [
+              for (final m in const <Mood?>[
+                null,
+                Mood.joy,
+                Mood.shyness,
+                Mood.embarrassment,
+                Mood.love,
+                Mood.anger,
+              ])
+                (face(junoDesign, blush: b), look, m, m?.name ?? 'neutral'),
+            ],
+      ],
+    );
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('F4 overview', () async {
+    // The face styles a seed's random character got, on someone else.
+    CharacterDesign styled(CharacterDesign d, int seed) {
+      final r = CharacterDesign.random(seed);
+      const keys = [
+        'eyes',
+        'under',
+        'highlight',
+        'noseStyle',
+        'browStyle',
+        'mouthStyle',
+        'lips',
+        'blushStyle',
+        'marks',
+        'lashes',
+        'freckles',
+      ];
+      final rj = r.face.toJson();
+      final j = {...d.face.toJson()}..removeWhere((k, _) => keys.contains(k));
+      return d.copyWith(
+        face: FaceDesign.fromJson({
+          ...j,
+          for (final k in keys)
+            if (rj.containsKey(k)) k: rj[k],
+        }),
+        colors: {...d.colors, 'eye': r.colors['eye']!},
+      );
+    }
+
+    final people = <(String, CharacterDesign)>[
+      for (final (i, d) in [junoDesign, keiDesign, boDesign].indexed)
+        for (var k = 0; k < 3; k++)
+          ('${d.name} ${k + 1}', styled(d, 101 + i * 10 + k * 7)),
+      for (final seed in [3, 8, 21])
+        ('Random $seed', CharacterDesign.random(seed)),
+    ];
+    String about(CharacterDesign d) {
+      final f = d.face;
+      return [
+        f.eyes,
+        if (f.under != 'none') f.under,
+        if (f.highlight != null) 'light ${f.highlight}',
+        if (f.noseStyle != null) 'nose ${f.noseStyle}',
+        if (f.browStyle != null) 'brow ${f.browStyle}',
+        if (f.mouthStyle != null) 'mouth ${f.mouthStyle}',
+        if (f.lips != null) 'lips ${f.lips}',
+        if (f.blushStyle != null) 'blush ${f.blushStyle}',
+        ...f.marks,
+      ].join(', ');
+    }
+
+    const moods = <Mood?>[null, Mood.joy, Mood.anger];
+    await sheet(
+      '$out/faceF4_overview.png',
+      'Face parts: 12 random faces, each neutral / joy / anger, clean then PS1',
+      [for (final (name, d) in people) '$name\n${about(d)}'],
+      [
+        for (final (_, d) in people)
+          [
+            for (final look in [clean, ps1])
+              for (final m in moods)
+                (
+                  d,
+                  look,
+                  m,
+                  '${m?.name ?? 'neutral'}${look == ps1 ? ' · PS1' : ''}',
+                ),
+          ],
+      ],
     );
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

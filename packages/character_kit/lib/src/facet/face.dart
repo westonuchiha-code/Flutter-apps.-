@@ -290,8 +290,10 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   for (final d in [-1.0, 1.0]) {
     final bx = cx + d * (h.eyeGap + 0.035) * _page;
     final strong = look.blush >= 0.5 && look.blush < 1.5;
-    p.ellipse(bx, blushY, 4.6, 2.3, c.blush, dither: 0.5);
-    p.ellipse(bx, blushY, strong ? 3.6 : 2.4, strong ? 1.7 : 1.0, c.blush);
+    if (!paintBlush(p, s, look, cx, bx, blushY, d)) {
+      p.ellipse(bx, blushY, 4.6, 2.3, c.blush, dither: 0.5);
+      p.ellipse(bx, blushY, strong ? 3.6 : 2.4, strong ? 1.7 : 1.0, c.blush);
+    }
     if (look.blush >= 1.5) {
       // Burning cheeks: a wide flush with hatching.
       p.ellipse(bx, blushY, 6.4, 3.3, c.blush, dither: 0.5);
@@ -324,6 +326,19 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     }
   }
 
+  paintFaceMarks(
+    p,
+    s,
+    cx,
+    blushY,
+    row(h.eyeY),
+    row(h.noseY),
+    row(h.mouthY),
+    h.eyeGap * _page,
+    h.eyeW * _page,
+    h.eyeH * _page,
+  );
+
   if (look.shadow > 0) {
     // Shade over the eyes, deepest under the fringe.
     final from = row(h.eyeY + h.eyeH * 1.5), to = row(h.eyeY - h.eyeH * 0.75);
@@ -348,6 +363,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     final mode = eye.open < 0.15
         ? EyeMode.shut
         : (eye.smile >= 0.5 ? EyeMode.cheeks : EyeMode.open);
+    paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: true);
     if (eye.happy >= 0.5) {
       // Shut in a happy arch.
       p.path(
@@ -383,6 +399,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         _eyeExtras(p, s, eye, ex, ey, ew, eo, d, own == null ? 0 : 1.6);
       }
     }
+    paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: false);
     paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
     if (look.tears >= 0.5) _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
     // Brow: thicker at the nose, lifting (or frowning) to the outside.
@@ -391,9 +408,11 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     final inX = ex - d * ew * 0.48, outX = ex + d * ew * 0.56;
     final lift = (h.browTilt + brow.tilt) * ew * 0.3;
     final arch = brow.arch * 1.4;
-    final browInk = h.eyes == EyeStyle.tall
-        ? c.hairShade
-        : mixColor(c.hairShade, c.line, 0.5);
+    final browInk =
+        h.browColor ??
+        (h.eyes == EyeStyle.tall
+            ? c.hairShade
+            : mixColor(c.hairShade, c.line, 0.5));
     if (!paintBrow(p, s, d, ex, by, ew, lift, arch, browInk)) {
       p.poly([
         (inX, by + lift - 0.8 * t),
