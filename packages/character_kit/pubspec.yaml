@@ -14,6 +14,8 @@ dependencies:
     path: ../engine3d
   pixel_kit:
     path: ../pixel_kit
+  # PNG files for the glTF export.
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:

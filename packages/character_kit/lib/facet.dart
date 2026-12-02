@@ -15,6 +15,7 @@ export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';
 export 'src/facet/face.dart' show faceStateOf;
+export 'src/facet/gltf_export.dart';
 export 'src/facet/hair.dart' show buildBobHair, buildHatHair, buildSpikesHair;
 export 'src/facet/mesh.dart'
     show

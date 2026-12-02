@@ -1,0 +1,19 @@
+{
+  "hips": "Hips",
+  "spine": "Spine",
+  "chest": "Spine1",
+  "neck": "Neck",
+  "head": "Head",
+  "upperArmL": "LeftArm",
+  "lowerArmL": "LeftForeArm",
+  "handL": "LeftHand",
+  "upperArmR": "RightArm",
+  "lowerArmR": "RightForeArm",
+  "handR": "RightHand",
+  "upperLegL": "LeftUpLeg",
+  "lowerLegL": "LeftLeg",
+  "footL": "LeftFoot",
+  "upperLegR": "RightUpLeg",
+  "lowerLegR": "RightLeg",
+  "footR": "RightFoot"
+}

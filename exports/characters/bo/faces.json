@@ -1,0 +1,356 @@
+{
+  "character": "Bo",
+  "material": "face",
+  "note": "Set the \"face\" material's map to the picture (texture.flipY = false, colorSpace = SRGBColorSpace; NearestFilter for ps1, LinearFilter for clean).",
+  "size": {
+    "ps1": 64,
+    "clean": 256
+  },
+  "default": "neutral",
+  "faces": {
+    "neutral": {
+      "ps1": "faces/ps1/face_neutral.png",
+      "clean": "faces/clean/face_neutral.png"
+    },
+    "smile": {
+      "ps1": "faces/ps1/face_smile.png",
+      "clean": "faces/clean/face_smile.png"
+    },
+    "blink": {
+      "ps1": "faces/ps1/face_blink.png",
+      "clean": "faces/clean/face_blink.png"
+    },
+    "talk": {
+      "ps1": "faces/ps1/face_talk.png",
+      "clean": "faces/clean/face_talk.png"
+    },
+    "angry": {
+      "ps1": "faces/ps1/face_angry.png",
+      "clean": "faces/clean/face_angry.png"
+    },
+    "sad": {
+      "ps1": "faces/ps1/face_sad.png",
+      "clean": "faces/clean/face_sad.png"
+    },
+    "crying": {
+      "ps1": "faces/ps1/face_crying.png",
+      "clean": "faces/clean/face_crying.png"
+    },
+    "surprised": {
+      "ps1": "faces/ps1/face_surprised.png",
+      "clean": "faces/clean/face_surprised.png"
+    },
+    "scared": {
+      "ps1": "faces/ps1/face_scared.png",
+      "clean": "faces/clean/face_scared.png"
+    },
+    "worried": {
+      "ps1": "faces/ps1/face_worried.png",
+      "clean": "faces/clean/face_worried.png"
+    },
+    "determined": {
+      "ps1": "faces/ps1/face_determined.png",
+      "clean": "faces/clean/face_determined.png"
+    },
+    "smirk": {
+      "ps1": "faces/ps1/face_smirk.png",
+      "clean": "faces/clean/face_smirk.png"
+    },
+    "winkLeft": {
+      "ps1": "faces/ps1/face_winkLeft.png",
+      "clean": "faces/clean/face_winkLeft.png"
+    },
+    "winkRight": {
+      "ps1": "faces/ps1/face_winkRight.png",
+      "clean": "faces/clean/face_winkRight.png"
+    },
+    "laughing": {
+      "ps1": "faces/ps1/face_laughing.png",
+      "clean": "faces/clean/face_laughing.png"
+    },
+    "pout": {
+      "ps1": "faces/ps1/face_pout.png",
+      "clean": "faces/clean/face_pout.png"
+    },
+    "sleepy": {
+      "ps1": "faces/ps1/face_sleepy.png",
+      "clean": "faces/clean/face_sleepy.png"
+    },
+    "embarrassed": {
+      "ps1": "faces/ps1/face_embarrassed.png",
+      "clean": "faces/clean/face_embarrassed.png"
+    },
+    "disgusted": {
+      "ps1": "faces/ps1/face_disgusted.png",
+      "clean": "faces/clean/face_disgusted.png"
+    },
+    "excited": {
+      "ps1": "faces/ps1/face_excited.png",
+      "clean": "faces/clean/face_excited.png"
+    },
+    "thinking": {
+      "ps1": "faces/ps1/face_thinking.png",
+      "clean": "faces/clean/face_thinking.png"
+    },
+    "mouthA": {
+      "ps1": "faces/ps1/face_mouthA.png",
+      "clean": "faces/clean/face_mouthA.png"
+    },
+    "mouthO": {
+      "ps1": "faces/ps1/face_mouthO.png",
+      "clean": "faces/clean/face_mouthO.png"
+    },
+    "mouthE": {
+      "ps1": "faces/ps1/face_mouthE.png",
+      "clean": "faces/clean/face_mouthE.png"
+    },
+    "mouthClosed": {
+      "ps1": "faces/ps1/face_mouthClosed.png",
+      "clean": "faces/clean/face_mouthClosed.png"
+    }
+  },
+  "moods": {
+    "joy": {
+      "ps1": "faces/ps1/mood_joy.png",
+      "clean": "faces/clean/mood_joy.png"
+    },
+    "contentment": {
+      "ps1": "faces/ps1/mood_contentment.png",
+      "clean": "faces/clean/mood_contentment.png"
+    },
+    "amusement": {
+      "ps1": "faces/ps1/mood_amusement.png",
+      "clean": "faces/clean/mood_amusement.png"
+    },
+    "laughter": {
+      "ps1": "faces/ps1/mood_laughter.png",
+      "clean": "faces/clean/mood_laughter.png"
+    },
+    "love": {
+      "ps1": "faces/ps1/mood_love.png",
+      "clean": "faces/clean/mood_love.png"
+    },
+    "adoration": {
+      "ps1": "faces/ps1/mood_adoration.png",
+      "clean": "faces/clean/mood_adoration.png"
+    },
+    "pride": {
+      "ps1": "faces/ps1/mood_pride.png",
+      "clean": "faces/clean/mood_pride.png"
+    },
+    "relief": {
+      "ps1": "faces/ps1/mood_relief.png",
+      "clean": "faces/clean/mood_relief.png"
+    },
+    "excitement": {
+      "ps1": "faces/ps1/mood_excitement.png",
+      "clean": "faces/clean/mood_excitement.png"
+    },
+    "hope": {
+      "ps1": "faces/ps1/mood_hope.png",
+      "clean": "faces/clean/mood_hope.png"
+    },
+    "triumph": {
+      "ps1": "faces/ps1/mood_triumph.png",
+      "clean": "faces/clean/mood_triumph.png"
+    },
+    "surprise": {
+      "ps1": "faces/ps1/mood_surprise.png",
+      "clean": "faces/clean/mood_surprise.png"
+    },
+    "awe": {
+      "ps1": "faces/ps1/mood_awe.png",
+      "clean": "faces/clean/mood_awe.png"
+    },
+    "shock": {
+      "ps1": "faces/ps1/mood_shock.png",
+      "clean": "faces/clean/mood_shock.png"
+    },
+    "disbelief": {
+      "ps1": "faces/ps1/mood_disbelief.png",
+      "clean": "faces/clean/mood_disbelief.png"
+    },
+    "confusion": {
+      "ps1": "faces/ps1/mood_confusion.png",
+      "clean": "faces/clean/mood_confusion.png"
+    },
+    "curiosity": {
+      "ps1": "faces/ps1/mood_curiosity.png",
+      "clean": "faces/clean/mood_curiosity.png"
+    },
+    "thinking": {
+      "ps1": "faces/ps1/mood_thinking.png",
+      "clean": "faces/clean/mood_thinking.png"
+    },
+    "boredom": {
+      "ps1": "faces/ps1/mood_boredom.png",
+      "clean": "faces/clean/mood_boredom.png"
+    },
+    "sleepiness": {
+      "ps1": "faces/ps1/mood_sleepiness.png",
+      "clean": "faces/clean/mood_sleepiness.png"
+    },
+    "exhaustion": {
+      "ps1": "faces/ps1/mood_exhaustion.png",
+      "clean": "faces/clean/mood_exhaustion.png"
+    },
+    "shyness": {
+      "ps1": "faces/ps1/mood_shyness.png",
+      "clean": "faces/clean/mood_shyness.png"
+    },
+    "embarrassment": {
+      "ps1": "faces/ps1/mood_embarrassment.png",
+      "clean": "faces/clean/mood_embarrassment.png"
+    },
+    "guilt": {
+      "ps1": "faces/ps1/mood_guilt.png",
+      "clean": "faces/clean/mood_guilt.png"
+    },
+    "shame": {
+      "ps1": "faces/ps1/mood_shame.png",
+      "clean": "faces/clean/mood_shame.png"
+    },
+    "nostalgia": {
+      "ps1": "faces/ps1/mood_nostalgia.png",
+      "clean": "faces/clean/mood_nostalgia.png"
+    },
+    "longing": {
+      "ps1": "faces/ps1/mood_longing.png",
+      "clean": "faces/clean/mood_longing.png"
+    },
+    "loneliness": {
+      "ps1": "faces/ps1/mood_loneliness.png",
+      "clean": "faces/clean/mood_loneliness.png"
+    },
+    "sadness": {
+      "ps1": "faces/ps1/mood_sadness.png",
+      "clean": "faces/clean/mood_sadness.png"
+    },
+    "grief": {
+      "ps1": "faces/ps1/mood_grief.png",
+      "clean": "faces/clean/mood_grief.png"
+    },
+    "crying": {
+      "ps1": "faces/ps1/mood_crying.png",
+      "clean": "faces/clean/mood_crying.png"
+    },
+    "worry": {
+      "ps1": "faces/ps1/mood_worry.png",
+      "clean": "faces/clean/mood_worry.png"
+    },
+    "anxiety": {
+      "ps1": "faces/ps1/mood_anxiety.png",
+      "clean": "faces/clean/mood_anxiety.png"
+    },
+    "nervousLaugh": {
+      "ps1": "faces/ps1/mood_nervousLaugh.png",
+      "clean": "faces/clean/mood_nervousLaugh.png"
+    },
+    "fear": {
+      "ps1": "faces/ps1/mood_fear.png",
+      "clean": "faces/clean/mood_fear.png"
+    },
+    "terror": {
+      "ps1": "faces/ps1/mood_terror.png",
+      "clean": "faces/clean/mood_terror.png"
+    },
+    "pain": {
+      "ps1": "faces/ps1/mood_pain.png",
+      "clean": "faces/clean/mood_pain.png"
+    },
+    "dizzy": {
+      "ps1": "faces/ps1/mood_dizzy.png",
+      "clean": "faces/clean/mood_dizzy.png"
+    },
+    "disgust": {
+      "ps1": "faces/ps1/mood_disgust.png",
+      "clean": "faces/clean/mood_disgust.png"
+    },
+    "contempt": {
+      "ps1": "faces/ps1/mood_contempt.png",
+      "clean": "faces/clean/mood_contempt.png"
+    },
+    "annoyance": {
+      "ps1": "faces/ps1/mood_annoyance.png",
+      "clean": "faces/clean/mood_annoyance.png"
+    },
+    "frustration": {
+      "ps1": "faces/ps1/mood_frustration.png",
+      "clean": "faces/clean/mood_frustration.png"
+    },
+    "anger": {
+      "ps1": "faces/ps1/mood_anger.png",
+      "clean": "faces/clean/mood_anger.png"
+    },
+    "rage": {
+      "ps1": "faces/ps1/mood_rage.png",
+      "clean": "faces/clean/mood_rage.png"
+    },
+    "determination": {
+      "ps1": "faces/ps1/mood_determination.png",
+      "clean": "faces/clean/mood_determination.png"
+    },
+    "smug": {
+      "ps1": "faces/ps1/mood_smug.png",
+      "clean": "faces/clean/mood_smug.png"
+    },
+    "mischief": {
+      "ps1": "faces/ps1/mood_mischief.png",
+      "clean": "faces/clean/mood_mischief.png"
+    },
+    "flirtyWink": {
+      "ps1": "faces/ps1/mood_flirtyWink.png",
+      "clean": "faces/clean/mood_flirtyWink.png"
+    },
+    "pout": {
+      "ps1": "faces/ps1/mood_pout.png",
+      "clean": "faces/clean/mood_pout.png"
+    },
+    "sulk": {
+      "ps1": "faces/ps1/mood_sulk.png",
+      "clean": "faces/clean/mood_sulk.png"
+    }
+  },
+  "groups": {
+    "expressions": [
+      "neutral",
+      "smile",
+      "angry",
+      "sad",
+      "crying",
+      "surprised",
+      "scared",
+      "worried",
+      "determined",
+      "smirk",
+      "winkLeft",
+      "winkRight",
+      "laughing",
+      "pout",
+      "sleepy",
+      "embarrassed",
+      "disgusted",
+      "excited",
+      "thinking"
+    ],
+    "eyes": [
+      "blink",
+      "winkLeft",
+      "winkRight"
+    ],
+    "mouthShapes": [
+      "mouthClosed",
+      "mouthE",
+      "mouthO",
+      "talk",
+      "mouthA"
+    ],
+    "lipSync": {
+      "closed": "mouthClosed",
+      "e": "mouthE",
+      "o": "mouthO",
+      "talk": "talk",
+      "a": "mouthA"
+    }
+  }
+}

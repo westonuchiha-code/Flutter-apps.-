@@ -1,0 +1,636 @@
+{
+  "idle": {
+    "moveId": "idle",
+    "label": "Stand",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "walk": {
+    "moveId": "walk",
+    "label": "Walk",
+    "loop": true,
+    "duration": 1.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "run": {
+    "moveId": "run",
+    "label": "Run",
+    "loop": true,
+    "duration": 0.62,
+    "fps": 30,
+    "category": "move"
+  },
+  "wave": {
+    "moveId": "wave",
+    "label": "Wave",
+    "loop": true,
+    "duration": 1.2,
+    "fps": 30,
+    "category": "move"
+  },
+  "dance": {
+    "moveId": "dance",
+    "label": "Dance",
+    "loop": true,
+    "duration": 1.6,
+    "fps": 30,
+    "category": "move"
+  },
+  "hop": {
+    "moveId": "jump",
+    "label": "Hop",
+    "loop": false,
+    "duration": 1.1,
+    "fps": 30,
+    "category": "move"
+  },
+  "sit": {
+    "moveId": "sit",
+    "label": "Sit down",
+    "loop": false,
+    "duration": 1.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "clap": {
+    "moveId": "clap",
+    "label": "Clap",
+    "loop": true,
+    "duration": 0.5,
+    "fps": 30,
+    "category": "move"
+  },
+  "bow": {
+    "moveId": "bow",
+    "label": "Bow",
+    "loop": false,
+    "duration": 2.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "point": {
+    "moveId": "point",
+    "label": "Point",
+    "loop": false,
+    "duration": 1.6,
+    "fps": 30,
+    "category": "move"
+  },
+  "cheer": {
+    "moveId": "cheer",
+    "label": "Cheer",
+    "loop": true,
+    "duration": 0.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "kick": {
+    "moveId": "kick",
+    "label": "Kick",
+    "loop": false,
+    "duration": 1.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "lie": {
+    "moveId": "lie",
+    "label": "Fall over",
+    "loop": false,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "think": {
+    "moveId": "think",
+    "label": "Think",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "talk": {
+    "moveId": "talk",
+    "label": "Talk",
+    "loop": true,
+    "duration": 2.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "shrug": {
+    "moveId": "shrug",
+    "label": "Shrug",
+    "loop": false,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "nod": {
+    "moveId": "nod",
+    "label": "Nod yes",
+    "loop": true,
+    "duration": 0.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "shake": {
+    "moveId": "shake",
+    "label": "Shake head",
+    "loop": true,
+    "duration": 0.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "punch": {
+    "moveId": "punch",
+    "label": "Punch",
+    "loop": true,
+    "duration": 0.7,
+    "fps": 30,
+    "category": "move"
+  },
+  "crouch": {
+    "moveId": "crouch",
+    "label": "Crouch",
+    "loop": false,
+    "duration": 0.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "rap": {
+    "moveId": "rap",
+    "label": "Rap",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "rap2": {
+    "moveId": "rap2",
+    "label": "Rap (both hands)",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "rapMic": {
+    "moveId": "rapMic",
+    "label": "Rap with a mic",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "bounce": {
+    "moveId": "bounce",
+    "label": "Bounce to the beat",
+    "loop": true,
+    "duration": 0.7,
+    "fps": 30,
+    "category": "move"
+  },
+  "stance": {
+    "moveId": "stance",
+    "label": "B-boy stance",
+    "loop": true,
+    "duration": 2.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "scratch": {
+    "moveId": "scratch",
+    "label": "DJ scratching",
+    "loop": true,
+    "duration": 0.7,
+    "fps": 30,
+    "category": "move"
+  },
+  "swordStance": {
+    "moveId": "swordStance",
+    "label": "Sword stance",
+    "loop": true,
+    "duration": 2.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "swordCut": {
+    "moveId": "swordCut",
+    "label": "Sword cut",
+    "loop": false,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "kneel": {
+    "moveId": "kneel",
+    "label": "Kneel (seiza)",
+    "loop": false,
+    "duration": 1.2,
+    "fps": 30,
+    "category": "move"
+  },
+  "twoStep": {
+    "moveId": "twoStep",
+    "label": "Two-step",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "headbang": {
+    "moveId": "headbang",
+    "label": "Head bang",
+    "loop": true,
+    "duration": 0.7,
+    "fps": 30,
+    "category": "move"
+  },
+  "robot": {
+    "moveId": "robot",
+    "label": "Robot",
+    "loop": true,
+    "duration": 2.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "armWave": {
+    "moveId": "armWave",
+    "label": "Arm wave",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "fistPump": {
+    "moveId": "fistPump",
+    "label": "Fist pump",
+    "loop": true,
+    "duration": 0.7,
+    "fps": 30,
+    "category": "move"
+  },
+  "sway": {
+    "moveId": "sway",
+    "label": "Sway",
+    "loop": true,
+    "duration": 2.8,
+    "fps": 30,
+    "category": "move"
+  },
+  "stomp": {
+    "moveId": "stomp",
+    "label": "Stomp",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "shimmy": {
+    "moveId": "shimmy",
+    "label": "Shimmy",
+    "loop": true,
+    "duration": 0.7,
+    "fps": 30,
+    "category": "move"
+  },
+  "lean": {
+    "moveId": "lean",
+    "label": "Lean back",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "clapHigh": {
+    "moveId": "clapHigh",
+    "label": "Clap overhead",
+    "loop": true,
+    "duration": 1.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "idleLong": {
+    "moveId": "idleLong",
+    "label": "Long idle",
+    "loop": true,
+    "duration": 14.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "fidget": {
+    "moveId": "fidget",
+    "label": "Fidget",
+    "loop": true,
+    "duration": 9.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "pushUp": {
+    "moveId": "pushUp",
+    "label": "Push-ups",
+    "loop": false,
+    "duration": 12.6,
+    "fps": 30,
+    "category": "move"
+  },
+  "angryFists": {
+    "moveId": "angryFists",
+    "label": "Angry fists",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "move"
+  },
+  "sadKneel": {
+    "moveId": "sadKneel",
+    "label": "Grief (sad kneel)",
+    "loop": false,
+    "duration": 13.55,
+    "fps": 30,
+    "category": "move"
+  },
+  "selectIdle": {
+    "moveId": "selectIdle",
+    "label": "Character select idle",
+    "loop": true,
+    "duration": 10.0,
+    "fps": 30,
+    "category": "move"
+  },
+  "jumpBig": {
+    "moveId": "jumpBig",
+    "label": "Big jump",
+    "loop": false,
+    "duration": 2.45,
+    "fps": 30,
+    "category": "jump",
+    "jump": {
+      "takeOff": 0.55,
+      "apex": 1.05,
+      "land": 1.55,
+      "end": 2.45,
+      "height": 1.2442,
+      "distance": 0.0,
+      "rootMotion": "none"
+    }
+  },
+  "jumpBigForward": {
+    "moveId": "jumpBigForward",
+    "label": "Big jump (forward)",
+    "loop": false,
+    "duration": 2.3,
+    "fps": 30,
+    "category": "jump",
+    "jump": {
+      "takeOff": 0.5,
+      "apex": 0.98,
+      "land": 1.46,
+      "end": 2.3,
+      "height": 0.985,
+      "distance": 1.8,
+      "rootMotion": "in-place; game moves root"
+    }
+  },
+  "runningMan": {
+    "moveId": "runningMan",
+    "label": "Running Man",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "rogerRabbit": {
+    "moveId": "rogerRabbit",
+    "label": "Roger Rabbit",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "tomAndJerry": {
+    "moveId": "tomAndJerry",
+    "label": "Tom & Jerry",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "flyGirls": {
+    "moveId": "flyGirls",
+    "label": "Fly Girls",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "bizMarkie": {
+    "moveId": "bizMarkie",
+    "label": "Biz Markie",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "roboCop": {
+    "moveId": "roboCop",
+    "label": "RoboCop",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "rooftop": {
+    "moveId": "rooftop",
+    "label": "The Rooftop",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "wop": {
+    "moveId": "wop",
+    "label": "The Wop",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "baseballBat": {
+    "moveId": "baseballBat",
+    "label": "Baseball Bat",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "houseParty": {
+    "moveId": "houseParty",
+    "label": "House Party",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "creep": {
+    "moveId": "creep",
+    "label": "The Creep",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "bartSimpson": {
+    "moveId": "bartSimpson",
+    "label": "Bart Simpson",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "cabbagePatch": {
+    "moveId": "cabbagePatch",
+    "label": "Cabbage Patch",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "fila": {
+    "moveId": "fila",
+    "label": "The Fila",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "newSchoolShake": {
+    "moveId": "newSchoolShake",
+    "label": "New School Shake",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "oldSchoolShake": {
+    "moveId": "oldSchoolShake",
+    "label": "Old School Shake",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "smurf": {
+    "moveId": "smurf",
+    "label": "The Smurf",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "prep": {
+    "moveId": "prep",
+    "label": "The Prep",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "reebok": {
+    "moveId": "reebok",
+    "label": "The Reebok",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  },
+  "happyFeet": {
+    "moveId": "happyFeet",
+    "label": "Happy Feet",
+    "loop": true,
+    "duration": 2.4,
+    "fps": 30,
+    "category": "dance",
+    "bpm": 100.0,
+    "beatSeconds": 0.6,
+    "beats": 4,
+    "tempoNote": "plays on the beat at 100 BPM; for another song set the action timeScale to songBpm / 100"
+  }
+}
