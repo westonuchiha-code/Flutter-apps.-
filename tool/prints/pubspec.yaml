@@ -1,0 +1,11 @@
+name: prints_maker
+description: Draws our own graphic tee prints and jersey crests as pixel art with pixel_kit (Pixel Forge's engine).
+publish_to: none
+environment:
+  sdk: ^3.10.0
+dependencies:
+  image: ^4.13.1
+  pixel_kit:
+    path: ../../packages/pixel_kit
+dev_dependencies:
+  test: ^1.25.0

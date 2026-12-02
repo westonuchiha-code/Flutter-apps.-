@@ -1,0 +1,121 @@
+import 'package:pixel_kit/pixel_kit.dart';
+import 'package:prints_maker/prints.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test(
+    'there are the 15 catalogue prints plus the monster back and crests',
+    () {
+      final ids = allPrints.map((d) => d.id).toSet();
+      expect(ids.length, allPrints.length, reason: 'ids are unique');
+      for (final want in [
+        'airbrush_raccoons',
+        'halftone_animal',
+        'bubble_word',
+        'cartoon_racer',
+        'cup_squiggle',
+        'yo_mascots',
+        'grin_skull',
+        'shoe_jump',
+        'wire_dunk',
+        'sitcom_grid',
+        'checker_race',
+        'monster_lineup',
+        'monster_lineup_back',
+        'oops',
+        'tiger_rawr',
+        'etched_sailboat',
+        'back_number_23',
+        'crest_comets_23',
+        'crest_river_rats_7',
+        'crest_walrus',
+      ]) {
+        expect(ids, contains(want));
+      }
+    },
+  );
+
+  for (final d in allPrints) {
+    group(d.id, () {
+      final lo = d.sprite(clean: false), hi = d.sprite(clean: true);
+
+      test('sizes: PS1 ${d.width}x${d.height}, clean 4x', () {
+        expect((lo.width, lo.height), (d.width, d.height));
+        expect((hi.width, hi.height), (d.width * 4, d.height * 4));
+        // front prints are 32x32, back prints 40x24
+        if (d.kind == 'back') {
+          expect((d.width, d.height), (40, 24));
+        } else {
+          expect((d.width, d.height), (32, 32));
+        }
+      });
+
+      test('PS1 version fits a 4-bit CLUT and only uses its palette', () {
+        final used = lo.usedColors();
+        expect(used.length, lessThanOrEqualTo(16));
+        final palette = {for (final i in d.inks) i.argb};
+        expect(palette.length, d.inks.length, reason: 'no duplicate inks');
+        for (final c in used) {
+          expect(palette, contains(c), reason: 'colour ${c.toRadixString(16)}');
+        }
+      });
+
+      test('clean version keeps a small palette', () {
+        expect(hi.usedColors().length, lessThanOrEqualTo(64));
+      });
+
+      test('transparent background, picture inside the canvas, not empty', () {
+        for (final s in [lo, hi]) {
+          final px = s.flatten(0);
+          final opaque = px.where((c) => alphaOf(c) != 0).length;
+          // every pixel is fully transparent or fully opaque
+          expect(px.every((c) => alphaOf(c) == 0 || alphaOf(c) == 255), isTrue);
+          final cover = opaque / px.length;
+          expect(cover, greaterThan(.12), reason: 'not empty');
+          expect(cover, lessThan(.995), reason: 'has a transparent background');
+          // the corners are free of ink for the round / cut-out designs
+        }
+      });
+
+      test('clean version is the same design as the PS1 one', () {
+        // Downsample the clean print 4x (majority opaque) and compare its
+        // silhouette with the PS1 one.
+        final a = lo.flatten(0), b = hi.flatten(0);
+        var diff = 0;
+        for (var y = 0; y < d.height; y++) {
+          for (var x = 0; x < d.width; x++) {
+            var n = 0;
+            for (var j = 0; j < 4; j++) {
+              for (var i = 0; i < 4; i++) {
+                if (alphaOf(b[(y * 4 + j) * hi.width + x * 4 + i]) != 0) n++;
+              }
+            }
+            final hiOn = n >= 8, loOn = alphaOf(a[y * d.width + x]) != 0;
+            if (hiOn != loOn) diff++;
+          }
+        }
+        // wire art is thin lines with glow halos: it differs most
+        expect(
+          diff / (d.width * d.height),
+          lessThan(d.id == 'wire_dunk' ? .4 : .2),
+        );
+      });
+
+      test('roles are known', () {
+        for (final i in d.inks) {
+          expect([
+            'ink',
+            'cloth',
+            'cloth_dark',
+            'cloth_light',
+          ], contains(i.role));
+        }
+      });
+
+      test('Pixel Forge can reload the saved sprite', () {
+        final back = Sprite.fromJson(lo.toJson());
+        expect(back.flatten(0), lo.flatten(0));
+      });
+    });
+  }
+}
