@@ -56,6 +56,8 @@ dev_dependencies:
     path: ../../packages/character_kit
   integration_test:
     sdk: flutter
+  # GIF writing for the clip tools.
+  image: ^4.13.1
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

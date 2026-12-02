@@ -5,10 +5,12 @@ import 'package:engine3d/engine3d.dart';
 
 import 'animals.dart';
 import 'cast.dart';
+import 'moves_more.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side). Special keys:
 /// 'lift' moves the hips up/down in metres (scaled to the figure's size),
-/// 'rise' in plain metres (flying), and 'sit' (0..1, four legs) drops the
+/// 'rise' in plain metres (flying), 'slide' = (sideways x, forward z) of the
+/// hips in metres scaled like 'lift' (weight shifts, push-ups), and 'sit' (0..1, four legs) drops the
 /// rump to the ground and tilts the body so the front legs still reach it.
 typedef Pose = Map<String, (double, double, double)>;
 
@@ -21,6 +23,7 @@ class Move {
     this.keys, {
     this.loop = true,
     this.rig = 'human',
+    this.levelFeet = false,
   });
   final String id, label;
 
@@ -28,12 +31,17 @@ class Move {
   final String rig;
   final double duration;
   final bool loop;
+
+  /// Turns each foot against its leg's bend (on top of any foot angles in
+  /// the keys) so the soles stay level on the floor: a bent knee does not
+  /// tip the toes into the ground.
+  final bool levelFeet;
   final List<(double, Pose)> keys;
 }
 
 const _arms = {'upperArmL': (0.0, 0.0, 6.0), 'upperArmR': (0.0, 0.0, -6.0)};
 
-const moves = <Move>[
+const _baseMoves = <Move>[
   Move('idle', 'Stand', 2.4, [
     (0, {..._arms, 'chest': (0, 0, 0)}),
     (
@@ -61,6 +69,8 @@ const moves = <Move>[
         'lowerArmR': (-20, 0, 0),
         'spine': (0, 5, 0),
         'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-20, 0, 0),
       },
     ),
     (
@@ -75,6 +85,8 @@ const moves = <Move>[
         'lowerArmL': (-15, 0, 0),
         'lowerArmR': (-15, 0, 0),
         'lift': (0.025, 0, 0),
+        'footL': (-10, 0, 0),
+        'footR': (-38, 0, 0),
       },
     ),
     (
@@ -90,6 +102,8 @@ const moves = <Move>[
         'lowerArmR': (-10, 0, 0),
         'spine': (0, -5, 0),
         'lift': (0, 0, 0),
+        'footL': (-20, 0, 0),
+        'footR': (12, 0, 0),
       },
     ),
     (
@@ -104,6 +118,8 @@ const moves = <Move>[
         'lowerArmL': (-15, 0, 0),
         'lowerArmR': (-15, 0, 0),
         'lift': (0.025, 0, 0),
+        'footL': (-38, 0, 0),
+        'footR': (-10, 0, 0),
       },
     ),
     (
@@ -119,6 +135,8 @@ const moves = <Move>[
         'lowerArmR': (-20, 0, 0),
         'spine': (0, 5, 0),
         'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-20, 0, 0),
       },
     ),
   ]),
@@ -136,6 +154,8 @@ const moves = <Move>[
         'lowerArmR': (-80, 0, 0),
         'spine': (12, 6, 0),
         'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-60, 0, 0),
       },
     ),
     (
@@ -151,6 +171,8 @@ const moves = <Move>[
         'lowerArmR': (-85, 0, 0),
         'spine': (12, 0, 0),
         'lift': (0.06, 0, 0),
+        'footL': (-10, 0, 0),
+        'footR': (-50, 0, 0),
       },
     ),
     (
@@ -166,6 +188,8 @@ const moves = <Move>[
         'lowerArmR': (-80, 0, 0),
         'spine': (12, -6, 0),
         'lift': (0, 0, 0),
+        'footL': (-60, 0, 0),
+        'footR': (12, 0, 0),
       },
     ),
     (
@@ -181,6 +205,8 @@ const moves = <Move>[
         'lowerArmR': (-85, 0, 0),
         'spine': (12, 0, 0),
         'lift': (0.06, 0, 0),
+        'footL': (-50, 0, 0),
+        'footR': (-10, 0, 0),
       },
     ),
     (
@@ -196,6 +222,8 @@ const moves = <Move>[
         'lowerArmR': (-80, 0, 0),
         'spine': (12, 6, 0),
         'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-60, 0, 0),
       },
     ),
   ]),
@@ -246,7 +274,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('dance', 'Dance', 1.6, [
+  Move('dance', 'Dance', 1.6, levelFeet: true, [
     (
       0,
       {
@@ -316,6 +344,8 @@ const moves = <Move>[
         'lowerLegL': (80, 0, 0),
         'lowerLegR': (80, 0, 0),
         'spine': (20, 0, 0),
+        'footL': (-35, 0, 0),
+        'footR': (-35, 0, 0),
         'upperArmL': (40, 0, 10),
         'upperArmR': (40, 0, -10),
       },
@@ -328,6 +358,8 @@ const moves = <Move>[
         'upperArmR': (0, 0, -160),
         'lowerLegL': (20, 0, 0),
         'lowerLegR': (20, 0, 0),
+        'footL': (35, 0, 0),
+        'footR': (35, 0, 0),
       },
     ),
     (
@@ -339,6 +371,8 @@ const moves = <Move>[
         'lowerLegL': (55, 0, 0),
         'lowerLegR': (55, 0, 0),
         'spine': (12, 0, 0),
+        'footL': (-25, 0, 0),
+        'footR': (-25, 0, 0),
       },
     ),
     (1.1, {..._arms}),
@@ -904,7 +938,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('bounce', 'Bounce to the beat', 0.7, [
+  Move('bounce', 'Bounce to the beat', 0.7, levelFeet: true, [
     (
       0.0,
       {
@@ -1161,7 +1195,7 @@ const moves = <Move>[
   ]),
   // ---- Dances for the music videos (loops of 2 or 4 beats at 86 BPM;
   // actions can speed them to the song's tempo with Action.rate). ----
-  Move('twoStep', 'Two-step', 1.4, [
+  Move('twoStep', 'Two-step', 1.4, levelFeet: true, [
     (
       0,
       {
@@ -1365,7 +1399,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('armWave', 'Arm wave', 1.4, [
+  Move('armWave', 'Arm wave', 1.4, levelFeet: true, [
     (
       0,
       {
@@ -1417,7 +1451,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('fistPump', 'Fist pump', 0.7, [
+  Move('fistPump', 'Fist pump', 0.7, levelFeet: true, [
     (
       0,
       {
@@ -1449,7 +1483,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('sway', 'Sway', 2.8, [
+  Move('sway', 'Sway', 2.8, levelFeet: true, [
     (
       0,
       {
@@ -1481,7 +1515,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('stomp', 'Stomp', 1.4, [
+  Move('stomp', 'Stomp', 1.4, levelFeet: true, [
     (
       0,
       {
@@ -1545,7 +1579,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('shimmy', 'Shimmy', 0.7, [
+  Move('shimmy', 'Shimmy', 0.7, levelFeet: true, [
     (
       0,
       {
@@ -1656,7 +1690,7 @@ const moves = <Move>[
       },
     ),
   ]),
-  Move('clapHigh', 'Clap overhead', 1.4, [
+  Move('clapHigh', 'Clap overhead', 1.4, levelFeet: true, [
     (
       0,
       {
@@ -1707,6 +1741,10 @@ const moves = <Move>[
   ]),
 ];
 
+/// Every human move: the keyframed ones above and the new ones in
+/// moves_more.dart.
+final moves = <Move>[..._baseMoves, ...moreMoves];
+
 /// Moves for a skeleton kind.
 List<Move> movesFor(String rig) => switch (rig) {
   'quad' => quadMoves,
@@ -1749,8 +1787,19 @@ AnimationClip buildClip(Move m, Character c) {
     return out;
   }
 
-  final keys = [for (final k in m.keys) (k.$1, expand(k.$2))];
-  const special = {'lift', 'rise', 'sit'};
+  Pose level(Pose k) {
+    if (!m.levelFeet) return k;
+    final out = Map.of(k);
+    for (final side in ['L', 'R']) {
+      final sum = (k['upperLeg$side']?.$1 ?? 0) + (k['lowerLeg$side']?.$1 ?? 0);
+      final f = out['foot$side'] ?? (0.0, 0.0, 0.0);
+      out['foot$side'] = (f.$1 - sum, f.$2, f.$3);
+    }
+    return out;
+  }
+
+  final keys = [for (final k in m.keys) (k.$1, level(expand(k.$2)))];
+  const special = {'lift', 'rise', 'sit', 'slide'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
   final hips = c.joints['hips']!;
@@ -1778,7 +1827,12 @@ AnimationClip buildClip(Move m, Character c) {
           (k['lift']?.$1 ?? 0) * size +
           (k['rise']?.$1 ?? 0) -
           (k['sit']?.$1 ?? 0) * c.clearance;
-      values.setAll(i * 3, [restHips.x, restHips.y + lift, restHips.z]);
+      final slide = k['slide'];
+      values.setAll(i * 3, [
+        restHips.x + (slide?.$1 ?? 0) * size,
+        restHips.y + lift,
+        restHips.z + (slide?.$2 ?? 0) * size,
+      ]);
     }
     channels.add(Channel(hips, AnimPath.translation, times, values));
   }
