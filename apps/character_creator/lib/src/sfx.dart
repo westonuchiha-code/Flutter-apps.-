@@ -57,6 +57,8 @@ class Sfx {
   bool enabled;
   final bool _silent;
   final _sources = <Blip, AudioSource>{};
+  final _lastPlayed = <Blip, DateTime>{};
+  final _playing = <SoundHandle>[];
   AudioSource? _theme;
   SoundHandle? _music;
   bool _starting = false, _ready = false, _failed = false;
@@ -77,9 +79,12 @@ class Sfx {
         }
       }
       try {
+        // (In memory, not streamed from disk: the creator is the only app
+        // that streamed, and the only one whose window closed on Windows
+        // under heavy use. About 16 MB decoded.)
         _theme = await s.loadAsset(
           'assets/sound/creator_theme.mp3',
-          mode: LoadMode.disk,
+          mode: LoadMode.memory,
         );
       } catch (_) {}
       _ready = true;
@@ -99,8 +104,19 @@ class Sfx {
     }
     final src = _sources[b];
     if (src == null) return;
+    // Mashed buttons: the same sound at most every 45 ms, and only a few
+    // at once (older ones are cut), so voices never pile up.
+    final now = DateTime.now();
+    final last = _lastPlayed[b];
+    if (last != null && now.difference(last).inMilliseconds < 45) return;
+    _lastPlayed[b] = now;
     try {
-      SoLoud.instance.play(src, volume: 0.6);
+      final s = SoLoud.instance;
+      _playing.removeWhere((h) => !s.getIsValidVoiceHandle(h));
+      while (_playing.length >= 6) {
+        s.stop(_playing.removeAt(0));
+      }
+      _playing.add(s.play(src, volume: 0.6));
     } catch (_) {}
   }
 

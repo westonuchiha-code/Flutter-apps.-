@@ -58,6 +58,9 @@ jobs:
           "PAD_INPUT_SDL3=$(Join-Path $dir 'SDL3.dll')" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Chaos run
         run: flutter test integration_test/chaos_test.dart -d windows --reporter expanded
+      - name: Every outfit, fast
+        if: ${{ !cancelled() }}
+        run: flutter test integration_test/outfits_test.dart -d windows --reporter expanded
 
   creator-dpad:
     name: Character Creator d-pad reaches every option
