@@ -3,7 +3,7 @@
 Made with the Character Creator's own randomiser (`tool/random_cast_test.dart`,
 seeds in `index.json`), PS1 look.
 
-- `NN_name.glb`: glTF binary, one skinned mesh on Puppet Stage's skeleton
+- `NN_name.glb`: glTF binary, skinned meshes on Puppet Stage's skeleton
   (same joint names as every Character Creator export), 2 textures
   (body page + face), about 800-1150 triangles, no animations included.
   Units are metres, feet at y = 0, facing +Z.
