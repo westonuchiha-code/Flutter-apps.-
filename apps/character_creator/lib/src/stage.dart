@@ -65,6 +65,8 @@ class StageCam extends OrbitCam {
   /// whole-body shots stay as they are, closer ones follow the part at
   /// once, and a zoom or a turn of the user's is kept.
   void fit(FacetSpec s, {double? reference}) {
+    // (A whole-body frame shorter than the character would cut it off.)
+    if (reference != null && !(reference >= s.height)) reference = s.height;
     final first = _spec == null;
     final same = !first && reference != null && reference == _ref;
     _spec = s;
@@ -189,6 +191,16 @@ class StageCam extends OrbitCam {
     pitch += (_gPitch - pitch) * a;
     dist += (_gDist - dist) * a;
     y += (_gY - y) * a;
+    // (A broken number would point the camera nowhere: frame again.)
+    if (!(yaw + pitch + dist + y + _gYaw + _gPitch + _gDist + _gY).isFinite ||
+        dist <= 0) {
+      _gYaw = _orbitBase = 0;
+      _gPitch = 0;
+      _gDist = _aimDist = 4.2;
+      _gY = _aimY = 0.85;
+      go(shot, keepYaw: true);
+      _snap();
+    }
   }
 
   /// Width over height of the view (a narrow one moves back to fit).
@@ -254,6 +266,9 @@ class CharacterStageState extends State<CharacterStage>
   CharacterDesign? _built;
   FacetLook? _builtLook;
   bool _building = false;
+
+  /// The last build failed (the character before it stays up).
+  bool _failed = false;
   double _time = 0;
   Duration _last = Duration.zero;
 
@@ -418,7 +433,9 @@ class CharacterStageState extends State<CharacterStage>
         }
       }
     } catch (e, st) {
+      // (The last character stays up; a plain line says this one failed.)
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+      if (mounted) setState(() => _failed = true);
     } finally {
       _building = false;
       GraphicsSafety.stageBusy(false);
@@ -427,17 +444,24 @@ class CharacterStageState extends State<CharacterStage>
 
   void _swap(FacetCharacter c) {
     final old = _char;
+    // (The new one goes on stage first: nothing that goes wrong letting
+    // go of the old one can leave the stage empty.)
+    _scene.root.add(c.root);
+    _char = c;
+    _failed = false;
     if (old != null) {
       _scene.root.children.remove(old.root);
       // (Its pictures may be in a frame the driver is still drawing:
       // dispose() hands them to engine3d's ImageReleaser, which lets go
       // only seconds and frames later. Forgetting the shaders made from
       // them is late the same way.)
-      old.dispose();
+      try {
+        old.dispose();
+      } catch (e, st) {
+        FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+      }
       _renderer.clearCache();
     }
-    _scene.root.add(c.root);
-    _char = c;
     _rig = Character(
       'human',
       c.root,
@@ -596,7 +620,9 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
+  Widget build(BuildContext context) => RepaintBoundary(child: _build(context));
+
+  Widget _build(BuildContext context) => Listener(
     behavior: HitTestBehavior.opaque,
     onPointerDown: (e) {
       _pointers[e.pointer] = e.localPosition;
@@ -660,8 +686,18 @@ class CharacterStageState extends State<CharacterStage>
         if (_char == null)
           Center(
             child: Text(
-              'LOADING…',
+              _failed ? 'COULDN\'T BUILD THIS CHARACTER' : 'LOADING…',
+              textAlign: TextAlign.center,
               style: Cc.head(22, color: widget.light ? Cc.night : Cc.dim),
+            ),
+          )
+        else if (_failed)
+          Align(
+            alignment: const Alignment(0, 0.92),
+            child: Text(
+              'Couldn\'t build that change; showing the last one.',
+              textAlign: TextAlign.center,
+              style: Cc.head(14, color: widget.light ? Cc.night : Cc.dim),
             ),
           ),
       ],

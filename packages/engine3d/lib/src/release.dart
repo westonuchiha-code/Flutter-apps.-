@@ -56,11 +56,40 @@ class ImageReleaser {
   /// Disposed so far (for tests and logs).
   int disposed = 0;
 
-  /// Disposes [image] later (null is ignored).
+  /// Handles waiting here (each is disposed once, however often it is
+  /// let go).
+  final _images = Set<ui.Image>.identity();
+
+  /// Disposes [image] later (null, an image already waiting here and,
+  /// with asserts on, one already disposed are ignored).
   void releaseImage(ui.Image? image) {
-    if (image == null || image.debugDisposed) return;
+    if (image == null || isDisposed(image) || !_images.add(image)) return;
     final b = image.width * image.height * 4;
-    _add(_Held(image.dispose, b, clock(), _frames));
+    _add(
+      _Held(
+        () {
+          _images.remove(image);
+          if (!isDisposed(image)) image.dispose();
+        },
+        b,
+        clock(),
+        _frames,
+      ),
+    );
+  }
+
+  /// Whether [image] is known to be disposed. Only debug builds can
+  /// tell: [ui.Image.debugDisposed] throws a StateError in profile and
+  /// release builds, so it is read only inside an assert (false there).
+  /// (Reading it directly made every release build's character and option
+  /// pictures fail: the first picture let go threw.)
+  static bool isDisposed(ui.Image image) {
+    var disposed = false;
+    assert(() {
+      disposed = image.debugDisposed;
+      return true;
+    }());
+    return disposed;
   }
 
   /// Disposes [shader] later.
@@ -116,6 +145,7 @@ class ImageReleaser {
       disposed++;
     }
     _queue.clear();
+    _images.clear();
     _bytes = 0;
   }
 

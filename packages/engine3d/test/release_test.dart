@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -105,5 +106,41 @@ void main() {
     final r = ImageReleaser.instance..flushAll();
     renderer.clearCache();
     expect(r.pending, 0);
+  });
+
+  test('an image let go twice is disposed once', () {
+    var now = DateTime(2026);
+    final r = ImageReleaser(clock: () => now)
+      ..budgetBytes = 0
+      ..minFrames = 0;
+    final a = _image(4, 4);
+    r.releaseImage(a);
+    r.releaseImage(a);
+    expect(r.pending, 1);
+    now = now.add(const Duration(seconds: 3));
+    r.frame();
+    expect(a.debugDisposed, isTrue);
+    expect(r.disposed, 1);
+  });
+
+  // Image.debugDisposed throws in profile and release builds (asserts
+  // off): read straight, it made every release build's 3D pictures fail.
+  test('debugDisposed is read only inside asserts in the engine', () {
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i].trim();
+        if (line.startsWith('//') || !line.contains('.debugDisposed')) {
+          continue;
+        }
+        final before = lines.sublist((i - 3).clamp(0, i), i).join('\n');
+        expect(
+          before.contains('assert('),
+          isTrue,
+          reason: '${f.path}:${i + 1} reads debugDisposed outside an assert',
+        );
+      }
+    }
   });
 }

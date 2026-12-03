@@ -58,7 +58,39 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP "SDL3"
           Expand-Archive $zip -DestinationPath $dir -Force
           "PAD_INPUT_SDL3=$(Join-Path $dir 'SDL3.dll')" | Out-File -FilePath $env:GITHUB_ENV -Append
+      # The character and the option pictures really show (pixels read
+      # back), in Normal and Gentle graphics: in a debug build, then in a
+      # profile build (asserts off, like the owner's release builds; a
+      # debug-only call once blanked every 3D picture there). flutter drive
+      # on desktop can't report the test's result, so result.txt is read.
+      - name: Character visible (debug)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "visible\debug"
+          flutter test integration_test/visible_test.dart -d windows --reporter expanded --dart-define=VIS_DIR=$dir
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = Get-Content (Join-Path $dir "result.txt") -Raw
+          $r
+          if (-not $r.StartsWith("PASS")) { "::error::Character not visible (debug)"; exit 1 }
+      - name: Character visible (profile)
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "visible\profile"
+          flutter drive --profile -d windows --driver=test_driver/integration_test.dart --target=integration_test/visible_test.dart --dart-define=VIS_DIR=$dir
+          $f = Join-Path $dir "result.txt"
+          if (-not (Test-Path $f)) { "::error::The visible test wrote no result (profile)"; exit 1 }
+          $r = Get-Content $f -Raw
+          $r
+          if (-not $r.StartsWith("PASS")) { "::error::Character not visible (profile)"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: creator-visible-shots
+          path: ${{ runner.temp }}/visible
+          if-no-files-found: ignore
       - name: Chaos run
+        if: ${{ !cancelled() }}
         run: flutter test integration_test/chaos_test.dart -d windows --reporter expanded
       - name: Every outfit, fast
         if: ${{ !cancelled() }}

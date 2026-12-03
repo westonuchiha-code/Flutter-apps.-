@@ -48,6 +48,9 @@ class TextureCache {
   /// Uploads in flight at most (0: no limit).
   int maxUploads = 0;
 
+  /// The longest an upload waits for [maxUploads] before it goes anyway.
+  Duration maxWait = const Duration(seconds: 2);
+
   /// A pause after each upload before the next may start.
   Duration uploadGap = Duration.zero;
 
@@ -104,10 +107,18 @@ class TextureCache {
 
   Future<ui.Image> _throttled(Uint32List argb, int width, int height) async {
     if (maxUploads > 0) {
-      while (_running >= maxUploads) {
+      // (The limit only slows uploads down: one that waited [maxWait] goes
+      // anyway, so an upload that never finishes can't hold up the rest.)
+      final waited = Stopwatch()..start();
+      while (_running >= maxUploads && waited.elapsed < maxWait) {
         final wait = Completer<void>();
         _queue.add(wait);
-        await wait.future;
+        await wait.future.timeout(
+          maxWait - waited.elapsed,
+          onTimeout: () {
+            _queue.remove(wait);
+          },
+        );
       }
     }
     _running++;
