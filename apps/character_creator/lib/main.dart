@@ -1,5 +1,10 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:app_shell/app_shell.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'src/home.dart';
 import 'src/render.dart';
@@ -25,6 +30,13 @@ const musicVolumeSetting = SliderSetting(
   divisions: 10,
 );
 
+const fullscreenSetting = BoolSetting(
+  key: 'fullscreen',
+  title: 'Full screen',
+  subtitle: 'Fill the screen (F11 switches it on the PC)',
+  defaultValue: true,
+);
+
 const appConfig = AppShellConfig(
   id: 'character_creator',
   name: 'Character Creator',
@@ -34,15 +46,31 @@ const appConfig = AppShellConfig(
       'a live 3D preview, saved to the Asset Locker for the other apps.',
   accent: Color(0xFFFF7A1A),
   defaultThemeMode: ThemeMode.dark,
-  settings: [menuSoundsSetting, musicSetting, musicVolumeSetting],
+  settings: [
+    fullscreenSetting,
+    menuSoundsSetting,
+    musicSetting,
+    musicVolumeSetting,
+  ],
 );
 
-void main() => runShellApp(appConfig, (_) => const CreatorApp());
+void main() =>
+    runShellApp(appConfig, (_) => const CreatorApp(manageWindow: true));
 
 /// The creator with its services: models built in the background, the
 /// option pictures, the menu sounds.
 class CreatorApp extends StatefulWidget {
-  const CreatorApp({super.key, this.factory, this.thumbs, this.sfx, this.home});
+  const CreatorApp({
+    super.key,
+    this.factory,
+    this.thumbs,
+    this.sfx,
+    this.home,
+    this.manageWindow = false,
+  });
+
+  /// Full screen and the F11 key (the real app; tests leave the window be).
+  final bool manageWindow;
   final ModelFactory? factory;
   final ThumbCache? thumbs;
   final Sfx? sfx;
@@ -59,15 +87,43 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
   late final ThumbCache thumbs = widget.thumbs ?? ThumbCache(factory);
   Sfx? _sfx;
 
+  bool? _full;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.manageWindow) HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  bool _onKey(KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.f11) {
+      return false;
+    }
+    final settings = Shell.of(context).settings;
+    settings.set(fullscreenSetting, !settings.get(fullscreenSetting));
+    return true;
+  }
+
+  /// Fills the screen: a borderless full-screen window on the PC, the
+  /// system bars hidden on Android (a swipe brings them back for a moment).
+  Future<void> _applyFullscreen(bool full) async {
+    try {
+      if (Platform.isWindows || Platform.isLinux) {
+        await windowManager.ensureInitialized();
+        await windowManager.setFullScreen(full);
+      } else if (Platform.isAndroid) {
+        await SystemChrome.setEnabledSystemUIMode(
+          full ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        );
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (widget.manageWindow) HardwareKeyboard.instance.removeHandler(_onKey);
     _sfx?.setMusic(false, 0);
     super.dispose();
   }
@@ -85,6 +141,11 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
     super.didChangeDependencies();
     final settings = Shell.of(context).settings;
     _sfx ??= widget.sfx ?? Sfx();
+    final full = settings.get(fullscreenSetting);
+    if (widget.manageWindow && full != _full) {
+      _full = full;
+      unawaited(_applyFullscreen(full));
+    }
     _sfx!.enabled = settings.get(menuSoundsSetting);
     _sfx!.setMusic(
       settings.get(musicSetting),
