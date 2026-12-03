@@ -241,6 +241,11 @@ class FacetHead {
     this.browColor,
     this.marks = const [],
     this.markColor,
+    this.eyeTilt = 0,
+    this.browY = 0,
+    this.browGap = 0,
+    this.browSize = 1,
+    this.mouthSize = 1,
     double? noseY,
   }) : noseY = noseY ?? eyeY - eyeH * 0.72;
 
@@ -252,6 +257,10 @@ class FacetHead {
   final EyeStyle eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
   final bool freckles, lashes, ears;
+
+  /// Placement of the painted parts (see `FaceDesign`): the eyes turned,
+  /// the brows lifted, moved apart and scaled, the mouth scaled.
+  final double eyeTilt, browY, browGap, browSize, mouthSize;
 
   /// The sides and back of the head take a painted picture of their own
   /// (hairline round the ear, sideburns, nape) instead of plain colour.

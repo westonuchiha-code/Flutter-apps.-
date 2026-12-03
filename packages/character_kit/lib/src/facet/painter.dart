@@ -38,6 +38,50 @@ class Painter {
   double get w => _w;
   double get h => _h;
 
+  // A turn and a scale about a point, for what is drawn until [place]
+  // is called again with nothing.
+  bool _placed = false;
+  double _px = 0, _py = 0, _cos = 1, _sin = 0, _inv = 1;
+
+  /// Draws what follows turned by [angle] (radians, clockwise on the
+  /// page) and [scale] times the size about ([x], [y]); with no
+  /// arguments, as it is again. (Shapes only: [texels] are not placed.)
+  void place([double x = 0, double y = 0, double angle = 0, double scale = 1]) {
+    _placed = angle != 0 || scale != 1;
+    _px = x;
+    _py = y;
+    _cos = math.cos(angle);
+    _sin = math.sin(angle);
+    _inv = 1 / scale;
+  }
+
+  /// Where the drawing's point is for the page's point ([x], [y]).
+  (double, double) _back(double x, double y) {
+    final dx = (x - _px) * _inv, dy = (y - _py) * _inv;
+    return (_px + dx * _cos + dy * _sin, _py - dx * _sin + dy * _cos);
+  }
+
+  /// The page's box round the drawing's box.
+  (double, double, double, double) _box(
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+  ) {
+    if (!_placed) return (x0, y0, x1, y1);
+    var ax = double.infinity, ay = double.infinity;
+    var bx = -double.infinity, by = -double.infinity;
+    for (final (x, y) in [(x0, y0), (x1, y0), (x0, y1), (x1, y1)]) {
+      final dx = (x - _px) / _inv, dy = (y - _py) / _inv;
+      final fx = _px + dx * _cos - dy * _sin, fy = _py + dx * _sin + dy * _cos;
+      ax = math.min(ax, fx);
+      ay = math.min(ay, fy);
+      bx = math.max(bx, fx);
+      by = math.max(by, fy);
+    }
+    return (ax, ay, bx, by);
+  }
+
   /// Draw inside [r] from now on.
   void region(TexRect r) {
     _ox = r.x;
@@ -70,6 +114,14 @@ class Painter {
     double dither = 1,
     double opacity = 1,
   }) {
+    if (_placed) {
+      final inner = inside;
+      inside = (x, y) {
+        final (bx, by) = _back(x, y);
+        return bx >= x0 && bx <= x1 && by >= y0 && by <= y1 && inner(bx, by);
+      };
+      (x0, y0, x1, y1) = _box(x0, y0, x1, y1);
+    }
     final ax = ((_ox + math.max(0, x0)) * scale).floor(),
         ay = ((_oy + math.max(0, y0)) * scale).floor(),
         bx = ((_ox + math.min(_w, x1)) * scale).ceil(),
@@ -111,6 +163,17 @@ class Painter {
     int levels = 4,
     double max = 1,
   }) {
+    if (_placed) {
+      final inner = amount;
+      final bx0 = x0, by0 = y0, bx1 = x1, by1 = y1;
+      amount = (x, y) {
+        final (bx, by) = _back(x, y);
+        return bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1
+            ? inner(bx, by)
+            : 0;
+      };
+      (x0, y0, x1, y1) = _box(x0, y0, x1, y1);
+    }
     final ax = ((_ox + math.max(0, x0)) * scale).floor(),
         ay = ((_oy + math.max(0, y0)) * scale).floor(),
         bx = ((_ox + math.min(_w, x1)) * scale).ceil(),
@@ -166,6 +229,17 @@ class Painter {
     double y1,
     int? Function(double x, double y) color,
   ) {
+    if (_placed) {
+      final inner = color;
+      final bx0 = x0, by0 = y0, bx1 = x1, by1 = y1;
+      color = (x, y) {
+        final (bx, by) = _back(x, y);
+        return bx >= bx0 && bx <= bx1 && by >= by0 && by <= by1
+            ? inner(bx, by)
+            : null;
+      };
+      (x0, y0, x1, y1) = _box(x0, y0, x1, y1);
+    }
     final ax = ((_ox + math.max(0, x0)) * scale).floor(),
         ay = ((_oy + math.max(0, y0)) * scale).floor(),
         bx = ((_ox + math.min(_w, x1)) * scale).ceil(),

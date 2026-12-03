@@ -92,6 +92,11 @@ class FaceDesign {
     this.browColor,
     this.marks = const [],
     this.markColor,
+    this.eyeTilt = 0,
+    this.browY = 0,
+    this.browGap = 0,
+    this.browSize = 1,
+    this.mouthSize = 1,
   });
 
   /// What is drawn under the eyes, and how their highlights are drawn
@@ -134,6 +139,30 @@ class FaceDesign {
   final double? noseY;
   final bool freckles, lashes, ears;
 
+  /// Where the parts are placed, beyond the measures above (all at rest
+  /// by default; [placementRanges] has what each may be). [eyeTilt]
+  /// turns the eyes (above 0 their outer corners go up; 1 is about 20
+  /// degrees). [browY] lifts the brows and [browGap] moves them apart
+  /// (head heights), [browSize] scales their length. [mouthSize] scales
+  /// the mouth.
+  final double eyeTilt, browY, browGap, browSize, mouthSize;
+
+  /// The least and most each placement number may be (by JSON key);
+  /// [FaceDesign.fromJson] keeps to them.
+  static const placementRanges = <String, (double, double)>{
+    'eyeTilt': (-1, 1),
+    'browY': (-0.04, 0.06),
+    'browGap': (-0.03, 0.04),
+    'browSize': (0.7, 1.4),
+    'mouthSize': (0.6, 1.5),
+  };
+
+  /// This face with every placement number back at rest.
+  FaceDesign get unplaced => FaceDesign.fromJson({
+    for (final e in toJson().entries)
+      if (!placementRanges.containsKey(e.key)) e.key: e.value,
+  });
+
   factory FaceDesign.of(FacetHead h) => FaceDesign(
     eyes: h.eyePart ?? h.eyes.name,
     under: h.underEye,
@@ -152,6 +181,11 @@ class FaceDesign {
     browColor: h.browColor,
     marks: h.marks,
     markColor: h.markColor,
+    eyeTilt: h.eyeTilt,
+    browY: h.browY,
+    browGap: h.browGap,
+    browSize: h.browSize,
+    mouthSize: h.mouthSize,
     eyeY: h.eyeY,
     eyeGap: h.eyeGap,
     eyeW: h.eyeW,
@@ -206,12 +240,22 @@ class FaceDesign {
     if (browColor != null) 'browColor': browColor,
     if (marks.isNotEmpty) 'marks': marks,
     if (markColor != null) 'markColor': markColor,
+    if (eyeTilt != 0) 'eyeTilt': eyeTilt,
+    if (browY != 0) 'browY': browY,
+    if (browGap != 0) 'browGap': browGap,
+    if (browSize != 1) 'browSize': browSize,
+    if (mouthSize != 1) 'mouthSize': mouthSize,
   };
 
   factory FaceDesign.fromJson(Object? j) {
     const d = FaceDesign();
     if (j is! Map) return d;
     double v(String k, double or) => (j[k] as num?)?.toDouble() ?? or;
+    double placed(String k, double or) {
+      final (lo, hi) = placementRanges[k]!;
+      return v(k, or).clamp(lo, hi).toDouble();
+    }
+
     bool b(String k, bool or) => j[k] is bool ? j[k] as bool : or;
     return FaceDesign(
       eyes: j['eyes'] is String ? j['eyes'] as String : d.eyes,
@@ -252,6 +296,11 @@ class FaceDesign {
             if (m is String) m,
       ],
       markColor: j['markColor'] is int ? j['markColor'] as int : null,
+      eyeTilt: placed('eyeTilt', d.eyeTilt),
+      browY: placed('browY', d.browY),
+      browGap: placed('browGap', d.browGap),
+      browSize: placed('browSize', d.browSize),
+      mouthSize: placed('mouthSize', d.mouthSize),
     );
   }
 }
@@ -937,6 +986,11 @@ class CharacterDesign {
         browColor: face.browColor,
         marks: face.marks,
         markColor: face.markColor,
+        eyeTilt: face.eyeTilt,
+        browY: face.browY,
+        browGap: face.browGap,
+        browSize: face.browSize,
+        mouthSize: face.mouthSize,
       ),
       palette: _palette(),
       // A part that is one of the built-in styles is worn as that style;
@@ -1169,6 +1223,11 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       browColor: h.browColor,
       marks: h.marks,
       markColor: h.markColor,
+      eyeTilt: h.eyeTilt,
+      browY: h.browY,
+      browGap: h.browGap,
+      browSize: h.browSize,
+      mouthSize: h.mouthSize,
     ),
     palette: s.palette,
     hair: s.hair,
