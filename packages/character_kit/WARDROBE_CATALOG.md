@@ -795,6 +795,24 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
   - Limit: the loops are thin flat strips and there is no depth buffer, so from behind they show as a line each side of the neck.
 - Outfits `look_white_tee_bucket` (white tee, black wide trousers, black hat, white mask: the faithful one) and `look_lilac_tee_bucket` (lilac tee, tangerine trousers, cobalt hat in lemon thread, hot pink mask).
 - Not built here: the canvas sneakers (the shoes batch is next).
+- Fix after the owner saw it clip through the face: the panel is now laid on the head's own facets (`faceSurface` / `faceCorners` in `body.dart`: jaw, chin and width of any face), a finger clear of them, out over the bridge and tip of the nose however far it stands out, and wrapped round the cheeks nearly to the side of the head; the loops stand clear of the side of the head. The gear piece's depth bias went from 0.02 to 0.025 (still under the hair's). A test holds every corner of it in front of the face on the three base bodies and twelve random ones. Sheet: `apps/puppet_stage/tool/mask_sheet_test.dart` (front, 3/4, side with moods on, clean and PS1).
+
+### Skate shoes (batch 17, built)
+
+Seven shoes from one last (`wardrobe/skate_shoes.dart`: a `_Cut` per shoe says how wide and tall it is, how thick its sole, whether it has a shaft, an arch cut out of the sole, a wheel; each has its own picture). They leave out what trousers hide, like the built sneakers and boots. Five colours each: the upper (`shoe`), a panel (`shoePanel`), the heel and tongue (`shoeHeel`), the sole (`sole`), the laces (`lace`); the three new ones are kept with the gear colours and a shoe paints its own default when they are not set. Side marks are our own: a double arrow, a four-point star. Sheets: `apps/puppet_stage/tool/shoe_sheet_test.dart` (close up, every colourway, on the cast bare-legged and under jeans and track pants).
+
+| Id | What | Triangles (pair) | Colourways |
+|---|---|---|---|
+| `shoe_skate_puffy` | Puffy 90s skate shoe: wide, suede, a wave of leather along the side, punched toe, collar in fat rolls, a pillow of a tongue, fat laces, a stitched cup sole. Star mark. | 152 | Oxblood / cream (the faithful one), slime / grape, sky / tangerine, bubblegum / teal |
+| `shoe_grind_plate` | 90s grind shoe: a thick straight-walled sole with an arch cut out of it (real geometry) and a hard plastic plate in the arch, a mud guard curling over the toe. Double arrow. | 184 | Black / hazard yellow (faithful), ice / hot magenta, forest / safety orange, violet / aqua |
+| `shoe_heel_wheel` | Heel-wheel shoe: a six-sided wheel on an axle under a heel that stands clear of the floor, its well painted on the sole's side; toe cap, heel cup, two racing bars. Star on the heel. | 192 | White / cherry / royal, black / acid lime, lilac / sunflower, teal / coral |
+| `shoe_skate_suede_low` | Suede skate low: slim, a heel cut on a slant in its own colour, mesh let into the quarter, a vulcanized sole with a stripe round it and a toe bumper. Double arrow. | 152 | Pine / mustard (faithful), grape / highlighter, brick / turquoise, butter / cobalt |
+| `shoe_skate_mid` | Skate mid-top: a shaft, toe cap and wing, a pale punched quarter, a padded mesh collar with a checkerboard band under it (the checker trim), laces up the shaft. Star. | 184 | Black / petrol / white (faithful), cream / flame / plum, cobalt / lemon, mint / raspberry |
+| `shoe_runner_chunky_2k` | Chunky 2000s runner: the toe curled well up, quilted ribs over the waist, a flash over the toes, a heel clip, a sculpted wavy midsole with an air window, on pods. Double arrow on the heel. | 152 | Cherry / yolk / slate (faithful), silver / laser blue, ink / volt / ember, peach / jade |
+| `shoe_platform_hi_quilted` | Padded platform hi-top: a tall shaft quilted in ribs, fat ribs down the side, an ankle strap with a star, rope laces, a slab platform in two layers grooved at toe and heel. | 152 | Bone (faithful), hot pink / black, electric blue / orange, moss / lilac |
+
+- Outfits `skate_puffy_jeans` and `track_heel_wheels`.
+- Limits: both shoes of a pair share one mirrored picture, so the mark is on the inside as well as the outside; the grind plate's arch is a notch three facets wide (no curve); the wheel does not turn; the checkerboard is the mid-top's own trim, not an option on the others yet.
 
 ### Queue (from the later references; all our own, none built)
 
@@ -807,14 +825,7 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
   - (Built: the two-tone merch hoodie with sleeve prints, the Juno back panel, the monster in a burst.)
   - (Built: the two ugly-sweater knits.)
   - (Built: the oversized white tee look.)
-- Shoes (14 references in the moodboard's shoes1.txt; real brands' marks there, so our own side marks only, e.g. a double arrow or a star), after the white tee look. Each with contrast panels as colour channels (upper, accent panel, heel, sole, laces), bold colourways, fitting under the jeans and track pants like the built sneakers; a checkerboard heel trim as an option:
-  - A puffy 90s skate shoe: fat padded tongue and collar, chunky cupsole, suede toe and panels, perforated toe.
-  - A 90s grind shoe: a big midsole with a recessed plastic grind plate in the arch.
-  - A heel-wheel shoe: a wheel showing in the heel.
-  - A suede skate low: vulcanized sole with a stripe line, contrast heel and tongue, mesh panels.
-  - A skate mid / hi-top: padded collar, contrast panels.
-  - A chunky 2000s runner: curved sole, stitched layered overlays.
-  - A padded platform hi-top: quilted ribs and a fat lace.
+- (Built: the seven skate shoes, batch 17.)
 - For whoever builds outerwear and casual tops (moodboard batch 5, lines 48 to 50; shapes and styling only, our own colours):
   - A rumpled oversized button shirt with rolled sleeves worn open over a tee, wide cargo trousers with toggled hems, penny loafers, a canvas tote.
   - An 18-look grid of layered Japanese casual outfits: striped knits, oversized coats, waistcoats over long shirts, wide skirts and trousers, flat caps and berets, totes and baskets.

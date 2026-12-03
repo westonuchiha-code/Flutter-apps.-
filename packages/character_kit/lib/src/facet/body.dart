@@ -612,6 +612,56 @@ const earTex = TexRect(5, 0, 6, 7);
   );
 }
 
+/// Where the front of the face of [s] is, [x] metres from its middle at
+/// height [y] (head heights above the chin): the head's own facets (its
+/// jaw and chin widths too; not the nose), in metres. Beyond the side of
+/// the head: the side's depth.
+double faceSurface(FacetSpec s, double x, double y) {
+  final h = s.head, hh = h.height;
+  var i = 0;
+  while (i + 2 < _headRings.length && y > _headRings[i + 1].$1) {
+    i++;
+  }
+  final a = _headRings[i], c = _headRings[i + 1];
+  final t = ((y - a.$1) / (c.$1 - a.$1)).clamp(0.0, 1.0);
+  double kx(int ring) =>
+      h.width * (ring == 0 ? h.chin : (ring == 1 ? h.jaw : 1));
+  double l(double p, double q) => p + (q - p) * t;
+  final front = l(a.$4, c.$4) * hh;
+  final cheekX = l(a.$5 * kx(i), c.$5 * kx(i + 1)) * hh;
+  final cheekZ = l(a.$6, c.$6) * hh;
+  final sideX = l(a.$2 * kx(i), c.$2 * kx(i + 1)) * hh;
+  final sideZ = l(a.$3, c.$3) * hh;
+  final ax = x.abs();
+  final double z;
+  if (ax <= cheekX) {
+    z = front + (cheekZ - front) * (cheekX < 1e-9 ? 0 : ax / cheekX);
+  } else if (ax < sideX) {
+    z = cheekZ + (sideZ - cheekZ) * (ax - cheekX) / (sideX - cheekX);
+  } else {
+    z = sideZ;
+  }
+  return z + s.headZ;
+}
+
+/// The face's corners at height [y] (head heights): how far from the
+/// middle its cheek facet ends, and where the side of the head is.
+(double cheek, double side) faceCorners(FacetSpec s, double y) {
+  final h = s.head, hh = h.height;
+  var i = 0;
+  while (i + 2 < _headRings.length && y > _headRings[i + 1].$1) {
+    i++;
+  }
+  final a = _headRings[i], c = _headRings[i + 1];
+  final t = ((y - a.$1) / (c.$1 - a.$1)).clamp(0.0, 1.0);
+  double kx(int ring) =>
+      h.width * (ring == 0 ? h.chin : (ring == 1 ? h.jaw : 1));
+  return (
+    (a.$5 * kx(i) + (c.$5 * kx(i + 1) - a.$5 * kx(i)) * t) * hh,
+    (a.$2 * kx(i) + (c.$2 * kx(i + 1) - a.$2 * kx(i)) * t) * hh,
+  );
+}
+
 /// The head: a faceted mask with a pointed chin, wide cheeks and a hint of
 /// a nose; its front takes the face picture flat on (like PS1 faces), the
 /// rest a strip of skin and hair colours by height.

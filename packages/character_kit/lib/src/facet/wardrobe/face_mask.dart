@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:engine3d/engine3d.dart';
 
 import '../body.dart';
@@ -17,28 +19,37 @@ const _white = 0xFFFFFFFF;
 
 void _build(FacetBuilder b, FacetSpec s) {
   final h = s.head, hh = h.height;
-  // Rows, in head heights above the chin: under the eyes (higher over
-  // the nose), across the mouth, under the chin.
-  final top = h.eyeY - 0.5 * h.eyeH - 0.035;
-  final rows = [(top, 0.03, 0.0), (top * 0.5, 0.0, 0.03), (0.005, 0.0, -0.045)];
-  const cols = [-1.0, -0.5, 0.0, 0.5, 1.0];
+  // Rows, in head heights above the chin: over the bridge of the nose and under the eyes, the jaw (where
+  // the face's own facets meet, so the cloth lies along them), under
+  // the chin. Columns: the middle, the cheek facets' corners, and most
+  // of the way round to the side of the head: the head's own corners,
+  // so the panel follows any jaw, chin and width.
+  final top = math.max(h.eyeY - 0.5 * h.eyeH - 0.035, 0.2);
+  const pad = 0.034;
+  // (Clear of the nose, however far it stands out.)
+  final nose = math.max(0.05, 0.052 * h.nose + 0.022);
+  final rows = [(top, 0.06, nose), (0.14, 0.0, nose), (-0.02, 0.0, 0.012)];
   final grid = <List<int>>[];
-  // (As wide as the cheeks at every row, narrower under the chin.)
-  final cheek = headOutline(s, top * 0.8).$1;
+  final xs = <List<double>>[];
   for (final (n, (y, lift, bow)) in rows.indexed) {
-    final front = headOutline(s, y).$2;
-    final w = cheek * (n == 2 ? 0.7 : 1);
+    // (Under the chin: as wide as the jaw's middle, tucked under.)
+    final at = n == 2 ? 0.05 : y;
+    final (cheek, side) = faceCorners(s, at);
+    final edge = cheek + (side - cheek) * (n == 2 ? 0.3 : 0.9);
+    final row = [-edge, -cheek, 0.0, cheek, edge];
+    xs.add(row);
     grid.add([
-      for (final f in cols)
+      for (final (k, x) in row.indexed)
         b.vert(
           Vector3(
-            f * w * 0.9,
-            s.chinY + (y + lift * (1 - f.abs())) * hh,
-            // Out from the face, bowed over the nose and mouth, wrapped
-            // back to the cheeks.
-            front +
-                (0.03 + (0.05 + bow) * (1 - f.abs())) * hh -
-                f.abs() * w * 0.5,
+            // (Off the cheeks sideways as well, where it wraps round.)
+            x + (k - 2).sign * (k == 0 || k == 4 ? pad * hh * 0.8 : 0),
+            s.chinY + (y + (k == 2 ? lift : 0)) * hh,
+            // Off the face by a finger, bowed out over the nose and
+            // mouth.
+            faceSurface(s, x, at) +
+                (pad + (k == 2 ? bow : (k == 1 || k == 3 ? bow * 0.3 : 0))) *
+                    hh,
           ),
           _wt,
         ),
@@ -46,23 +57,26 @@ void _build(FacetBuilder b, FacetSpec s) {
   }
   final behind = Vector3(0, s.chinY + top * 0.5 * hh, s.headZ);
   for (var r = 0; r + 1 < rows.length; r++) {
-    for (var k = 0; k + 1 < cols.length; k++) {
+    for (var k = 0; k + 1 < 5; k++) {
+      double u(int row, int col) =>
+          (xs[row][col].abs() / xs[row][4]).clamp(0.0, 1.0).toDouble();
       b.polyFacing(
         [grid[r][k], grid[r][k + 1], grid[r + 1][k + 1], grid[r + 1][k]],
         [
-          _clothT.at(cols[k].abs(), r / 2),
-          _clothT.at(cols[k + 1].abs(), r / 2),
-          _clothT.at(cols[k + 1].abs(), (r + 1) / 2),
-          _clothT.at(cols[k].abs(), (r + 1) / 2),
+          _clothT.at(u(r, k), r / 2),
+          _clothT.at(u(r, k + 1), r / 2),
+          _clothT.at(u(r + 1, k + 1), (r + 1) / 2),
+          _clothT.at(u(r + 1, k), (r + 1) / 2),
         ],
         behind,
       );
     }
   }
-  // The loops: from the panel's side, top and middle, back to the ear.
-  for (final (k, side) in [(cols.length - 1, 1.0), (0, -1.0)]) {
+  // The loops: from the panel's side, top and middle, back round the
+  // ear, standing clear of the side of the head.
+  for (final (k, side) in [(4, 1.0), (0, -1.0)]) {
     final ear = Vector3(
-      side * (headOutline(s, 0.46).$1 + 0.014 * hh),
+      side * (faceCorners(s, 0.3).$2 + 0.03 * hh),
       s.chinY + (top * 0.8) * hh,
       s.headZ - 0.05 * hh,
     );

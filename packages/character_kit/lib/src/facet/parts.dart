@@ -65,6 +65,12 @@ abstract final class ColorChannel {
   static const accent = 'accent', accentShade = 'accentShade', under = 'under';
   static const bottom = 'bottom', bottomShade = 'bottomShade';
   static const shoe = 'shoe', shoeShade = 'shoeShade', sole = 'sole';
+
+  /// A shoe's own second colours (kept in `FacetPalette.gear`): a panel
+  /// of its upper, its heel and tongue, its laces. A shoe paints its own
+  /// default for one that is not set.
+  static const shoePanel = 'shoePanel', shoeHeel = 'shoeHeel', lace = 'lace';
+  static const shoeTrim = [shoePanel, shoeHeel, lace];
   static const sock = 'sock', sockShade = 'sockShade';
   static const outer = 'outer', outerShade = 'outerShade';
   static const trim = 'trim', trimShade = 'trimShade';
@@ -102,6 +108,7 @@ abstract final class ColorChannel {
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,
     hairRoots, jewel, jewel2, jewel3,
     ...gear,
+    ...shoeTrim,
   ];
 }
 

@@ -618,6 +618,95 @@ void main() {
     });
   });
 
+  test('skate shoes: seven cuts from one last, five colours each', () {
+    int spent(CharacterDesign d) =>
+        FacetParts.spent(d.toSpec())[PartSlot.shoes]!;
+    expect(skateShoes.map((p) => p.id), [
+      'shoe_skate_puffy',
+      'shoe_grind_plate',
+      'shoe_heel_wheel',
+      'shoe_skate_suede_low',
+      'shoe_skate_mid',
+      'shoe_runner_chunky_2k',
+      'shoe_platform_hi_quilted',
+    ]);
+    for (final p in skateShoes) {
+      expect(wardrobeParts, contains(p));
+      expect(p.channels, containsAll(ColorChannel.shoeTrim), reason: p.id);
+      expect(p.colorways, hasLength(4), reason: p.id);
+      for (final base in facetBaseDesigns) {
+        final bare = base.copyWith(shoes: p.id);
+        final jeans = wardrobeOutfit('tee_and_jeans')!
+            .on(base)
+            .copyWith(shoes: p.id);
+        expect(bare.validate(), isEmpty, reason: p.id);
+        expect(jeans.validate(), isEmpty, reason: p.id);
+        // Under baggy jeans: the sole and the toe only.
+        expect(trousersCoverShoe(jeans.toSpec()), isTrue);
+        // (Bare legs for Juno; Kei's own trousers cover as much.)
+        expect(
+          spent(jeans),
+          base == junoDesign
+              ? lessThan(spent(bare))
+              : lessThanOrEqualTo(spent(bare)),
+          reason: p.id,
+        );
+        expect(spent(bare), lessThanOrEqualTo(p.budget!), reason: p.id);
+        expect(spent(bare), greaterThanOrEqualTo(70), reason: p.id);
+      }
+      // Each colourway is its own picture on bare legs; a panel, heel or
+      // lace colour alone changes it, and they survive JSON.
+      final pages = <String>{};
+      for (final c in p.colorways) {
+        final d = junoDesign.copyWith(shoes: p.id).withColorway(c);
+        pages.add(FacetModel.build(d.toSpec()).bodyPage.join(','));
+        for (final ch in ColorChannel.shoeTrim) {
+          final other = d.copyWith(colors: {...d.colors, ch: 0xFF00FF7F});
+          expect(
+            FacetModel.build(other.toSpec()).bodyPage,
+            isNot(FacetModel.build(d.toSpec()).bodyPage),
+            reason: '${p.id} $ch',
+          );
+        }
+        final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+        expect(
+          FacetModel.build(back.toSpec()).bodyPage,
+          FacetModel.build(d.toSpec()).bodyPage,
+        );
+      }
+      expect(pages, hasLength(4), reason: p.id);
+    }
+    // A shaft stands taller than a low shoe; the platform is the
+    // thickest sole; the wheel is twenty triangles a shoe.
+    FacetSpec on(String id) => junoDesign.copyWith(shoes: id).toSpec();
+    expect(
+      on('shoe_skate_mid').shoeH,
+      greaterThan(on('shoe_skate_suede_low').shoeH * 1.3),
+    );
+    for (final p in skateShoes) {
+      expect(
+        on('shoe_platform_hi_quilted').soleH,
+        greaterThanOrEqualTo(on(p.id).soleH),
+      );
+    }
+    final wheels = junoDesign.copyWith(shoes: 'shoe_heel_wheel');
+    expect(spent(wheels), 152 + 40);
+    // The wheel stands on the floor, under a heel that is clear of it.
+    final b = FacetBuilder(Tex.page.toDouble());
+    skateShoes[2].build!(b, wheels.toSpec(), 1);
+    final pos = b.build().mesh.positions;
+    var low = 1.0;
+    for (var i = 1; i < pos.length; i += 3) {
+      if (pos[i] < low) low = pos[i];
+    }
+    expect(low, closeTo(0, 1e-6));
+    // Without their own colours set they still paint (defaults).
+    expect(
+      junoDesign.copyWith(shoes: 'shoe_grind_plate').toSpec().palette.gear,
+      isEmpty,
+    );
+  });
+
   group('batch 4: windbreaker, boots, socks', () {
     int shoes(CharacterDesign d) =>
         FacetParts.spent(d.toSpec())[PartSlot.shoes]!;
@@ -1665,6 +1754,32 @@ void sweatsTests() {
         );
         expect(m.triangleCount - bare.triangleCount, 24);
       }
+    }
+    // The mask stands clear of every face: each corner of it is in front
+    // of the head's own facets there (and of the nose).
+    for (final base in [
+      ...facetBaseDesigns,
+      for (var seed = 1; seed <= 12; seed++) CharacterDesign.random(seed),
+    ]) {
+      final s = base.toSpec();
+      final b = FacetBuilder(Tex.gearPage.toDouble());
+      faceMaskParts.first.build!(b, s);
+      final p = b.build().mesh.positions;
+      final hh = s.head.height;
+      var front = -1.0;
+      for (var i = 0; i < p.length; i += 3) {
+        final y = (p[i + 1] - s.chinY) / hh;
+        // (The loops run back to the ears.)
+        if (p[i + 2] < s.headZ + 0.05 * hh) continue;
+        expect(
+          p[i + 2] - faceSurface(s, p[i], y.clamp(0.0, 1.0).toDouble()),
+          greaterThan(0.02 * hh),
+          reason: base.name,
+        );
+        if (p[i + 2] > front) front = p[i + 2];
+      }
+      final tip = faceSurface(s, 0, s.head.noseY) + 0.052 * s.head.nose * hh;
+      expect(front, greaterThan(tip + 0.03 * hh), reason: base.name);
     }
     // The embroidery is on the hat's picture: it differs from the plain
     // bucket hat's.

@@ -832,7 +832,7 @@ class CharacterDesign {
       jewel2Color: colors[ColorChannel.jewel2],
       jewel3Color: colors[ColorChannel.jewel3],
       gear: {
-        for (final ch in ColorChannel.gear)
+        for (final ch in [...ColorChannel.gear, ...ColorChannel.shoeTrim])
           if (colors.containsKey(ch)) ch: colors[ch]!,
       },
       trim: colors[ColorChannel.trim] ?? d.trim,
