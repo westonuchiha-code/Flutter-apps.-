@@ -1,8 +1,7 @@
 /// An item as the Character Creator makes one (a ride: skateboard, bike,
 /// motor scooter): plain data, saved as its own Asset Locker kind.
 ///
-/// (The same classes as apps/character_creator's subject.dart sketched,
-/// with the same JSON; the app can export these instead of its own.)
+/// (apps/character_creator uses these: its subject.dart exports them.)
 library;
 
 /// A decal or sticker placed on an item: a print ([art]) on a [part] (one
@@ -23,6 +22,24 @@ class ItemDecal {
   final String part, art;
   final double u, v, size, turn;
   final bool mirror;
+
+  ItemDecal copyWith({
+    String? part,
+    String? art,
+    double? u,
+    double? v,
+    double? size,
+    double? turn,
+    bool? mirror,
+  }) => ItemDecal(
+    part: part ?? this.part,
+    art: art ?? this.art,
+    u: u ?? this.u,
+    v: v ?? this.v,
+    size: size ?? this.size,
+    turn: turn ?? this.turn,
+    mirror: mirror ?? this.mirror,
+  );
 
   Map<String, Object?> toJson() => {
     'part': part,

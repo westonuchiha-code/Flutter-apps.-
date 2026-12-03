@@ -1,5 +1,6 @@
 // Screenshots (look check) of the creator: desktop 1920×1080, the Retroid
-// Pocket Classic (~450×390 dp) and a phone (390×844 dp), several tabs.
+// Pocket Classic (~450×390 dp) and a phone (390×844 dp), several tabs;
+// names with 'ride' are ride mode (the category and page are the ride's).
 //
 //   flutter test tool/shot_test.dart --dart-define=OUT=/some/dir
 //   (--dart-define=ONLY=desk_hair to take one)
@@ -10,6 +11,8 @@ import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/rides/ride_controller.dart';
+import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -60,6 +63,25 @@ void main() {
     ('phone_hair', phone, 3, 0),
     ('phone_eyes', phone, 2, 0),
     ('phone_top', phone, 4, 0),
+    ('desk_ride_start', desk, 0, 0),
+    ('desk_ride_shape', desk, 1, 0),
+    ('desk_ride_material', desk, 1, 1),
+    ('desk_ride_graphic', desk, 2, 0),
+    ('desk_ride_word', desk, 2, 1),
+    ('desk_ride_grip', desk, 3, 0),
+    ('desk_ride_trucks', desk, 4, 0),
+    ('desk_ride_wheels', desk, 5, 0),
+    ('desk_ride_addons', desk, 6, 0),
+    ('desk_ride_stickers', desk, 6, 1),
+    ('desk_ride_colours', desk, 7, 0),
+    ('retroid_ride_start', retroid, 0, 0),
+    ('retroid_ride_graphic', retroid, 2, 0),
+    ('retroid_ride_trucks', retroid, 4, 0),
+    ('retroid_ride_stickers', retroid, 6, 1),
+    ('phone_ride_shape', phone, 1, 0),
+    ('phone_ride_graphic', phone, 2, 0),
+    ('phone_ride_wheels', phone, 5, 0),
+    ('phone_ride_stickers', phone, 6, 1),
   ]) {
     if (only.isNotEmpty && !only.split(',').contains(name)) continue;
     testWidgets(name, (tester) async {
@@ -72,6 +94,10 @@ void main() {
         return ShellServices.create(appConfig, root: dir);
       }))!;
       final library = CharacterLibrary(services.storage)..loaded = true;
+      final ride = name.contains('ride');
+      final rides = RideLibrary(services.storage)..loaded = true;
+      final rideCtl = ride ? RideController() : null;
+      if (name.endsWith('stickers')) rideCtl!.selectDecal(0);
       await tester.pumpWidget(
         RepaintBoundary(
           key: const Key('s'),
@@ -83,6 +109,9 @@ void main() {
                 library: library,
                 startCategory: cat,
                 startSub: sub,
+                startSubject: ride ? SubjectKind.rides : SubjectKind.character,
+                rideLibrary: rides,
+                rideController: rideCtl,
               ),
             ),
           ),

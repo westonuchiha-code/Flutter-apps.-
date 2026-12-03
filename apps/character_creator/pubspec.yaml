@@ -41,6 +41,8 @@ dependencies:
     path: ../../packages/character_kit
   engine3d:
     path: ../../packages/engine3d
+  ride_kit:
+    path: ../../packages/ride_kit
   pad_input:
     path: ../../packages/pad_input
   path: ^1.9.1
