@@ -211,6 +211,7 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
     final d = y - yoke(l.around(x));
     return d >= 1.3 && d < 2;
   }, c.outerShade);
+  l.backPrint(s, (chest + 8.5 + blouse) / 2 + 1, c.outer);
   // Shade down the sides (over both colours), and the nylon's shine.
   l.tint(
     top,

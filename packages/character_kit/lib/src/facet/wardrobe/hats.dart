@@ -145,6 +145,16 @@ const _yamaKawa = [
 void _paintBucketScript(Painter p, FacetSpec s) =>
     _paintBucketWith(p, s, _yamaKawa);
 
+/// Two struck-out eyes and a w of a nose (Owner Art: the sprayed face).
+const _xEyes = [
+  ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  ['.....', '#.#.#', '#.#.#', '.#.#.', '.....'],
+  ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+];
+
+void _paintBucketXEyes(Painter p, FacetSpec s) =>
+    _paintBucketWith(p, s, _xEyes);
+
 /// The bucket hat's picture: a woven label on its front, or [script]
 /// embroidered there, big, one sign beside the next, a stitched rule
 /// under them.
@@ -240,6 +250,37 @@ const hatBucketScript = AccessoryPart(
     Colorway('Mint, hot pink thread', {
       ColorChannel.hat: 0xFF8FE8C4,
       ColorChannel.hatAccent: 0xFFFF3E9A,
+    }),
+  ],
+);
+
+/// `hat_bucket_x_eyes`: the bucket hat with the sprayed face's two
+/// struck-out eyes and its w of a nose embroidered on the front (Owner
+/// Art).
+const hatBucketXEyes = AccessoryPart(
+  id: 'hat_bucket_x_eyes',
+  slot: PartSlot.head,
+  label: 'Bucket hat, X eyes (Owner Art)',
+  build: _buildBucket,
+  paint: _paintBucketXEyes,
+  hatLine: _bucketLine,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: [
+    Colorway('Spray yellow, black thread', {
+      ColorChannel.hat: 0xFFF2DC3A,
+      ColorChannel.hatAccent: 0xFF16141A,
+    }),
+    Colorway('Bubblegum, cobalt thread', {
+      ColorChannel.hat: 0xFFFF7AC0,
+      ColorChannel.hatAccent: 0xFF1C2FB0,
+    }),
+    Colorway('Black, lime thread', {
+      ColorChannel.hat: 0xFF22222A,
+      ColorChannel.hatAccent: 0xFFC8F03A,
+    }),
+    Colorway('Tangerine, cream thread', {
+      ColorChannel.hat: 0xFFFF7A1E,
+      ColorChannel.hatAccent: 0xFFF8F6EE,
     }),
   ],
 );

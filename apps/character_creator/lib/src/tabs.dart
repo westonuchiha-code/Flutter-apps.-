@@ -91,6 +91,7 @@ final List<Category> categories = [
   Category('outfits', 'Outfits', Icons.style_outlined, [
     SubTab('Looks', Framing.full, _outfits),
     SubTab('Parody', Framing.full, _parody),
+    SubTab('Owner Art', Framing.full, _ownerArt),
   ], Shuffle.clothes),
 ];
 
@@ -1121,6 +1122,9 @@ Widget _outfits(TabCtx ctx) => _page([
   const SectionTitle('One-tap looks'),
   _outfitGrid(ctx, wardrobeOutfits),
 ]);
+
+Widget _ownerArt(TabCtx ctx) =>
+    _page([const SectionTitle('Owner Art'), _outfitGrid(ctx, ownerArtOutfits)]);
 
 Widget _parody(TabCtx ctx) =>
     _page([const SectionTitle('Parody pack'), _outfitGrid(ctx, parodyOutfits)]);

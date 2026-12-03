@@ -30,6 +30,7 @@ final List<FacetPart> wardrobeParts = [
   pantsTrackSidestripe,
   hatBucketSoft,
   hatBucketScript,
+  hatBucketXEyes,
   hatSnapbackFlat,
   hatSnapbackTurned,
   hatBeanieCuff,

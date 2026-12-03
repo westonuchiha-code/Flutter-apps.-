@@ -1495,6 +1495,71 @@ void p3Tests() {
     expect(a.colorOn(ink, 0xFFF4F2EA), a.palette[ink]);
   });
 
+  test('Owner Art is a group of its own, worn on tees, hoodies, jackets', () {
+    final ids = [
+      ...printArtIds,
+      ...allOverIds,
+      ...sleevePrintIds,
+    ].where(isOwnerArtPrint).toSet();
+    expect(ids.length, greaterThan(50));
+    expect(allOverIds.where(isOwnerArtPrint).length, 8);
+    expect(sleevePrintIds.where(isOwnerArtPrint).length, 6);
+    for (final o in wardrobeOutfits) {
+      for (final p in [o.print, o.backPrint, o.allOver, o.sleevePrint]) {
+        expect(isOwnerArtPrint(p), isFalse, reason: o.id);
+      }
+    }
+    final tops = <String>{}, outers = <String>{};
+    for (final o in ownerArtOutfits) {
+      expect(o.id, startsWith('owner_art_'));
+      for (final p in [o.print, o.backPrint, o.allOver, o.sleevePrint]) {
+        if (p != null) expect(ids, contains(p), reason: o.id);
+      }
+      tops.add(o.top);
+      if (o.outer != null) outers.add(o.outer!);
+      for (final who in [junoDesign, keiDesign, boDesign]) {
+        final d = wardrobeOutfit(o.id)!.on(who);
+        expect(d.validate(), isEmpty, reason: o.id);
+        FacetModel.build(d.toSpec());
+      }
+    }
+    expect(tops.length, 4);
+    expect(outers.length, 2);
+    // The hat and the mask.
+    for (final (slot, id) in [
+      (PartSlot.head, 'hat_bucket_x_eyes'),
+      (PartSlot.face, 'mask_face_grin'),
+    ]) {
+      final part = FacetParts.find(slot, id) as AccessoryPart;
+      expect(part.colorways.length, 4);
+      expect(part.label, contains('Owner Art'));
+    }
+  });
+
+  test('a jacket wears a mirrored back print on its own back', () {
+    // Only prints that are the same either way round: an open jacket's
+    // shell is one half and its mirror image.
+    expect(printArt('owner_x_eyes_wide')!.mirrored, isTrue);
+    expect(printArt('owner_marble_stare')!.mirrored, isTrue);
+    expect(printArt('owner_stitch_skull_twins')!.mirrored, isTrue);
+    expect(printArt('owner_spring_head_pet')!.mirrored, isFalse);
+    expect(printArt('monster_lineup_back')!.mirrored, isFalse);
+    final look = wardrobeOutfit('owner_art_wind_x_eyes')!.on(junoDesign);
+    expect(jacketBackArtOf(look.toSpec()), isNotNull);
+    expect(
+      jacketBackArtOf(
+        look.copyWith(backPrint: 'owner_spring_head_pet').toSpec(),
+      ),
+      isNull,
+    );
+    Uint32List page(CharacterDesign d) => FacetModel.build(d.toSpec()).bodyPage;
+    final plain = wardrobeOutfit('track_heel_wheels')!.on(junoDesign);
+    final printed = plain.copyWith(backPrint: 'owner_marble_stare');
+    final other = plain.copyWith(backPrint: 'owner_spring_head_pet');
+    expect(page(printed), isNot(page(plain)));
+    expect(page(other), page(plain));
+  });
+
   test('the parody pack is a group of its own', () {
     expect(parodyPrints.length, 8);
     for (final id in parodyPrints) {
