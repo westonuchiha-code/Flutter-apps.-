@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
+import 'widget_test.dart' show goToRow;
+
 Future<void> _pumpCreator(
   WidgetTester tester, {
   int cat = 0,
@@ -88,23 +90,42 @@ void main() {
     String onStage() =>
         t.widget<CharacterStage>(find.byType(CharacterStage)).move;
     expect(onStage(), StagePlay.rest);
-    final b = find.byKey(const ValueKey('move-runningMan'));
-    expect(t.getSize(b).height, greaterThanOrEqualTo(48));
+    // A row per group of moves; A opens the group's list.
+    final group = moveGroups.firstWhere(
+      (g) => g.$2.any((m) => m.id == 'runningMan'),
+    );
+    await goToRow(t, h, 'moves-${group.$1}');
+    h.handlePad(PadButton.south);
+    await t.pump();
+    final name = moveById('runningMan')!.label;
+    final b = find.text(name).last;
+    await t.ensureVisible(b);
+    await t.pump();
+    expect(
+      t
+          .getSize(find.ancestor(of: b, matching: find.byType(InkWell)).first)
+          .height,
+      greaterThanOrEqualTo(48),
+    );
     await t.tap(b);
     await t.pump();
     expect(onStage(), 'runningMan');
-    // The counted row steps through them all (left and right on a pad).
-    final all = [for (final g in moveGroups) ...g.$2];
-    final at = all.indexWhere((m) => m.id == 'runningMan');
-    expect(find.text('${at + 1}/${all.length}'), findsOneWidget);
-    // A pad: down onto the page, A picks what the cursor is on.
-    h.handlePad(PadButton.down);
-    await t.pump();
-    h.handlePad(PadButton.down);
-    await t.pump();
-    h.handlePad(PadButton.south);
+    expect(h.nav.layer, isNull);
+    // The counted row steps through its group (left and right on a pad).
+    final at = group.$2.indexWhere((m) => m.id == 'runningMan');
+    expect(find.text('${at + 1}/${group.$2.length}'), findsOneWidget);
+    h.handlePad(PadButton.right);
     await t.pump();
     expect(onStage(), isNot('runningMan'));
+    final now = onStage();
+    // In the list the cursor plays each; B goes back to the one on.
+    h.handlePad(PadButton.south);
+    h.handlePad(PadButton.left);
+    await t.pump();
+    expect(onStage(), 'runningMan');
+    h.handlePad(PadButton.east);
+    await t.pump();
+    expect(onStage(), now);
     // A portrait in a pose: the picture is taken, and the move goes on.
     final stage = t.state<CharacterStageState>(find.byType(CharacterStage));
     for (
@@ -150,11 +171,27 @@ void main() {
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     }
-    await _pumpCreator(t, cat: cat, sub: 1, size: const Size(1280, 3000));
-    for (final p in portraitPoses) {
-      expect(find.byKey(ValueKey('pose-${p.id}')), findsOneWidget);
-    }
-    await t.tap(find.byKey(const ValueKey('pose-cheer')));
+    await _pumpCreator(t, cat: cat, sub: 1, size: const Size(1280, 800));
+    final h = t.state<CreatorHomeState>(find.byType(CreatorHome));
+    expect(stagePlay.posing, isTrue);
+    // A opens the poses: a picture of the character in each.
+    h.handlePad(PadButton.south);
+    await t.pump();
+    expect(find.byType(PoseThumb), findsNWidgets(portraitPoses.length));
+    // The cursor tries one on the stage; B goes back.
+    h.handlePad(PadButton.right);
+    await t.pump();
+    expect(stagePlay.held?.id, portraitPoses.first.id);
+    expect(stagePlay.portrait, isNull);
+    h.handlePad(PadButton.east);
+    await t.pump();
+    expect(stagePlay.held, isNull);
+    h.handlePad(PadButton.south);
+    await t.pump();
+    final cheer = find.text('Cheer');
+    await t.ensureVisible(cheer);
+    await t.pump();
+    await t.tap(cheer);
     await t.pump();
     expect(stagePlay.portrait?.move, 'cheer');
     // While the page is open the stage holds the pose still.
@@ -163,12 +200,15 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(t.takeException(), isNull);
-    await t.tap(find.byKey(const ValueKey('pose-stage')));
+    // Left and right step through the poses on the spot.
+    h.handlePad(PadButton.left);
     await t.pump();
-    expect(stagePlay.portrait, isNull);
+    expect(stagePlay.portrait?.id, isNot('cheer'));
+    stagePlay.pose = null;
+    await t.pump();
     // Leaving the page lets the move go on.
     stagePlay.pose = 'kick';
-    t.state<CreatorHomeState>(find.byType(CreatorHome)).goSub(0);
+    h.goSub(0);
     await t.pump();
     expect(stagePlay.portrait?.id, 'kick');
     expect(stagePlay.held, isNull);

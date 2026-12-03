@@ -60,6 +60,10 @@ class CreatorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tells the pages to read again (something beside the design, such
+  /// as which necklace a page works on, changed).
+  void refresh() => notifyListeners();
+
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
@@ -135,7 +139,29 @@ class CreatorController extends ChangeNotifier {
     }
   }
 
+  (Mood?, double, FacetFace?)? _moodWas;
+
+  /// Shows mood [m] without choosing it (a grid's cursor on it).
+  void tryMood(Mood? m) {
+    _moodWas ??= (mood, moodStrength, expression);
+    mood = m;
+    expression = null;
+    notifyListeners();
+  }
+
+  /// Puts back the mood there was before [tryMood].
+  void endMoodTry() {
+    final w = _moodWas;
+    if (w == null) return;
+    _moodWas = null;
+    mood = w.$1;
+    moodStrength = w.$2;
+    expression = w.$3;
+    notifyListeners();
+  }
+
   void showMood(Mood? m, [double strength = 1]) {
+    _moodWas = null;
     mood = m;
     moodStrength = strength;
     expression = null;

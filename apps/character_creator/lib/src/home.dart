@@ -11,13 +11,14 @@ import 'package:pad_input/pad_input.dart';
 import 'catalog.dart';
 import 'controller.dart';
 import 'library.dart';
-import 'pad_core.dart';
 import 'moves_picker.dart';
+import 'pad_core.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
 import 'rides/ride_stage.dart';
 import 'rides/ride_tabs.dart';
+import 'row_panel.dart';
 import 'saves.dart';
 import 'sfx.dart';
 import 'stage.dart';
@@ -83,7 +84,6 @@ class CreatorHomeState extends State<CreatorHome>
   CharacterLibrary? _library;
   final cam = StageCam();
   final _stageKey = GlobalKey<CharacterStageState>();
-  final _panelScroll = ScrollController();
   late final bool _startOnRide = widget.startSubject == SubjectKind.rides;
   late int cat = _startOnRide ? 0 : widget.startCategory;
   late final List<int> _sub = [
@@ -116,7 +116,12 @@ class CreatorHomeState extends State<CreatorHome>
   bool light = false;
   double _split = 0.42;
   final _root = FocusNode(debugLabel: 'creator');
-  final _panelFocus = FocusNode(debugLabel: 'panel', skipTraversal: true);
+
+  /// The page's cursor, its grids and the colour mixer.
+  late final PanelNav nav = PanelNav(sfx: sfx);
+
+  /// Where R3 is in the camera shots (0: the page's own).
+  int _shot = 0;
 
   late final _name = TextEditingController(text: ctl.design.name);
 
@@ -127,6 +132,9 @@ class CreatorHomeState extends State<CreatorHome>
   void initState() {
     super.initState();
     ctl.addListener(_changed);
+    nav.addListener(_redraw);
+    stagePlay.addListener(_redraw);
+    _syncNav();
     cam.go(sub.framing, orbit: sub.orbit);
     startInput();
   }
@@ -143,11 +151,13 @@ class CreatorHomeState extends State<CreatorHome>
   @override
   void dispose() {
     ctl.removeListener(_changed);
+    nav.removeListener(_redraw);
+    stagePlay.removeListener(_redraw);
+    stagePlay.posing = false;
     stopInput();
-    _panelScroll.dispose();
+    nav.dispose();
     _name.dispose();
     _root.dispose();
-    _panelFocus.dispose();
     super.dispose();
   }
 
@@ -165,6 +175,36 @@ class CreatorHomeState extends State<CreatorHome>
     setState(() {});
   }
 
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  /// What a page needs to build its rows.
+  TabCtx get tabCtx => TabCtx(
+    ctl,
+    look,
+    library: _library,
+    onBackView: (_) => cam.go(Framing.back),
+    onLoaded: (name) => savedAs = name,
+    onRename: rename,
+    onRandomAll: () => _randomise(Shuffle.all),
+  );
+
+  /// Points the cursor's memory at the page on show.
+  void _syncNav() {
+    nav.source = () => sub.rows(tabCtx);
+    nav.showPage('${category.id}/${sub.label}');
+    // (The Pose page holds the portrait's pose on the stage.)
+    final posing =
+        subject == SubjectKind.character &&
+        category.id == 'moves' &&
+        sub.label == 'Pose';
+    if (stagePlay.posing != posing) {
+      stagePlay.posing = posing;
+      stagePlay.endTry();
+    }
+  }
+
   bool get _editingName =>
       FocusManager.instance.primaryFocus?.context
           ?.findAncestorWidgetOfExactType<EditableText>() !=
@@ -180,23 +220,28 @@ class CreatorHomeState extends State<CreatorHome>
 
   void goCategory(int i, {int? subIndex}) {
     final n = categories.length;
+    nav.closeLayers();
     setState(() {
       cat = (i % n + n) % n;
       if (subIndex != null) _sub[cat] = subIndex;
     });
-    ctl.endPreview();
-    cam.go(sub.framing, orbit: sub.orbit);
-    sfx.play(Blip.tab);
-    if (_panelScroll.hasClients) _panelScroll.jumpTo(0);
+    _pageChanged();
   }
 
   void goSub(int i) {
     final n = category.subs.length;
+    nav.closeLayers();
     setState(() => _sub[cat] = (i % n + n) % n);
+    _pageChanged();
+  }
+
+  void _pageChanged() {
     ctl.endPreview();
+    stagePlay.endTry();
+    _syncNav();
+    _shot = 0;
     cam.go(sub.framing, orbit: sub.orbit);
     sfx.play(Blip.tab);
-    if (_panelScroll.hasClients) _panelScroll.jumpTo(0);
   }
 
   /// Whether the page has a shuffle of its own (not the Moves pages:
@@ -210,12 +255,30 @@ class CreatorHomeState extends State<CreatorHome>
     sfx.play(Blip.random);
   }
 
-  void _cycleView() {
-    final order = [Framing.full, Framing.face, Framing.back];
-    final i = order.indexOf(cam.shot);
-    cam.go(order[(i + 1) % order.length]);
+  /// The camera shots R3 steps through: the page's own, closer in,
+  /// then the whole body, the face and the back.
+  static const shotNames = ['Page', 'Close', 'Full', 'Face', 'Back'];
+
+  void _goShot(int i) {
+    _shot = i % shotNames.length;
+    switch (_shot) {
+      case 0:
+        cam.go(sub.framing, orbit: sub.orbit);
+      case 1:
+        cam
+          ..go(sub.framing, orbit: sub.orbit)
+          ..zoom(1.6);
+      case 2:
+        cam.go(Framing.full);
+      case 3:
+        cam.go(Framing.face);
+      default:
+        cam.go(Framing.back);
+    }
     setState(() {});
   }
+
+  void _cycleView() => _goShot(_shot + 1);
 
   void _toggleLook() => setState(
     () => look = look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
@@ -227,8 +290,10 @@ class CreatorHomeState extends State<CreatorHome>
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    if (!isPadKey(e.logicalKey)) setInputMode(InputMode.keys);
+    // (A controller's buttons come through PadListener.)
+    if (isPadKey(e.logicalKey)) return KeyEventResult.ignored;
     if (_inText()) return KeyEventResult.ignored;
+    setInputMode(InputMode.keys);
     final k = e.logicalKey;
     final ctrl =
         HardwareKeyboard.instance.isControlPressed ||
@@ -247,21 +312,16 @@ class CreatorHomeState extends State<CreatorHome>
       return KeyEventResult.handled;
     }
     if (ctrl) return KeyEventResult.ignored;
+    if (shift && k == LogicalKeyboardKey.keyR) {
+      _randomise(Shuffle.all);
+      return KeyEventResult.handled;
+    }
+    final b = keyButton(k);
+    if (b != null) {
+      dispatch(b);
+      return KeyEventResult.handled;
+    }
     switch (k) {
-      case LogicalKeyboardKey.keyQ:
-      case LogicalKeyboardKey.pageUp:
-        goCategory(cat - 1);
-      case LogicalKeyboardKey.keyE:
-      case LogicalKeyboardKey.pageDown:
-        goCategory(cat + 1);
-      case LogicalKeyboardKey.bracketLeft:
-        goSub(_sub[cat] - 1);
-      case LogicalKeyboardKey.bracketRight:
-        goSub(_sub[cat] + 1);
-      case LogicalKeyboardKey.keyR:
-        _randomise(shift ? Shuffle.all : null);
-      case LogicalKeyboardKey.keyV:
-        _cycleView();
       case LogicalKeyboardKey.keyP:
         _toggleLook();
       case LogicalKeyboardKey.keyA:
@@ -272,8 +332,6 @@ class CreatorHomeState extends State<CreatorHome>
         cam.zoom(1.15);
       case LogicalKeyboardKey.keyS:
         cam.zoom(1 / 1.15);
-      case LogicalKeyboardKey.home:
-        cam.reset();
       default:
         return KeyEventResult.ignored;
     }
@@ -287,11 +345,9 @@ class CreatorHomeState extends State<CreatorHome>
   @override
   Sfx get inputSfx => sfx;
   @override
-  FocusNode get rootFocus => _root;
+  PanelNav get panelNav => nav;
   @override
-  FocusNode get panelFocus => _panelFocus;
-  @override
-  ScrollController get panelScroll => _panelScroll;
+  int get pageCount => category.subs.length;
   @override
   bool get inputActive => subject == SubjectKind.character;
   @override
@@ -303,9 +359,14 @@ class CreatorHomeState extends State<CreatorHome>
   @override
   void openMenu() => _menu();
   @override
-  void cycleView() => _cycleView();
+  void nextShot() => _cycleView();
   @override
-  void dropPreview() => ctl.endPreview();
+  void pageShot() => _goShot(0);
+  @override
+  void dropPreview() {
+    ctl.endPreview();
+    stagePlay.endTry();
+  }
 
   // ------------------------------------------------------------ actions
 
@@ -475,42 +536,45 @@ class CreatorHomeState extends State<CreatorHome>
       context: context,
       builder: (context) => Theme(
         data: Cc.theme(),
-        child: SimpleDialog(
-          title: Text('MENU', style: Cc.head(22)),
-          children: [
-            for (final (id, icon, label) in [
-              ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
-              ('save', Icons.save_outlined, 'Save character'),
-              ('saves', Icons.collections_bookmark_outlined, 'My saves'),
-              ('load', Icons.folder_open_outlined, 'Load from Asset Locker'),
-              ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
-              ('png', Icons.image_outlined, 'Export picture (.png)'),
-              ('random', Icons.casino_outlined, 'Randomise everything'),
-              ('ride', Icons.skateboarding, 'Make a ride'),
-              (
-                'look',
-                Icons.blur_on,
-                look == FacetLook.ps1 ? 'Clean look' : 'PS1 look',
-              ),
-              (
-                'backdrop',
-                Icons.contrast,
-                light ? 'Dark backdrop' : 'Light backdrop',
-              ),
-              ('settings', Icons.settings_outlined, 'Settings'),
-              ('about', Icons.info_outline, 'About'),
-            ])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, id),
-                child: Row(
-                  children: [
-                    Icon(icon, color: Cc.amber, size: 20),
-                    const SizedBox(width: 12),
-                    Text(label, style: Cc.label(15)),
-                  ],
+        child: PadScope(
+          focusFirst: inputMode == InputMode.pad,
+          child: SimpleDialog(
+            title: Text('MENU', style: Cc.head(22)),
+            children: [
+              for (final (id, icon, label) in [
+                ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
+                ('save', Icons.save_outlined, 'Save character'),
+                ('saves', Icons.collections_bookmark_outlined, 'My saves'),
+                ('load', Icons.folder_open_outlined, 'Load from Asset Locker'),
+                ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
+                ('png', Icons.image_outlined, 'Export picture (.png)'),
+                ('random', Icons.casino_outlined, 'Randomise everything'),
+                ('ride', Icons.skateboarding, 'Make a ride'),
+                (
+                  'look',
+                  Icons.blur_on,
+                  look == FacetLook.ps1 ? 'Clean look' : 'PS1 look',
                 ),
-              ),
-          ],
+                (
+                  'backdrop',
+                  Icons.contrast,
+                  light ? 'Dark backdrop' : 'Light backdrop',
+                ),
+                ('settings', Icons.settings_outlined, 'Settings'),
+                ('about', Icons.info_outline, 'About'),
+              ])
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, id),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: Cc.amber, size: 20),
+                      const SizedBox(width: 12),
+                      Text(label, style: Cc.label(15)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -537,13 +601,17 @@ class CreatorHomeState extends State<CreatorHome>
       case 'backdrop':
         setState(() => light = !light);
       case 'settings':
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PadScope(child: SettingsPage()),
+          ),
+        );
       case 'about':
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const AboutShellPage()));
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PadScope(child: AboutShellPage()),
+          ),
+        );
     }
   }
 
@@ -593,7 +661,7 @@ class CreatorHomeState extends State<CreatorHome>
       cam: cam,
       look: look,
       light: light,
-      move: stagePlay.move,
+      move: stagePlay.shown,
     ),
   );
 
@@ -820,8 +888,8 @@ class CreatorHomeState extends State<CreatorHome>
               tabs: [for (final c in categories) (c.icon, c.label)],
               selected: cat,
               big: big,
-              before: bumper(PadButton.l1, 'Q', -1),
-              after: bumper(PadButton.r1, 'E', 1),
+              before: bumper(PadButton.l2, 'Z', -1),
+              after: bumper(PadButton.r2, 'C', 1),
               onPick: goCategory,
             ),
           ),
@@ -841,40 +909,31 @@ class CreatorHomeState extends State<CreatorHome>
   }
 
   Widget _panel({bool compact = false}) {
-    final ctx = TabCtx(
-      ctl,
-      look,
-      library: _library,
-      onBackView: (_) => cam.go(Framing.back),
-      onLoaded: (name) => savedAs = name,
-    );
+    _syncNav();
     return BevelPanel(
       padding: EdgeInsets.all(compact ? 6 : 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _SubTabStrip(
-                  labels: [for (final s in category.subs) s.label],
-                  selected: _sub[cat],
-                  onPick: goSub,
-                ),
-              ),
-              if (!compact && canShuffle)
-                Tooltip(
-                  message: 'Randomise ${category.label.toLowerCase()}',
-                  child: TextButton.icon(
-                    onPressed: _randomise,
-                    icon: const Icon(Icons.casino_outlined, size: 18),
-                    label: Text(
-                      'Shuffle',
-                      style: Cc.label(13, color: Cc.amber),
+          _pageTabs(
+            labels: [for (final s in category.subs) s.label],
+            selected: _sub[cat],
+            onPick: goSub,
+            mode: inputMode,
+            hint: hint,
+            trailing: compact || !canShuffle || inputMode != InputMode.touch
+                ? null
+                : Tooltip(
+                    message: 'Randomise ${category.label.toLowerCase()}',
+                    child: TextButton.icon(
+                      onPressed: _randomise,
+                      icon: const Icon(Icons.casino_outlined, size: 18),
+                      label: Text(
+                        'Shuffle',
+                        style: Cc.label(13, color: Cc.amber),
+                      ),
                     ),
                   ),
-                ),
-            ],
           ),
           Container(
             height: 2,
@@ -882,21 +941,12 @@ class CreatorHomeState extends State<CreatorHome>
             margin: const EdgeInsets.only(top: 4),
           ),
           Expanded(
-            child: FocusTraversalGroup(
-              child: Focus(
-                focusNode: _panelFocus,
-                child: Scrollbar(
-                  controller: _panelScroll,
-                  child: SingleChildScrollView(
-                    controller: _panelScroll,
-                    padding: const EdgeInsets.fromLTRB(2, 6, 8, 12),
-                    child: KeyedSubtree(
-                      key: ValueKey('${category.id}/${sub.label}'),
-                      child: sub.build(ctx),
-                    ),
-                  ),
-                ),
-              ),
+            child: RowPanel(
+              key: ValueKey('${category.id}/${sub.label}'),
+              nav: nav,
+              rows: nav.rows(),
+              showCursor: inputMode != InputMode.touch,
+              compact: compact,
             ),
           ),
         ],
@@ -935,8 +985,12 @@ class CreatorHomeState extends State<CreatorHome>
                     _StageButton(
                       icon: icon,
                       tip: tip,
-                      on: cam.shot == f,
-                      onTap: () => setState(() => cam.go(f)),
+                      on: _shot > 1 && cam.shot == f,
+                      onTap: () => _goShot(switch (f) {
+                        Framing.full => 2,
+                        Framing.face => 3,
+                        _ => 4,
+                      }),
                     ),
                 _StageButton(
                   icon: Icons.directions_run,
@@ -948,9 +1002,7 @@ class CreatorHomeState extends State<CreatorHome>
                 _StageButton(
                   icon: Icons.center_focus_strong,
                   tip: 'Reset view (Home)',
-                  onTap: () => setState(() {
-                    cam.go(sub.framing, orbit: sub.orbit);
-                  }),
+                  onTap: () => _goShot(0),
                 ),
               ],
             ),
@@ -1004,6 +1056,40 @@ class CreatorHomeState extends State<CreatorHome>
         ],
       ),
     ),
+  );
+}
+
+/// The pages of a category: their tabs, with the bumpers that flip
+/// them at the ends (LB/RB, or Q/E; arrows to tap on a touch screen).
+Widget _pageTabs({
+  required List<String> labels,
+  required int selected,
+  required ValueChanged<int> onPick,
+  required InputMode mode,
+  required Widget Function(PadButton b, String key) hint,
+  Widget? trailing,
+}) {
+  final many = labels.length > 1;
+  Widget bumper(PadButton b, String key, int dir) => InkWell(
+    canRequestFocus: false,
+    onTap: () => onPick(selected + dir),
+    child: Container(
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: hint(b, key),
+    ),
+  );
+  final glyphs = many && mode != InputMode.touch;
+  return Row(
+    children: [
+      if (glyphs) bumper(PadButton.l1, 'Q', -1),
+      Expanded(
+        child: _SubTabStrip(labels: labels, selected: selected, onPick: onPick),
+      ),
+      if (glyphs) bumper(PadButton.r1, 'E', 1),
+      ?trailing,
+    ],
   );
 }
 
@@ -1160,10 +1246,12 @@ class _CategoryStripState extends State<_CategoryStrip> {
               ],
             );
             if (_each * n <= _room + 0.5) return row;
-            return SingleChildScrollView(
-              controller: _scroll,
-              scrollDirection: Axis.horizontal,
-              child: row,
+            return EdgeFade(
+              child: SingleChildScrollView(
+                controller: _scroll,
+                scrollDirection: Axis.horizontal,
+                child: row,
+              ),
             );
           },
         ),
@@ -1296,7 +1384,7 @@ class _SubTabStripState extends State<_SubTabStrip> {
     if (_keys.length != widget.labels.length) {
       _keys = [for (final _ in widget.labels) GlobalKey()];
     }
-    return SingleChildScrollView(
+    final strip = SingleChildScrollView(
       controller: _scroll,
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -1311,6 +1399,7 @@ class _SubTabStripState extends State<_SubTabStrip> {
         ],
       ),
     );
+    return EdgeFade(child: strip);
   }
 }
 

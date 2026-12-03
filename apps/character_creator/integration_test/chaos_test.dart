@@ -86,7 +86,7 @@ void main() {
       PadButton.down, PadButton.right, PadButton.south, PadButton.south,
       PadButton.south, PadButton.east, PadButton.west, PadButton.select,
       PadButton.north, PadButton.l3, PadButton.r3, PadButton.l1,
-      PadButton.r1,
+      PadButton.r1, PadButton.l2, PadButton.r2, PadButton.start,
     ];
     for (var ci = 0; ci < categories.length; ci++) {
       for (var si = 0; si < categories[ci].subs.length; si++) {
@@ -94,10 +94,15 @@ void main() {
         await wait(150);
         for (var i = 0; i < 70; i++) {
           final b = mash[rnd.nextInt(mash.length)];
-          // (Bumpers rarely: stay on this page mostly.)
-          if ((b == PadButton.l1 || b == PadButton.r1) && rnd.nextInt(4) > 0) {
-            continue;
-          }
+          // (Bumpers and triggers rarely: stay on this page mostly.)
+          const away = {
+            PadButton.l1,
+            PadButton.r1,
+            PadButton.l2,
+            PadButton.r2,
+            PadButton.start,
+          };
+          if (away.contains(b) && rnd.nextInt(4) > 0) continue;
           _pad(tester, b);
           await wait(rnd.nextInt(3) == 0 ? 0 : 25);
         }
@@ -140,10 +145,18 @@ void main() {
     home.setSubject(SubjectKind.character);
     await wait(1500);
 
-    // 5. Categories flicked as fast as possible both ways.
+    // 5. Categories (LT/RT) and pages (LB/RB) flicked as fast as
+    // possible both ways, a grid opened now and then.
     for (var i = 0; i < 60; i++) {
-      _pad(tester, i % 7 < 4 ? PadButton.r1 : PadButton.l1);
+      _pad(tester, i % 7 < 4 ? PadButton.r2 : PadButton.l2);
+      if (i % 5 == 0) _pad(tester, PadButton.south);
       await wait(0);
+      _pad(tester, i % 3 == 0 ? PadButton.l1 : PadButton.r1);
+      await wait(0);
+    }
+    for (var i = 0; i < 4; i++) {
+      _pad(tester, PadButton.east);
+      await wait(120);
     }
     await wait(2000);
 
@@ -160,7 +173,8 @@ void _pad(WidgetTester tester, PadButton b) {
     tester.state<RideHomeState>(ride).handlePad(b);
     return;
   }
-  // (A pushed page — Paint, a picker — listens itself; the home's handler
-  // routes buttons there through padCapture or the navigator.)
+  // (A dialog or page on top — the menu, the keyboard, Paint — takes the
+  // buttons: the home's handler routes them there through padScopes or
+  // the navigator.)
   tester.state<CreatorHomeState>(find.byType(CreatorHome)).handlePad(b);
 }

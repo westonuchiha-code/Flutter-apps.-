@@ -12,6 +12,9 @@ import 'package:character_creator/src/tabs.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+
+import 'widget_test.dart' show goToRow;
 
 Future<void> _pumpCreator(
   WidgetTester tester, {
@@ -103,24 +106,30 @@ void main() {
     }
     await _pumpCreator(t, cat: face, sub: sub, size: const Size(1280, 6000));
     final h = t.state<CreatorHomeState>(find.byType(CreatorHome));
-    for (final m in Mood.values) {
-      expect(find.byKey(ValueKey('mood-${m.name}')), findsOneWidget);
-    }
-    await t.tap(find.byKey(const ValueKey('mood-sharkRage')));
+    // A opens the moods: a picture of the character's head in each.
+    h.handlePad(PadButton.south);
     await t.pump();
-    expect(h.ctl.mood, Mood.sharkRage);
+    expect(find.byType(MoodThumb), findsNWidgets(Mood.values.length + 1));
+    final shark = find.text('Shark Rage');
+    await t.ensureVisible(shark);
+    await t.pump();
     // Tiles are big enough to tap.
     expect(
-      t.getSize(find.byKey(const ValueKey('mood-sharkRage'))).width,
+      t
+          .getSize(
+            find.ancestor(of: shark, matching: find.byType(InkWell)).first,
+          )
+          .width,
       greaterThanOrEqualTo(48),
     );
-    // Strength: an arrow is a small step down from full.
-    final row = find.byKey(const ValueKey('mood-strength'));
-    await t.tap(
-      find.descendant(of: row, matching: find.byIcon(Icons.chevron_left)),
-    );
+    await t.tap(shark);
     await t.pump();
-    expect(h.ctl.moodStrength, closeTo(1 - 1 / PlaceRow.steps, 1e-9));
+    expect(h.ctl.mood, Mood.sharkRage);
+    expect(h.nav.layer, isNull);
+    // Strength: an arrow is a small step down from full.
+    await t.tap(find.byKey(const ValueKey('prev:mood-strength')));
+    await t.pump();
+    expect(h.ctl.moodStrength, closeTo(1 - 1 / placeSteps, 1e-9));
     expect(h.ctl.mood, Mood.sharkRage);
     // Talk and blink are switches of the preview.
     addTearDown(() {
@@ -128,20 +137,26 @@ void main() {
         ..talking = false
         ..blinking = false;
     });
-    await t.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('mood-talk')),
-        matching: find.byType(Switch),
-      ),
-    );
+    await t.tap(find.byKey(const ValueKey('next:mood-talk')));
     await t.pump();
     expect(moodPreview.talking, isTrue);
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 60));
     }
     expect(t.takeException(), isNull);
+    // The grid's cursor tries a mood on; B puts the chosen one back.
+    await goToRow(t, h, 'mood');
+    h.handlePad(PadButton.south);
+    h.handlePad(PadButton.right);
+    await t.pump();
+    expect(h.ctl.mood, isNot(Mood.sharkRage));
+    h.handlePad(PadButton.east);
+    await t.pump();
+    expect(h.ctl.mood, Mood.sharkRage);
     // Neutral takes the mood off.
-    await t.tap(find.byKey(const ValueKey('mood-neutral')));
+    h.handlePad(PadButton.south);
+    await t.pump();
+    await t.tap(find.text('Neutral').first);
     await t.pump();
     expect(h.ctl.mood, isNull);
   });

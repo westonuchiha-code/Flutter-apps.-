@@ -7,21 +7,22 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
+import 'row_panel.dart';
 import 'sfx.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// A screen on top (the on-screen keyboard) that takes controller
-/// buttons first; true: it used the button.
-bool Function(PadButton button)? padCapture;
+/// The screens on top (a dialog, the on-screen keyboard), newest last:
+/// each takes the controller's buttons while it is open.
+final padScopes = <void Function(PadButton button)>[];
 
 /// What the creator is being driven with: it decides the hints shown
 /// (a controller's own symbols, keys, or none while fingers are used).
 enum InputMode { pad, keys, touch }
 
 /// A preview camera the controller can steer: turned and tilted at a
-/// rate (the right stick), zoomed at a rate (the triggers), nudged in
-/// steps (camera mode's d-pad).
+/// rate (the right stick), zoomed at a rate (the triggers in camera
+/// mode), nudged in steps (camera mode's d-pad).
 abstract class OrbitCam {
   /// Radians a second to keep turning.
   double spin = 0;
@@ -71,15 +72,17 @@ abstract final class AndroidPadAxes {
 }
 
 /// How both of the creator's screens (the character's and the ride's)
-/// are driven: one controller layout, the input mode, the stick camera
-/// and the button legend.
+/// are driven, console style: one controller layout, the input mode,
+/// the stick camera, the help screen and the button legend.
 ///
-/// Controller: d-pad or left stick moves the cursor, south chooses, east
-/// goes back; L1/R1 change category, Select the page; west shuffles;
-/// the right stick turns and tilts the camera, L2/R2 zoom, R3 resets it,
-/// L3 steps through the views; north is camera mode for pads without a
-/// right stick (the d-pad turns the model until north or east); Start is
-/// the menu.
+/// Controller: up and down move the cursor through the page's rows;
+/// left and right change the row's value on the spot; A opens the grid
+/// of every choice (A picks there, B cancels); LB/RB flip the pages of
+/// the category, LT/RT the categories (both wrap round); X shuffles the
+/// page; the right stick turns and tilts the model, R3 steps through the
+/// camera shots, L3 goes back to the page's own; Y is camera mode (the
+/// d-pad turns the model, the triggers zoom, for pads without a right
+/// stick); Start is the menu and Select the help.
 mixin CreatorInput<T extends StatefulWidget> on State<T> {
   InputMode inputMode = defaultTargetPlatform == TargetPlatform.android
       ? InputMode.touch
@@ -87,6 +90,9 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
 
   /// The d-pad turns the camera instead of moving the cursor.
   bool camMode = false;
+
+  /// The help screen (Select) is up.
+  bool helpOpen = false;
 
   /// Whose symbols the hints show; set to see another controller's
   /// (tests, screenshots).
@@ -103,12 +109,13 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
 
   OrbitCam get orbitCam;
   Sfx get inputSfx;
-  FocusNode get rootFocus;
-  FocusNode get panelFocus;
-  ScrollController get panelScroll;
+  PanelNav get panelNav;
 
   /// False while another screen has the controller (the other mode).
   bool get inputActive => true;
+
+  /// How many pages the category on show has.
+  int get pageCount;
   void stepCategory(int direction);
   void stepPage(int direction);
   void shuffleHere();
@@ -116,7 +123,10 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
   /// Whether this page has a shuffle (the Moves pages do not).
   bool get canShuffle => true;
   void openMenu();
-  void cycleView();
+
+  /// R3: the next camera shot. L3: back to the page's own.
+  void nextShot();
+  void pageShot();
   void dropPreview();
 
   // ---- life
@@ -145,7 +155,13 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
   bool isPadKey(LogicalKeyboardKey key) =>
       _padKeys.buttonFor(key) != null || isGameButtonKey(key);
 
-  /// Each frame: the right stick and triggers steer the camera.
+  // (Android: a trigger pulled is seen on its axis; most pads also send
+  // it as a button, so a pull reported both ways counts once.)
+  final _triggerAt = <PadButton, (DateTime, bool)>{};
+  final _triggerDown = <PadButton>{};
+
+  /// Each frame: the right stick turns the camera; in camera mode the
+  /// triggers zoom; on Android a trigger pulled flips the category.
   void _steer(Duration _) {
     final cam = orbitCam;
     if (!inputActive) {
@@ -156,16 +172,45 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       return;
     }
     var a = PadInput.instance.axes;
-    if (AndroidPadAxes.value.amount > a.amount) a = AndroidPadAxes.value;
+    final android = AndroidPadAxes.value;
+    if (android.amount > a.amount) a = android;
     if ((a.rx != 0 || a.ry != 0) && inputMode != InputMode.pad) {
       setInputMode(InputMode.pad);
     }
     cam.spin = -a.rx * 2.8;
     cam.tilt = -a.ry * 1.5;
+    for (final (b, v) in [
+      (PadButton.l2, android.lt),
+      (PadButton.r2, android.rt),
+    ]) {
+      if (!_triggerDown.contains(b) && v > 0.6) {
+        _triggerDown.add(b);
+        if (!camMode) _trigger(b, fromAxis: true);
+      } else if (_triggerDown.contains(b) && v < 0.3) {
+        _triggerDown.remove(b);
+      }
+    }
+    if (!camMode) {
+      cam.zoomRate = 0;
+      return;
+    }
     // (A trigger that is only a button zooms at full speed.)
     final out = math.max(a.lt, _zoomHeld.contains(PadButton.l2) ? 1.0 : 0.0);
     final into = math.max(a.rt, _zoomHeld.contains(PadButton.r2) ? 1.0 : 0.0);
     cam.zoomRate = (into - out) * 1.5;
+  }
+
+  void _trigger(PadButton b, {required bool fromAxis}) {
+    final now = DateTime.now();
+    final last = _triggerAt[b];
+    if (last != null &&
+        last.$2 != fromAxis &&
+        now.difference(last.$1) < const Duration(milliseconds: 250)) {
+      return;
+    }
+    _triggerAt[b] = (now, fromAxis);
+    if (fromAxis) setInputMode(InputMode.pad);
+    stepCategory(b == PadButton.l2 ? -1 : 1);
   }
 
   // ---- the controller
@@ -175,15 +220,32 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
 
   void onPad(PadButton b) {
     setInputMode(InputMode.pad);
-    if (padCapture?.call(b) ?? false) {
-      inputSfx.play(Blip.move);
+    dispatch(b);
+  }
+
+  /// What [b] does (a controller's button, or the key that stands for
+  /// it: the arrows, Enter, Escape).
+  void dispatch(PadButton b) {
+    if (padScopes.isNotEmpty) {
+      padScopes.last(b);
+      return;
+    }
+    // (A page of its own on top, the Paint page: it listens itself.)
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      if (b == PadButton.east) Navigator.of(context).maybePop();
+      return;
+    }
+    if (helpOpen) {
+      setState(() => helpOpen = false);
+      inputSfx.play(Blip.back);
+      return;
+    }
+    if (b == PadButton.l2 || b == PadButton.r2) {
+      _zoomHeld.add(b);
+      if (!camMode) _trigger(b, fromAxis: false);
       return;
     }
     final cam = orbitCam;
-    if (b == PadButton.l2 || b == PadButton.r2) {
-      _zoomHeld.add(b);
-      return;
-    }
     if (camMode) {
       switch (b) {
         case PadButton.left:
@@ -195,103 +257,84 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
         case PadButton.down:
           cam.nudge(0, 0.22);
         case PadButton.south:
-          cycleView();
+        case PadButton.r3:
+          nextShot();
           inputSfx.play(Blip.tab);
+        case PadButton.l3:
+          pageShot();
         case PadButton.north:
         case PadButton.east:
           setState(() => camMode = false);
           inputSfx.play(Blip.back);
-        case PadButton.r3:
-          cam.reset();
         case PadButton.start:
           openMenu();
+        case PadButton.select:
+          setState(() => helpOpen = true);
         default:
           break;
       }
       return;
     }
-    final focus = FocusManager.instance.primaryFocus;
+    if (panelNav.handle(b, context)) return;
     switch (b) {
-      case PadButton.up:
-      case PadButton.down:
-      case PadButton.left:
-      case PadButton.right:
-        if (focus is AdjustNode &&
-            (b == PadButton.left || b == PadButton.right)) {
-          focus.onAdjust?.call(b == PadButton.left ? -1 : 1);
-          inputSfx.play(Blip.move);
-          return;
-        }
-        final dir = switch (b) {
-          PadButton.up => TraversalDirection.up,
-          PadButton.down => TraversalDirection.down,
-          PadButton.left => TraversalDirection.left,
-          _ => TraversalDirection.right,
-        };
-        if (focus == null ||
-            focus.context == null ||
-            focus is FocusScopeNode ||
-            focus == rootFocus) {
-          focusPanel();
-        } else {
-          focus.focusInDirection(dir);
-        }
-        inputSfx.play(Blip.move);
-      case PadButton.south:
-        final c = focus?.context;
-        if (c != null) {
-          Actions.maybeInvoke(c, const ActivateIntent());
-          inputSfx.play(Blip.select);
-        }
       case PadButton.east:
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).maybePop();
-        } else {
-          dropPreview();
-          if (panelScroll.hasClients) panelScroll.jumpTo(0);
-          rootFocus.requestFocus();
-        }
-        inputSfx.play(Blip.back);
+        // (Nothing to back out of: the page stays as it is.)
+        dropPreview();
       case PadButton.l1:
-        stepCategory(-1);
+        stepPage(-1);
       case PadButton.r1:
-        stepCategory(1);
-      case PadButton.select:
         stepPage(1);
       case PadButton.west:
-        shuffleHere();
+        if (panelNav.layer == null) shuffleHere();
       case PadButton.north:
         dropPreview();
         setState(() => camMode = true);
         inputSfx.play(Blip.tab);
-      case PadButton.l3:
-        cycleView();
       case PadButton.r3:
-        cam.reset();
+        nextShot();
+        inputSfx.play(Blip.tab);
+      case PadButton.l3:
+        pageShot();
       case PadButton.start:
         openMenu();
-      case PadButton.l2:
-      case PadButton.r2:
+      case PadButton.select:
+        setState(() => helpOpen = true);
+        inputSfx.play(Blip.select);
+      default:
         break;
     }
   }
 
   void onPadRelease(PadButton b) => _zoomHeld.remove(b);
 
-  /// Puts the cursor on the first thing in the options panel.
-  void focusPanel() {
-    for (final n in panelFocus.descendants) {
-      if (n.canRequestFocus && !n.skipTraversal && n.context != null) {
-        n.requestFocus();
-        return;
-      }
-    }
-  }
+  /// The keyboard's stand-ins for the controller: arrows, Enter or
+  /// Space, Escape or Backspace, Q/E for pages, Z/C (and Page Up/Down)
+  /// for categories, H for the help. Null: not one of them.
+  PadButton? keyButton(LogicalKeyboardKey k) => switch (k) {
+    LogicalKeyboardKey.arrowUp => PadButton.up,
+    LogicalKeyboardKey.arrowDown => PadButton.down,
+    LogicalKeyboardKey.arrowLeft => PadButton.left,
+    LogicalKeyboardKey.arrowRight => PadButton.right,
+    LogicalKeyboardKey.enter ||
+    LogicalKeyboardKey.numpadEnter ||
+    LogicalKeyboardKey.space => PadButton.south,
+    LogicalKeyboardKey.escape || LogicalKeyboardKey.backspace => PadButton.east,
+    LogicalKeyboardKey.keyQ || LogicalKeyboardKey.bracketLeft => PadButton.l1,
+    LogicalKeyboardKey.keyE || LogicalKeyboardKey.bracketRight => PadButton.r1,
+    LogicalKeyboardKey.keyZ || LogicalKeyboardKey.pageUp => PadButton.l2,
+    LogicalKeyboardKey.keyC || LogicalKeyboardKey.pageDown => PadButton.r2,
+    LogicalKeyboardKey.keyH || LogicalKeyboardKey.f1 => PadButton.select,
+    LogicalKeyboardKey.keyM => PadButton.start,
+    LogicalKeyboardKey.keyR => PadButton.west,
+    LogicalKeyboardKey.keyV => PadButton.r3,
+    LogicalKeyboardKey.home => PadButton.l3,
+    _ => null,
+  };
 
   // ---- widgets
 
   /// Wraps the screen: hears the controller, and notices fingers and the
-  /// mouse (which change the hints).
+  /// mouse (which change the hints). The help screen goes over it.
   Widget inputScope({required Widget child}) => Listener(
     onPointerDown: (e) => setInputMode(
       e.kind == PointerDeviceKind.mouse ? InputMode.keys : InputMode.touch,
@@ -302,10 +345,65 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       child: TouchUi(
         touch: inputMode == InputMode.touch,
         pad: inputMode == InputMode.pad ? padKind : null,
-        child: child,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            if (helpOpen)
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () => setState(() => helpOpen = false),
+                  child: PadHelp(
+                    kind: inputMode == InputMode.keys ? null : padKind,
+                    items: helpItems,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );
+
+  /// Every button and what it does (the help screen).
+  List<LegendItem> get helpItems => const [
+    (
+      buttons: [PadButton.up, PadButton.down],
+      keys: '↑ ↓',
+      label: 'Move up and down the list',
+    ),
+    (
+      buttons: [PadButton.left, PadButton.right],
+      keys: '← →',
+      label: 'Change the value on the spot',
+    ),
+    (
+      buttons: [PadButton.south],
+      keys: 'Enter',
+      label: 'All the choices (a grid of pictures); choose there',
+    ),
+    (buttons: [PadButton.east], keys: 'Esc', label: 'Back / cancel'),
+    (
+      buttons: [PadButton.l1, PadButton.r1],
+      keys: 'Q  E',
+      label: 'Pages of this category',
+    ),
+    (buttons: [PadButton.l2, PadButton.r2], keys: 'Z  C', label: 'Categories'),
+    (buttons: [PadButton.west], keys: 'R', label: 'Shuffle this page'),
+    (
+      buttons: [PadButton.r3],
+      keys: 'V',
+      label: 'Right stick turns and tilts; click it for the next shot',
+    ),
+    (buttons: [PadButton.l3], keys: 'Home', label: 'Back to this page\'s shot'),
+    (
+      buttons: [PadButton.north],
+      keys: 'A D W S',
+      label: 'Camera mode: the d-pad turns, triggers zoom',
+    ),
+    (buttons: [PadButton.start], keys: 'M', label: 'Menu: save, load, export'),
+    (buttons: [PadButton.select], keys: 'H', label: 'This help'),
+  ];
 
   /// The symbol for [button] on the controller in use, or the [key] that
   /// does the same on a keyboard (nothing while fingers are used).
@@ -315,31 +413,72 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     InputMode.touch => const SizedBox.shrink(),
   };
 
+  /// The buttons that do something now, for the legend.
+  List<LegendItem> get legendItems {
+    if (camMode) {
+      return const [
+        (buttons: [PadButton.left, PadButton.right], keys: '', label: 'Turn'),
+        (buttons: [PadButton.up, PadButton.down], keys: '', label: 'Tilt'),
+        (buttons: [PadButton.l2, PadButton.r2], keys: '', label: 'Zoom'),
+        (buttons: [PadButton.south], keys: '', label: 'Next shot'),
+        (buttons: [PadButton.l3], keys: '', label: 'Page\'s shot'),
+        (buttons: [PadButton.east], keys: '', label: 'Done'),
+      ];
+    }
+    final layer = panelNav.layer != null;
+    final pad = inputMode == InputMode.pad;
+    return [
+      ...panelNav.legend(),
+      if (!layer) ...[
+        if (pageCount > 1)
+          (
+            buttons: const [PadButton.l1, PadButton.r1],
+            keys: 'Q E',
+            label: 'Page',
+          ),
+        (
+          buttons: const [PadButton.l2, PadButton.r2],
+          keys: 'Z C',
+          label: 'Category',
+        ),
+        if (canShuffle)
+          (buttons: const [PadButton.west], keys: 'R', label: 'Shuffle'),
+        if (pad) (buttons: const [PadButton.north], keys: '', label: 'Camera'),
+      ],
+      (buttons: const [PadButton.r3], keys: 'V', label: 'View'),
+      if (!layer) ...[
+        if (!pad) (buttons: const <PadButton>[], keys: 'Drag', label: 'Turn'),
+        (buttons: const [PadButton.start], keys: 'M', label: 'Menu'),
+        (buttons: const [PadButton.select], keys: 'H', label: 'Help'),
+      ],
+    ];
+  }
+
   /// The button legend along the bottom (nothing while fingers are
   /// used). [big]: sized to be read from across a room.
   Widget legendBar({bool big = false}) {
     if (inputMode == InputMode.touch) return const SizedBox.shrink();
     final pad = inputMode == InputMode.pad;
     final kind = padKind;
-    Widget item(List<PadButton> buttons, String keys, String what) => Padding(
-      padding: EdgeInsets.only(right: big ? 26 : 18),
+    Widget item(LegendItem it) => Padding(
+      padding: EdgeInsets.only(right: big ? 24 : 16),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (pad)
-            for (final b in buttons)
+            for (final b in it.buttons)
               Padding(
                 padding: const EdgeInsets.only(right: 3),
                 child: PadGlyph(b, kind, size: big ? 28 : 22),
               )
-          else
+          else if (it.keys.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(right: 3),
-              child: KeyGlyph(keys),
+              child: KeyGlyph(it.keys),
             ),
           const SizedBox(width: 3),
           Text(
-            what,
+            it.label,
             style: Cc.label(
               big ? (pad ? 18 : 14) : (pad ? 14 : 12),
               color: big && pad ? Cc.text : Cc.dim,
@@ -348,33 +487,10 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
         ],
       ),
     );
-    final items = camMode
-        ? [
-            item(const [PadButton.left, PadButton.right], '', 'Turn'),
-            item(const [PadButton.up, PadButton.down], '', 'Tilt'),
-            item(const [PadButton.l2, PadButton.r2], '', 'Zoom'),
-            item(const [PadButton.south], '', 'Next view'),
-            item(const [PadButton.r3], '', 'Reset'),
-            item(const [PadButton.east], '', 'Done'),
-          ]
-        : [
-            item(const [PadButton.south], 'Enter', 'Select'),
-            item(const [PadButton.east], 'Esc', 'Back'),
-            item(const [PadButton.l1, PadButton.r1], 'Q/E', 'Category'),
-            item(const [PadButton.select], '[ ]', 'Page'),
-            if (canShuffle) item(const [PadButton.west], 'R', 'Shuffle'),
-            if (pad) ...[
-              item(const [PadButton.north], '', 'Camera'),
-              item(const [PadButton.l2, PadButton.r2], '', 'Zoom'),
-              item(const [PadButton.start], '', 'Menu'),
-            ] else ...[
-              item(const [], 'Drag', 'Turn'),
-              item(const [], 'Wheel', 'Zoom'),
-              item(const [], 'V', 'View'),
-              item(const [], 'P', 'PS1/Clean'),
-              item(const [], 'Ctrl+S', 'Save'),
-            ],
-          ];
+    final items = [
+      for (final it in legendItems)
+        if (pad ? it.buttons.isNotEmpty : it.keys.isNotEmpty) it,
+    ];
     return Container(
       height: big ? (pad ? 46 : 34) : (pad ? 34 : 30),
       color: camMode ? const Color(0xFF0B2A3A) : Cc.bevelLo,
@@ -390,15 +506,128 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
               ),
             ),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: items),
+            child: EdgeFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [for (final it in items) item(it)]),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// A dialog or page on top of the creator that a controller drives:
+/// while it is open it takes the buttons (the d-pad moves the focus, A
+/// presses, B closes; [onButton] first, true if it used the button).
+/// [focusFirst]: put the cursor on the first thing at once.
+class PadScope extends StatefulWidget {
+  const PadScope({
+    super.key,
+    required this.child,
+    this.onButton,
+    this.focusFirst = false,
+    this.autofocus = true,
+  });
+  final Widget child;
+  final bool Function(PadButton b)? onButton;
+  final bool focusFirst, autofocus;
+
+  @override
+  State<PadScope> createState() => _PadScopeState();
+}
+
+class _PadScopeState extends State<PadScope> {
+  final _node = FocusNode(debugLabel: 'pad scope', skipTraversal: true);
+  final _keys = PadKeys(
+    android: defaultTargetPlatform == TargetPlatform.android,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    padScopes.add(_on);
+    if (widget.focusFirst) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _enter();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    padScopes.remove(_on);
+    _node.dispose();
+    super.dispose();
+  }
+
+  void _enter() {
+    for (final n in _node.descendants) {
+      if (n.canRequestFocus && !n.skipTraversal && n.context != null) {
+        n.requestFocus();
+        return;
+      }
+    }
+  }
+
+  void _on(PadButton b) {
+    if (!mounted) return;
+    if (widget.onButton?.call(b) ?? false) return;
+    final f = FocusManager.instance.primaryFocus;
+    final inside = f != null && f != _node && _node.descendants.contains(f);
+    switch (b) {
+      case PadButton.up:
+      case PadButton.down:
+      case PadButton.left:
+      case PadButton.right:
+        if (!inside) {
+          _enter();
+          return;
+        }
+        if (f is AdjustNode && (b == PadButton.left || b == PadButton.right)) {
+          f.onAdjust?.call(b == PadButton.left ? -1 : 1);
+          return;
+        }
+        f.focusInDirection(switch (b) {
+          PadButton.up => TraversalDirection.up,
+          PadButton.down => TraversalDirection.down,
+          PadButton.left => TraversalDirection.left,
+          _ => TraversalDirection.right,
+        });
+      case PadButton.south:
+        if (!inside) {
+          _enter();
+          return;
+        }
+        final c = f.context;
+        if (c != null) Actions.maybeInvoke(c, const ActivateIntent());
+      case PadButton.east:
+        Navigator.of(context).maybePop();
+      default:
+        break;
+    }
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent e) {
+    final pad = _keys.read(e);
+    if (pad == null) return KeyEventResult.ignored;
+    if (pad.fire) _on(pad.button);
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => PadListener(
+    keys: false,
+    onButton: _on,
+    child: Focus(
+      focusNode: _node,
+      autofocus: widget.autofocus,
+      onKeyEvent: _key,
+      child: widget.child,
+    ),
+  );
 }
 
 /// A keyboard key as a little key cap.

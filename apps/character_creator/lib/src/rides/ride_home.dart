@@ -60,10 +60,14 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   Sfx get sfx => widget.sfx;
 
   final _stageKey = GlobalKey<RideStageState>();
-  final _panelScroll = ScrollController();
   double _split = 0.42;
   final _root = FocusNode(debugLabel: 'ride creator');
-  final _panelFocus = FocusNode(debugLabel: 'ride panel', skipTraversal: true);
+
+  /// The page's cursor, its grids and the colour mixer.
+  late final PanelNav nav = PanelNav(sfx: sfx);
+
+  /// Where R3 is in the camera shots (0: the page's own).
+  int _shot = 0;
   late final _name = TextEditingController(text: ctl.design.name);
 
   List<RideCategory> get _cats => rideCategories(ctl.type);
@@ -76,6 +80,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   void initState() {
     super.initState();
     ctl.addListener(_changed);
+    nav.addListener(_redraw);
     cam.go(page.shot);
     startInput();
   }
@@ -101,12 +106,12 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   @override
   void dispose() {
     ctl.removeListener(_changed);
+    nav.removeListener(_redraw);
     stopInput();
     ctl.endPreview();
-    _panelScroll.dispose();
+    nav.dispose();
     _name.dispose();
     _root.dispose();
-    _panelFocus.dispose();
     super.dispose();
   }
 
@@ -124,6 +129,32 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     setState(() {});
   }
 
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
+  /// What a page needs to build its rows (null until the services are
+  /// made).
+  RideCtx? get rideCtx => s.thumbs == null
+      ? null
+      : RideCtx(
+          ctl,
+          s.look,
+          s.thumbs!,
+          library: s.library,
+          onShot: (shot) => setState(() => cam.go(shot)),
+          onLoaded: (name) => s.savedAs = name,
+        );
+
+  /// Points the cursor's memory at the page on show.
+  void _syncNav() {
+    nav.source = () {
+      final c = rideCtx;
+      return c == null ? const [] : page.rows(c);
+    };
+    nav.showPage('ride/${ctl.type.id}/${category.id}/${page.label}');
+  }
+
   bool get _editingText =>
       FocusManager.instance.primaryFocus?.context
           ?.findAncestorWidgetOfExactType<EditableText>() !=
@@ -139,13 +170,15 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
 
   void _arrive() {
     ctl.endPreview();
+    _syncNav();
+    _shot = 0;
     cam.go(page.shot);
     sfx.play(Blip.tab);
-    if (_panelScroll.hasClients) _panelScroll.jumpTo(0);
   }
 
   void goCategory(int i, {int? pageIndex}) {
     final n = _cats.length;
+    nav.closeLayers();
     setState(() {
       s.category = (i % n + n) % n;
       if (pageIndex != null) s.pages[s.category] = pageIndex;
@@ -155,6 +188,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
 
   void goPage(int i) {
     final n = category.pages.length;
+    nav.closeLayers();
     setState(() => s.pages[cat] = (i % n + n) % n);
     _arrive();
   }
@@ -169,11 +203,17 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     for (final f in ctl.type.surfaces) f.shot,
   ];
 
-  void _cycleView() {
-    final order = _views;
-    cam.go(order[(order.indexOf(cam.shot) + 1) % order.length]);
+  /// The shots R3 steps through: the page's own, then each view.
+  List<String> get _shots => [page.shot, ..._views];
+
+  void _goShot(int i) {
+    final order = _shots;
+    _shot = i % order.length;
+    cam.go(order[_shot]);
     setState(() {});
   }
+
+  void _cycleView() => _goShot(_shot + 1);
 
   void _toggleLook() => setState(
     () => s.look = s.look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
@@ -183,8 +223,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    if (!isPadKey(e.logicalKey)) setInputMode(InputMode.keys);
+    // (A controller's buttons come through PadListener.)
+    if (isPadKey(e.logicalKey)) return KeyEventResult.ignored;
     if (_editingText) return KeyEventResult.ignored;
+    setInputMode(InputMode.keys);
     final k = e.logicalKey;
     final ctrl =
         HardwareKeyboard.instance.isControlPressed ||
@@ -203,21 +245,16 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       return KeyEventResult.handled;
     }
     if (ctrl) return KeyEventResult.ignored;
+    if (shift && k == LogicalKeyboardKey.keyR) {
+      _randomise(all: true);
+      return KeyEventResult.handled;
+    }
+    final b = keyButton(k);
+    if (b != null) {
+      dispatch(b);
+      return KeyEventResult.handled;
+    }
     switch (k) {
-      case LogicalKeyboardKey.keyQ:
-      case LogicalKeyboardKey.pageUp:
-        goCategory(cat - 1);
-      case LogicalKeyboardKey.keyE:
-      case LogicalKeyboardKey.pageDown:
-        goCategory(cat + 1);
-      case LogicalKeyboardKey.bracketLeft:
-        goPage(_pageIndex - 1);
-      case LogicalKeyboardKey.bracketRight:
-        goPage(_pageIndex + 1);
-      case LogicalKeyboardKey.keyR:
-        _randomise(all: shift);
-      case LogicalKeyboardKey.keyV:
-        _cycleView();
       case LogicalKeyboardKey.keyP:
         _toggleLook();
       case LogicalKeyboardKey.keyA:
@@ -228,8 +265,6 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         cam.zoom(1.15);
       case LogicalKeyboardKey.keyS:
         cam.zoom(1 / 1.15);
-      case LogicalKeyboardKey.home:
-        cam.reset();
       default:
         return KeyEventResult.ignored;
     }
@@ -243,11 +278,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   @override
   Sfx get inputSfx => sfx;
   @override
-  FocusNode get rootFocus => _root;
+  PanelNav get panelNav => nav;
   @override
-  FocusNode get panelFocus => _panelFocus;
-  @override
-  ScrollController get panelScroll => _panelScroll;
+  int get pageCount => category.pages.length;
   @override
   void stepCategory(int direction) => goCategory(cat + direction);
   @override
@@ -257,7 +290,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   @override
   void openMenu() => _menu();
   @override
-  void cycleView() => _cycleView();
+  void nextShot() => _cycleView();
+  @override
+  void pageShot() => _goShot(0);
   @override
   void dropPreview() => ctl.endPreview();
 
@@ -416,42 +451,45 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       context: context,
       builder: (context) => Theme(
         data: Cc.theme(),
-        child: SimpleDialog(
-          title: Text('MENU', style: Cc.head(22)),
-          children: [
-            for (final (id, icon, label) in [
-              ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
-              ('save', Icons.save_outlined, 'Save ride'),
-              ('saves', Icons.collections_bookmark_outlined, 'My saves'),
-              ('load', Icons.folder_open_outlined, 'Load from Asset Locker'),
-              ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
-              ('png', Icons.image_outlined, 'Export picture (.png)'),
-              ('random', Icons.casino_outlined, 'Randomise everything'),
-              ('character', Icons.person, 'Make a character'),
-              (
-                'look',
-                Icons.blur_on,
-                s.look == FacetLook.ps1 ? 'Clean look' : 'PS1 look',
-              ),
-              (
-                'backdrop',
-                Icons.contrast,
-                s.light ? 'Dark backdrop' : 'Light backdrop',
-              ),
-              ('settings', Icons.settings_outlined, 'Settings'),
-              ('about', Icons.info_outline, 'About'),
-            ])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, id),
-                child: Row(
-                  children: [
-                    Icon(icon, color: Cc.amber, size: 20),
-                    const SizedBox(width: 12),
-                    Text(label, style: Cc.label(15)),
-                  ],
+        child: PadScope(
+          focusFirst: inputMode == InputMode.pad,
+          child: SimpleDialog(
+            title: Text('MENU', style: Cc.head(22)),
+            children: [
+              for (final (id, icon, label) in [
+                ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
+                ('save', Icons.save_outlined, 'Save ride'),
+                ('saves', Icons.collections_bookmark_outlined, 'My saves'),
+                ('load', Icons.folder_open_outlined, 'Load from Asset Locker'),
+                ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
+                ('png', Icons.image_outlined, 'Export picture (.png)'),
+                ('random', Icons.casino_outlined, 'Randomise everything'),
+                ('character', Icons.person, 'Make a character'),
+                (
+                  'look',
+                  Icons.blur_on,
+                  s.look == FacetLook.ps1 ? 'Clean look' : 'PS1 look',
                 ),
-              ),
-          ],
+                (
+                  'backdrop',
+                  Icons.contrast,
+                  s.light ? 'Dark backdrop' : 'Light backdrop',
+                ),
+                ('settings', Icons.settings_outlined, 'Settings'),
+                ('about', Icons.info_outline, 'About'),
+              ])
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, id),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: Cc.amber, size: 20),
+                      const SizedBox(width: 12),
+                      Text(label, style: Cc.label(15)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -478,13 +516,17 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       case 'backdrop':
         setState(() => s.light = !s.light);
       case 'settings':
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PadScope(child: SettingsPage()),
+          ),
+        );
       case 'about':
-        await Navigator.of(
-          context,
-        ).push(MaterialPageRoute<void>(builder: (_) => const AboutShellPage()));
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const PadScope(child: AboutShellPage()),
+          ),
+        );
     }
   }
 
@@ -736,8 +778,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
               tabs: [for (final c in cats) (c.icon, c.label)],
               selected: cat,
               big: big,
-              before: bumper(PadButton.l1, 'Q', -1),
-              after: bumper(PadButton.r1, 'E', 1),
+              before: bumper(PadButton.l2, 'Z', -1),
+              after: bumper(PadButton.r2, 'C', 1),
               onPick: goCategory,
             ),
           ),
@@ -752,44 +794,34 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   }
 
   Widget _panel({bool compact = false}) {
-    final ctx = RideCtx(
-      ctl,
-      s.look,
-      s.thumbs!,
-      library: s.library,
-      onShot: (shot) => setState(() => cam.go(shot)),
-      onLoaded: (name) => s.savedAs = name,
-    );
+    _syncNav();
     final area = category.area;
     return BevelPanel(
       padding: EdgeInsets.all(compact ? 6 : 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _SubTabStrip(
-                  labels: [for (final p in category.pages) p.label],
-                  selected: _pageIndex,
-                  onPick: goPage,
-                ),
-              ),
-              if (!compact)
-                Tooltip(
-                  message: area == null
-                      ? 'Randomise everything'
-                      : 'Randomise the ${category.label.toLowerCase()}',
-                  child: TextButton.icon(
-                    onPressed: _randomise,
-                    icon: const Icon(Icons.casino_outlined, size: 18),
-                    label: Text(
-                      'Shuffle',
-                      style: Cc.label(13, color: Cc.amber),
+          _pageTabs(
+            labels: [for (final p in category.pages) p.label],
+            selected: _pageIndex,
+            onPick: goPage,
+            mode: inputMode,
+            hint: hint,
+            trailing: compact || inputMode != InputMode.touch
+                ? null
+                : Tooltip(
+                    message: area == null
+                        ? 'Randomise everything'
+                        : 'Randomise the ${category.label.toLowerCase()}',
+                    child: TextButton.icon(
+                      onPressed: _randomise,
+                      icon: const Icon(Icons.casino_outlined, size: 18),
+                      label: Text(
+                        'Shuffle',
+                        style: Cc.label(13, color: Cc.amber),
+                      ),
                     ),
                   ),
-                ),
-            ],
           ),
           Container(
             height: 2,
@@ -797,21 +829,12 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
             margin: const EdgeInsets.only(top: 4),
           ),
           Expanded(
-            child: FocusTraversalGroup(
-              child: Focus(
-                focusNode: _panelFocus,
-                child: Scrollbar(
-                  controller: _panelScroll,
-                  child: SingleChildScrollView(
-                    controller: _panelScroll,
-                    padding: const EdgeInsets.fromLTRB(2, 6, 8, 12),
-                    child: KeyedSubtree(
-                      key: ValueKey('ride/${category.id}/${page.label}'),
-                      child: page.build(ctx),
-                    ),
-                  ),
-                ),
-              ),
+            child: RowPanel(
+              key: ValueKey('ride/${category.id}/${page.label}'),
+              nav: nav,
+              rows: nav.rows(),
+              showCursor: inputMode != InputMode.touch,
+              compact: compact,
             ),
           ),
         ],
@@ -857,13 +880,13 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
                     _StageButton(
                       icon: _viewIcons[v]?.$1 ?? Icons.videocam_outlined,
                       tip: _viewIcons[v]?.$2 ?? v,
-                      on: cam.shot == v,
-                      onTap: () => setState(() => cam.go(v)),
+                      on: _shot > 0 && cam.shot == v,
+                      onTap: () => _goShot(_views.indexOf(v) + 1),
                     ),
                 _StageButton(
                   icon: Icons.center_focus_strong,
                   tip: 'Reset view (Home)',
-                  onTap: () => setState(() => cam.go(page.shot)),
+                  onTap: () => _goShot(0),
                 ),
               ],
             ),

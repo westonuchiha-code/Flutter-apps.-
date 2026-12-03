@@ -4,6 +4,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/src/catalog.dart';
 import 'package:character_creator/src/controller.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_kit/facet.dart';
@@ -125,5 +126,24 @@ void main() {
       () => ItemDesign.fromJson({'kind': 'character'}),
       throwsFormatException,
     );
+  });
+
+  test('unnamed colours are named in words, never a hex code', () {
+    expect(colourWords(0xFFFFFFFF), 'White');
+    expect(colourWords(0xFF000000), 'Black');
+    expect(colourWords(0xFFFF7AC8), 'Hot pink');
+    expect(colourWords(0xFF1E3A8A), 'Deep blue');
+    expect(colourWords(0xFF8B5A2B), 'Brown');
+    expect(colourWords(0xFFF4EFE2), 'Cream');
+    final row = ColourRow(
+      'Deck',
+      value: 0xFFFF6600,
+      palette: const [('', 0xFFFF6600), ('Cobalt', 0xFF0047AB)],
+      onPick: (_) {},
+    );
+    expect(row.valueName, 'Orange');
+    for (var c = 0; c < 0x1000000; c += 0x0F0F0F + 7) {
+      expect(colourWords(0xFF000000 | c), isNot(contains('#')));
+    }
   });
 }

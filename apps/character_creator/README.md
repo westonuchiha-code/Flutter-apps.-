@@ -9,18 +9,26 @@ apps, and later for the music video maker.
 
 ## Using it
 
-- **Top bar:** categories (Start, Body, Face, Hair, Clothes, Outfits). LB/RB or
-  Q/E switch category; L2/R2 or `[` `]` switch page.
-- **Pages:** a stepper (`‹ Hair: Bob ›`) for quick cycling, colour swatches one
-  step away (plus a custom picker), then a grid of thumbnails of *your*
-  character wearing each option. Pointing at an option (mouse or the
-  controller's cursor) shows it on the big model before you choose it.
+- **Top bar:** categories (Start, Body, Face, Hair, Clothes, Outfits, Extras,
+  Jewels, Prints, Moves): LT/RT, Z/C or Page Up/Down flip them; under it the
+  pages of the category: LB/RB or Q/E (`[` `]`). Both wrap round.
+- **Pages** are console-style lists of rows (`lib/src/rows.dart`, drawn and
+  driven by `lib/src/row_panel.dart`): up/down move the cursor (it stops at
+  the ends and never leaves the list), left/right change the row's value on
+  the spot (`Top ◀ Hoodie ▶ 4/31`, `Colour ◀ ■ Cobalt ▶`, sliders in steps,
+  on/off rows), A opens a big grid of pictures of *your* character in each
+  choice (or the swatches); the cursor in the grid shows each on the model,
+  A picks, B goes back as it was. The swatch grid's first cell mixes a
+  colour of your own with hue, colour and brightness rows (◀ ▶ again).
+  Each page remembers its row and each grid its cell. Fingers tap a row's
+  arrows (48 dp) and its value (the grid); a mouse and the arrow keys,
+  Enter and Escape work too.
 - **Preview:** each page moves the camera where it makes sense (eyes close up,
   the face at 3/4, the hair swinging round to show the back, the torso, the
   legs, the feet from low down). Drag to turn, pinch or scroll to zoom, right
   drag or two fingers to move up and down, A/D/W/S on the keyboard; the buttons
   on the right give full body, face, back and "reset to this page's view".
-  PS1 or clean look (P / Select), dark or light backdrop.
+  PS1 or clean look (P, or the menu), dark or light backdrop.
 - **Randomise** everything (the pink button, Shift+R) or the current category
   (Shuffle, R, X). Undo and redo (Ctrl+Z, Ctrl+Y).
 - **Save** (Ctrl+S, Start → menu): to this device's list (Start → My
@@ -36,13 +44,18 @@ apps, and later for the music video maker.
   on-screen keyboard (d-pad moves, A types, X rubs out, Y space, Select
   changes case, Start done, B cancel), also for a sticker's word; a
   keyboard or a phone gets a text box. Start → Name opens it anywhere.
-- Controller (both modes, `lib/src/pad_core.dart`): d-pad or left stick moves
-  the cursor (left/right adjust sliders and steppers), A chooses, B backs
-  out, L1/R1 change category, Select the page, X shuffles, the right stick
-  turns and tilts the model, L2/R2 zoom, R3 resets the view, L3 steps
-  through the views, Start opens the menu (PS1/Clean and the backdrop are
-  in it). Y is camera mode for pads without a right stick (the Retroid
-  Pocket Classic): the d-pad turns the model until Y or B.
+- Controller (both modes, `lib/src/pad_core.dart`): d-pad (or left stick)
+  up/down = rows, left/right = change, A = all choices / choose, B = back
+  (a grid, a dialog; on the list it does nothing harmful), X = shuffle the
+  page, Y = camera mode (the d-pad turns the model and the triggers zoom,
+  for pads without a right stick, like the Retroid Pocket Classic), LB/RB =
+  pages, LT/RT = categories, right stick = turn and tilt, R3 = next shot
+  (the page's own, closer, full body, face, back), L3 = back to the page's
+  shot, Start = menu, Select = help (every button and what it does).
+  Keyboard: arrows, Enter/Space, Escape, Q/E pages, Z/C categories, R
+  shuffle, V next shot, Home the page's shot, M menu, H help. Dialogs and
+  pages on top (the menu, saves, the keyboard, settings) take the pad
+  through `PadScope`.
 - The legend along the bottom shows the controller's own symbols (Xbox
   letters, PlayStation shapes), key caps for a keyboard, and hides while
   fingers are used. On small screens and under fingers everything to tap is
@@ -56,7 +69,8 @@ apps, and later for the music video maker.
 - `lib/src/render.dart`: models built off the UI thread (`runInBackground`,
   shared by thumbnails and the preview), framings, the thumbnail cache.
 - `lib/src/stage.dart`: the preview (turntable, rings, camera, moves).
-- `lib/src/tabs.dart`: categories and pages; `lib/src/home.dart`: layout
+- `lib/src/tabs.dart` (and `tabs_face/mood/wear/prints.dart`): categories
+  and their pages as rows; `lib/src/home.dart`: layout
   (wide, Retroid, phone), keyboard; `lib/src/pad_core.dart`: the controller
   layout, input mode (pad / keys / touch), stick camera, legend and button
   symbols, shared by the character and ride screens. Android sends sticks
@@ -65,7 +79,14 @@ apps, and later for the music video maker.
   needs the player and the keys, not Puppet Stage's whole app).
 - `lib/src/sfx.dart`: menu blips from chip_synth's Game Boy pulse.
 - `lib/src/subject.dart`: the editor's generic "thing being edited".
-- `tool/shot_test.dart`: screenshots at desktop, Retroid and phone sizes.
+- `tool/shot_test.dart`: screenshots on a TV (1280×720), the Retroid and a
+  phone, driven with the controller (`--dart-define=OUT=build/shots`), and
+  every page of the character and the ride on the TV and the Retroid
+  (`--dart-define=ONLY=page_`).
+- `test_pad/`: every page of the character and the ride driven by the pad
+  alone (rows, values, grids, cells, B); `integration_test/chaos_test.dart`:
+  the real app mashed with buttons, `outfits_test.dart`: every outfit picked
+  fast, by right and from the grid (all run by `chaos.yml`).
 
 ## Rides and other items
 

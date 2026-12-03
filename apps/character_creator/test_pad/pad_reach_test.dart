@@ -1,27 +1,43 @@
-// Every option on every page can be reached with the d-pad alone, and
-// pressing A on each one never throws (the owner plays on a TV with a
-// controller only).
+// Every page works with a controller alone (the owner plays on a TV with
+// a controller only): for each page of the character and the ride, on a
+// TV and on the Retroid,
+// - up and down reach every row (and stop at the ends);
+// - left and right change a row's value, the character with it, and the
+//   cursor stays on the row;
+// - A opens the row's grid, every cell can be reached, A on a cell picks
+//   it, and B closes a grid leaving the design as it was;
+// - A on a button does its thing, and B gets back from whatever it opened;
+// - nothing throws.
 // (Slow: run by chaos.yml, not with the other tests:
 //   flutter test test_pad)
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
-import 'package:character_creator/src/widgets.dart';
+import 'package:character_creator/src/moves_picker.dart';
+import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/rides/ride_controller.dart';
+import 'package:character_creator/src/rides/ride_tabs.dart';
+import 'package:character_creator/src/row_panel.dart';
+import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
+import 'package:ride_kit/ride_kit.dart';
 
 Future<CreatorHomeState> _pump(
   WidgetTester tester, {
   required int cat,
   required int sub,
   required Size size,
+  SubjectKind subject = SubjectKind.character,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -41,8 +57,10 @@ Future<CreatorHomeState> _pump(
         home: CreatorHome(
           sfx: Sfx(enabled: false),
           library: CharacterLibrary(services.storage)..loaded = true,
+          rideLibrary: RideLibrary(services.storage)..loaded = true,
           startCategory: cat,
           startSub: sub,
+          startSubject: subject,
         ),
       ),
     ),
@@ -51,109 +69,315 @@ Future<CreatorHomeState> _pump(
   return tester.state<CreatorHomeState>(find.byType(CreatorHome));
 }
 
-List<FocusNode> _options(CreatorHomeState home) => [
-  for (final n in home.panelFocus.descendants)
-    if (n.canRequestFocus && !n.skipTraversal && n.context != null) n,
-];
+/// What a row shows as its value.
+String _value(PageRow r) => switch (r) {
+  ChoiceRow() => '${r.value} ${r.position}',
+  ColourRow() => '${r.value}',
+  NumberRow() => r.text,
+  SwitchRow() => '${r.value}',
+  ActionRow() => '${r.value}',
+  _ => '',
+};
 
-String _name(FocusNode n) {
-  final ctx = n.context;
-  String? text;
-  if (ctx is Element) {
-    void look(Element e) {
-      if (text != null) return;
-      final w = e.widget;
-      if (w is Text && (w.data ?? '').isNotEmpty) {
-        text = w.data;
+/// Drives one page with the controller and checks it.
+class _Driver {
+  _Driver(this.tester, this.input, this.state, this.where);
+  final WidgetTester tester;
+  final CreatorInput input;
+
+  /// Everything a row can change: the design and what is only shown.
+  final String Function() state;
+  final String where;
+
+  PanelNav get nav => input.panelNav;
+  List<PageRow> get rows => nav.rows();
+
+  (int, String) get cursor {
+    final r = rows;
+    final i = nav.cursorIn(r);
+    return (i, i < 0 ? '' : rowKey(r[i]));
+  }
+
+  PageRow? get row {
+    final r = rows;
+    final i = nav.cursorIn(r);
+    return i < 0 ? null : r[i];
+  }
+
+  Future<void> press(PadButton b, [int frames = 1]) async {
+    input.handlePad(b);
+    for (var i = 0; i < frames; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
+
+  /// Backs out of anything on top (a grid, a dialog, a page).
+  Future<void> backOut() async {
+    for (var i = 0; i < 6; i++) {
+      if (!input.mounted) return;
+      final open =
+          nav.layer != null ||
+          padScopes.isNotEmpty ||
+          Navigator.of(input.context).canPop();
+      if (!open) return;
+      await press(PadButton.east, 6);
+    }
+  }
+
+  /// Up and down reach every row, and stop at the ends.
+  Future<void> reach() async {
+    final all = [
+      for (final r in rows)
+        if (r.selectable) rowKey(r),
+    ];
+    if (all.isEmpty) return;
+    for (var i = 0; i < all.length + 2; i++) {
+      await press(PadButton.up);
+    }
+    expect(cursor.$2, all.first, reason: '$where: up stops at the top');
+    final seen = <String>[cursor.$2];
+    for (var i = 0; i < all.length + 2; i++) {
+      await press(PadButton.down);
+      if (cursor.$2 != seen.last) seen.add(cursor.$2);
+    }
+    expect(seen, all, reason: '$where: down reaches every row in order');
+    for (var i = 0; i < all.length + 2; i++) {
+      await press(PadButton.up);
+    }
+  }
+
+  /// Every row in turn: left/right, its grid, its button.
+  Future<void> everyRow() async {
+    final done = <String>{};
+    for (var guard = 0; guard < 200; guard++) {
+      final r = row;
+      if (r == null) break;
+      final key = cursor.$2;
+      if (done.add(key)) await _check(r);
+      await backOut();
+      final was = cursor;
+      await press(PadButton.down);
+      if (cursor == was) break;
+    }
+  }
+
+  Future<void> _check(PageRow r) async {
+    final key = cursor.$2;
+    final why = '$where › $key';
+    if (r.steps) {
+      final before = '${state()} ${_value(r)}';
+      await press(PadButton.right, 2);
+      var now = row;
+      if ('${state()} ${now == null ? '' : _value(now)}' == before) {
+        // (A number at its top end: left moves it.)
+        await press(PadButton.left, 2);
+        now = row;
+      }
+      expect(
+        '${state()} ${now == null ? '' : _value(now)}',
+        isNot(before),
+        reason: '$why: left/right change it',
+      );
+      // (Unless the row went with the change: a page of prints in place
+      // of "change into a top that takes them".)
+      if (rows.any((r) => rowKey(r) == key)) {
+        expect(cursor.$2, key, reason: '$why: the cursor stays on the row');
+      } else {
         return;
       }
-      e.visitChildren(look);
     }
-
-    look(ctx);
+    final opens =
+        (r is ChoiceRow && r.opensGrid && r.choices.isNotEmpty) ||
+        r is ColourRow;
+    if (opens) await _grid(key, why);
+    if (r is ActionRow && r.enabled) {
+      // (A dialog or a page it opens is backed out of.)
+      await press(PadButton.south, 8);
+      await backOut();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(nav.layer, isNull, reason: why);
+    }
+    expect(tester.takeException(), isNull, reason: why);
   }
-  final chain = <String>[];
-  ctx?.visitAncestorElements((e) {
-    final w = e.widget;
-    if (w.key != null || w is Tooltip || w is Semantics) {
-      chain.add('${w.runtimeType}${w.key ?? ''}');
+
+  Future<void> _grid(String key, String why) async {
+    // B closes it, and the design is as it was.
+    final before = state();
+    await press(PadButton.south, 2);
+    expect(nav.layer, isA<GridLayer>(), reason: '$why: A opens the grid');
+    await press(PadButton.right);
+    await press(PadButton.east, 2);
+    expect(nav.layer, isNull, reason: '$why: B closes the grid');
+    expect(state(), before, reason: '$why: B leaves the design as it was');
+    expect(cursor.$2, key, reason: '$why: the cursor stays on the row');
+    // Every cell is reached (right goes through them in order).
+    await press(PadButton.south, 2);
+    final grid = nav.layer! as GridLayer;
+    final n = PanelNav.cellCount(nav.rowOf(rows, grid)!);
+    for (var i = 0; i < n + 1; i++) {
+      await press(PadButton.left, 0);
+      await press(PadButton.up, 0);
     }
-    return chain.length < 3;
-  });
-  final box = ctx?.findRenderObject() as RenderBox?;
-  final at = box == null || !box.hasSize
-      ? ''
-      : ' at ${box.localToGlobal(Offset.zero)} ${box.size}';
-  return '${n.debugLabel ?? ''} "${text ?? '?'}" '
-      '${ctx?.widget.runtimeType} ${chain.join('<')}$at';
+    await tester.pump();
+    expect(grid.at, 0, reason: '$why: up and left reach the first cell');
+    final seen = {grid.at};
+    for (var i = 0; i < n + 1; i++) {
+      await press(PadButton.right, 0);
+      seen.add(grid.at);
+    }
+    await tester.pump();
+    expect(seen.length, n, reason: '$why: right reaches every cell');
+    // Up goes a line up.
+    if (n > grid.cols) {
+      final at = grid.at;
+      await press(PadButton.up);
+      expect(grid.at, at - grid.cols, reason: '$why: up goes a line up');
+      await press(PadButton.down);
+      expect(grid.at, at, reason: '$why: down goes a line down');
+    }
+    await press(PadButton.east, 2);
+    // A on a cell picks it: the first, the middle and the last.
+    for (final cell in {0, n ~/ 2, n - 1}) {
+      final r = rows.where((r) => rowKey(r) == key).firstOrNull;
+      if (r == null) break;
+      final was = '${state()} ${_value(r)}';
+      await press(PadButton.south, 2);
+      if (nav.layer is! GridLayer) break;
+      nav.setCell(cell);
+      await tester.pump();
+      await press(PadButton.south, 3);
+      final l = nav.layer;
+      if (l is PickerLayer) {
+        // The custom colour: the mixer, driven with the d-pad.
+        final hue = l.h;
+        await press(PadButton.right);
+        await press(PadButton.right);
+        expect(l.h, isNot(hue), reason: '$why: the mixer turns the hue');
+        // (More colour and a little darker: a white or black start
+        // changes too.)
+        await press(PadButton.down);
+        await press(PadButton.right);
+        await press(PadButton.right);
+        await press(PadButton.down);
+        await press(PadButton.left);
+        await press(PadButton.down);
+        await press(PadButton.south, 2);
+        expect(nav.layer, isNull, reason: '$why: "Use this colour" closes');
+      }
+      final many = r is ChoiceRow && r.kind == ChoiceKind.many;
+      if (many) {
+        expect(nav.layer, isA<GridLayer>(), reason: '$why: stays open');
+        await press(PadButton.east, 2);
+      }
+      expect(nav.layer, isNull, reason: '$why: A on cell $cell picks it');
+      final after = rows.where((r) => rowKey(r) == key).firstOrNull;
+      final picked = r is ChoiceRow && r.choices[cell].selected;
+      if (!picked && !(r is ColourRow && r.cells.length <= 1)) {
+        expect(
+          '${state()} ${after == null ? '' : _value(after)}',
+          isNot(was),
+          reason: '$why: A on cell $cell changes it',
+        );
+      }
+      await backOut();
+      if (after != null) {
+        expect(cursor.$2, key, reason: '$why: the cursor stays on the row');
+      }
+      expect(tester.takeException(), isNull, reason: '$why: cell $cell');
+    }
+  }
 }
 
 void main() {
+  tearDown(() {
+    stagePlay
+      ..move = StagePlay.rest
+      ..pose = null
+      ..posing = false;
+  });
+
   for (final (screen, size) in [
     ('TV', const Size(1280, 720)),
     ('Retroid', const Size(451, 393)),
   ]) {
     for (final (ci, c) in categories.indexed) {
       for (final (si, s) in c.subs.indexed) {
-        testWidgets('$screen: d-pad reaches every option in '
-            '${c.label} › ${s.label}', (tester) async {
+        testWidgets('$screen: the pad drives ${c.label} › ${s.label}', (
+          tester,
+        ) async {
           final home = await _pump(tester, cat: ci, sub: si, size: size);
+          final d = _Driver(
+            tester,
+            home,
+            () => [
+              jsonEncode(home.ctl.design.toJson()),
+              home.ctl.mood,
+              home.ctl.moodStrength,
+              home.ctl.expression,
+              stagePlay.move,
+              stagePlay.pose,
+            ].join('|'),
+            '$screen ${c.label} › ${s.label}',
+          );
           home.handlePad(PadButton.down);
           await tester.pump();
-          final start = FocusManager.instance.primaryFocus;
-          expect(_options(home), contains(start), reason: 'down enters panel');
-          final seen = <FocusNode>{start!};
-          final todo = [start];
-          const dirs = [
-            PadButton.down,
-            PadButton.right,
-            PadButton.up,
-            PadButton.left,
-          ];
-          var guard = 0;
-          while (todo.isNotEmpty && guard++ < 3000) {
-            final n = todo.removeLast();
-            for (final d in dirs) {
-              if (n.context == null) break;
-              // (Left/right on a stepper changes its value, not the cursor.)
-              if (n is AdjustNode &&
-                  (d == PadButton.left || d == PadButton.right)) {
-                continue;
-              }
-              n.requestFocus();
-              await tester.pump();
-              home.handlePad(d);
-              await tester.pump();
-              final now = FocusManager.instance.primaryFocus;
-              if (now != null &&
-                  now.context != null &&
-                  _options(home).contains(now) &&
-                  seen.add(now)) {
-                todo.add(now);
-              }
-            }
-          }
-          final missed = [
-            for (final n in _options(home))
-              if (!seen.contains(n)) _name(n),
-          ];
-          expect(missed, isEmpty, reason: 'unreachable with the d-pad');
-          // A on every option: nothing throws.
-          for (final n in seen.toList()) {
-            if (n.context == null) continue;
-            n.requestFocus();
+          await d.reach();
+          await d.everyRow();
+          await d.backOut();
+          expect(home.cat, ci, reason: 'the page never left');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    final rideCats = rideCategories(skateboardType);
+    for (final (ci, c) in rideCats.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets('$screen: the pad drives ride ${c.label} › ${p.label}', (
+          tester,
+        ) async {
+          await _pump(
+            tester,
+            cat: ci,
+            sub: pi,
+            size: size,
+            subject: SubjectKind.rides,
+          );
+          final ride = tester.state<RideHomeState>(find.byType(RideHome));
+          // (The stickers page starts with two on, to have rows to move.)
+          if (c.pages[pi].label == 'Stickers') {
+            final t = skateboardType.stickers;
+            ride.ctl.set(
+              ride.ctl.design.copyWith(
+                decals: [
+                  ItemDecal(
+                    part: skateboardType.surfaces.last.id,
+                    art: t[0].$1,
+                  ),
+                  ItemDecal(
+                    part: skateboardType.surfaces.last.id,
+                    art: t[1].$1,
+                  ),
+                ],
+              ),
+            );
+            ride.ctl.selectDecal(0);
             await tester.pump();
-            home.handlePad(PadButton.south);
-            await tester.pump();
-            // (A may open a page: back out of it.)
-            if (home.cat != ci) home.goCategory(ci, subIndex: si);
-            if (home.mounted && Navigator.of(home.context).canPop()) {
-              home.handlePad(PadButton.east);
-              for (var i = 0; i < 6; i++) {
-                await tester.pump(const Duration(milliseconds: 60));
-              }
-            }
           }
+          final d = _Driver(
+            tester,
+            ride,
+            () => '${jsonEncode(ride.ctl.design.toJson())}|${ride.ctl.decal}',
+            '$screen ride ${c.label} › ${p.label}',
+          );
+          ride.handlePad(PadButton.down);
+          await tester.pump();
+          await d.reach();
+          await d.everyRow();
+          await d.backOut();
+          expect(ride.category.id, c.id, reason: 'the page never left');
           expect(tester.takeException(), isNull);
         });
       }
