@@ -15,8 +15,8 @@ const _white = 0xFFFFFFFF;
 
 /// Half shirts and crop tops: tops whose hem stops above the waist, the
 /// midriff bare down to the waistband of whatever is worn below (the
-/// waist under the hem is filled out by `fillWaist`, so there is never
-/// an empty space between them).
+/// body's own waist; a shade under the hem, `buildHemShade`, keeps the
+/// background from showing up into it).
 ///
 /// One cut ([_Crop]) and one painter, per style: how far down the hem
 /// comes, how loose it is, the sleeves, the neck.

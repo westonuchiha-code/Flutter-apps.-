@@ -15,8 +15,8 @@ import 'patterns.dart';
 const _white = 0xFFFFFFFF;
 
 /// Cropped jackets: short ones that stop at or above the waist. Worn open
-/// they are a shell over the top (`layer.dart`), and what shows of the top
-/// under the hem runs on down to the waistband (`fillWaist`); zipped they
+/// they are a shell over the top (`layer.dart`), its hem hanging out over
+/// the slim waist with a shade under it (`buildHemShade`); zipped they
 /// are the top, the midriff bare below them (the bolero, which does not
 /// close, over a cami of the under colour).
 enum _Kind { denim, bomber, bolero, moto, track, puffer }

@@ -13,11 +13,12 @@ const _junoGolden = <String, int>{
   'smile': 847790113,
   'blink': 2402817780,
   'talk': 174839675,
-  // (2026-12-03: her waist filled out under the cropped jacket, the empty
-  // space the owner saw; nothing else of hers changed.)
-  'mesh body': 1426310735,
+  'mesh body': 1539170175,
   'mesh head': 2998521648,
   'mesh hair': 2877468906,
+  // (2026-12-03: the dark shade under her jacket's hem, a piece of its own;
+  // her body is as it was.)
+  'mesh shade': 741314997,
 };
 
 void main() {
@@ -642,6 +643,8 @@ void main() {
 
       test('the facets carry their own light', () {
         for (final entry in model.parts.entries) {
+          // (The shade under a hem is dark on purpose, and faces one way.)
+          if (entry.key == 'shade') continue;
           final colors = entry.value.mesh.colors!;
           final seen = <int>{};
           for (final c in colors) {

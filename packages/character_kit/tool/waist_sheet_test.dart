@@ -19,7 +19,7 @@ const cell = 0.0 + int.fromEnvironment('CELL', defaultValue: 150);
 const grey = 0xFF2B44C8; // a loud blue, so holes show.
 /// (degrees round, camera height over the waist): front, 3/4, side,
 /// back 3/4, back, and from below.
-const views = [
+const _defaultViews = [
   (0.0, 0.1),
   (45.0, 0.1),
   (90.0, 0.1),
@@ -28,6 +28,16 @@ const views = [
   (30.0, -0.45),
   (330.0, -0.45),
 ];
+
+/// VIEWS=deg:lift,deg:lift picks the angles instead.
+final views = () {
+  const v = String.fromEnvironment('VIEWS');
+  if (v.isEmpty) return _defaultViews;
+  return [
+    for (final e in v.split(','))
+      (double.parse(e.split(':')[0]), double.parse(e.split(':')[1])),
+  ];
+}();
 const dist = 0.0 + int.fromEnvironment('DIST_CM', defaultValue: 160) / 100;
 
 Camera _orbit(Vector3 t, double deg, double dist, double lift) {

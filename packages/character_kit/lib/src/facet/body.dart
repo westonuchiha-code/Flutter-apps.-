@@ -258,6 +258,21 @@ List<double> torsoRows(FacetSpec s) {
   return (rings, rows);
 }
 
+/// Where [torso] (bottom to top; [s]'s own, or with rings added on its
+/// outline) has a hem that stands off the body over a waist: the index of
+/// the inner ring of each pair of rings at one height whose outer (wider)
+/// one comes after it, so the torso steps out and down, above the hips.
+/// (Lower down a hem lies over the seat, close to it.) Each gets a shade
+/// under it (`buildHemShade`).
+List<int> hemFolds(List<TorsoRing> torso, FacetSpec s) => [
+  for (var i = 0; i + 1 < torso.length; i++)
+    if ((torso[i + 1].y - torso[i].y).abs() <= 0.012 &&
+        torso[i + 1].y <= torso[i].y + 1e-6 &&
+        torso[i + 1].w >= torso[i].w + 0.004 &&
+        torso[i + 1].y > s.hipsY)
+      i,
+];
+
 /// The torso and neck. Under an open jacket ([FacetSpec.outer]) only the
 /// front of the top shows, and what hangs out below the jacket's hem: the
 /// rest is left out, and what is left above the hem goes into [under] if
@@ -278,6 +293,12 @@ void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
     if (split < 0) split = torso.length;
   }
   final inner = split < torso.length ? under ?? b : b;
+  // The flat step in from a hem to the waist under it faces up, into the
+  // top: never seen. Where the hem's shade stands in for it, a part's top
+  // leaves it out (the base set's own tops keep their rings as approved).
+  final dead = s.topPart == null && s.outerPart == null
+      ? const <int>{}
+      : hemFolds(torso, s).toSet();
   final rings = <List<int>>[], innerRings = <List<int>>[];
   for (final (i, r) in torso.indexed) {
     final pts = ringPoints(
@@ -303,11 +324,13 @@ void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
       vs,
       capStart: true,
       capEnd: true,
-      skip: cuts.isEmpty
+      skip: cuts.isEmpty && dead.isEmpty
           ? null
-          : (band, side) => cuts.any(
-              (c) => c.side(side) && c.band(torso[band], torso[band + 1]),
-            ),
+          : (band, side) =>
+                dead.contains(band) ||
+                cuts.any(
+                  (c) => c.side(side) && c.band(torso[band], torso[band + 1]),
+                ),
     );
     for (final c in cuts) {
       for (var j = 0; j + 1 < torso.length; j++) {
@@ -317,13 +340,19 @@ void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
       }
     }
   } else {
-    b.tube(rings, Tex.torso, vs.sublist(0, rings.length), capStart: true);
+    b.tube(
+      rings,
+      Tex.torso,
+      vs.sublist(0, rings.length),
+      capStart: true,
+      skip: dead.isEmpty ? null : (band, side) => dead.contains(band),
+    );
     inner.tube(
       innerRings,
       Tex.torso,
       vs.sublist(split),
       capEnd: true,
-      skip: (band, side) => side < 2 || side > 4,
+      skip: (band, side) => side < 2 || side > 4 || dead.contains(split + band),
     );
   }
   // Neck: from inside the collar up into the head.

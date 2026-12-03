@@ -49,8 +49,9 @@ class FacetModel {
   /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
   /// 'gear' (accessories on the gear page: glasses),
   /// 'outer' (the shell of a jacket worn open over the top) and 'under'
-  /// (what shows of the top under it), 'acc' (accessories other than
-  /// hats),
+  /// (what shows of the top under it), 'shade' (the dark underside of a
+  /// hem that stands off the body: [buildHemShade]), 'acc' (accessories
+  /// other than hats),
   /// and 'skull' (the head's sides and back) if they have their own paint.
   final Map<String, FacetMesh> parts;
 
@@ -111,6 +112,8 @@ class FacetModel {
     buildTorso(body, spec, under);
     final outer = FacetBuilder(Tex.page.toDouble());
     buildOuterShell(outer, spec);
+    final shade = FacetBuilder(Tex.page.toDouble());
+    buildHemShade(shade, spec);
     buildTopExtras(body, outer, spec);
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
@@ -140,6 +143,7 @@ class FacetModel {
         if (gear.triangleCount > 0) 'gear': gear.build(),
         if (under.triangleCount > 0) 'under': under.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
+        if (shade.triangleCount > 0) 'shade': shade.build(),
       },
       paintBody(spec, look.textureScale),
       {
@@ -453,6 +457,13 @@ Future<FacetCharacter> instantiateFacet(
     'gear': Surface(texture: gear, lit: lit, doubleSided: true, name: 'gear'),
     // (An open jacket shows its inside too.)
     'outer': Surface(texture: page, lit: lit, doubleSided: true, name: 'outer'),
+    // (Under the hems: the cloth darkened, baked in or, lit, by its colour.)
+    'shade': Surface(
+      texture: page,
+      lit: lit,
+      color: lit ? hemShadeColor : 0xFFFFFFFF,
+      name: 'shade',
+    ),
   };
   const bias = {
     'body': 0.0,
@@ -468,6 +479,9 @@ Future<FacetCharacter> instantiateFacet(
     // and its sleeves; the jacket itself sorts with the body.)
     'under': -0.03,
     'outer': 0.0,
+    // (The shade under a hem fills only what would be background: it
+    // loses to the body, the top under a jacket and the jacket.)
+    'shade': -0.08,
   };
   for (final entry in model.parts.entries) {
     final fm = entry.value;
