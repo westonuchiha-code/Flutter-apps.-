@@ -10,6 +10,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'graphics_safety.dart';
 import 'moves/moves.dart';
 import 'moves/moves_dance.dart';
 import 'moves/rig.dart';
@@ -420,40 +421,62 @@ class PoseThumbs {
     while (_sets.length > keep) {
       _sets.remove(_sets.keys.first)!._dropped = true;
     }
+    _latest = set;
     _queue = _queue.then((_) => _make(set, d, look)).catchError((_) {});
     return set;
   }
 
+  /// The set asked for last: older ones still waiting are skipped (and
+  /// forgotten, so asking again makes them).
+  PoseSet? _latest;
+
   Future<void> _make(PoseSet set, CharacterDesign d, FacetLook look) async {
     if (set._dropped) return;
+    if (!identical(set, _latest)) {
+      _sets.removeWhere((_, v) => identical(v, set));
+      return;
+    }
     final model = await factory.build(d, look);
     final camera = frameCamera(model.spec, Framing.full);
     final options = look.render.copyWith(
       fog: false,
-      lowRes: look == FacetLook.ps1 ? 110 : 0,
+      lowRes: GraphicsSafety.thumbLowRes(look, 110),
     );
     for (final p in portraitPoses) {
       if (set._dropped) return;
-      // (A fresh figure each time: a pose leaves no joint as it was.)
-      final c = await instantiateFacet(model);
-      try {
-        poseCharacter(c, p);
-        c.animate(0);
-        final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
-          ..root.add(c.root);
-        final rec = ui.PictureRecorder();
-        _renderer.paint(
-          ui.Canvas(rec),
-          const ui.Size(size + 0.0, size + 0.0),
-          scene,
-          camera,
-          options,
-        );
-        set._add(p.id, await rec.endRecording().toImage(size, size));
-      } finally {
-        _renderer.clearCache();
-        c.dispose();
-      }
+      await GraphicsSafety.beforeThumb();
+      await GraphicsSafety.gpuWork(() => _draw(set, model, p, camera, options));
+    }
+  }
+
+  Future<void> _draw(
+    PoseSet set,
+    FacetModel model,
+    PortraitPose p,
+    Camera camera,
+    RenderOptions options,
+  ) async {
+    // (A fresh figure each time: a pose leaves no joint as it was.)
+    final c = await instantiateFacet(model);
+    try {
+      poseCharacter(c, p);
+      c.animate(0);
+      final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
+        ..root.add(c.root);
+      final rec = ui.PictureRecorder();
+      _renderer.paint(
+        ui.Canvas(rec),
+        const ui.Size(size + 0.0, size + 0.0),
+        scene,
+        camera,
+        options,
+      );
+      final picture = rec.endRecording();
+      set._add(p.id, await picture.toImage(size, size));
+      picture.dispose();
+    } finally {
+      _renderer.clearCache();
+      c.dispose();
     }
   }
 }

@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'src/graphics_safety.dart';
 import 'src/home.dart';
 import 'src/render.dart';
+import 'src/self_test.dart';
 import 'src/sfx.dart';
 import 'src/theme.dart';
 
@@ -51,11 +53,14 @@ const appConfig = AppShellConfig(
     menuSoundsSetting,
     musicSetting,
     musicVolumeSetting,
+    graphicsSetting,
   ],
 );
 
-void main() =>
-    runShellApp(appConfig, (_) => const CreatorApp(manageWindow: true));
+void main([List<String> args = const []]) {
+  SelfTest.boot(args);
+  runShellApp(appConfig, (_) => const CreatorApp(manageWindow: true));
+}
 
 /// The creator with its services: models built in the background, the
 /// option pictures, the menu sounds.
@@ -140,6 +145,7 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final settings = Shell.of(context).settings;
+    GraphicsSafety.attach(Shell.of(context));
     _sfx ??= widget.sfx ?? Sfx();
     final full = settings.get(fullscreenSetting);
     if (widget.manageWindow && full != _full) {

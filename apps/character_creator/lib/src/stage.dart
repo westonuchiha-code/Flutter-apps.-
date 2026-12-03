@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'controller.dart';
+import 'graphics_safety.dart';
 import 'mood_preview.dart';
 import 'moves/moves.dart';
 import 'moves/rig.dart';
@@ -152,6 +153,12 @@ class StageCam extends OrbitCam {
     c.position = Vector3(0, y, 0) - c.forward * d;
     return c;
   }
+}
+
+/// The preview's last frame's numbers (draw calls, batches...), for the
+/// self-test's log.
+abstract final class StageStats {
+  static RenderStats? last;
 }
 
 /// The live preview: the character on a turntable, idling (or playing
@@ -299,6 +306,7 @@ class CharacterStageState extends State<CharacterStage>
   Future<void> _rebuild() async {
     if (_building) return;
     _building = true;
+    GraphicsSafety.stageBusy(true);
     try {
       while (mounted &&
           (!identical(widget.controller.shown, _built) ||
@@ -306,7 +314,13 @@ class CharacterStageState extends State<CharacterStage>
         final d = widget.controller.shown, look = widget.look;
         final model = await _factory!.build(d, look);
         if (!mounted) return;
-        final c = await instantiateFacet(model);
+        // (Mashed: something newer was asked for while this was built.
+        // Skip to it rather than upload textures nobody will see.)
+        if (_char != null &&
+            (!identical(widget.controller.shown, d) || widget.look != look)) {
+          continue;
+        }
+        final c = await GraphicsSafety.gpuWork(() => instantiateFacet(model));
         if (!mounted) {
           c.dispose();
           return;
@@ -314,11 +328,22 @@ class CharacterStageState extends State<CharacterStage>
         _swap(c);
         _built = d;
         _builtLook = look;
+        // At most one new character a frame (Gentle: a few a second), so
+        // mashing makes one pending rebuild, not a queue of uploads.
+        if (mounted &&
+            (!identical(widget.controller.shown, _built) ||
+                widget.look != _builtLook)) {
+          await SchedulerBinding.instance.endOfFrame;
+          if (GraphicsSafety.gentle) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+        }
       }
     } catch (e, st) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
     } finally {
       _building = false;
+      GraphicsSafety.stageBusy(false);
     }
   }
 
@@ -477,7 +502,7 @@ class CharacterStageState extends State<CharacterStage>
       size,
       _scene,
       widget.cam.camera,
-      widget.look.render.copyWith(fog: false),
+      GraphicsSafety.stage(widget.look),
     );
     _renderer.clearCache();
     if (posed != null && anim != null) {
@@ -536,8 +561,9 @@ class CharacterStageState extends State<CharacterStage>
             _renderer,
             _scene,
             widget.cam,
-            widget.look.render.copyWith(fog: false),
+            GraphicsSafety.stage(widget.look),
             _repaint,
+            MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
           ),
         ),
         if (_char == null)
@@ -553,22 +579,31 @@ class CharacterStageState extends State<CharacterStage>
 }
 
 class _ScenePainter extends CustomPainter {
-  _ScenePainter(this.r, this.scene, this.cam, this.options, Listenable repaint)
-    : super(repaint: repaint);
+  _ScenePainter(
+    this.r,
+    this.scene,
+    this.cam,
+    this.options,
+    Listenable repaint,
+    this.pixelRatio,
+  ) : super(repaint: repaint);
   final Renderer r;
   final Scene scene;
   final StageCam cam;
   final RenderOptions options;
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     cam.aspect = size.width / size.height;
-    r.paint(canvas, size, scene, cam.camera, options);
+    r.paint(canvas, size, scene, cam.camera, options, pixelRatio: pixelRatio);
+    StageStats.last = r.stats;
   }
 
   @override
-  bool shouldRepaint(_ScenePainter old) => old.options != options;
+  bool shouldRepaint(_ScenePainter old) =>
+      old.options != options || old.pixelRatio != pixelRatio;
 }
 
 /// The backdrop behind the character: a glowing gradient with diagonal

@@ -61,8 +61,29 @@ class RenderOptions {
 
 class RenderStats {
   int triangles = 0, drawn = 0, batches = 0;
+
+  /// Canvas draw calls of the last frame (vertex batches, fog passes, the
+  /// sky) and how many different textures they used.
+  int drawCalls = 0, textures = 0;
+
+  /// Off-screen pictures made by the last frame (0 on the [LowResMode.layer]
+  /// path; 1 a frame on the old [LowResMode.image] path).
+  int images = 0;
   int width = 0, height = 0;
   double ms = 0;
+}
+
+/// How a low-resolution picture ([RenderOptions.lowRes]) is enlarged.
+enum LowResMode {
+  /// The scene is drawn small into a layer that a nearest-neighbour
+  /// matrix filter enlarges: the engine pools that layer's render target
+  /// (nothing is made and thrown away each frame). The default.
+  layer,
+
+  /// The old way: a new image each frame (`toImageSync`), drawn enlarged
+  /// and disposed. Kept to compare with and to rule it in or out when a
+  /// graphics driver misbehaves; it churns GPU render targets.
+  image,
 }
 
 /// A projected triangle waiting to be drawn.
@@ -74,6 +95,39 @@ class _Tri {
   double depth = 0;
   int layer = 0;
   Surface? material;
+
+  /// Screen bounds (a pixel wider each way).
+  double x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+
+  bool overlaps(_Tri o) => x0 < o.x1 && o.x0 < x1 && y0 < o.y1 && o.y0 < y1;
+}
+
+/// Triangles drawn with one texture, in order, and their screen bounds.
+class _Run {
+  _Run(this.texture);
+  final ui.Image? texture;
+  final tris = <_Tri>[];
+  double x0 = double.infinity,
+      y0 = double.infinity,
+      x1 = double.negativeInfinity,
+      y1 = double.negativeInfinity;
+
+  void add(_Tri t) {
+    tris.add(t);
+    x0 = math.min(x0, t.x0);
+    y0 = math.min(y0, t.y0);
+    x1 = math.max(x1, t.x1);
+    y1 = math.max(y1, t.y1);
+  }
+
+  /// Whether [t] may cover or be covered by anything in this run.
+  bool overlaps(_Tri t) {
+    if (!(t.x0 < x1 && x0 < t.x1 && t.y0 < y1 && y0 < t.y1)) return false;
+    for (final o in tris) {
+      if (o.overlaps(t)) return true;
+    }
+    return false;
+  }
 }
 
 /// One clipped vertex in camera space with everything it carries.
@@ -107,28 +161,53 @@ class Renderer {
   final _shaders = <(ui.Image, bool), ui.ImageShader>{};
   final _defaultMaterial = Surface(color: 0xFFC0C0C0);
 
+  /// How every renderer enlarges low-resolution pictures (see [LowResMode]).
+  static LowResMode lowResMode = LowResMode.layer;
+
+  /// Shaders kept at most (oldest dropped first): a face that changes
+  /// every frame (talking) would otherwise keep every picture alive until
+  /// [clearCache].
+  static const shaderCacheSize = 48;
+
   /// Paints [scene] from [camera] into [size] on [canvas].
+  ///
+  /// [pixelRatio] is the device pixels per logical pixel of the canvas
+  /// when it is drawn on screen (`MediaQuery.devicePixelRatioOf`); leave
+  /// it at 1 for pictures made with `toImage`. With the PS1 look's
+  /// [RenderOptions.lowRes] it keeps the low-resolution pixels the same
+  /// size on any screen.
   void paint(
     ui.Canvas canvas,
     ui.Size size,
     Scene scene,
     Camera camera,
-    RenderOptions o,
-  ) {
+    RenderOptions o, {
+    double pixelRatio = 1,
+  }) {
     final watch = Stopwatch()..start();
+    stats
+      ..drawCalls = 0
+      ..images = 0;
     if (o.lowRes > 0 && o.lowRes < size.height) {
       final ih = o.lowRes,
           iw = math.max(1, (o.lowRes * size.width / size.height).round());
-      final rec = ui.PictureRecorder();
-      draw(ui.Canvas(rec), iw.toDouble(), ih.toDouble(), scene, camera, o);
-      final image = rec.endRecording().toImageSync(iw, ih);
-      canvas.drawImageRect(
-        image,
-        ui.Rect.fromLTWH(0, 0, iw.toDouble(), ih.toDouble()),
-        ui.Offset.zero & size,
-        ui.Paint()..filterQuality = ui.FilterQuality.none,
-      );
-      image.dispose();
+      if (lowResMode == LowResMode.image) {
+        final rec = ui.PictureRecorder();
+        draw(ui.Canvas(rec), iw.toDouble(), ih.toDouble(), scene, camera, o);
+        final image = rec.endRecording().toImageSync(iw, ih);
+        canvas.drawImageRect(
+          image,
+          ui.Rect.fromLTWH(0, 0, iw.toDouble(), ih.toDouble()),
+          ui.Offset.zero & size,
+          ui.Paint()..filterQuality = ui.FilterQuality.none,
+        );
+        image.dispose();
+        stats
+          ..images = 1
+          ..drawCalls += 1;
+      } else {
+        _paintLayer(canvas, size, iw, ih, scene, camera, o, pixelRatio);
+      }
       stats
         ..width = iw
         ..height = ih;
@@ -139,6 +218,49 @@ class Renderer {
         ..height = size.height.round();
     }
     stats.ms = watch.elapsedMicroseconds / 1000;
+  }
+
+  /// The low-resolution picture without an image of its own: drawn at one
+  /// device pixel per picture pixel into a layer, which a nearest-neighbour
+  /// matrix filter enlarges to [size]. The layer's render target is the
+  /// engine's to pool and reuse.
+  void _paintLayer(
+    ui.Canvas canvas,
+    ui.Size size,
+    int iw,
+    int ih,
+    Scene scene,
+    Camera camera,
+    RenderOptions o,
+    double pixelRatio,
+  ) {
+    // Device pixels per unit of this canvas: the screen's ratio times any
+    // scale already on the canvas (a zoomed thumbnail, say).
+    final m = canvas.getTransform();
+    final sx = math.sqrt(m[0] * m[0] + m[1] * m[1]),
+        sy = math.sqrt(m[4] * m[4] + m[5] * m[5]);
+    final s = math.max(1e-6, (sx + sy) / 2 * pixelRatio);
+    // Enlargement from the small drawing (iw×ih units of 1/s) to [size].
+    final fx = size.width * s / iw, fy = size.height * s / ih;
+    final small = ui.Rect.fromLTWH(0, 0, iw / s, ih / s);
+    canvas
+      ..save()
+      ..clipRect(ui.Offset.zero & size)
+      ..saveLayer(
+        small.expandToInclude(ui.Offset.zero & size),
+        ui.Paint()
+          ..imageFilter = ui.ImageFilter.matrix(
+            Matrix4.diagonal3Values(fx, fy, 1).storage,
+            filterQuality: ui.FilterQuality.none,
+          ),
+      )
+      ..clipRect(small)
+      ..scale(1 / s);
+    draw(canvas, iw.toDouble(), ih.toDouble(), scene, camera, o);
+    canvas
+      ..restore()
+      ..restore();
+    stats.drawCalls += 1;
   }
 
   /// Draws at [w]×[h] (pixels of the canvas given).
@@ -172,6 +294,7 @@ class Renderer {
           ),
       );
     }
+    stats.drawCalls++;
     _used = 0;
     stats
       ..triangles = 0
@@ -353,14 +476,61 @@ class Renderer {
         (t.xy[4] - t.xy[0]) * (t.xy[3] - t.xy[1]);
     // Screen y points down, so front faces (counter-clockwise) have area < 0.
     if (area == 0 || (area > 0 && !m.doubleSided)) return;
+    final xy = t.xy;
     t
       ..depth = (a.z + b.z + c.z) / 3 + bias
       ..layer = layer
-      ..material = m;
+      ..material = m
+      ..x0 = math.min(xy[0], math.min(xy[2], xy[4])) - 1
+      ..x1 = math.max(xy[0], math.max(xy[2], xy[4])) + 1
+      ..y0 = math.min(xy[1], math.min(xy[3], xy[5])) - 1
+      ..y1 = math.max(xy[1], math.max(xy[3], xy[5])) + 1;
     _used++;
   }
 
-  void _flush(ui.Canvas canvas, List<_Tri> tris, Scene scene, RenderOptions o) {
+  /// Gathers triangles into fewer runs of one texture: a triangle joins an
+  /// earlier run of its texture when nothing drawn since then overlaps it
+  /// on screen, so the picture is the same as drawing them in order (the
+  /// painter's algorithm only cares about the order of what overlaps).
+  /// Each run is one draw call (two with fog) instead of one for every
+  /// change of texture: fewer calls for the graphics driver.
+  static List<_Tri> _merge(List<_Tri> tris) {
+    final runs = <_Run>[];
+    for (final t in tris) {
+      final tex = t.material!.texture;
+      _Run? into;
+      // (Looks back a few runs at most: enough for a character's few
+      // textures, and cheap.)
+      for (var k = runs.length - 1; k >= 0 && k >= runs.length - 8; k--) {
+        final r = runs[k];
+        if (identical(r.texture, tex)) {
+          into = r;
+          break;
+        }
+        if (r.overlaps(t)) break;
+      }
+      (into ?? (runs..add(_Run(tex))).last).add(t);
+    }
+    return [for (final r in runs) ...r.tris];
+  }
+
+  /// Joins runs of one texture where that cannot change the picture (see
+  /// [_merge]). False: draw strictly in depth order (to compare).
+  static bool mergeBatches = true;
+
+  void _flush(
+    ui.Canvas canvas,
+    List<_Tri> sorted,
+    Scene scene,
+    RenderOptions o,
+  ) {
+    final used = <ui.Image>{};
+    for (final t in sorted) {
+      final tex = t.material!.texture;
+      if (tex != null) used.add(tex);
+    }
+    stats.textures = used.length;
+    final tris = mergeBatches && used.isNotEmpty ? _merge(sorted) : sorted;
     var i = 0;
     while (i < tris.length) {
       final tex = tris[i].material!.texture;
@@ -420,6 +590,7 @@ class Renderer {
     }
     stats.drawn += n;
     stats.batches++;
+    stats.drawCalls++;
     if (tex == null) {
       canvas.drawVertices(
         ui.Vertices.raw(ui.VertexMode.triangles, pos, colors: col),
@@ -428,7 +599,9 @@ class Renderer {
       );
       return;
     }
-    final shader = _shaders[(tex, o.smoothTextures)] ??= ui.ImageShader(
+    final key = (tex, o.smoothTextures);
+    var shader = _shaders.remove(key);
+    shader ??= ui.ImageShader(
       tex,
       ui.TileMode.repeated,
       ui.TileMode.repeated,
@@ -437,6 +610,11 @@ class Renderer {
           ? ui.FilterQuality.low
           : ui.FilterQuality.none,
     );
+    // (Newest last; the oldest go when there are too many.)
+    _shaders[key] = shader;
+    while (_shaders.length > shaderCacheSize) {
+      _shaders.remove(_shaders.keys.first);
+    }
     canvas.drawVertices(
       ui.Vertices.raw(
         ui.VertexMode.triangles,
@@ -448,6 +626,7 @@ class Renderer {
       ui.Paint()..shader = shader,
     );
     if (anyFog) {
+      stats.drawCalls++;
       canvas.drawVertices(
         ui.Vertices.raw(ui.VertexMode.triangles, pos, colors: fogCol),
         ui.BlendMode.dst,

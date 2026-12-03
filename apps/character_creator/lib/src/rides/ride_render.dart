@@ -9,6 +9,8 @@ import 'package:engine3d/engine3d.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import '../graphics_safety.dart';
+
 /// A ride model to build off the UI thread: the design (as JSON, so it
 /// can be sent) and the look's index.
 typedef RideJob = (Map<String, Object?>, int);
@@ -55,11 +57,12 @@ class RideFactory {
 /// built in the background and kept (the newest [keep]) by what they
 /// show.
 class RideThumbs {
-  RideThumbs(this.factory, {this.enabled = true, this.keep = 300});
+  RideThumbs(this.factory, {this._enabled = true, this.keep = 300});
   final RideFactory factory;
 
-  /// False: nothing is rendered (widget tests).
-  final bool enabled;
+  /// False: nothing is rendered (widget tests, or CREATOR_THUMBS=0).
+  bool get enabled => _enabled && GraphicsSafety.thumbsEnabled;
+  final bool _enabled;
   final int keep;
 
   /// Side of a picture in pixels.
@@ -69,7 +72,8 @@ class RideThumbs {
   final _waiting = <String, _Job>{};
   final _order = <String>[];
   int _running = 0;
-  static const _parallel = 2;
+  // (One at a time, like the character's: fewer uploads in flight.)
+  static const _parallel = 1;
   final _renderer = Renderer();
 
   static String keyOf(ItemDesign d, String shot, FacetLook look) =>
@@ -138,6 +142,11 @@ class RideThumbs {
 
   Future<ui.Image> _render(_Job j) async {
     final model = await factory.build(j.design, j.look);
+    await GraphicsSafety.beforeThumb();
+    return GraphicsSafety.gpuWork(() => _draw(j, model));
+  }
+
+  Future<ui.Image> _draw(_Job j, RideModel model) async {
     final ride = await instantiateRide(model);
     try {
       final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
@@ -151,7 +160,7 @@ class RideThumbs {
         ride.shot(j.shot).camera(),
         j.look.render.copyWith(
           fog: false,
-          lowRes: j.look == FacetLook.ps1 ? 120 : 0,
+          lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
         ),
       );
       _renderer.clearCache();

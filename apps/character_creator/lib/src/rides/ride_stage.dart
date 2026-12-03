@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import '../graphics_safety.dart';
 import '../pad_core.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
@@ -264,6 +265,7 @@ class RideStageState extends State<RideStage>
   Future<void> _rebuild() async {
     if (_building) return;
     _building = true;
+    GraphicsSafety.stageBusy(true);
     try {
       while (mounted && _stale) {
         final d = widget.controller.shown, look = widget.look;
@@ -275,7 +277,7 @@ class RideStageState extends State<RideStage>
           _builtLook = look;
           continue;
         }
-        final r = await instantiateRide(model);
+        final r = await GraphicsSafety.gpuWork(() => instantiateRide(model));
         if (!mounted) {
           r.dispose();
           return;
@@ -283,11 +285,19 @@ class RideStageState extends State<RideStage>
         _swap(r);
         _built = d;
         _builtLook = look;
+        // (One new ride a frame at most; Gentle: a few a second.)
+        if (mounted && _stale) {
+          await SchedulerBinding.instance.endOfFrame;
+          if (GraphicsSafety.gentle) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+        }
       }
     } catch (e, st) {
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
     } finally {
       _building = false;
+      GraphicsSafety.stageBusy(false);
     }
   }
 
@@ -327,7 +337,10 @@ class RideStageState extends State<RideStage>
     _repaint.value++;
   }
 
-  void _paint(ui.Canvas canvas, ui.Size size) {
+  /// Device pixels per logical pixel on screen (set as it is built).
+  double _pixelRatio = 1;
+
+  void _paint(ui.Canvas canvas, ui.Size size, {double pixelRatio = 1}) {
     final cam = widget.cam.camera;
     // (From underneath the turntable would hide the ride, and from
     // straight above it is only a loud ring round it.)
@@ -337,7 +350,8 @@ class RideStageState extends State<RideStage>
       size,
       _scene,
       cam,
-      widget.look.render.copyWith(fog: false),
+      GraphicsSafety.stage(widget.look),
+      pixelRatio: pixelRatio,
     );
   }
 
@@ -364,7 +378,12 @@ class RideStageState extends State<RideStage>
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
+  Widget build(BuildContext context) {
+    _pixelRatio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    return _buildStage();
+  }
+
+  Widget _buildStage() => Listener(
     behavior: HitTestBehavior.opaque,
     onPointerDown: (e) {
       _pointers[e.pointer] = e.localPosition;
@@ -427,7 +446,7 @@ class _RidePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
     stage.widget.cam.aspect = size.width / size.height;
-    stage._paint(canvas, size);
+    stage._paint(canvas, size, pixelRatio: stage._pixelRatio);
   }
 
   @override

@@ -9,6 +9,8 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'graphics_safety.dart';
+
 /// A model to build off the UI thread: the design (as JSON, so it can be
 /// sent) and the look's index.
 typedef ModelJob = (Map<String, Object?>, int);
@@ -150,11 +152,12 @@ void relaxArms(FacetCharacter c, [double degrees = 24]) {
 /// Pictures of options on the character being made, rendered from models
 /// built in the background and kept (the newest [keep]) by what they show.
 class ThumbCache {
-  ThumbCache(this.factory, {this.enabled = true, this.keep = 360});
+  ThumbCache(this.factory, {this._enabled = true, this.keep = 360});
   final ModelFactory factory;
 
-  /// False: nothing is rendered (widget tests).
-  final bool enabled;
+  /// False: nothing is rendered (widget tests, or CREATOR_THUMBS=0).
+  bool get enabled => _enabled && GraphicsSafety.thumbsEnabled;
+  final bool _enabled;
   final int keep;
 
   /// Side of a picture in pixels.
@@ -245,6 +248,12 @@ class ThumbCache {
 
   Future<ui.Image> _render(_Job j) async {
     final model = await factory.build(j.design, j.look);
+    // (The preview comes first; pictures wait their turn.)
+    await GraphicsSafety.beforeThumb();
+    return GraphicsSafety.gpuWork(() => _draw(j, model));
+  }
+
+  Future<ui.Image> _draw(_Job j, FacetModel model) async {
     final c = await instantiateFacet(model);
     try {
       relaxArms(c);
@@ -259,11 +268,16 @@ class ThumbCache {
         frameCamera(model.spec, j.framing),
         j.look.render.copyWith(
           fog: false,
-          lowRes: j.look == FacetLook.ps1 ? 120 : 0,
+          lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
         ),
       );
       _renderer.clearCache();
-      return await rec.endRecording().toImage(size, size);
+      final picture = rec.endRecording();
+      try {
+        return await picture.toImage(size, size);
+      } finally {
+        picture.dispose();
+      }
     } finally {
       c.dispose();
     }
