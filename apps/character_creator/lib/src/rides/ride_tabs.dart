@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:character_kit/facet.dart' show Colorway, FacetLook;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadKind;
 import 'package:ride_kit/ride_kit.dart';
 
+import '../text_entry.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'ride_controller.dart';
@@ -690,8 +692,37 @@ class _WordFieldState extends State<_WordField> {
     _text.clear();
   }
 
+  Future<void> _ask(PadKind pad) async {
+    final w = await askText(
+      context,
+      title: 'Sticker word',
+      maxLength: 10,
+      allowed: RegExp('[A-Za-z0-9!? ]'),
+      upper: true,
+      pad: pad,
+    );
+    if (w != null && w.isNotEmpty) widget.onAdd(w);
+  }
+
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) {
+    // (A controller types the word on the on-screen keyboard.)
+    final pad = padUi(context);
+    if (pad != null) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const Key('stickerWordButton'),
+          onPressed: () => _ask(pad),
+          icon: const Icon(Icons.keyboard_outlined, size: 18),
+          label: Text('Type a word', style: Cc.label(13, color: Cc.amber)),
+        ),
+      );
+    }
+    return _box();
+  }
+
+  Widget _box() => Row(
     children: [
       Expanded(
         child: TextField(

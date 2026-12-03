@@ -148,6 +148,12 @@ void main() {
     ('phone_ride_wheels', phone, 5, 0),
     ('phone_ride_stickers', phone, 6, 1),
     ('desk_pad_hair', desk, 3, 0),
+    // The on-screen keyboard and the saves screen (see below).
+    ('desk_pad_keyboard', desk, 0, 0),
+    ('retroid_ps_keyboard', retroid, 0, 0),
+    ('desk_pad_saves', desk, 0, 0),
+    ('retroid_saves', retroid, 0, 0),
+    ('phone_ride_saves', phone, 0, 0),
     ('desk_ps_ride_graphic', desk, 2, 0),
     ('desk_pad_cam_ride_shape', desk, 1, 0),
     ('retroid_pad_hair', retroid, 3, 0),
@@ -291,6 +297,44 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 12)),
           );
           await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      if (name.endsWith('keyboard')) {
+        (input as dynamic).rename();
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        for (final b in [PadButton.down, PadButton.right, PadButton.right]) {
+          input.handlePad(b);
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+      if (name.endsWith('saves')) {
+        // A few saves with their pictures, then the saves screen.
+        final png = await tester.runAsync(
+          () async => await (input as dynamic).picture(256) as Uint8List?,
+        );
+        final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+        await tester.runAsync(() async {
+          for (final n in ['Juno', 'Night shift', 'Coach Bex']) {
+            await library.save(
+              home.ctl.design.copyWith(name: n),
+              thumb: ride ? null : png,
+            );
+          }
+          for (final n in ['Bubblegum Pop', 'Curb dog']) {
+            await rides.save(
+              home.rides.ctl.design.copyWith(name: n),
+              thumb: ride ? png : null,
+            );
+          }
+        });
+        (input as dynamic).openSaves();
+        for (var i = 0; i < 30; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 12)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
         }
       }
       final b = tester.renderObject<RenderRepaintBoundary>(

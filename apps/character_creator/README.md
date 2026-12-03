@@ -26,6 +26,16 @@ apps, and later for the music video maker.
 - **Save** (Ctrl+S, Start → menu): to this device's list (Start → My
   characters) and the Asset Locker. Load from the Locker, export `.glb` (also
   kept in the Locker's Models) and a PNG.
+- **My saves** (the folder button, Start → My saves; `lib/src/saves.dart`):
+  the characters and rides saved on this device with the picture each was
+  saved with; pick one to load it, or delete it. Saving under a name that
+  is taken asks: replace, keep both (the next free number), or cancel.
+  Rides export `.glb` too (`ride_kit`'s `exportRideGlb`, built off the UI
+  thread; also kept in the Locker's Models).
+- **Names with a controller** (`lib/src/text_entry.dart`, `askText`): an
+  on-screen keyboard (d-pad moves, A types, X rubs out, Y space, Select
+  changes case, Start done, B cancel), also for a sticker's word; a
+  keyboard or a phone gets a text box. Start → Name opens it anywhere.
 - Controller (both modes, `lib/src/pad_core.dart`): d-pad or left stick moves
   the cursor (left/right adjust sliders and steppers), A chooses, B backs
   out, L1/R1 change category, Select the page, X shuffles, the right stick

@@ -11,6 +11,10 @@ import 'sfx.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// A screen on top (the on-screen keyboard) that takes controller
+/// buttons first; true: it used the button.
+bool Function(PadButton button)? padCapture;
+
 /// What the creator is being driven with: it decides the hints shown
 /// (a controller's own symbols, keys, or none while fingers are used).
 enum InputMode { pad, keys, touch }
@@ -165,6 +169,10 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
 
   void onPad(PadButton b) {
     setInputMode(InputMode.pad);
+    if (padCapture?.call(b) ?? false) {
+      inputSfx.play(Blip.move);
+      return;
+    }
     final cam = orbitCam;
     if (b == PadButton.l2 || b == PadButton.r2) {
       _zoomHeld.add(b);
@@ -285,7 +293,11 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     child: PadListener(
       onButton: onPad,
       onRelease: onPadRelease,
-      child: TouchUi(touch: inputMode == InputMode.touch, child: child),
+      child: TouchUi(
+        touch: inputMode == InputMode.touch,
+        pad: inputMode == InputMode.pad ? padKind : null,
+        child: child,
+      ),
     ),
   );
 

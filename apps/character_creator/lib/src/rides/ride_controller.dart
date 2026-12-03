@@ -4,6 +4,8 @@ import 'package:app_shell/app_shell.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import '../saves.dart' show savedThumbFile;
+
 /// The ride being made, with undo and redo. Every change is checked
 /// ([RideKit.validate]); one that cannot be built is repaired or, failing
 /// that, refused (the reason goes to [problem]).
@@ -170,19 +172,30 @@ class RideLibrary extends ChangeNotifier {
     'rides': [for (final d in items) d.toJson()],
   });
 
-  /// Keeps [d] (replacing one with the same name).
-  Future<void> save(ItemDesign d) async {
+  /// Keeps [d] (replacing one with the same name), with its picture
+  /// ([thumb]: a PNG) for the saves screen.
+  Future<void> save(ItemDesign d, {List<int>? thumb}) async {
     items
       ..removeWhere((x) => x.name == d.name)
       ..insert(0, d);
     notifyListeners();
     await _write();
+    if (thumb != null) {
+      await storage.writeBytes(savedThumbFile('r', d.name), thumb);
+    }
   }
+
+  /// The picture [name] was saved with, if it has one.
+  Future<Uint8List?> thumb(String name) =>
+      storage.readBytes(savedThumbFile('r', name));
+
+  bool has(String name) => items.any((x) => x.name == name);
 
   Future<void> delete(String name) async {
     items.removeWhere((x) => x.name == name);
     notifyListeners();
     await _write();
+    await storage.delete(savedThumbFile('r', name));
   }
 }
 
