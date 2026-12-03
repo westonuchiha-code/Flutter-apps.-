@@ -218,6 +218,15 @@ the real app on Windows, mashed with controller buttons, SDL3 loaded) and its d-
 walk (`test_pad/`: every option on every page reachable, A on each) when the creator,
 pad_input, character_kit or ride_kit change. Grow both with new pages.
 
+`creator_fast.yml` is the Character Creator's fast lane (~10-15 min): when the
+creator or a package it uses changes, it builds only its Windows zip and APK
+(no analyze/test; cached Flutter, pub, Gradle, NDK, the Windows build folder
+and native-asset builds) and uploads them to `character_creator-latest` under
+ci.yml's asset names, so the PC launcher gets the new build early. A newer
+push cancels it, and `.github/creator_fast_publish.sh` skips the upload if the
+release already holds a newer commit. ci.yml still tests and republishes the
+same commit later. Keep its versions in sync with `ci.yml`.
+
 New apps are picked up automatically — no workflow edits needed. An app with a
 `.ci-skip` file is left out (work in progress, nothing published).
 

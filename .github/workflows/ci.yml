@@ -393,14 +393,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ matrix.app }}-latest
+        # Retried: another workflow (creator_fast.yml) may recreate the
+        # release between the delete and the create.
         run: |
-          gh release delete "$TAG" --cleanup-tag --yes || true
-          gh release create "$TAG" out/* \
-            --target "$GITHUB_SHA" --prerelease \
-            --title "${{ matrix.app }} (latest build)" \
-            --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+          for i in 1 2 3; do
+            gh release delete "$TAG" --cleanup-tag --yes || true
+            gh release create "$TAG" out/* \
+              --target "$GITHUB_SHA" --prerelease \
+              --title "${{ matrix.app }} (latest build)" \
+              --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
           Android: download the .apk on your phone and open it to install.
-          Windows (if included): unzip and run ${{ matrix.app }}.exe."
+          Windows (if included): unzip and run ${{ matrix.app }}.exe." && exit 0
+            sleep 10
+          done
+          exit 1
 
   # Every app in two labelled zips ("All-Apps-Android.zip" with
   # "<App Name>.apk", "All-Apps-Windows.zip" with a folder per app), as
