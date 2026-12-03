@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'catalog.dart';
 import 'catalog_wear.dart';
+import 'paint/paint_print.dart';
 import 'render.dart';
 import 'tabs.dart';
 import 'tabs_wear.dart';
@@ -96,7 +97,7 @@ Widget _printStepper(
   final n = ids.length + 1;
   return StepperRow(
     label: label,
-    value: current == null ? 'None' : wordOf(current) ?? printLabel(current),
+    value: current == null ? 'None' : _valueLabel(current),
     position: '${current != null && i == 0 ? '–' : i + 1}/$n',
     onStep: (dir) {
       final k = (i + dir) % n;
@@ -123,6 +124,24 @@ Opt _printOpt(
 Opt _noneOpt(TabCtx ctx, String field, String? current) =>
     Opt('None', withField(ctx.d, field, null), current == null);
 
+/// "Paint your own": the character wearing its painting, or a brush
+/// before there is one.
+Opt _ownOpt(TabCtx ctx, {required bool back}) {
+  final d = ctx.d;
+  return Opt(
+    'Paint your own',
+    withPrintArt(d, back: back),
+    (back ? d.backPrint : d.print) == ownPrint,
+    art: d.art[printArtKey(back: back)] == null
+        ? PaintOwnTile(ground: _ground(d))
+        : null,
+  );
+}
+
+/// The label of a print field's value ("Your own" for a painting).
+String _valueLabel(String id) =>
+    id == ownPrint ? 'Your own' : wordOf(id) ?? printLabel(id);
+
 // ------------------------------------------------------------ pages
 
 Widget _chest(TabCtx ctx) {
@@ -141,8 +160,9 @@ Widget _chest(TabCtx ctx) {
       ctx: ctx,
       framing: Framing.torso,
       tile: 84,
-      options: [_noneOpt(ctx, 'print', d.print)],
+      options: [_noneOpt(ctx, 'print', d.print), _ownOpt(ctx, back: false)],
     ),
+    if (d.print == ownPrint) PaintPrintButton(ctx, back: false),
     for (final (group, title) in printGroups)
       if (ids.any((id) => printGroup(id) == group)) ...[
         SectionTitle(title),
@@ -233,9 +253,11 @@ Widget _back(TabCtx ctx) {
       tile: 84,
       options: [
         _noneOpt(ctx, 'backPrint', d.backPrint),
+        _ownOpt(ctx, back: true),
         for (final id in ids) _printOpt(ctx, 'backPrint', d.backPrint, id),
       ],
     ),
+    if (d.backPrint == ownPrint) PaintPrintButton(ctx, back: true),
     if (named) ...[
       const SectionTitle('Name and number'),
       _note('Empty: the character\'s own name, and number 0.'),

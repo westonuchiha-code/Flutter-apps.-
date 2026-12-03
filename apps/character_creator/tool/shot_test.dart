@@ -7,6 +7,7 @@
 //   flutter test tool/shot_test.dart --dart-define=OUT=/some/dir
 //   (--dart-define=ONLY=desk_hair to take one)
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -55,6 +56,59 @@ void _demoPainting(PaintEditor e) {
   drag(PaintTool.crayon, 0xFF7BE05A, [(10, 108), (30, 112), (14, 116)]);
   e.tool = PaintTool.pencil;
   e.setColor(0xFFFF4FA3);
+}
+
+/// A tee print painted as a hand would: a disc, a bolt over it, stars.
+void _demoPrint(PaintEditor e) {
+  final w = e.width, h = e.height;
+  final cx = w / 2, cy = h / 2, r = math.min(w, h) * 0.4;
+  void dot(int c, int x, int y, {int size = 1}) {
+    e
+      ..tool = PaintTool.pencil
+      ..setColor(c)
+      ..size = size
+      ..strokeStart(x, y)
+      ..strokeEnd();
+  }
+
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final d = math.sqrt(
+        math.pow(x + 0.5 - cx, 2) + math.pow(y + 0.5 - cy, 2),
+      );
+      if (d < r) dot(d > r - 1.6 ? 0xFF1A1030 : 0xFFFF4FA3, x, y);
+    }
+  }
+  e
+    ..tool = PaintTool.line
+    ..setColor(0xFF1A1030)
+    ..size = 4;
+  final bolt = [
+    (cx + r * 0.25, cy - r * 0.9),
+    (cx - r * 0.35, cy + r * 0.1),
+    (cx + r * 0.2, cy + r * 0.05),
+    (cx - r * 0.25, cy + r * 0.9),
+  ];
+  for (final (c, size) in [(0xFF1A1030, 4), (0xFFFFD23A, 2)]) {
+    e
+      ..setColor(c)
+      ..size = size;
+    for (var i = 0; i + 1 < bolt.length; i++) {
+      e
+        ..strokeStart(bolt[i].$1.round(), bolt[i].$2.round())
+        ..strokeMove(bolt[i + 1].$1.round(), bolt[i + 1].$2.round())
+        ..strokeEnd();
+    }
+  }
+  for (final (x, y) in [
+    (0.12, 0.15),
+    (0.86, 0.22),
+    (0.18, 0.82),
+    (0.9, 0.85),
+  ]) {
+    dot(0xFF3CE6FF, (x * w).round(), (y * h).round(), size: 2);
+  }
+  e.tool = PaintTool.pencil;
 }
 
 const out = String.fromEnvironment('OUT', defaultValue: '.');
@@ -180,6 +234,16 @@ void main() {
     ('retroid_ride_painttools', retroid, 2, 0),
     ('phone_ride_paint', phone, 2, 0),
     ('phone_ride_painted', phone, 2, 0),
+    // Painting a tee print of one's own ('_paintchested': used, back on
+    // the Chest page).
+    ('desk_paintchest', desk, prints, 0),
+    ('desk_pad_paintchest', desk, prints, 0),
+    ('desk_paintchested', desk, prints, 0),
+    ('desk_paintback', desk, prints, 2),
+    ('retroid_paintchest', retroid, prints, 0),
+    ('retroid_paintchested', retroid, prints, 0),
+    ('phone_paintchest', phone, prints, 0),
+    ('phone_paintback', phone, prints, 2),
     ('desk_ride_start', desk, 0, 0),
     ('desk_ride_shape', desk, 1, 0),
     ('desk_ride_material', desk, 1, 1),
@@ -409,18 +473,33 @@ void main() {
           }
         }
 
+        if (!ride) {
+          final tee = find.textContaining('Oversized tee');
+          await tester.ensureVisible(tee.first);
+          await tester.pump();
+          await tester.tap(tee.first, warnIfMissed: false);
+          await wait(400);
+        }
         final own = find.text('Paint your own').first;
         await tester.ensureVisible(own);
         await tester.pump();
         await tester.tap(own, warnIfMissed: false);
         await wait(200);
-        final open = find.byKey(const Key('paintDeck'));
+        final open = find.byKey(
+          Key(
+            ride
+                ? 'paintDeck'
+                : page.contains('back')
+                ? 'paintBack'
+                : 'paintChest',
+          ),
+        );
         await tester.ensureVisible(open);
         await tester.pump();
         await tester.tap(open);
         await wait(60);
         final st = tester.state<PaintPageState>(find.byType(PaintPage));
-        _demoPainting(st.e);
+        ride ? _demoPainting(st.e) : _demoPrint(st.e);
         if (name.contains('_pad_')) {
           st.onPad(PadButton.down);
           st.onPad(PadButton.right);
@@ -430,7 +509,7 @@ void main() {
           st.e.tool = PaintTool.brush;
           st.openTools();
           await wait(40);
-        } else if (page == 'painted') {
+        } else if (page == 'painted' || page == 'paintchested') {
           await tester.tap(find.byKey(const Key('paintUse')));
           await wait(500);
         }

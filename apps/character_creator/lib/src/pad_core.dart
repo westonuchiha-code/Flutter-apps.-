@@ -112,6 +112,9 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
   void stepCategory(int direction);
   void stepPage(int direction);
   void shuffleHere();
+
+  /// Whether this page has a shuffle (the Moves pages do not).
+  bool get canShuffle => true;
   void openMenu();
   void cycleView();
   void dropPreview();
@@ -356,7 +359,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
             item(const [PadButton.east], 'Esc', 'Back'),
             item(const [PadButton.l1, PadButton.r1], 'Q/E', 'Category'),
             item(const [PadButton.select], '[ ]', 'Page'),
-            item(const [PadButton.west], 'R', 'Shuffle'),
+            if (canShuffle) item(const [PadButton.west], 'R', 'Shuffle'),
             if (pad) ...[
               item(const [PadButton.north], '', 'Camera'),
               item(const [PadButton.l2, PadButton.r2], '', 'Zoom'),

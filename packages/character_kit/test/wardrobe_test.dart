@@ -16,6 +16,7 @@ import 'package:character_kit/src/facet/wardrobe/socks.dart';
 import 'package:character_kit/src/facet/wardrobe/tee.dart';
 import 'package:character_kit/src/facet/wardrobe/track_jacket.dart';
 import 'package:character_kit/src/facet/wardrobe/windbreaker.dart';
+import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
 import 'package:engine3d/engine3d.dart'
     show Matrix4, Node, Quaternion, Vector3, loadGltfModel, updateSkins;
 import 'package:flutter_test/flutter_test.dart';
@@ -1279,6 +1280,67 @@ void bigPrintTests() {
     expect(nb, greaterThan(0));
     expect(frontLeft / nf, lessThan(0));
     expect(backLeft / nb, greaterThan(0));
+  });
+
+  test('a painting of its own is a print, chest and back', () {
+    final chest = PaintedArt(32, 32), backArt = PaintedArt(40, 24);
+    for (var y = 4; y < 28; y++) {
+      for (var x = 2; x < 14; x++) {
+        chest.pixels[y * 32 + x] = 0xFFE02020;
+      }
+    }
+    for (var i = 0; i < backArt.pixels.length; i += 3) {
+      backArt.pixels[i] = 0xFF2040E0;
+    }
+    final d = tee(
+      print: ownPrint,
+      back: ownPrint,
+    ).copyWith(art: {ownChestArt: chest, ownBackArt: backArt});
+    expect(d.validate(), isEmpty);
+    final again = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+    expect(again.art[ownChestArt]!.pixels, chest.pixels);
+    expect(again.art[ownBackArt]!.pixels, backArt.pixels);
+    final spec = again.toSpec();
+    final f = frontArtOf(spec)!, b = backArtOf(spec)!;
+    expect((f.w, f.h, f.kind), (32, 32, 'front'));
+    expect((b.w, b.h, b.kind), (40, 24, 'back'));
+    expect(f.palette, [0xFFE02020]);
+    expect(f.ps1[10 * 32 + 5], 0);
+    expect(f.ps1[10 * 32 + 20], 255);
+    expect(f.clean.length, 32 * 32 * 16);
+    // (The same painting: the same print, not made again.)
+    expect(frontArtOf(spec), same(f));
+    final plain = FacetModel.build(tee().toSpec());
+    final m = FacetModel.build(spec);
+    var changed = 0;
+    for (var y = 88; y < 120; y++) {
+      for (var x = 0; x < 32; x++) {
+        if (m.bodyPage[y * 128 + x] != plain.bodyPage[y * 128 + x]) changed++;
+      }
+    }
+    expect(changed, greaterThan(200));
+
+    // Without a painting (or with a blank one) "own" shows no print.
+    for (final none in [
+      tee(print: ownPrint, back: ownPrint),
+      tee(print: ownPrint).copyWith(art: {ownChestArt: PaintedArt(32, 32)}),
+    ]) {
+      expect(none.validate(), isEmpty);
+      expect(frontArtOf(none.toSpec()), isNull);
+      expect(backArtOf(none.toSpec()), isNull);
+    }
+    // A design without paintings saves without them (old files are the
+    // same).
+    expect(junoDesign.toJson().containsKey('art'), isFalse);
+    // Too many colours: the commonest are kept.
+    final busy = PaintedArt(32, 32);
+    for (var i = 0; i < busy.pixels.length; i++) {
+      busy.pixels[i] = 0xFF000000 | (i * 2654435761 & 0xFFFFFF);
+    }
+    final many = frontArtOf(
+      tee(print: ownPrint).copyWith(art: {ownChestArt: busy}).toSpec(),
+    )!;
+    expect(many.palette.length, lessThanOrEqualTo(ownPrintColors));
   });
 
   test('socks of their own move the back print; a jacket takes its room', () {

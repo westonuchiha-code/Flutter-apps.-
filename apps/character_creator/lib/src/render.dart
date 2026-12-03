@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -18,6 +19,10 @@ FacetModel buildModelJob(ModelJob job) => FacetModel.build(
   CharacterDesign.fromJson(job.$1).toSpec(),
   FacetLook.values[job.$2],
 );
+
+/// A character's .glb (its model built and exported), run in the
+/// background.
+Uint8List facetGlbJob(ModelJob job) => exportFacetGlb(buildModelJob(job));
 
 /// Builds models in the background ([inline] in tests: on this thread),
 /// keeping the last few: an option's thumbnail and its preview on the big
@@ -64,6 +69,9 @@ enum Framing {
   wrist,
   hands,
   backTorso,
+
+  /// Face on to the chest (painting a chest print).
+  chest,
 }
 
 /// How [f] frames [s]: the height looked at, the height of the view
@@ -104,6 +112,12 @@ enum Framing {
       (s.neckY - s.hipsY) * 2.0,
       -0.05,
       math.pi + 0.3,
+    ),
+    Framing.chest => (
+      s.chestY - (s.neckY - s.hipsY) * 0.12,
+      (s.neckY - s.hipsY) * 1.5,
+      -0.03,
+      0.12,
     ),
     Framing.ears => (chin + head * 0.42, head * 1.2, -0.03, 1.15),
     Framing.wrist => (wrist, head * 1.5, -0.12, 1.5),
