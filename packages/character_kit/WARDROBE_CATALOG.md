@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): A6 bags and belts, then Glasses 2, scarves, masks, mask prints, jackets. (`street_jp` is built: see "Street JP (built)".) (A2 earrings and A3, the necklace system, are built: see below.)
+A6 (bags and belts) is built: see "A6: bags, belts, chains and leg straps (built)". Still queued, handed to the hair agent (2026-12-03): Shirts 3, Hair + clothes 4 clothes, Glasses 2, scarves, masks, mask prints, jackets, Hair 3 extras. (`street_jp` is built: see "Street JP (built)".) (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -898,6 +898,16 @@ Seven tiles for `knit_crewneck_chunky` (`tool/prints/lib/src/designs/tees_s.dart
 - **A small chest mark** (a pocket-sized front print with a big back print), and more prints from the later references: our own city-corner back print, a drink-label print with invented text, a one-ink collage; a long-sleeve pocket variant of the tee.
 
 ---
+
+### A6: bags, belts, chains and leg straps (built)
+
+`wardrobe/bags.dart` (`bagParts`, `waistParts`). Bags are the `back` slot; belts, wallet chains and leg straps are a new accessory slot, `PartSlot.waist` (budget 68 triangles), so a figure can wear one of each. Both are on the gear page (`Tex.bags` at (32,40,32,12), `Tex.waist` at (32,52,32,12): the page's last free corner), so a character without them is as before. New colour channels `bag`, `bag2`, `bagMetal`, `belt`, `belt2`, `beltMetal` (in `FacetPalette.gear`). Four colourways each, one near the reference at most. The creator lists them under Bags and Belts.
+
+- **Fit:** everything is sized from the figure (`_unit`: the hips-to-spine length) and laid on the clothes as they are: a belt is a hoop round the widest the clothes are at the waist, so over a tee that hangs out it is worn over the tee (as a bum bag is); straps lie on the chest and the back (`chestSurface` and its twin for the back); a leg strap goes round the trouser leg or the bare thigh.
+- **Bags:** `bag_bum_colourblock` (three slanted blocks, a zip with a ring pull, a blank label; on a webbing strap round the waist), `bag_mini_backpack_suede` (napped flap, clasp, tassel), `bag_mini_backpack_patent` (hard shine, zip pocket, heart pull; both with two shoulder straps over the front), `bag_round_studded` (a disc with a ring of pyramid studs on a thin cross-body strap), `bag_crossbody_pouch` (a flap pouch with a snap on a wide belt worn across the body; from Hair + clothes 4). 32 to 42 triangles.
+- **Waist:** `belt_studded` (two rows of pyramid studs, a frame buckle), `belt_star_buckle` (stars along it, a big plate buckle with a star), `chain_wallet_double` (a thin belt, two chains hanging in curves from the front hip to a wallet at the back pocket), `chain_wallet_dagger` (the same with a dagger charm on a spring), `strap_leg_heart` (a band with eyelets on the left thigh, a heart on a spring), `strap_thigh_holster` (a webbing belt, two straps round the left thigh, a strap between, a flap pouch; from Hair + clothes 4). 26 to 66 triangles.
+- **Known limits:** nothing is see-through, so chain gaps are painted dark. The chains themselves do not swing, only the dagger and the heart do. The cross-body strap is flat on the chest and takes no account of a hood or a collar. With a tee that hangs out a belt sits on the tee, above the trousers' own painted belt. A leg strap is on the left leg only.
+- Sheets: `flutter test tool/accessory_sheet_test.dart --dart-define=NAME=A6` (bags) and `NAME=A6w` (waist) in `apps/puppet_stage` (close / ways / cast / bodies, with back views).
 
 ### Owner Art (built)
 Prints redrawn by us with the pen (pixel_kit; `tool/prints/lib/src/designs/tees_owner_art.dart`) after seven of the owner's own pictures. Nothing is sampled or traced from the photos, and the photos are not in the repo. A group of its own: print ids `owner_*`, catalogue `owner_art`; looks `ownerArtOutfits` and `isOwnerArtPrint` in `wardrobe/owner_art.dart` (look ids `owner_art_*`, not in `wardrobeOutfits`). Each picture has one colourway near its original (the first) and the rest are new. A colourway is a print of its own: the id ends in its name.

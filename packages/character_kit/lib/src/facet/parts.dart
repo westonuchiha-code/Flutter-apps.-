@@ -36,7 +36,10 @@ enum PartSlot {
   ears,
 
   /// Rings (on the gear page).
-  hands;
+  hands,
+
+  /// Belts, wallet chains and leg straps (on the gear page).
+  waist;
 
   static const accessories = [
     head,
@@ -46,6 +49,7 @@ enum PartSlot {
     wrists,
     hands,
     back,
+    waist,
     held,
     locks,
   ];
@@ -107,11 +111,17 @@ abstract final class ColorChannel {
   /// Rings: two colours and their metal.
   static const ring = 'ring', ring2 = 'ring2', ringMetal = 'ringMetal';
 
+  /// Bags: two colours and their metal (zips, studs, clasps).
+  static const bag = 'bag', bag2 = 'bag2', bagMetal = 'bagMetal';
+
+  /// Belts and straps: two colours and their metal.
+  static const belt = 'belt', belt2 = 'belt2', beltMetal = 'beltMetal';
+
   /// The small accessories' own channels (kept in `FacetPalette.gear`).
   static const gear = [
     frame, frame2, lens, lens2, frameMetal, necklace, pendant, //
     earring, earring2, earMetal, wrist, wrist2, wristMetal, //
-    ring, ring2, ringMetal,
+    ring, ring2, ringMetal, bag, bag2, bagMetal, belt, belt2, beltMetal,
   ];
 
   static const all = [
@@ -156,6 +166,7 @@ abstract final class FacetBudget {
     PartSlot.locks: 0,
     PartSlot.ears: 48,
     PartSlot.hands: 48,
+    PartSlot.waist: 68,
   };
 }
 

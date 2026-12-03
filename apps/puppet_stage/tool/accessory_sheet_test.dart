@@ -156,6 +156,16 @@ final _batches = <String, _Batch>{
     items: [for (final p in ringParts) p.id],
     view: 'hand',
   ),
+  'A6': (
+    slot: PartSlot.back,
+    items: [for (final p in bagParts) p.id],
+    view: 'body',
+  ),
+  'A6w': (
+    slot: PartSlot.waist,
+    items: [for (final p in waistParts) p.id],
+    view: 'waist',
+  ),
   'A3': (
     slot: PartSlot.neck,
     items: [
@@ -808,8 +818,11 @@ void main() {
       'ear' => (Vector3(0, s.chinY + s.head.height * 0.42, 0), 0.8),
       'hair' => (Vector3(0, s.chinY + s.head.height * 0.62, 0), 0.82),
       'chest' => (Vector3(0, s.chestY + 0.02 * s.height, 0), 0.72),
+      'body' => (Vector3(0, s.spineY, 0), 1.25),
+      'waist' => (Vector3(0, s.hipsY - 0.06 * s.height, 0), 1.0),
       _ => (Vector3(0, s.chinY + s.head.height * 0.5, 0), 0.95),
     };
+    final backToo = const {'ear', 'hair', 'body', 'waist'}.contains(batch.view);
     final limb = batch.view == 'wrist' || batch.view == 'hand';
     // (A wrist's or a hand's thing: which side it is on.)
     double sideOf(FacetSpec s, String id) {
@@ -914,7 +927,7 @@ void main() {
     // Close up on Juno.
     {
       final s = _Sheet(
-        batch.view == 'ear' || batch.view == 'hair' ? 7 : 5,
+        backToo ? 7 : 5,
         batch.items.length,
         250,
         250,
@@ -934,7 +947,7 @@ void main() {
           (2, 90.0, clean, cleanO, 'side'),
           (3, 35.0, ps1, ps1Close, '3/4, PS1'),
           (4, 0.0, ps1, ps1Close, 'front, PS1'),
-          if (batch.view == 'ear' || batch.view == 'hair') ...[
+          if (backToo) ...[
             (5, 180.0, clean, cleanO, 'back'),
             (6, 140.0, clean, cleanO, 'from behind'),
           ],
