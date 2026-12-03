@@ -268,7 +268,10 @@ class PadKeyboardState extends State<PadKeyboard> {
                               height: key,
                               label: _caps ? c : c.toLowerCase(),
                               enabled: _may(c),
-                              autofocus: r == 1 && c == 'Q',
+                              // (With a name already there the cursor starts on
+                              // DONE: A keeps it.)
+                              autofocus:
+                                  r == 1 && c == 'Q' && widget.initial.isEmpty,
                               onTap: () => type(c),
                             ),
                         ],
@@ -301,6 +304,7 @@ class PadKeyboardState extends State<PadKeyboard> {
                           height: key,
                           label: 'DONE',
                           strong: true,
+                          autofocus: widget.initial.isNotEmpty,
                           onTap: done,
                         ),
                       ],

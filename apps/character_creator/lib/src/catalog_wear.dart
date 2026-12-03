@@ -58,13 +58,34 @@ List<String> partChannels(FacetPart part) => [
     if (ch != ColorChannel.skin) ch,
 ];
 
-/// Whether any colour of [part] has been chosen (it is not all its own).
-bool hasOwnColours(CharacterDesign d, FacetPart part) =>
-    partChannels(part).any(d.colors.containsKey);
+/// The channels every design must have a colour for (as
+/// [CharacterDesign.validate] checks): a part can't go back to "its own"
+/// colour in these, there is none.
+const requiredChannels = {
+  ColorChannel.skin,
+  ColorChannel.hair,
+  ColorChannel.eye,
+  ColorChannel.top,
+  ColorChannel.accent,
+  ColorChannel.under,
+  ColorChannel.bottom,
+  ColorChannel.shoe,
+  ColorChannel.sole,
+};
 
-/// [d] with [part] back in its own colours.
-CharacterDesign resetColours(CharacterDesign d, FacetPart part) =>
-    withColors(d, const {}, clear: partChannels(part));
+/// Whether any colour of [part] has been chosen (it is not all its own).
+bool hasOwnColours(CharacterDesign d, FacetPart part) => partChannels(part)
+    .any((ch) => !requiredChannels.contains(ch) && d.colors.containsKey(ch));
+
+/// [d] with [part] back in its own colours (the required ones stay).
+CharacterDesign resetColours(CharacterDesign d, FacetPart part) => withColors(
+  d,
+  const {},
+  clear: [
+    for (final ch in partChannels(part))
+      if (!requiredChannels.contains(ch)) ch,
+  ],
+);
 
 /// The colourway of [part] that [d] wears (null: none of them).
 Colorway? colourwayOf(CharacterDesign d, FacetPart part) {

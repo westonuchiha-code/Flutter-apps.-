@@ -54,7 +54,7 @@ List<PageRow> wearColours(TabCtx ctx, FacetPart? part) {
         clothPalette,
         (c) =>
             c == null ? withoutColors(ctx.d, [ch]) : withColors(ctx.d, {ch: c}),
-        allowNone: true,
+        allowNone: !requiredChannels.contains(ch),
         noneLabel: 'Its own colour',
         id: 'colour:$ch',
       ),

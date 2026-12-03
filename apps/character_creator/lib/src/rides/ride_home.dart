@@ -161,6 +161,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       null;
 
   void _snack(String text) {
+    // (A save or export still going when the screen changed.)
+    if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
@@ -350,11 +352,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) return;
     if (!mounted) return;
-    final info = await pickFromLocker(
-      context,
-      locker,
-      types: const [AssetType.preset],
-    );
+    final info = await pickCreation(context, locker);
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
@@ -399,10 +397,12 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(rideGlbJob, (d.toJson(), s.look.index));
-    final f = d.name.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '').trim();
-    final msg = await services.exporter.exportFile(
-      '${f.isEmpty ? 'ride' : f}.glb',
+    if (!mounted) return;
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(d.name, 'ride')}.glb',
       glb,
+      pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
     );
     final locker = services.locker;
@@ -423,12 +423,26 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
-    final f = ctl.design.name.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '').trim();
-    final msg = await services.exporter.exportFile(
-      '${f.isEmpty ? 'ride' : f}.png',
+    final d = ctl.design;
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(d.name, 'ride')}.png',
       png,
+      pad: inputMode == InputMode.pad,
       mimeType: 'image/png',
     );
+    // (Pictures go to the Locker's Pictures too.)
+    final locker = services.locker;
+    if (locker.ready) {
+      await locker.save(
+        type: AssetType.picture,
+        name: d.name,
+        bytes: png,
+        extension: 'png',
+        tags: ['ride', d.type, 'character creator'],
+        thumbnail: await picture(256),
+      );
+    }
     if (msg != null) _snack(msg);
   }
 
@@ -458,6 +472,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
             children: [
               for (final (id, icon, label) in [
                 ('resume', Icons.play_arrow_rounded, 'Resume'),
+                // (A controller has no undo button: it is here.)
+                if (ctl.canUndo) ('undo', Icons.undo, 'Undo'),
+                if (ctl.canRedo) ('redo', Icons.redo, 'Redo'),
                 ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
                 ('save', Icons.save_outlined, 'Save ride'),
                 ('saves', Icons.collections_bookmark_outlined, 'My saves'),
@@ -480,6 +497,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
                 ('about', Icons.info_outline, 'About'),
               ])
                 SimpleDialogOption(
+                  padding: menuOptionPadding(context),
                   onPressed: () => Navigator.pop(context, id),
                   child: Row(
                     children: [
@@ -502,6 +520,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     );
     if (!mounted) return;
     switch (choice) {
+      case 'undo':
+        ctl.undo();
+      case 'redo':
+        ctl.redo();
       case 'name':
         await rename();
       case 'save':

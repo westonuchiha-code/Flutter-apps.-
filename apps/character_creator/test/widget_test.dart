@@ -433,7 +433,12 @@ void main() {
     }
     await tester.pump();
     expect(keys.text, '');
-    // The cursor starts on Q; the d-pad walks the keys.
+    // The cursor starts on DONE (A keeps the name); the d-pad walks the
+    // keys, up to the letters and left to Q.
+    for (final b in [..._n(PadButton.up, 3), ..._n(PadButton.left, 12)]) {
+      home.handlePad(b);
+      await tester.pump();
+    }
     home.handlePad(PadButton.south);
     await tester.pump();
     home.handlePad(PadButton.right);
@@ -478,3 +483,5 @@ void main() {
     });
   }
 }
+
+List<PadButton> _n(PadButton b, int n) => List.filled(n, b);
