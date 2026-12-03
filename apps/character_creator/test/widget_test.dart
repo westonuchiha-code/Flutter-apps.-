@@ -96,8 +96,11 @@ void main() {
     home.handlePad(PadButton.south);
     await tester.pump();
     expect(home.ctl.design.top, isNot(top));
-    home.handlePad(PadButton.r1);
-    await tester.pump();
+    // (Round the end of the bar and back to the start.)
+    for (var i = 5; i < categories.length; i++) {
+      home.handlePad(PadButton.r1);
+      await tester.pump();
+    }
     expect(find.text('ORIGINS'), findsOneWidget);
   });
 }

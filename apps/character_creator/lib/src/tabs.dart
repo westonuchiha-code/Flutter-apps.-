@@ -9,6 +9,7 @@ import 'catalog.dart';
 import 'controller.dart';
 import 'library.dart';
 import 'render.dart';
+import 'tabs_wear.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -92,6 +93,8 @@ final List<Category> categories = [
     SubTab('Looks', Framing.full, _outfits),
     SubTab('Parody', Framing.full, _parody),
   ], Shuffle.clothes),
+  // (New categories go after these: tests and shots count from the left.)
+  ...wearCategories,
 ];
 
 // ------------------------------------------------------------ helpers

@@ -11,6 +11,7 @@ import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/tabs.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +44,15 @@ void main() {
   const desk = (Size(1920, 1080), 1.0);
   const retroid = (Size(1240, 1080), 2.75);
   const phone = (Size(1080, 2340), 2.77);
+  final extras = categories.indexWhere((c) => c.id == 'extras');
+  // What each Extras shot puts on first (so its colours show).
+  const taps = {
+    'hats': 'Bucket hat',
+    'glasses': 'Round wood glasses',
+    'masks': 'Pleated face mask',
+    'neck': 'Dog tags',
+    'own': '+ Add a necklace',
+  };
   for (final (name, screen, cat, sub) in [
     ('desk_start', desk, 0, 0),
     ('desk_body', desk, 1, 0),
@@ -60,6 +70,19 @@ void main() {
     ('phone_hair', phone, 3, 0),
     ('phone_eyes', phone, 2, 0),
     ('phone_top', phone, 4, 0),
+    for (final (size, screen) in [
+      ('desk', desk),
+      ('retroid', retroid),
+      ('phone', phone),
+    ])
+      for (final (page, i) in [
+        ('hats', 0),
+        ('glasses', 1),
+        ('masks', 2),
+        ('neck', 3),
+        ('own', 4),
+      ])
+        ('${size}_$page', screen, extras, i),
   ]) {
     if (only.isNotEmpty && !only.split(',').contains(name)) continue;
     testWidgets(name, (tester) async {
@@ -95,6 +118,20 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 12)),
         );
         await tester.pump(const Duration(milliseconds: 16));
+      }
+      final tap = taps[name.split('_').last];
+      if (tap != null && cat == extras) {
+        final tile = find.text(tap);
+        if (tile.evaluate().isNotEmpty) {
+          await tester.ensureVisible(tile.first);
+          await tester.tap(tile.first, warnIfMissed: false);
+        }
+        for (var i = 0; i < 300; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 12)),
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
       }
       final b = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const Key('s')),
