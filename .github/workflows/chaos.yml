@@ -1,6 +1,7 @@
 # Chaos run: the Character Creator's real app on Windows, mashed with a
 # controller (integration_test/chaos_test.dart): randomise hammered, every
-# category and page, rides, the menu. Catches what only shows on Windows
+# category and page, rides, the menu; then a long random mash
+# (integration_test/long_mash_test.dart). Catches what only shows on Windows
 # (graphics, sound, background isolates, SDL3). Runs when the creator or
 # the controller code changes, or by hand.
 name: Chaos
@@ -30,7 +31,7 @@ jobs:
   creator-windows:
     name: Character Creator chaos (Windows)
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     defaults:
       run:
         working-directory: apps/character_creator
@@ -62,6 +63,17 @@ jobs:
       - name: Every outfit, fast
         if: ${{ !cancelled() }}
         run: flutter test integration_test/outfits_test.dart -d windows --reporter expanded
+      # ~18 minutes of random controller mashing: pages, rows, grids,
+      # randomise, undo, the menu, rides and quick toggling. Fails on any
+      # Flutter error, exception or a frame stall over 3 s. The seed is
+      # the run's, so a failure can be replayed with MASH_SEED.
+      - name: Long mash
+        if: ${{ !cancelled() }}
+        timeout-minutes: 35
+        env:
+          MASH_MINUTES: "18"
+          MASH_SEED: ${{ github.run_id }}
+        run: flutter test integration_test/long_mash_test.dart -d windows --reporter expanded --dart-define=MASH_MINUTES=${{ env.MASH_MINUTES }} --dart-define=MASH_SEED=${{ env.MASH_SEED }}
       # What app_shell's crash catcher caught (native crash or hang reports
       # from crash_handler.cpp, the last breadcrumbs), shown and kept.
       - name: Crash catcher's reports
