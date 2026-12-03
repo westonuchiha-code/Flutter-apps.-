@@ -437,6 +437,104 @@ final List<FacetPart> builtinParts = [
     sideHair: 1.1,
     sideCut: 'shadow',
   ),
+  const HairPart(
+    id: 'mopTop',
+    label: 'Mop over the eyes',
+    build: buildMopHair,
+    hairline: 0.6,
+    fringeShadow: 0.36,
+    sideHair: 0.16,
+    sidePaint: false,
+    colorways: [
+      Colorway('Mushroom', {ColorChannel.hair: 0xFF8A6A4A}),
+      Colorway('Lime sherbet', {
+        ColorChannel.hair: 0xFFC8F04A,
+        ColorChannel.hairLight: 0xFFFFFFC0,
+      }),
+      Colorway('Midnight violet', {
+        ColorChannel.hair: 0xFF3A2470,
+        ColorChannel.hairLight: 0xFFFF7CE0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'victoryRolls',
+    label: '40s victory rolls',
+    build: buildVictoryRollsHair,
+    hairline: 0.84,
+    fringeShadow: 0.82,
+    sideHair: 0.1,
+    sidePaint: false,
+    colorways: [
+      Colorway('Pin-up red', {ColorChannel.hair: 0xFFC0281C}),
+      Colorway('Atomic teal', {
+        ColorChannel.hair: 0xFF1CA8A0,
+        ColorChannel.hairLight: 0xFFFFE89C,
+      }),
+      Colorway('Jet black', {ColorChannel.hair: 0xFF2A2226}),
+    ],
+  ),
+  const HairPart(
+    id: 'ponytailXL',
+    label: 'XL high ponytail',
+    build: buildXlPonytailHair,
+    hairline: 0.8,
+    fringeShadow: 0.64,
+    sideHair: 0.46,
+    colorways: [
+      Colorway('Cotton candy', {
+        ColorChannel.hair: 0xFFFF9CD0,
+        ColorChannel.hairLight: 0xFF9CE8FF,
+      }),
+      Colorway('Solar gold', {
+        ColorChannel.hair: 0xFFF2B01C,
+        ColorChannel.hairLight: 0xFFFFF4A0,
+      }),
+      Colorway('Espresso', {ColorChannel.hair: 0xFF40281C}),
+    ],
+  ),
+  const HairPart(
+    id: 'steppedBlocks',
+    label: 'Blocky stepped hair',
+    build: buildSteppedHair,
+    hairline: 0.82,
+    fringeShadow: 0.74,
+    sideHair: 0.1,
+    sidePaint: false,
+    colorways: [
+      Colorway('Cartridge grey', {
+        ColorChannel.hair: 0xFF8A8CA0,
+        ColorChannel.hairLight: 0xFFE8FF5C,
+      }),
+      Colorway('Brick orange', {ColorChannel.hair: 0xFFE0602C}),
+      Colorway('Cyan block', {
+        ColorChannel.hair: 0xFF1CB4E8,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'twinDrills',
+    label: 'Twin drills',
+    build: buildTwinDrillsHair,
+    hairline: 0.8,
+    fringeShadow: 0.64,
+    sideHair: 0.46,
+    colorways: [
+      Colorway('Champagne', {
+        ColorChannel.hair: 0xFFF2DC9C,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+      Colorway('Royal magenta', {
+        ColorChannel.hair: 0xFFC81C8C,
+        ColorChannel.hairLight: 0xFFFFB0E8,
+      }),
+      Colorway('Mint ice', {
+        ColorChannel.hair: 0xFF8CE8C8,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',

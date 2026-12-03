@@ -42,6 +42,11 @@ void main() {
     'mohawk',
     'libertySpikes',
     'baldShadow',
+    'mopTop',
+    'victoryRolls',
+    'ponytailXL',
+    'steppedBlocks',
+    'twinDrills',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 

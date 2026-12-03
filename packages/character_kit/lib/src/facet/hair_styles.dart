@@ -1929,3 +1929,208 @@ void buildBaldHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     shoulderY: 0.972,
   );
 }
+
+/// A mop over the eyes: a thick bowl of hair, its fringe cut straight
+/// across below the eyes, the sides and back to the jaw.
+void buildMopHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.54, 0.6, 0.72, 0.8, 0.82, 0.8, 0.72, 0.6, 0.54, 0.5],
+    0.07 * hh,
+    topY: 1.12,
+    shoulder: 0.92,
+    shoulderY: 1.02,
+  );
+  h.curtain(
+    -4.1,
+    4.1,
+    8,
+    [0.74, 0.44, 0.16],
+    [0.07 * hh, 0.13 * hh, 0.12 * hh],
+    hem: (a) => a.abs() > 3.2 ? 0.24 : 0.14,
+    zig: 0.05,
+    ridge: 0.05,
+    linedFrom: 1,
+  );
+  h.bangs(0.3, count: 5, width: 0.92, puff: 0.05);
+}
+
+/// 40s victory rolls: two big rolls of hair standing on the front of
+/// the head either side of the parting, the rest waved to the
+/// shoulders.
+void buildVictoryRollsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.4, 0.4, 0.44, 0.56, 0.74, 0.82, 0.84, 0.82, 0.74, 0.56, 0.44, 0.4],
+    0.045 * hh,
+    topY: 1.07,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  for (final side in [1.0, -1.0]) {
+    // (Each rolled in toward the parting, its coil facing forward.)
+    h.tail(
+      [
+        Vector3(side * 0.2, 0.99, 0.4),
+        Vector3(side * 0.25, 1.12, 0.3),
+        Vector3(side * 0.29, 1.15, 0.06),
+        Vector3(side * 0.25, 1.05, -0.16),
+      ],
+      [0.06, 0.19, 0.2, 0.1],
+      sides: 6,
+    );
+  }
+  h.curtain(
+    -4.0,
+    4.0,
+    7,
+    [0.66, 0.24, -0.12],
+    [0.05 * hh, 0.12 * hh, 0.16 * hh],
+    hem: (a) => a.abs() > 3.0 ? 0.0 : -0.14,
+    zig: 0.04,
+    ridge: 0.05,
+    wave: 0.3,
+    linedFrom: 1,
+  );
+}
+
+/// An XL high ponytail: tied on the very top of the head, the tail
+/// standing up out of the tie and falling in a great arc to the hips;
+/// a straight fringe.
+void buildXlPonytailHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.36, 0.38, 0.46, 0.58, 0.72, 0.8, 0.82, 0.8, 0.72, 0.58, 0.46, 0.38],
+    0.035 * hh,
+    topY: 1.06,
+    shoulder: 0.9,
+    shoulderY: 0.98,
+  );
+  h.tail(
+    [
+      Vector3(0, 1.02, -0.2),
+      Vector3(0, 1.34, -0.34),
+      Vector3(0, 1.42, -0.7),
+      Vector3(0, 0.9, -1.0),
+      Vector3(0, 0.1, -0.98),
+      Vector3(0, -0.7, -0.86),
+      Vector3(0, -1.25, -0.8),
+    ],
+    [0.1, 0.18, 0.27, 0.3, 0.27, 0.2, 0.09],
+    sides: 6,
+  );
+  h.tail(
+    [Vector3(0, 1.03, -0.2), Vector3(0, 1.16, -0.26)],
+    [0.13, 0.14],
+    band: true,
+  );
+  h.bangs(0.62, count: 4, width: 0.74);
+  h.strands(
+    Vector3(0.38, 0.92, 0.04),
+    Vector3(0.52, 0.5, 0.16),
+    Vector3(0.5, 0.06, 0.16),
+    0.1,
+    0.13,
+    0.07,
+    ridge: 0.03,
+    u: 0.38,
+  );
+}
+
+/// Blocky stepped hair: cut in hard tiers like a stack of boxes, widest
+/// at the jaw, a block of fringe over the brow.
+void buildSteppedHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  const levels = [
+    (0.12, 1.46),
+    (0.44, 1.46),
+    (0.44, 1.28),
+    (0.78, 1.28),
+    (0.78, 1.13),
+    (1.05, 1.13),
+    (1.05, 0.82),
+    (1.15, 0.82),
+  ];
+  // (Open over the face: there the tiers start at the brow, and keep
+  // close.)
+  double floor(int k) => switch ((k - 6).abs()) {
+    0 || 1 => 0.8,
+    2 => 0.52,
+    _ => 0.0,
+  };
+  final rings = [
+    for (final (y, scale) in levels)
+      [
+        for (var k = 0; k < _n; k++)
+          () {
+            final front = (k - 6).abs() <= 1;
+            final p = h.around(k.toDouble(), 0.74, 0.03 * hh, square: 0.6);
+            final sc = front ? math.min(scale, 1.16) : scale;
+            return b.vert(
+              Vector3(p.x * sc, s.chinY + math.max(y, floor(k)) * hh, p.z * sc),
+              _w,
+            );
+          }(),
+      ],
+  ];
+  final top = b.vert(Vector3(0, s.chinY + 1.15 * hh, -0.03 * hh), _w);
+  for (var k = 0; k < _n; k++) {
+    final k1 = (k + 1) % _n;
+    final u0 = k / _n, u1 = (k + 1) / _n;
+    for (var i = 0; i + 1 < rings.length; i++) {
+      // (Each tier's wall: lit at its top, shaded below; each ledge the
+      // light on top of the next block.)
+      final ledge = i.isOdd;
+      final v0 = ledge ? 0.1 : 0.62, v1 = ledge ? 0.04 : 0.14;
+      b.polyFacing(
+        [rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]],
+        [h.tx(u0, v0), h.tx(u1, v0), h.tx(u1, v1), h.tx(u0, v1)],
+        h.centre + Vector3(0, ledge ? -0.6 * hh : 0, 0),
+      );
+    }
+    b.polyFacing(
+      [rings.last[k], rings.last[k1], top],
+      [h.tx(u0, 0.1), h.tx(u1, 0.1), h.tx((u0 + u1) / 2, 0.02)],
+      h.centre,
+    );
+  }
+}
+
+/// Twin drills: two great ringlets wound tight as drills, hanging from
+/// ribbons either side of the head; a straight fringe.
+void buildTwinDrillsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.34, 0.36, 0.44, 0.56, 0.72, 0.8, 0.82, 0.8, 0.72, 0.56, 0.44, 0.36],
+    0.04 * hh,
+    topY: 1.07,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  for (final side in [1.0, -1.0]) {
+    // (Each turn of the drill a bulge, narrowing to the point.)
+    h.tail(
+      [
+        Vector3(side * 0.5, 0.82, -0.1),
+        Vector3(side * 0.66, 0.6, -0.1),
+        Vector3(side * 0.7, 0.3, -0.08),
+        Vector3(side * 0.71, 0.02, -0.06),
+        Vector3(side * 0.71, -0.26, -0.04),
+        Vector3(side * 0.7, -0.52, -0.02),
+      ],
+      [0.09, 0.22, 0.13, 0.19, 0.11, 0.15],
+    );
+    h.tail(
+      [Vector3(side * 0.48, 0.84, -0.1), Vector3(side * 0.56, 0.74, -0.1)],
+      [0.11, 0.12],
+      sides: 4,
+      band: true,
+    );
+  }
+  h.bangs(0.62, count: 4, width: 0.76);
+}
