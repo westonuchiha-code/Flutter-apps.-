@@ -50,7 +50,20 @@ class ModelFactory {
 }
 
 /// How a picture of a character is framed.
-enum Framing { full, head, face, eyes, torso, legs, feet, back, neck }
+enum Framing {
+  full,
+  head,
+  face,
+  eyes,
+  torso,
+  legs,
+  feet,
+  back,
+  neck,
+  ears,
+  wrist,
+  hands,
+}
 
 /// How [f] frames [s]: the height looked at, the height of the view
 /// there, the camera's pitch and its turn round the character (0: from
@@ -62,6 +75,8 @@ enum Framing { full, head, face, eyes, torso, legs, feet, back, neck }
   final h = s.height, head = s.head.height;
   final chin = h - head;
   final eyes = chin + head * s.head.eyeY;
+  // (Arms hang at the sides: from the side a wrist is mid-picture.)
+  final wrist = s.shoulderY - (s.upperArm + s.foreArm) * 0.96;
   final (y, span, pitch, yaw) = switch (f) {
     Framing.full => (h * 0.5, h * 1.14, -0.06, 0.38),
     Framing.back => (h * 0.5, h * 1.14, -0.06, math.pi + 0.38),
@@ -83,6 +98,9 @@ enum Framing { full, head, face, eyes, torso, legs, feet, back, neck }
       -0.04,
       0.3,
     ),
+    Framing.ears => (chin + head * 0.42, head * 1.2, -0.03, 1.15),
+    Framing.wrist => (wrist, head * 1.5, -0.12, 1.5),
+    Framing.hands => (wrist - s.handLen * 0.6, head * 1.15, -0.16, 1.5),
   };
   return (y: y, span: span, pitch: pitch, yaw: yaw);
 }

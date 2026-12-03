@@ -18,9 +18,9 @@ void main() {
     expect(wearChannelLabel('hatBand2'), 'Hat band 2');
   });
 
-  test('everything for the head, face and neck can be worn', () {
+  test('every extra and jewel can be worn', () {
     for (final base in facetBaseDesigns) {
-      for (final slot in shuffledWear) {
+      for (final slot in [...shuffledWear, ...shuffledJewels]) {
         for (final p in FacetParts.fitting(slot, base.body)) {
           if (p.id == necklacesPartId) continue;
           final d = wearing(base, slot, p.id);
@@ -91,8 +91,35 @@ void main() {
     expect(worn, greaterThan(10));
   });
 
-  test('the Extras category is in the bar, once', () {
+  test('shuffling the jewels keeps hats and clothes', () {
+    final start = wearing(keiDesign, PartSlot.head, 'hat_bucket_soft');
+    final slots = <PartSlot>{};
+    for (var seed = 1; seed <= 30; seed++) {
+      final d = shuffle(start, Shuffle.jewels, seed);
+      expect(d.validate(), isEmpty, reason: '$seed');
+      expect(d.top, start.top);
+      expect(d.accessories[PartSlot.head], 'hat_bucket_soft');
+      slots.addAll(d.accessories.keys);
+      if (!takesHairJewels(d)) {
+        expect(d.accessories[PartSlot.locks], isNull);
+      }
+    }
+    expect(
+      slots,
+      containsAll([PartSlot.ears, PartSlot.wrists, PartSlot.hands]),
+    );
+  });
+
+  test('some hair takes hair jewels, some does not', () {
+    final hairs = FacetParts.inSlot(PartSlot.hair);
+    bool takes(FacetPart h) => takesHairJewels(junoDesign.copyWith(hair: h.id));
+    expect(hairs.where(takes), isNotEmpty);
+    expect(hairs.where((h) => !takes(h)), isNotEmpty);
+  });
+
+  test('the Extras and Jewels categories are in the bar, once', () {
     expect(categories.where((c) => c.id == 'extras'), hasLength(1));
+    expect(categories.where((c) => c.id == 'jewels'), hasLength(1));
     expect(categories.map((c) => c.id).toSet(), hasLength(categories.length));
   });
 }
