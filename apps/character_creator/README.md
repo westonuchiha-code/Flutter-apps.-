@@ -1,0 +1,92 @@
+# Character Creator
+
+Make characters with everything in `packages/character_kit` (the base set,
+`package:character_kit/facet.dart`): body types and proportions, every face
+part, hair, the wardrobe with its colourways, finishes, treatments and prints,
+and one-tap outfits. Windows, Android and Linux. The characters go to the Asset
+Locker (Presets, kind `character`, the `CharacterDesign` JSON) for the other
+apps, and later for the music video maker.
+
+## Using it
+
+- **Top bar:** categories (Start, Body, Face, Hair, Clothes, Outfits). LB/RB or
+  Q/E switch category; L2/R2 or `[` `]` switch page.
+- **Pages:** a stepper (`‹ Hair: Bob ›`) for quick cycling, colour swatches one
+  step away (plus a custom picker), then a grid of thumbnails of *your*
+  character wearing each option. Pointing at an option (mouse or the
+  controller's cursor) shows it on the big model before you choose it.
+- **Preview:** each page moves the camera where it makes sense (eyes close up,
+  the face at 3/4, the hair swinging round to show the back, the torso, the
+  legs, the feet from low down). Drag to turn, pinch or scroll to zoom, right
+  drag or two fingers to move up and down, A/D/W/S on the keyboard; the buttons
+  on the right give full body, face, back and "reset to this page's view".
+  PS1 or clean look (P / Select), dark or light backdrop.
+- **Randomise** everything (the pink button, Shift+R) or the current category
+  (Shuffle, R, X). Undo and redo (Ctrl+Z, Ctrl+Y).
+- **Save** (Ctrl+S, Start → menu): to this device's list (Start → My
+  characters) and the Asset Locker. Load from the Locker, export `.glb` (also
+  kept in the Locker's Models) and a PNG.
+- Controller: d-pad moves the cursor (left/right adjust sliders and steppers),
+  A chooses, B backs out, Y cycles the view, X shuffles, L3/R3 turn the model,
+  Start opens the menu. Button prompts follow what you last used.
+
+## Code
+
+- `lib/src/catalog.dart`: design helpers (colours and their shades, repair
+  after a change, randomising per tab).
+- `lib/src/controller.dart`: the design, undo/redo, the hover preview.
+- `lib/src/render.dart`: models built off the UI thread (`runInBackground`,
+  shared by thumbnails and the preview), framings, the thumbnail cache.
+- `lib/src/stage.dart`: the preview (turntable, rings, camera, moves).
+- `lib/src/tabs.dart`: categories and pages; `lib/src/home.dart`: layout
+  (wide, Retroid, phone), keyboard and controller.
+- `lib/src/moves/`: Puppet Stage's human moves, copied (the creator only
+  needs the player and the keys, not Puppet Stage's whole app).
+- `lib/src/sfx.dart`: menu blips from chip_synth's Game Boy pulse.
+- `lib/src/subject.dart`: the editor's generic "thing being edited".
+- `tool/shot_test.dart`: screenshots at desktop, Retroid and phone sizes.
+
+## Rides and other items (planned)
+
+The owner wants the same editor for the things a character holds or rides
+(a skateboard, a bike, a motor scooter) for future games. Design:
+
+- **One editor, several subjects.** `EditSubject<D>` (in
+  `lib/src/subject.dart`) is what the screens need from a thing being edited:
+  its JSON `kind`, a starting design, `validate`, `repair`, `shuffle(area)`,
+  JSON in and out, a model built off the UI thread and shown in the scene as a
+  `SubjectView` (root node, named camera shots, idle animation). Its categories
+  and pages are `Category`/`SubTab` lists like the character's, typed by the
+  design. The title bar's switch picks Character or Rides (later more).
+- **Ride designs** are `ItemDesign` (in `lib/src/subject.dart`, kind `ride`
+  in the Asset Locker): an item `type` (skateboard, bike, scooter) and per
+  slot a **part** (shape/model), a **style** within it, a **material or
+  finish**, **colours** by channel, placed **decals and stickers**
+  (`ItemDecal`: the character's print system or a Locker picture, with
+  position, size, turn, mirror) and optional **add-ons**, any number per add-on
+  slot. Every slot and add-on has its own camera shot. A character design gets
+  an optional ride (or held item) by Locker id, so a skater brings their own
+  board into a game.
+- **Parts live in a ride kit** beside character_kit (`packages/ride_kit`,
+  built with engine3d and pixel_kit-painted pages, PS1 budget, clean look),
+  registered by type and slot like `FacetParts`.
+- **Skateboard** (owner: "as much as you can change"): board shape (popsicle,
+  old-school fishtail, cruiser, longboard); deck graphic (print system), colour
+  and wood (maple, bamboo, painted); grip tape (colour, pattern, cut-outs);
+  trucks (metal, colour); wheels (size, colour, hardness look); bearings,
+  risers, rails, stickers. Shots: deck top, graphic (underside), trucks,
+  wheels, full board, ridden.
+- **Bike** (BMX, cruiser, road, fixie): whole-frame colour and finish, decals;
+  wheel colour; spokes (style, colour, spoke beads); tyres; handlebar tassels;
+  grip rubber; seat material; pegs, pads, basket. Shots: frame side, front,
+  wheels close, cockpit (bars, grips, tassels), seat, full.
+- **Motor scooter** (80s/90s): paint job (one colour, two-tone, stripes,
+  pinstripes, decals); seat material; several tyre styles; rear-view mirror
+  shape and colour; windscreen; little accessories (top box, rack, stickers,
+  flags, charms). Shots: side, front 3/4, rear, seat and rack, mirrors, full.
+- **Shared with the character:** swatch rows and custom colours, colourways,
+  finishes, the print grid, the thumbnail cache (a framing name instead of
+  `Framing`), hover preview, undo/redo, randomise, Locker save/load, `.glb`.
+- To do first: make `TabCtx`, `Opt`, `OptionGrid` and `CreatorController`
+  generic over the design type (today they take `CharacterDesign`), and key the
+  thumbnail cache by subject kind and framing name.

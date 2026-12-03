@@ -74,6 +74,45 @@ final icons = <String, Art>{
       }
     },
   ),
+  'character_creator': (
+    0xFF2C2B78,
+    (c) {
+      // A character-select screen: a blue-haired kid in an orange
+      // jacket, with the cyan arrows that change her.
+      grid(
+        c,
+        0,
+        1,
+        const [
+          '....kkkkkkkk....',
+          '...khHHhhhhhk...',
+          '...khHhhhhhhk...',
+          '...khsssssshk...',
+          '.c.kseesseesk.c.',
+          'cc.kswesswesk.cc',
+          '.c.kssssssssk.c.',
+          '....kssrrssk....',
+          '.....kssssk.....',
+          '......kssk......',
+          '...kkoowwookk...',
+          '..koooowwooook..',
+          '.kooooowwoooook.',
+          '.kkkkkkkkkkkkkk.',
+        ],
+        const {
+          'k': k,
+          'w': w,
+          'h': 0xFF2E5CE0,
+          'H': 0xFF7CA8FF,
+          's': 0xFFF6CDA8,
+          'e': 0xFF6A3A12,
+          'r': 0xFFE0607A,
+          'o': 0xFFFF7A1A,
+          'c': 0xFF3CE6FF,
+        },
+      );
+    },
+  ),
   'comic_maker': (
     0xFFE85D3A,
     (c) {

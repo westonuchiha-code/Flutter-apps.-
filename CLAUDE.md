@@ -278,6 +278,12 @@ apps/        # one folder per Flutter application
              #                      waves + samples) for each chip_synth machine's real channels,
              #                      driver at the frame rate through chip.machine(), classic
              #                      effects, keyboard/touch/controller, WAV/MP3 export, 3 demo songs
+             #   character_creator - Character Creator: make base-set (facet) characters with every
+             #                      part/colour/outfit of character_kit; live PS1 preview with a
+             #                      camera per category, thumbnails of your character in each option
+             #                      (built off the UI thread), hover preview, randomise, undo; saved
+             #                      to the Asset Locker (kind 'character'), .glb/PNG export; moves
+             #                      copied from Puppet Stage (lib/src/moves); tool/shot_test.dart
 packages/    # shared Dart/Flutter packages
              #   app_shell     - shared app foundation (theme, settings, crash-safe
              #                   storage, error log, about page, export/share,

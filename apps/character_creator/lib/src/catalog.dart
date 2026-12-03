@@ -1,0 +1,355 @@
+import 'dart:math' as math;
+
+import 'package:character_kit/facet.dart';
+
+/// The shades worked out from each base colour: when a base colour is
+/// changed its shades are dropped, so they are worked out again.
+const shadesOf = <String, List<String>>{
+  ColorChannel.skin: [ColorChannel.skinShade],
+  ColorChannel.hair: [ColorChannel.hairShade, ColorChannel.hairLight],
+  ColorChannel.top: [ColorChannel.topShade],
+  ColorChannel.accent: [ColorChannel.accentShade],
+  ColorChannel.bottom: [ColorChannel.bottomShade],
+  ColorChannel.shoe: [ColorChannel.shoeShade],
+  ColorChannel.sock: [ColorChannel.sockShade],
+  ColorChannel.outer: [ColorChannel.outerShade],
+  ColorChannel.trim: [ColorChannel.trimShade],
+  ColorChannel.hat: [ColorChannel.hatShade],
+  ColorChannel.metal: [ColorChannel.metalShade],
+  ColorChannel.hatAccent: [ColorChannel.hatAccentShade],
+};
+
+/// What each colour channel is called in the creator.
+const channelLabels = <String, String>{
+  ColorChannel.skin: 'Skin',
+  ColorChannel.hair: 'Hair',
+  ColorChannel.hairRoots: 'Roots',
+  ColorChannel.eye: 'Eyes',
+  ColorChannel.blush: 'Blush',
+  ColorChannel.top: 'Main',
+  ColorChannel.accent: 'Accent',
+  ColorChannel.under: 'Second',
+  ColorChannel.bottom: 'Bottoms',
+  ColorChannel.shoe: 'Shoe',
+  ColorChannel.sole: 'Sole',
+  ColorChannel.sock: 'Socks',
+  ColorChannel.outer: 'Jacket',
+  ColorChannel.trim: 'Trim',
+  ColorChannel.hat: 'Hat',
+  ColorChannel.hatAccent: 'Hat accent',
+  ColorChannel.hatTrim: 'Hat trim',
+  ColorChannel.metal: 'Metal',
+  ColorChannel.line: 'Outline',
+  ColorChannel.frame: 'Frame',
+  ColorChannel.frame2: 'Frame 2',
+  ColorChannel.lens: 'Lens',
+  ColorChannel.lens2: 'Lens 2',
+  ColorChannel.frameMetal: 'Frame metal',
+  ColorChannel.necklace: 'Necklace',
+  ColorChannel.pendant: 'Pendant',
+};
+
+String channelLabel(String ch) => channelLabels[ch] ?? ch;
+
+/// A swatch palette for clothes: bold era colours first, then the quiet
+/// ones (the owner likes inventive colour over muted copies).
+const clothSwatches = <int>[
+  0xFFFF7A1A, 0xFFFFC23A, 0xFFF2E82C, 0xFF8CE02C, 0xFF24C8A0, //
+  0xFF3CE6FF, 0xFF2E6CF0, 0xFF1F2B8A, 0xFF7A3CD8, 0xFFFF4FA3,
+  0xFFE8304A, 0xFF8C1430, 0xFF1F8F8F, 0xFF5A7A2C, 0xFFC8A8F0,
+  0xFFFFB0C8, 0xFFF1E6CF, 0xFFF4F4F0, 0xFFB4B8C4, 0xFF6E6E78,
+  0xFF2A2A34, 0xFF14141C, 0xFF7A4A2C, 0xFFD9A441,
+];
+
+/// [d] with the colours [set] (ARGB by channel), and the shades of every
+/// base colour it changes dropped, plus the channels in [clear].
+CharacterDesign withColors(
+  CharacterDesign d,
+  Map<String, int> set, {
+  Iterable<String> clear = const [],
+}) {
+  final drop = <String>{...clear, for (final ch in set.keys) ...?shadesOf[ch]}
+    ..removeAll(set.keys);
+  return d.copyWith(
+    colors: {
+      for (final e in d.colors.entries)
+        if (!drop.contains(e.key)) e.key: e.value,
+      ...set,
+    },
+  );
+}
+
+/// [d] without the colours [channels].
+CharacterDesign withoutColors(CharacterDesign d, Iterable<String> channels) {
+  final drop = channels.toSet();
+  return d.copyWith(
+    colors: {
+      for (final e in d.colors.entries)
+        if (!drop.contains(e.key)) e.key: e.value,
+    },
+  );
+}
+
+/// [d] in the colourway [c]: its colours set, and for hair, the light and
+/// roots it does not give dropped (they belong to the last colourway).
+CharacterDesign withColorway(CharacterDesign d, Colorway c) {
+  final hair = c.colors.containsKey(ColorChannel.hair);
+  return withColors(
+    d,
+    c.colors,
+    clear: hair ? const [ColorChannel.hairRoots, ColorChannel.hairLight] : [],
+  );
+}
+
+/// The parts of [slot] that fit [d]'s body type.
+List<FacetPart> partsFor(CharacterDesign d, PartSlot slot) =>
+    FacetParts.fitting(slot, d.body);
+
+/// Tops that can be worn over another top.
+List<TopPart> outerwearFor(CharacterDesign d) => [
+  for (final p in partsFor(d, PartSlot.top))
+    if (p is TopPart && p.isOuter) p,
+];
+
+/// Whether the top [d] wears takes big prints.
+bool takesPrints(CharacterDesign d) => FacetParts.top(d.top)?.prints != null;
+
+/// Whether the top [d] wears takes a treatment (the tees so far).
+bool takesTreatment(CharacterDesign d) => d.top.startsWith('tee_');
+
+/// Whether the top [d] wears is a jersey (a name and number on its back).
+bool isJersey(CharacterDesign d) =>
+    FacetParts.top(d.top)?.prints?.defaultBack == jerseyBack ||
+    d.backPrint == jerseyBack;
+
+/// The chest prints a top offers: the small painted ones (tees), then the
+/// big panel prints and crests.
+List<String> frontPrintsFor(CharacterDesign d) => [
+  if (takesTreatment(d))
+    for (final c in chestPrints) c.id,
+  for (final id in printArtIds)
+    if (printArt(id)!.kind != 'back') id,
+];
+
+List<String> backPrintIds() => [
+  jerseyBack,
+  for (final id in printArtIds)
+    if (printArt(id)!.kind == 'back') id,
+];
+
+String printLabel(String id) {
+  if (id == jerseyBack) return 'Name and number';
+  return chestPrint(id)?.label ?? printArt(id)?.label ?? id;
+}
+
+/// [d] made wearable again after a change: parts that do not fit its body
+/// swapped for ones that do, prints and treatments the top cannot take
+/// dropped, outerwear that cannot go over the top taken off.
+CharacterDesign repair(CharacterDesign d) {
+  String fit(PartSlot slot, String id) {
+    final p = FacetParts.find(slot, id);
+    if (p != null && p.fitsBody(d.body)) return id;
+    final l = partsFor(d, slot);
+    return l.isEmpty ? id : l.first.id;
+  }
+
+  var out = d.copyWith(
+    hair: fit(PartSlot.hair, d.hair),
+    top: fit(PartSlot.top, d.top),
+    bottom: fit(PartSlot.bottom, d.bottom),
+    shoes: fit(PartSlot.shoes, d.shoes),
+    socks: fit(PartSlot.socks, d.socks),
+    face: FaceDesign.fromJson({
+      ...d.face.toJson(),
+      'eyes': fit(PartSlot.eyes, d.face.eyes),
+    }),
+    accessories: {
+      for (final e in d.accessories.entries)
+        if (FacetParts.find(e.key, e.value)?.fitsBody(d.body) ?? false)
+          e.key: e.value,
+    },
+  );
+  out = withPrints(
+    out,
+    print:
+        takesPrints(out) || chestPrint(out.print) != null && takesTreatment(out)
+        ? out.print
+        : null,
+    backPrint: takesPrints(out) ? out.backPrint : null,
+    allOver: takesPrints(out) ? out.allOver : null,
+    treatment: takesTreatment(out) ? out.treatment : null,
+  );
+  final outer = FacetParts.top(out.outer);
+  if (out.outer != null &&
+      (outer == null || !outer.isOuter || !outer.fitsBody(out.body))) {
+    out = out.withoutOuter;
+  }
+  return out;
+}
+
+/// [d] with its prints and treatment set as given (null takes one off:
+/// copyWith cannot).
+CharacterDesign withPrints(
+  CharacterDesign d, {
+  required String? print,
+  required String? backPrint,
+  required String? allOver,
+  required String? treatment,
+}) {
+  final j = d.toJson();
+  void put(String k, String? v) => v == null ? j.remove(k) : j[k] = v;
+  put('print', print);
+  put('backPrint', backPrint);
+  put('allOver', allOver);
+  put('treatment', treatment);
+  return CharacterDesign.fromJson(j);
+}
+
+/// [d] with one optional field set or cleared (null) through its JSON.
+CharacterDesign withField(CharacterDesign d, String key, Object? value) {
+  final j = d.toJson();
+  if (value == null) {
+    j.remove(key);
+  } else {
+    j[key] = value;
+  }
+  return CharacterDesign.fromJson(j);
+}
+
+/// [d] with a face field set or cleared (null).
+CharacterDesign withFaceField(CharacterDesign d, String key, Object? value) {
+  final f = d.face.toJson();
+  if (value == null) {
+    f.remove(key);
+  } else {
+    f[key] = value;
+  }
+  return d.copyWith(face: FaceDesign.fromJson(f));
+}
+
+/// [d] with its accessory in [slot] set, or taken off (null).
+CharacterDesign withAccessory(CharacterDesign d, PartSlot slot, String? id) =>
+    d.copyWith(
+      accessories: {
+        for (final e in d.accessories.entries)
+          if (e.key != slot) e.key: e.value,
+        slot: ?id,
+      },
+    );
+
+/// [d] with outerwear [id] (null: none).
+CharacterDesign withOuter(CharacterDesign d, String? id) =>
+    id == null ? d.withoutOuter : d.copyWith(outer: id);
+
+/// What the randomiser can change: everything, or one tab's worth.
+enum Shuffle { all, body, face, hair, clothes }
+
+/// [d] with the parts of [what] taken from a random character (the same
+/// for the same [seed]); repaired so it can be built.
+CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
+  var r = CharacterDesign.random(seed);
+  // (A random body must fit the clothes the character keeps.)
+  if (what != Shuffle.all && what != Shuffle.body) {
+    r = CharacterDesign.random(seed).copyWith(body: d.body);
+  }
+  Map<String, int> pick(List<String> chs) => {
+    for (final ch in chs)
+      if (r.colors[ch] != null) ch: r.colors[ch]!,
+  };
+  final rnd = math.Random(seed);
+  final CharacterDesign out = switch (what) {
+    Shuffle.all => r.copyWith(name: d.name),
+    Shuffle.body => withColors(
+      d.copyWith(body: r.body, proportions: r.proportions),
+      pick([ColorChannel.skin]),
+    ),
+    Shuffle.face => withColors(
+      d.copyWith(
+        face: FaceDesign.fromJson({
+          ...r.face.toJson(),
+          // (The ears go with the hair.)
+          'ears': d.face.ears,
+          if (d.face.beard != null) 'beard': d.face.beard,
+        }),
+      ),
+      pick([ColorChannel.eye]),
+    ),
+    Shuffle.hair => withColors(
+      d.copyWith(
+        hair: r.hair,
+        face: FaceDesign.fromJson({
+          ...d.face.toJson(),
+          'ears': FacetParts.hair(r.hair)?.sidePaint ?? d.face.ears,
+        }),
+      ),
+      hairColorways[rnd.nextInt(hairColorways.length)].colors,
+      clear: const [ColorChannel.hairRoots, ColorChannel.hairLight],
+    ),
+    Shuffle.clothes =>
+      rnd.nextInt(3) == 0
+          ? _randomOutfit(d, rnd)
+          : withColors(
+              d.withoutOuter.copyWith(
+                top: r.top,
+                bottom: r.bottom,
+                shoes: r.shoes,
+                socks: r.socks,
+              ),
+              pick(const [
+                ColorChannel.top,
+                ColorChannel.accent,
+                ColorChannel.under,
+                ColorChannel.bottom,
+                ColorChannel.shoe,
+                ColorChannel.sole,
+              ]),
+            ),
+  };
+  final fixed = repair(out);
+  return fixed.validate().isEmpty ? fixed : repair(r.copyWith(name: d.name));
+}
+
+CharacterDesign _randomOutfit(CharacterDesign d, math.Random r) {
+  final fits = [
+    for (final o in wardrobeOutfits)
+      if (o.on(d).validate().isEmpty) o,
+  ];
+  if (fits.isEmpty) return d;
+  return fits[r.nextInt(fits.length)].on(d);
+}
+
+/// Turns a colour into its HSV parts (hue 0..360, saturation and value
+/// 0..1) and back.
+(double, double, double) toHsv(int argb) {
+  final r = ((argb >> 16) & 255) / 255,
+      g = ((argb >> 8) & 255) / 255,
+      b = (argb & 255) / 255;
+  final mx = math.max(r, math.max(g, b)), mn = math.min(r, math.min(g, b));
+  final d = mx - mn;
+  var h = 0.0;
+  if (d > 0) {
+    if (mx == r) {
+      h = 60 * (((g - b) / d) % 6);
+    } else if (mx == g) {
+      h = 60 * ((b - r) / d + 2);
+    } else {
+      h = 60 * ((r - g) / d + 4);
+    }
+  }
+  if (h < 0) h += 360;
+  return (h, mx == 0 ? 0 : d / mx, mx);
+}
+
+int fromHsv(double h, double s, double v) {
+  final c = v * s, x = c * (1 - ((h / 60) % 2 - 1).abs()), m = v - c;
+  final (r1, g1, b1) = switch ((h ~/ 60) % 6) {
+    0 => (c, x, 0.0),
+    1 => (x, c, 0.0),
+    2 => (0.0, c, x),
+    3 => (0.0, x, c),
+    4 => (x, 0.0, c),
+    _ => (c, 0.0, x),
+  };
+  int ch(double q) => ((q + m) * 255).round().clamp(0, 255);
+  return 0xFF000000 | (ch(r1) << 16) | (ch(g1) << 8) | ch(b1);
+}

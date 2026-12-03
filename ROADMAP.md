@@ -170,6 +170,18 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
     platformer's lava level, a foundry in a volcano), directs the full-length
     video of Polygon Phishing track 9 from the track's own exact song map
     (`polygon_skies.yml`).
+20. 🔨 **Character Creator** (app: `apps/character_creator`). The owner's
+    creator for the base-set (facet) characters, PS1/Dreamcast-style menus:
+    live 3D preview on a turntable (PS1/clean, light/dark, idle, a camera
+    per category: eyes close up, hair orbiting, feet from low down), top
+    category bar (LB/RB) with pages, thumbnails of the character wearing
+    each option (built off the UI thread, cached), hover/cursor preview,
+    swatches + custom colours, randomise (all or per tab), undo/redo, name,
+    save to the Asset Locker (kind `character`) and a device list, .glb and
+    PNG export, chip_synth menu blips, keyboard/mouse/controller.
+    Milestone 1 done (start/body/face/hair/clothes/outfits). Next: beard,
+    hats, glasses, the necklace system, moves and dances in the preview.
+    Will feed the music video maker.
 
 ## Phase 4 · XMB Frontend for Android
 

@@ -1,0 +1,548 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'controller.dart';
+import 'moves/moves.dart';
+import 'moves/rig.dart';
+import 'render.dart';
+import 'theme.dart';
+
+/// The preview's camera: it orbits the character and glides to the shot
+/// each part of the creator wants (eyes close up, feet from low down),
+/// while drag, pinch, scroll and the shoulder buttons move it freely.
+class StageCam {
+  double yaw = 0.38, pitch = -0.06, dist = 4.2, y = 0.85;
+  double _gYaw = 0.38, _gPitch = -0.06, _gDist = 4.2, _gY = 0.85;
+
+  /// Radians a second to keep turning (held shoulder triggers).
+  double spin = 0;
+
+  /// The shot asked for, and whether it slowly swings round to show the
+  /// back (hair).
+  Framing shot = Framing.full;
+  bool orbit = false;
+  FacetSpec? _spec;
+  double _t = 0, _orbitBase = 0;
+
+  static const fov = 30.0;
+
+  /// How much more the big preview shows round a shot than a thumbnail.
+  static const spanScale = 1.2;
+  static double get _k => math.tan(fov / 2 * math.pi / 180);
+
+  /// The character's measures, so the shots frame it.
+  void fit(FacetSpec s) {
+    final first = _spec == null;
+    _spec = s;
+    go(shot, orbit: orbit, keepYaw: !first);
+    if (first) _snap();
+  }
+
+  void _snap() {
+    yaw = _gYaw;
+    pitch = _gPitch;
+    dist = _gDist;
+    y = _gY;
+  }
+
+  /// Glides to [f] ([orbit]: then swings round and back; [keepYaw]: keeps
+  /// the turn, only frames it).
+  void go(Framing f, {bool orbit = false, bool keepYaw = false}) {
+    shot = f;
+    this.orbit = orbit;
+    final s = _spec;
+    if (s == null) return;
+    final sh = shotOf(s, f);
+    _gY = sh.y;
+    _gDist = sh.span * spanScale / 2 / _k;
+    _gPitch = sh.pitch;
+    if (!keepYaw) {
+      // The nearest way round to the shot's turn.
+      var target = sh.yaw;
+      while (target - _gYaw > math.pi) {
+        target -= 2 * math.pi;
+      }
+      while (target - _gYaw < -math.pi) {
+        target += 2 * math.pi;
+      }
+      _gYaw = target;
+    }
+    _orbitBase = _gYaw;
+    _t = 0;
+  }
+
+  /// Back to the shot asked for.
+  void reset() => go(shot, orbit: orbit);
+
+  void drag(double dx, double dy) {
+    orbit = false;
+    _gYaw -= dx * 0.01;
+    _gPitch = (_gPitch - dy * 0.005).clamp(-0.7, 0.4);
+    yaw = _gYaw;
+    pitch = _gPitch;
+  }
+
+  /// Moves the camera up or down ([dy] in screen pixels).
+  void pan(double dy) {
+    final h = _spec?.height ?? 1.7;
+    _gY = (_gY + dy * dist * 0.0016).clamp(0.0, h * 1.05);
+    y = _gY;
+  }
+
+  void zoom(double factor) {
+    final s = _spec;
+    final head = s?.head.height ?? 0.26, h = s?.height ?? 1.7;
+    _gDist = (_gDist / factor).clamp(head * 0.35 / _k, h * 0.9 / _k);
+  }
+
+  void update(double dt) {
+    _t += dt;
+    if (orbit) {
+      // Round to the back and home again, slowly.
+      _gYaw = _orbitBase + math.sin(_t * 0.55) * 2.0;
+    }
+    _gYaw += spin * dt;
+    _orbitBase += spin * dt;
+    final a = 1 - math.exp(-dt * 6);
+    yaw += (_gYaw - yaw) * a;
+    pitch += (_gPitch - pitch) * a;
+    dist += (_gDist - dist) * a;
+    y += (_gY - y) * a;
+  }
+
+  /// Width over height of the view (a narrow one moves back to fit).
+  double aspect = 1.4;
+
+  Camera get camera {
+    final c = Camera(yaw: yaw, pitch: pitch, fov: fov);
+    final d = dist * math.max(1.0, 0.8 / aspect);
+    c.position = Vector3(0, y, 0) - c.forward * d;
+    return c;
+  }
+}
+
+/// The live preview: the character on a turntable, idling (or playing
+/// [move]), in the PS1 or clean [look], over a light or dark backdrop.
+class CharacterStage extends StatefulWidget {
+  const CharacterStage({
+    super.key,
+    required this.controller,
+    required this.cam,
+    this.look = FacetLook.ps1,
+    this.light = false,
+    this.move = 'selectIdle',
+  });
+  final CreatorController controller;
+  final StageCam cam;
+  final FacetLook look;
+  final bool light;
+  final String move;
+
+  @override
+  State<CharacterStage> createState() => CharacterStageState();
+}
+
+class CharacterStageState extends State<CharacterStage>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  final _repaint = ValueNotifier<int>(0);
+  final _renderer = Renderer();
+  final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
+  late final Node _podium;
+  FacetCharacter? _char;
+  Character? _rig;
+  Animator? _anim;
+  CharacterDesign? _built;
+  FacetLook? _builtLook;
+  bool _building = false;
+  double _time = 0;
+  Duration _last = Duration.zero;
+
+  /// True while a new model is on its way.
+  bool get busy => _building;
+
+  /// The character on show (null until the first is built).
+  FacetCharacter? get character => _char;
+
+  @override
+  void initState() {
+    super.initState();
+    _podium = _makePodium();
+    _scene.root.add(_podium);
+    widget.controller.addListener(_changed);
+    _ticker = createTicker(_tick)..start();
+  }
+
+  ModelFactory? _factory;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final first = _factory == null;
+    _factory = Studio.of(context).factory;
+    if (first) _rebuild();
+  }
+
+  Node _makePodium() {
+    final top = Node(
+      name: 'podium',
+      mesh: cylinderMesh(0.62, 0.05, segments: 24),
+      material: Surface(color: 0xFF2B2A70, lit: false, fogged: false),
+      position: Vector3(0, -0.05, 0),
+    )..layer = -1;
+    final rim = Node(
+      name: 'rim',
+      mesh: cylinderMesh(0.7, 0.03, segments: 24),
+      material: Surface(color: 0xFFFF7A1A, lit: false, fogged: false),
+      position: Vector3(0, -0.075, 0),
+    )..layer = -2;
+    _rings = [
+      for (final (r, c) in [
+        (0.95, 0xFF3CE6FF),
+        (1.3, 0xFF2A9CD8),
+        (1.7, 0xFF1C5C9C),
+      ])
+        Node(
+          name: 'ring',
+          mesh: _ringMesh(r, r + 0.035),
+          material: Surface(color: c, lit: false, fogged: false),
+          position: Vector3(0, -0.06, 0),
+        )..layer = -3,
+    ];
+    return Node(name: 'turntable', children: [..._rings, rim, top]);
+  }
+
+  List<Node> _rings = const [];
+
+  /// A flat ring on the floor from radius [r0] to [r1].
+  static Mesh _ringMesh(double r0, double r1, {int segments = 48}) {
+    final b = MeshBuilder();
+    for (var i = 0; i <= segments; i++) {
+      final t = i / segments * 2 * math.pi;
+      final x = math.cos(t), z = math.sin(t);
+      b.vertex(x * r0, 0, z * r0, 0, 1, 0, i / segments, 0);
+      b.vertex(x * r1, 0, z * r1, 0, 1, 0, i / segments, 1);
+    }
+    for (var i = 0; i < segments; i++) {
+      final a = i * 2;
+      b.triangle(a, a + 2, a + 1);
+      b.triangle(a + 1, a + 2, a + 3);
+    }
+    return b.build();
+  }
+
+  @override
+  void didUpdateWidget(CharacterStage oldWidget) {
+    final old = oldWidget;
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_changed);
+      widget.controller.addListener(_changed);
+    }
+    if (old.look != widget.look) {
+      _renderer.clearCache();
+      _rebuild();
+    }
+    if (old.move != widget.move) _play(fade: 0.3);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    _ticker.dispose();
+    _repaint.dispose();
+    _char?.dispose();
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!identical(widget.controller.shown, _built) ||
+        widget.look != _builtLook) {
+      _rebuild();
+    }
+    _applyFace();
+  }
+
+  Future<void> _rebuild() async {
+    if (_building) return;
+    _building = true;
+    try {
+      while (mounted &&
+          (!identical(widget.controller.shown, _built) ||
+              widget.look != _builtLook)) {
+        final d = widget.controller.shown, look = widget.look;
+        final model = await _factory!.build(d, look);
+        if (!mounted) return;
+        final c = await instantiateFacet(model);
+        if (!mounted) {
+          c.dispose();
+          return;
+        }
+        _swap(c);
+        _built = d;
+        _builtLook = look;
+      }
+    } catch (e, st) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+    } finally {
+      _building = false;
+    }
+  }
+
+  void _swap(FacetCharacter c) {
+    final old = _char;
+    if (old != null) {
+      _scene.root.children.remove(old.root);
+      // (Its pictures may be in a frame still being drawn.)
+      SchedulerBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+    _scene.root.add(c.root);
+    _char = c;
+    _rig = Character(
+      'human',
+      c.root,
+      c.joints,
+      c.rest,
+      c.hipsY,
+      liftRef: FacetCharacter.liftRef,
+    );
+    widget.cam.fit(c.model.spec);
+    final from = _anim?.time ?? 0;
+    _anim = null;
+    _play(from: from);
+    _applyFace();
+    _renderer.clearCache();
+    if (mounted) setState(() {});
+  }
+
+  void _play({double fade = 0, double from = 0}) {
+    final rig = _rig;
+    if (rig == null) return;
+    final m = moveById(widget.move) ?? moveById('idle')!;
+    final clip = buildClip(m, rig);
+    final anim = _anim ?? (_anim = Animator({}));
+    anim.clips[m.id] = clip;
+    anim.play(m.id, fade: fade, from: m.loop ? from % m.duration : 0);
+  }
+
+  void _applyFace() {
+    final c = _char;
+    if (c == null) return;
+    final ctl = widget.controller;
+    if (ctl.mood != null) {
+      c.setMood(ctl.mood!, ctl.moodStrength);
+    } else if (ctl.expression != null) {
+      c.setFace(ctl.expression!);
+    }
+  }
+
+  void _tick(Duration now) {
+    final dt = _last == Duration.zero
+        ? 1 / 60
+        : math.min(0.1, (now - _last).inMicroseconds / 1e6);
+    _last = now;
+    _time += dt;
+    widget.cam.update(dt);
+    final c = _char;
+    if (c != null) {
+      _anim?.update(dt);
+      c.animate(_time);
+      final ctl = widget.controller;
+      if (ctl.mood == null && ctl.expression == null) {
+        final f = c.faceAt(_time);
+        if (f != c.face) c.setFace(f);
+      }
+    }
+    for (final (i, r) in _rings.indexed) {
+      final k = 1 + 0.06 * math.sin(_time * 1.6 - i * 0.9);
+      r.scale = Vector3(k, 1, k);
+    }
+    _repaint.value++;
+  }
+
+  // ---- gestures
+  final _pointers = <int, Offset>{};
+  double? _pinch;
+
+  double _spread() {
+    final p = _pointers.values.toList();
+    return (p[0] - p[1]).distance;
+  }
+
+  /// The current frame as a PNG-ready picture ([size] in pixels).
+  Future<ui.Image> snapshot(ui.Size size) async {
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    StageBackdrop.paintBackdrop(canvas, size, widget.light, _time);
+    _renderer.paint(
+      canvas,
+      size,
+      _scene,
+      widget.cam.camera,
+      widget.look.render.copyWith(fog: false),
+    );
+    _renderer.clearCache();
+    return rec.endRecording().toImage(size.width.round(), size.height.round());
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: (e) {
+      _pointers[e.pointer] = e.localPosition;
+      if (_pointers.length == 2) _pinch = _spread();
+    },
+    onPointerMove: (e) {
+      if (!_pointers.containsKey(e.pointer)) return;
+      _pointers[e.pointer] = e.localPosition;
+      if (_pointers.length >= 2) {
+        final s = _spread();
+        if (_pinch != null && _pinch! > 0) widget.cam.zoom(s / _pinch!);
+        _pinch = s;
+        widget.cam.pan(e.delta.dy / _pointers.length);
+      } else if (e.buttons & (kSecondaryMouseButton | kMiddleMouseButton) !=
+          0) {
+        widget.cam.pan(e.delta.dy);
+      } else {
+        widget.cam.drag(e.delta.dx, e.delta.dy);
+      }
+    },
+    onPointerUp: (e) {
+      _pointers.remove(e.pointer);
+      if (_pointers.length < 2) _pinch = null;
+    },
+    onPointerCancel: (e) {
+      _pointers.remove(e.pointer);
+      if (_pointers.length < 2) _pinch = null;
+    },
+    onPointerSignal: (e) {
+      if (e is PointerScrollEvent) {
+        widget.cam.zoom(math.exp(-e.scrollDelta.dy / 500));
+      }
+    },
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        StageBackdrop(
+          light: widget.light,
+          phase: () => _time,
+          repaint: _repaint,
+        ),
+        CustomPaint(
+          painter: _ScenePainter(
+            _renderer,
+            _scene,
+            widget.cam,
+            widget.look.render.copyWith(fog: false),
+            _repaint,
+          ),
+        ),
+        if (_char == null)
+          Center(
+            child: Text(
+              'LOADING…',
+              style: Cc.head(22, color: widget.light ? Cc.night : Cc.dim),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _ScenePainter extends CustomPainter {
+  _ScenePainter(this.r, this.scene, this.cam, this.options, Listenable repaint)
+    : super(repaint: repaint);
+  final Renderer r;
+  final Scene scene;
+  final StageCam cam;
+  final RenderOptions options;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    cam.aspect = size.width / size.height;
+    r.paint(canvas, size, scene, cam.camera, options);
+  }
+
+  @override
+  bool shouldRepaint(_ScenePainter old) => old.options != options;
+}
+
+/// The backdrop behind the character: a glowing gradient with diagonal
+/// stripes, like a late-90s select screen (or a pale studio one).
+class StageBackdrop extends StatelessWidget {
+  const StageBackdrop({
+    super.key,
+    required this.light,
+    this.phase,
+    this.repaint,
+  });
+  final bool light;
+
+  /// Seconds into the scrolling of the stripes.
+  final double Function()? phase;
+  final Listenable? repaint;
+
+  static void paintBackdrop(Canvas c, Size s, bool light, [double t = 0]) {
+    final rect = Offset.zero & s;
+    c.drawRect(
+      rect,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          Offset(s.width * 0.5, s.height * 0.62),
+          math.max(s.width, s.height) * 0.75,
+          light
+              ? const [Color(0xFFFFF6E8), Color(0xFFC9C4EE)]
+              : const [Color(0xFF34318A), Color(0xFF0C0B1E)],
+        ),
+    );
+    final stripe = Paint()
+      ..color = (light ? Cc.night : Colors.white).withValues(alpha: 0.045)
+      ..strokeWidth = 18;
+    final shift = (t * 14) % 54;
+    for (var x = -s.height - 54 + shift; x < s.width; x += 54) {
+      c.drawLine(Offset(x, s.height), Offset(x + s.height, 0), stripe);
+    }
+    // A glow on the floor where the turntable stands.
+    c.drawOval(
+      Rect.fromCenter(
+        center: Offset(s.width * 0.5, s.height * 0.86),
+        width: s.width * 0.9,
+        height: s.height * 0.22,
+      ),
+      Paint()
+        ..shader = ui.Gradient.radial(
+          Offset(s.width * 0.5, s.height * 0.86),
+          s.width * 0.45,
+          [
+            (light ? Cc.orange : Cc.cyan).withValues(alpha: 0.22),
+            Colors.transparent,
+          ],
+        ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _BackdropPainter(light, phase, repaint));
+}
+
+class _BackdropPainter extends CustomPainter {
+  _BackdropPainter(this.light, this.phase, Listenable? repaint)
+    : super(repaint: repaint);
+  final bool light;
+  final double Function()? phase;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      StageBackdrop.paintBackdrop(canvas, size, light, phase?.call() ?? 0);
+
+  @override
+  bool shouldRepaint(_BackdropPainter old) => old.light != light;
+}
