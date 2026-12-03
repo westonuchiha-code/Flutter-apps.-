@@ -20,3 +20,4 @@ here with what it's for and its status, so we gradually get to them.
 | Jackets (5): bomber, cord work jacket, fur-hood sherpa parkas, varsity | Group 2 outerwear | waiting |
 | Jeans (16): giant 90s raver/skater flares, side stripes, embroidered back pockets, cargo, ripped, painted, bondage | bottoms batch: upgrade the baggy jeans + variants | waiting |
 | 80s/90s accessories (17) | earrings, chains, chokers, rings, bracelets, hair clips/bands, glasses, bags, watches | waiting; an accessories batch after hair (needs face/ear/wrist/finger slots) |
+| Avant-garde, weirdcore, cyber-goth (8) | bold colour and odd ideas: patchwork coat, lightning-lapel blazer, big round boots, face-knit sweater, polka-dot suit with mask, cyber-goth falls, cartoon masks | waiting; a 'weird' wardrobe group later |
