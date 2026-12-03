@@ -142,7 +142,7 @@ class Ride {
   /// Idle motion for a preview: the wheels turning slowly.
   void animate(double time) => roll(-time * 1.2);
 
-  void dispose() => _page.dispose();
+  void dispose() => releaseImage(_page);
 }
 
 /// Makes [model]'s texture and nodes. Like the characters, a ride

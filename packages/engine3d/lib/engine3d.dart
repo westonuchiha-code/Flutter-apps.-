@@ -10,6 +10,7 @@ export 'src/camera.dart';
 export 'src/gltf.dart';
 export 'src/mesh.dart';
 export 'src/obj.dart';
+export 'src/release.dart';
 export 'src/renderer.dart';
 export 'src/scene.dart';
 export 'src/textures.dart';

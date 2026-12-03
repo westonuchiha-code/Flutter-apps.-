@@ -276,7 +276,7 @@ class ThumbCache {
       try {
         return await picture.toImage(size, size);
       } finally {
-        picture.dispose();
+        ImageReleaser.instance.releaseLater(picture.dispose);
       }
     } finally {
       c.dispose();

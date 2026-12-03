@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'release.dart';
+
 /// A texture from ARGB pixels (premultiplied).
 ///
 /// The same pixels give the same texture again without a new upload while
@@ -39,8 +41,9 @@ class TextureCache {
   /// False: every call uploads anew (as before the cache).
   bool enabled = true;
 
-  /// Bytes of pictures kept (4 a pixel).
-  int maxBytes = 96 << 20;
+  /// Bytes of pictures kept (4 a pixel). Generous: the pictures are
+  /// small, and kept ones are never disposed mid-session unless over it.
+  int maxBytes = 256 << 20;
 
   /// Uploads in flight at most (0: no limit).
   int maxUploads = 0;
@@ -121,7 +124,8 @@ class TextureCache {
   void _trim() {
     while (_bytes > maxBytes && _kept.isNotEmpty) {
       final k = _kept.keys.first;
-      _kept.remove(k)!.dispose();
+      // (Late: a frame being drawn may still read it.)
+      releaseImage(_kept.remove(k));
       _bytes -= _sizes.remove(k) ?? 0;
     }
   }
@@ -129,7 +133,7 @@ class TextureCache {
   /// Lets go of every kept picture (images in use stay alive).
   void clear() {
     for (final i in _kept.values) {
-      i.dispose();
+      releaseImage(i);
     }
     _kept.clear();
     _sizes.clear();

@@ -176,6 +176,44 @@ abstract final class GraphicsSafety {
     }
   }
 
+  /// Graphics-driver files (lower case prefixes): NVIDIA D3D11/OpenGL,
+  /// AMD, Intel, and Direct3D/DXGI themselves.
+  static const driverModules = [
+    'nvwgf2um',
+    'nvoglv',
+    'atidxx',
+    'amdxx',
+    'igd10',
+    'igdumd',
+    'd3d11',
+    'dxgi',
+  ];
+
+  /// Whether [module] (a crash's faulting module) is a graphics driver.
+  static bool isDriverModule(String? module) {
+    final m = module?.toLowerCase().trim();
+    if (m == null || m.isEmpty) return false;
+    return driverModules.any(m.startsWith);
+  }
+
+  /// The note the crash dialog shows when [afterCrash] switched modes.
+  static const switchedNote =
+      'Switched to Gentle graphics after a graphics-driver crash. '
+      'Change it in Settings.';
+
+  /// At start, with the last run's crash: a native crash inside a graphics
+  /// driver switches Gentle on (saved) and adds [switchedNote] to the
+  /// report's dialog. Returns whether it did.
+  static bool afterCrash(CrashReport report, [ShellServices? services]) {
+    final module = report.faultingModule;
+    if (!isDriverModule(module)) return false;
+    if (services != null) attach(services);
+    final was = gentle;
+    enableGentle('graphics-driver crash in $module');
+    if (!was) report.notes.add(switchedNote);
+    return true;
+  }
+
   /// Back to Normal (the user's choice; tests).
   static void disableGentle() {
     _settings?.set(graphicsSetting, 'normal');

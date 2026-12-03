@@ -148,7 +148,7 @@ class MoodThumbs {
         );
         final picture = rec.endRecording();
         set._add(m, await picture.toImage(size, size));
-        picture.dispose();
+        ImageReleaser.instance.releaseLater(picture.dispose);
       }
     } finally {
       _renderer.clearCache();

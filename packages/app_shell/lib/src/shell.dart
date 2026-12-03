@@ -65,6 +65,10 @@ class ShellServices {
   /// The crash catcher, once runShellApp started it (null in tests).
   CrashCatcher? crashCatcher;
 
+  /// What the last run left when it ended badly (found at start), if
+  /// anything.
+  CrashReport? lastCrash;
+
   /// Shared library for every app's creations (see packages/asset_locker).
   final AssetLocker locker;
 
@@ -154,14 +158,26 @@ class Shell extends InheritedWidget {
 /// plus the crash catcher ([CrashCatcher]: breadcrumbs, a "running"
 /// marker, native crash reports, a frozen-picture watchdog). If the last
 /// run ended badly, that goes into the CrashLog and is shown at start.
+///
+/// [onLastCrash] lets the app react to that report before anything is
+/// shown (switch to safer settings, say) and add [CrashReport.notes] for
+/// the dialog.
 Future<void> runShellApp(
   AppShellConfig config,
-  Widget Function(BuildContext context) home,
-) async {
+  Widget Function(BuildContext context) home, {
+  void Function(CrashReport report, ShellServices services)? onLastCrash,
+}) async {
   WidgetsFlutterBinding.ensureInitialized();
   final services = await ShellServices.create(config);
   installErrorHandlers(services.crashLog);
   final lastCrash = await startCrashCatcher(services);
+  if (lastCrash != null && onLastCrash != null) {
+    try {
+      onLastCrash(lastCrash, services);
+    } catch (e, st) {
+      unawaited(services.crashLog.record(e, st, context: 'onLastCrash'));
+    }
+  }
   runApp(ShellApp(services: services, home: home, lastCrash: lastCrash));
 }
 
@@ -181,7 +197,7 @@ Future<CrashReport?> startCrashCatcher(ShellServices services) async {
           ? (since) => windowsEventLog(exe, since)
           : null,
     );
-    final report = await catcher.start();
+    final report = services.lastCrash = await catcher.start();
     catcher.watch();
     if (report != null) {
       await services.crashLog.add(report.toEntry());

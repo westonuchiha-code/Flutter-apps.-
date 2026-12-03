@@ -325,12 +325,12 @@ class _StickerPictureState extends State<StickerPicture> {
     } else {
       _img = i;
     }
-    old?.dispose();
+    releaseImage(old);
   }
 
   @override
   void dispose() {
-    _img?.dispose();
+    releaseImage(_img);
     super.dispose();
   }
 

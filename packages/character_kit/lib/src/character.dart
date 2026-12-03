@@ -170,9 +170,9 @@ class BuiltCharacter {
   }
 
   void dispose() {
-    _atlas.dispose();
+    releaseImage(_atlas);
     for (final i in _heads.values) {
-      i.dispose();
+      releaseImage(i);
     }
   }
 }

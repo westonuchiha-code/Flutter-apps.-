@@ -95,6 +95,9 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   on screen. `imageFromArgb` reuses identical textures (`TextureCache`:
   each caller gets its own clone to dispose). Don't add per-frame
   `toImage`/`toImageSync` or texture uploads to a frame loop.
+  Never `dispose()` a `ui.Image`/`ImageShader` that may have been drawn:
+  `releaseImage(img)` / `ImageReleaser.instance` dispose it >= 2 s and
+  >= 120 frames later (graphics drivers' worker threads still read it).
 - Character Creator graphics safety (`apps/character_creator/lib/src/graphics_safety.dart`):
   "Graphics: Normal / Gentle" setting; the crash catcher calls
   `GraphicsSafety.enableGentle(reason)` after a graphics-driver crash, and a

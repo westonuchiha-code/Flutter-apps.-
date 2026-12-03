@@ -61,7 +61,12 @@ const appConfig = AppShellConfig(
 
 void main([List<String> args = const []]) {
   SelfTest.boot(args);
-  runShellApp(appConfig, (_) => const CreatorApp(manageWindow: true));
+  runShellApp(
+    appConfig,
+    (_) => const CreatorApp(manageWindow: true),
+    // A crash inside the graphics driver last time: Gentle from now on.
+    onLastCrash: GraphicsSafety.afterCrash,
+  );
 }
 
 /// The creator with its services: models built in the background, the

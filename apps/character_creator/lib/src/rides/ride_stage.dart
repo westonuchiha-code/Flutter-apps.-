@@ -10,7 +10,8 @@ import 'package:ride_kit/ride_kit.dart';
 
 import '../graphics_safety.dart';
 import '../pad_core.dart';
-import '../stage.dart' show StageBackdrop;
+import '../settle.dart';
+import '../stage.dart' show CharacterStageState, StageBackdrop;
 import '../theme.dart';
 import 'ride_controller.dart';
 import 'ride_render.dart';
@@ -258,8 +259,22 @@ class RideStageState extends State<RideStage>
   bool get _stale =>
       !identical(widget.controller.shown, _built) || widget.look != _builtLook;
 
+  final _settle = Settle();
+
   void _changed() {
-    if (_stale) _rebuild();
+    if (!_stale) return;
+    _settle.quiet = CharacterStageState.settle;
+    if (_ride == null || _settle.quiet <= Duration.zero) {
+      _rebuild();
+    } else {
+      _settle.poke();
+    }
+  }
+
+  /// Builds what is waiting for quiet now (tests).
+  void flushRebuild() {
+    _settle.clear();
+    _rebuild();
   }
 
   Future<void> _rebuild() async {
@@ -267,7 +282,7 @@ class RideStageState extends State<RideStage>
     _building = true;
     GraphicsSafety.stageBusy(true);
     try {
-      while (mounted && _stale) {
+      while (mounted && _stale && !_settle.pending) {
         final d = widget.controller.shown, look = widget.look;
         final model = await widget.factory.build(d, look);
         if (!mounted) return;
@@ -305,13 +320,10 @@ class RideStageState extends State<RideStage>
     final old = _ride;
     if (old != null) {
       _scene.root.children.remove(old.root);
-      // (Its picture may be in a frame still being drawn.)
-      // (Its pictures may be in a frame still being drawn. Then forget the
-      // shaders made from them, or every swap keeps its textures alive.)
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        old.dispose();
-        _renderer.clearCache();
-      });
+      // (Its picture may be in a frame the driver is still drawing:
+      // dispose() and clearCache() let go late, through ImageReleaser.)
+      old.dispose();
+      _renderer.clearCache();
     }
     _scene.root.add(r.root);
     final first = _ride == null;
@@ -328,6 +340,8 @@ class RideStageState extends State<RideStage>
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);
     _last = now;
     _time += dt;
+    _settle.time(now);
+    if (!_building && _settle.due()) _rebuild();
     widget.cam.update(dt);
     _ride?.animate(_time);
     for (final (i, r) in _rings.indexed) {

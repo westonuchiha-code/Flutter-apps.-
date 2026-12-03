@@ -15,6 +15,7 @@ import 'moves/rig.dart';
 import 'pad_core.dart';
 import 'moves_picker.dart' show PortraitPose, stagePlay;
 import 'render.dart';
+import 'settle.dart';
 import 'theme.dart';
 
 /// The preview's camera: it orbits the character and glides to the shot
@@ -198,8 +199,24 @@ class CharacterStageState extends State<CharacterStage>
   double _time = 0;
   Duration _last = Duration.zero;
 
-  /// True while a new model is on its way.
-  bool get busy => _building;
+  /// How long d-pad stepping must stop before the model is rebuilt (each
+  /// rebuild paints new textures; a fast run of presses makes one build,
+  /// with the latest value). Zero: rebuild at once.
+  static Duration settle = Settle.defaultQuiet;
+
+  final _settle = Settle();
+
+  /// True while a new model is on its way (or waiting for input to stop).
+  bool get busy => _building || _settle.pending;
+
+  /// Builds what is waiting for quiet now (tests).
+  void flushRebuild() {
+    _settle.clear();
+    _rebuild();
+  }
+
+  bool get _stale =>
+      !identical(widget.controller.shown, _built) || widget.look != _builtLook;
 
   /// The character on show (null until the first is built).
   FacetCharacter? get character => _char;
@@ -296,9 +313,13 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   void _changed() {
-    if (!identical(widget.controller.shown, _built) ||
-        widget.look != _builtLook) {
-      _rebuild();
+    if (_stale) {
+      _settle.quiet = settle;
+      if (_char == null || _settle.quiet <= Duration.zero) {
+        _rebuild();
+      } else {
+        _settle.poke();
+      }
     }
     _applyFace();
   }
@@ -308,9 +329,8 @@ class CharacterStageState extends State<CharacterStage>
     _building = true;
     GraphicsSafety.stageBusy(true);
     try {
-      while (mounted &&
-          (!identical(widget.controller.shown, _built) ||
-              widget.look != _builtLook)) {
+      // (A press while building waits for quiet again: [_tick] goes on.)
+      while (mounted && _stale && !_settle.pending) {
         final d = widget.controller.shown, look = widget.look;
         final model = await _factory!.build(d, look);
         if (!mounted) return;
@@ -351,12 +371,12 @@ class CharacterStageState extends State<CharacterStage>
     final old = _char;
     if (old != null) {
       _scene.root.children.remove(old.root);
-      // (Its pictures may be in a frame still being drawn. Then forget the
-      // shaders made from them, or every swap keeps its textures alive.)
-      SchedulerBinding.instance.addPostFrameCallback((_) {
-        old.dispose();
-        _renderer.clearCache();
-      });
+      // (Its pictures may be in a frame the driver is still drawing:
+      // dispose() hands them to engine3d's ImageReleaser, which lets go
+      // only seconds and frames later. Forgetting the shaders made from
+      // them is late the same way.)
+      old.dispose();
+      _renderer.clearCache();
     }
     _scene.root.add(c.root);
     _char = c;
@@ -373,7 +393,6 @@ class CharacterStageState extends State<CharacterStage>
     _anim = null;
     _play(from: from);
     _applyFace();
-    _renderer.clearCache();
     if (mounted) setState(() {});
   }
 
@@ -407,6 +426,8 @@ class CharacterStageState extends State<CharacterStage>
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);
     _last = now;
     _time += dt;
+    _settle.time(now);
+    if (!_building && _settle.due()) _rebuild();
     final size = context.size;
     if (size != null) widget.cam.view(size);
     widget.cam.update(dt);

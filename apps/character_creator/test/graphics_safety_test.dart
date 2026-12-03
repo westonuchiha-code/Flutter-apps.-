@@ -5,6 +5,7 @@ import 'package:character_creator/src/graphics_safety.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Color;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -76,5 +77,55 @@ void main() {
     });
     await Future.wait([job('a'), job('b')]);
     expect(order, ['a start', 'a end', 'b start', 'b end']);
+  });
+
+  test('a crash inside a graphics driver switches Gentle on', () async {
+    final dir = await Directory.systemTemp.createTemp('gfx');
+    addTearDown(() => dir.delete(recursive: true));
+    CrashReport report(String at) => CrashReport(
+      appName: 'Character Creator',
+      version: '0.1.0',
+      platform: 'windows',
+      foundAt: DateTime(2026, 12, 3),
+      nativeReports: ['exception: EXCEPTION_ACCESS_VIOLATION\nat: $at\n'],
+    );
+    final services = await ShellServices.create(
+      const AppShellConfig(
+        id: 'gfx_test',
+        name: 'Gfx',
+        version: '0',
+        description: '',
+        accent: Color(0xFF000000),
+        settings: [graphicsSetting],
+      ),
+      root: dir,
+    );
+    // Not a driver: nothing changes.
+    final app = report('character_creator.exe+0x1234');
+    expect(GraphicsSafety.afterCrash(app, services), isFalse);
+    expect(GraphicsSafety.gentle, isFalse);
+    expect(app.notes, isEmpty);
+    // NVIDIA's D3D11 driver (the owner's crash).
+    final nv = report('nvwgf2umx.dll+0x6FE7E5');
+    expect(GraphicsSafety.afterCrash(nv, services), isTrue);
+    expect(GraphicsSafety.gentle, isTrue);
+    expect(services.settings.get(graphicsSetting), 'gentle');
+    expect(GraphicsSafety.reason, contains('nvwgf2umx.dll'));
+    expect(nv.notes, [GraphicsSafety.switchedNote]);
+    expect(nv.summary().first, GraphicsSafety.switchedNote);
+    for (final m in [
+      'nvoglv64.dll',
+      'atidxx64.dll',
+      'amdxx64.dll',
+      'igd10iumd64.dll',
+      'igdumdim64.dll',
+      'd3d11.dll',
+      'dxgi.dll',
+      'NVWGF2UMX.DLL',
+    ]) {
+      expect(GraphicsSafety.isDriverModule(m), isTrue, reason: m);
+    }
+    expect(GraphicsSafety.isDriverModule('kernelbase.dll'), isFalse);
+    expect(GraphicsSafety.isDriverModule(null), isFalse);
   });
 }

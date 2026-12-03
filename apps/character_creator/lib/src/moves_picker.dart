@@ -347,7 +347,7 @@ class PoseThumbs {
       );
       final picture = rec.endRecording();
       set._add(p.id, await picture.toImage(size, size));
-      picture.dispose();
+      ImageReleaser.instance.releaseLater(picture.dispose);
     } finally {
       _renderer.clearCache();
       c.dispose();

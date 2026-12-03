@@ -57,6 +57,32 @@ class CrashReport {
   /// The last actions, oldest first.
   final List<String> breadcrumbs;
 
+  /// Notes the app adds for the dialog (what it did about the crash),
+  /// shown first.
+  final notes = <String>[];
+
+  /// The module (file name, lower case) the crash happened in: the native
+  /// report's `at: module.dll+0x...`, or the Event Log's faulting module.
+  String? get faultingModule {
+    String? clean(String? m) {
+      final s = m?.trim().toLowerCase();
+      return s == null || s.isEmpty || s.startsWith('(') ? null : s;
+    }
+
+    if (nativeReports.isNotEmpty) {
+      final at = _field(nativeReports.last, 'at');
+      if (at != null && at.contains('+')) {
+        final m = clean(at.substring(0, at.indexOf('+')));
+        if (m != null) return m;
+      }
+    }
+    final events = eventLog;
+    if (events != null) {
+      return clean(_field(events, 'Faulting module name')?.split(',').first);
+    }
+    return null;
+  }
+
   /// The QR code's limit (version 35 at the lowest error correction: 2303
   /// bytes; less makes a code that is easier to scan off a TV).
   static const qrBytes = 2300;
@@ -107,7 +133,7 @@ class CrashReport {
 
   /// A few lines for the dialog: what happened and the last actions.
   List<String> summary({int actions = 10}) {
-    final out = <String>[headline];
+    final out = <String>[...notes, headline];
     if (nativeReports.isNotEmpty) {
       final r = nativeReports.last;
       for (final k in ['detail', 'thread', 'kind']) {

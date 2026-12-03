@@ -484,6 +484,35 @@ void main() {
     }
     tester.view.reset();
   });
+
+  test('faultingModule: the native report, else the Event Log', () {
+    CrashReport r({List<String> native = const [], String? events}) =>
+        CrashReport(
+          appName: 'a',
+          version: '1',
+          platform: 'windows',
+          foundAt: DateTime(2026, 12, 3),
+          nativeReports: native,
+          eventLog: events,
+        );
+    expect(
+      r(
+        native: [
+          'exception: EXCEPTION_ACCESS_VIOLATION\nat: nvwgf2umx.dll+0x6FE7E5\n',
+        ],
+      ).faultingModule,
+      'nvwgf2umx.dll',
+    );
+    expect(
+      r(events: 'Faulting module name: nvwgf2umx.dll, version: 32.0\n')
+          .faultingModule,
+      'nvwgf2umx.dll',
+    );
+    expect(r(native: ['at: 0x1234 (no module)\n']).faultingModule, isNull);
+    expect(r().faultingModule, isNull);
+    final noted = r(native: ['at: x.dll+0x1\n'])..notes.add('Switched.');
+    expect(noted.summary().first, 'Switched.');
+  });
 }
 
 void catcherDone(CrashCatcher c) => c.dispose();

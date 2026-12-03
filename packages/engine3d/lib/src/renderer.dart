@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math_64.dart';
 import 'animation.dart';
 import 'camera.dart';
 import 'mesh.dart';
+import 'release.dart';
 import 'scene.dart';
 
 /// How the picture is made. The default is the PS1 look: low internal
@@ -201,7 +202,7 @@ class Renderer {
           ui.Offset.zero & size,
           ui.Paint()..filterQuality = ui.FilterQuality.none,
         );
-        image.dispose();
+        releaseImage(image);
         stats
           ..images = 1
           ..drawCalls += 1;
@@ -613,7 +614,9 @@ class Renderer {
     // (Newest last; the oldest go when there are too many.)
     _shaders[key] = shader;
     while (_shaders.length > shaderCacheSize) {
-      _shaders.remove(_shaders.keys.first);
+      ImageReleaser.instance.releaseShader(
+        _shaders.remove(_shaders.keys.first),
+      );
     }
     canvas.drawVertices(
       ui.Vertices.raw(
@@ -644,6 +647,13 @@ class Renderer {
   }
 
   /// Forget cached shaders (call when textures are replaced or filtering
-  /// changes).
-  void clearCache() => _shaders.clear();
+  /// changes). The shaders (and so their pictures) are let go late,
+  /// through [ImageReleaser]: a frame the driver is still drawing may use
+  /// them.
+  void clearCache() {
+    for (final s in _shaders.values) {
+      ImageReleaser.instance.releaseShader(s);
+    }
+    _shaders.clear();
+  }
 }

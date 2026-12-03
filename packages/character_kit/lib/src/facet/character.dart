@@ -236,7 +236,7 @@ class FacetCharacter {
         final old = _stateImages.keys.firstWhere(
           (k) => !identical(_stateImages[k], _headSurface.texture),
         );
-        _stateImages.remove(old)!.dispose();
+        releaseImage(_stateImages.remove(old));
         _stateOf.remove(old);
       }
       return image;
@@ -372,15 +372,17 @@ class FacetCharacter {
 
   void dispose() {
     _disposed = true;
+    // (Late, through engine3d's ImageReleaser: the driver may still be
+    // drawing a frame that used them.)
     for (final i in _stateImages.values) {
-      i.dispose();
+      releaseImage(i);
     }
     _stateImages.clear();
     _stateOf.clear();
-    _page.dispose();
-    _gear?.dispose();
+    releaseImage(_page);
+    releaseImage(_gear);
     for (final i in _faces.values) {
-      i.dispose();
+      releaseImage(i);
     }
   }
 }
