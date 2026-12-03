@@ -1513,6 +1513,12 @@ void sweatsTests() {
       'tee_bird_grid',
       'tee_globe_trees',
       'tee_border_parrot',
+      'tee_skull_distressed',
+      'tee_dragons_tie_dye',
+      'tee_skeleton_punk_cobalt',
+      'tee_red_star_dents',
+      'tee_butterfly_stencil_mint',
+      'tee_firecracker_sky',
     ]) {
       final d = wardrobeOutfit(id)!.on(boDesign);
       expect(d.validate(), isEmpty, reason: id);
