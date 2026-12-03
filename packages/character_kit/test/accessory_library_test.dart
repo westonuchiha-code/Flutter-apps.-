@@ -632,6 +632,70 @@ void main() {
     });
   });
 
+  group('hair accessories', () {
+    test('are registered, in budget, on every body, with bold colourways', () {
+      expect(hairClipParts.length, 9);
+      for (final p in hairClipParts) {
+        expect(FacetParts.find(PartSlot.head, p.id), same(p));
+        expect(p.hatLine, isNull);
+        expect(p.colorways.length, greaterThanOrEqualTo(5), reason: p.id);
+        for (final base in [...facetBaseDesigns, CharacterDesign.random(3)]) {
+          final d = _wear(base, p);
+          expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+          final n = FacetParts.spent(d.toSpec())[PartSlot.head]!;
+          expect(n, inInclusiveRange(10, p.budget!), reason: p.id);
+        }
+        final pages = {
+          for (var w = 0; w < p.colorways.length; w++)
+            FacetModel.build(_wear(junoDesign, p, w).toSpec()).bodyPage.join(),
+        };
+        expect(pages.length, p.colorways.length, reason: p.id);
+      }
+    });
+
+    test('sit on the hair, whatever the style', () {
+      final styles = ['afro', 'buzzCut', 'himeCut', 'mane80s', 'highPonytail'];
+      for (final p in hairClipParts) {
+        for (final hair in [junoDesign.hair, ...styles]) {
+          final d = _wear(junoDesign.copyWith(hair: hair), p);
+          expect(d.validate(), isEmpty, reason: '${p.id} with $hair');
+          final plain = FacetModel.build(
+            junoDesign.copyWith(hair: hair).toSpec(),
+          );
+          final m = FacetModel.build(d.toSpec());
+          final s = m.spec, hh = s.head.height;
+          // On the head: above the chin, within the hair's own reach
+          // (and a little, for what stands on it).
+          final hb = plain.parts['hair']!.mesh.bounds;
+          final q = m.parts['hat']!.mesh.positions;
+          expect(q, isNotEmpty);
+          for (var i = 0; i < q.length; i += 3) {
+            expect(q[i + 1], greaterThan(s.chinY + 0.2 * hh), reason: p.id);
+            expect(
+              q[i].abs(),
+              lessThan(math.max(hb[3], -hb[0]) + 0.2 * hh),
+              reason: '${p.id} with $hair',
+            );
+            expect(q[i + 1], lessThan(hb[4] + 0.2 * hh), reason: p.id);
+            expect(q[i + 2], greaterThan(hb[2] - 0.25 * hh), reason: p.id);
+          }
+          // The body is as it was; a clip leaves the hair as it was too.
+          expect(
+            m.parts['body']!.mesh.positions,
+            plain.parts['body']!.mesh.positions,
+          );
+          if (p.pressHair == null) {
+            expect(
+              m.parts['hair']!.mesh.positions,
+              plain.parts['hair']!.mesh.positions,
+              reason: '${p.id} with $hair',
+            );
+          }
+        }
+      }
+    });
+  });
+
   group('piercings (face styles with one)', () {
     CharacterDesign face(CharacterDesign d, Map<String, Object?> f) =>
         d.copyWith(face: FaceDesign.fromJson({...d.face.toJson(), ...f}));

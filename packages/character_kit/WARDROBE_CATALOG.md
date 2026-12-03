@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+Queued (owner's order): A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -321,6 +321,24 @@ Each tints to any colour. API (`facet.dart`): `materialTexel(material, colour, x
 | `ring_smiley_eyeball` | Smiley and eyeball rings (one each hand) | as above | as above | 4 |
 
 Colourways are our own (one plain black-and-silver at most per item). Budgets: a wrist item up to 48 triangles (stacks 64 to 72), rings 48.
+
+#### A5 Hair accessories — built
+
+`wardrobe/clips.dart`, `hairClipParts`. Worn in the head slot (in place of a hat), painted in the hat's corner of the body page, colours on the hat's channels (`hat`, `hatAccent`, `hatTrim`). A clip sits on the hair itself, whatever the style: the hair is built once to find its surface along a line from the middle of the head. Sheets: `accessory_sheet_test.dart` with `NAME=A5`.
+
+| Id | Item | Build | Materials | Colourways |
+|---|---|---|---|---|
+| `clip_butterflies` | Butterfly clips | six across the front of the hair, wings up | clear acrylic, three colours | 6 |
+| `clip_scrunchie` | Scrunchie | a gathered ring high at the back (best with a tail or a bun) | printed cloth | 6 |
+| `clip_claw` | Claw clip | two jaws with teeth and squeeze tabs, back of the head | tortoiseshell acrylic (and five shells of our own) | 6 |
+| `band_printed` | Printed 80s headband | band round the head, low at the back; hair in its way is tucked under | stretch cloth, our own triangle-and-squiggle print | 6 |
+| `band_padded` | Padded headband | padded arc ear to ear, lying on the hair | satin (enamel tile), plain or polka dots | 6 |
+| `clip_bobby_pins` | Bobby pins | two crossed on the left, three in a row on the right | metal or lacquer | 5 |
+| `clip_bats` | Bat clips | a cut bat each side | enamel | 5 |
+| `clip_skulls` | Skull clips | a cut skull each side | enamel | 5 |
+| `clip_snaps` | Snap clips | three left, two right | enamel, three colours | 5 |
+
+Known limits: on very big hair (an afro) a band sinks into it; the scrunchie sits where a high tail is tied and does not move a tail to it.
 
 #### Accessories library, batch A3: the necklace system (**BUILT**)
 

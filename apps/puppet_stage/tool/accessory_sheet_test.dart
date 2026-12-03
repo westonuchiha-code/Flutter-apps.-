@@ -141,6 +141,11 @@ final _batches = <String, _Batch>{
     items: [for (final p in earringParts) p.id],
     view: 'ear',
   ),
+  'A5': (
+    slot: PartSlot.head,
+    items: [for (final p in hairClipParts) p.id],
+    view: 'hair',
+  ),
   'A4': (
     slot: PartSlot.wrists,
     items: [for (final p in wristParts) p.id],
@@ -801,6 +806,7 @@ void main() {
 
     (Vector3, double) view(FacetSpec s) => switch (batch.view) {
       'ear' => (Vector3(0, s.chinY + s.head.height * 0.42, 0), 0.8),
+      'hair' => (Vector3(0, s.chinY + s.head.height * 0.62, 0), 0.82),
       'chest' => (Vector3(0, s.chestY + 0.02 * s.height, 0), 0.72),
       _ => (Vector3(0, s.chinY + s.head.height * 0.5, 0), 0.95),
     };
@@ -908,7 +914,7 @@ void main() {
     // Close up on Juno.
     {
       final s = _Sheet(
-        batch.view == 'ear' ? 7 : 5,
+        batch.view == 'ear' || batch.view == 'hair' ? 7 : 5,
         batch.items.length,
         250,
         250,
@@ -928,7 +934,7 @@ void main() {
           (2, 90.0, clean, cleanO, 'side'),
           (3, 35.0, ps1, ps1Close, '3/4, PS1'),
           (4, 0.0, ps1, ps1Close, 'front, PS1'),
-          if (batch.view == 'ear') ...[
+          if (batch.view == 'ear' || batch.view == 'hair') ...[
             (5, 180.0, clean, cleanO, 'back'),
             (6, 140.0, clean, cleanO, 'from behind'),
           ],
