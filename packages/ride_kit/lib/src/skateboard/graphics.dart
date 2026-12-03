@@ -503,6 +503,26 @@ const deckGraphics = <DeckGraphic>[
     ('Marker red', GraphicInk(_w, 0xFFD8262E, 0xFF8E1420, 0xFFD8262E)),
     ('Teal', GraphicInk(0xFFF2E86A, 0xFF14B8A6, 0xFF0C6E78, 0xFFFF7AC0)),
     ('Grape', GraphicInk(0xFFFF8A2A, 0xFF8A4AF0, 0xFF4A1E9E, 0xFFB8F8D8)),
+  ]), // Street JP: deck versions of character_kit's `street_*` prints.
+  DeckGraphic('streetOni', 'Sprayed oni (Street JP)', streetOniArt, [
+    ('Concrete', GraphicInk(0xFFB8B4AA, 0xFFD8322E, 0xFF8E1420, 0xFF8A867C)),
+    ('Ember', GraphicInk(_k, 0xFFFF5A1E, 0xFFF2C81E, 0xFF5A1E2A)),
+    ('Mint', GraphicInk(0xFF5A2AC8, 0xFF3AE8B4, 0xFFFF3E9A, 0xFF7A4AE8)),
+  ]),
+  DeckGraphic('streetCat', 'Wall cat (Street JP)', streetCatArt, [
+    ('Calico', GraphicInk(0xFFF2E6C4, 0xFFE8862A, 0xFFE8D03A, 0xFF9A968E)),
+    ('Dusk', GraphicInk(0xFF2A1E6E, 0xFFFF5AA8, 0xFFFFC23A, 0xFF6A4AD8)),
+    ('Mint', GraphicInk(0xFFA8F0D0, 0xFFFF6A3A, 0xFF2440D0, 0xFF1FA79A)),
+  ]),
+  DeckGraphic('streetStickers', 'Sticker bomb (Street JP)', streetStickersArt, [
+    ('Street', GraphicInk(_k, 0xFF2AB86A, 0xFFF2C81E, 0xFFE0322E)),
+    ('Candy', GraphicInk(0xFFFF7AC0, 0xFF2AD8E8, 0xFFF6EC7A, 0xFF7A4AE8)),
+    ('Lime', GraphicInk(0xFFC8F03A, 0xFF2440D0, 0xFFFF8A2A, 0xFFFF3E9A)),
+  ]),
+  DeckGraphic('streetPoster', 'MOON SNAX (Street JP)', streetPosterArt, [
+    ('Night shop', GraphicInk(0xFF1C2FB0, 0xFFF2E03A, 0xFFFF3E9A, 0xFF3A56E0)),
+    ('Sunset', GraphicInk(0xFF3A1458, 0xFFFF8A2A, 0xFF2AD8E8, 0xFF6A1E8E)),
+    ('Late show', GraphicInk(_k, 0xFF3AE8B4, 0xFFFF5A1E, 0xFF2A2A3A)),
   ]),
 ];
 

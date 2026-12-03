@@ -23,6 +23,7 @@ import 'src/designs/tees_r.dart';
 import 'src/designs/tees_s.dart';
 import 'src/designs/tees_owner_art.dart';
 import 'src/designs/tees_parody.dart';
+import 'src/designs/tees_street_jp.dart';
 
 export 'src/design.dart';
 export 'src/pen.dart';
@@ -53,4 +54,6 @@ final List<PrintDesign> allPrints = [
   ...teesParody,
   // (Owner Art: redrawn after the owner's own pictures; a group too.)
   ...teesOwnerArt,
+  // (Street JP: our own tees after ideas in the owner's street photos.)
+  ...teesStreetJp,
 ];

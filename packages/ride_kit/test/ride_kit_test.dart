@@ -233,7 +233,7 @@ void main() {
     }
 
     test('every graphic paints the underside in each bold colourway', () {
-      expect(graphic.options.length, 17);
+      expect(graphic.options.length, 21);
       final seen = <String>{};
       for (final o in graphic.options.skip(1)) {
         expect(o.colorways.length, greaterThanOrEqualTo(3), reason: o.id);

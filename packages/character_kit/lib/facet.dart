@@ -114,5 +114,6 @@ export 'src/facet/wardrobe/necklaces.dart'
 export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/owner_art.dart';
+export 'src/facet/wardrobe/street_jp.dart';
 export 'src/facet/wardrobe/parody_pack.dart';
 export 'src/facet/wardrobe/wardrobe.dart';

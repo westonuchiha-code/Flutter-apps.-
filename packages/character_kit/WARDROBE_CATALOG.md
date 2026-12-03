@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): the `street_jp` tees, then A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+Queued (owner's order): A6 bags and belts, then Glasses 2, scarves, masks, mask prints, jackets. (`street_jp` is built: see "Street JP (built)".) (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -913,6 +913,18 @@ Prints redrawn by us with the pen (pixel_kit; `tool/prints/lib/src/designs/tees_
 - **Deck graphics (ride_kit):** `ownerSkull`, `ownerMarble`, `ownerSpray`, `ownerSpring` in `packages/ride_kit/lib/src/skateboard/graphics_art.dart`, tall versions with the picture between the trucks, 3 colourways each. Every print is also usable as a ride decal by its id.
 - **Known limits:** `owner_scribble_tile` and the scribble cloud are thin lines: clear on the clean page, a texture at PS1 size. The sleeve prints are backwards on one arm (the two sleeves share a picture), so the tag's letters only read on one side.
 - Sheets: `flutter test tool/print_sheet_test.dart --dart-define=NAME=OA --dart-define=ONLY=owner_tees_a` (also `owner_tees_b`, `owner_allover`, `owner_hoodies`, `owner_jackets`) in `apps/puppet_stage`; decks: `packages/ride_kit/tool/ride_sheet_test.dart` (`graphics_3_*.png`).
+
+### Street JP (built)
+
+Tee designs of our own after ideas in seven of the owner's street photos from Japan (signs, stickers, a street cat, sprayed walls, a night poster). Nothing is copied from the photos: no real character, person, brand, sticker art or text. The written "signs" are made-up strokes, the words are made up (NO NAP, ZUBO, YOMO, ZAP, MOON SNAX, UP LATE). Prints are drawn with the pen in `tool/prints/lib/src/designs/tees_street_jp.dart` (catalogue `street_jp`, ids `street_*`, 28 prints); looks are in `lib/src/facet/wardrobe/street_jp.dart` (`streetJpOutfits`, ids `street_jp_*`, `isStreetJpPrint`); the creator lists them under Outfits > Street JP.
+
+- **Chest prints (3 colourways each, one close to the idea's photo at most):** `street_no_nap` (our chibi mascot behind a no-napping sign, arms crossed in an X; / `_pop` / `_night`), `street_scrawl` (a marker doodle over a faded, speckled notice in made-up signs; / `_blue` / `_lime`), `street_sticker_bomb` (a heap of our die-cut stickers; / `_candy`), `street_tag_badge` (a round sticker with the tag YOMO and a crown; / `_grape` / `_fire`), `street_wall_cat` (a one-eyed calico on a wall; / `_dusk` / `_mint`), `street_oni_spray` (a sprayed oni with drips on concrete; / `_ember` / `_mint`), `street_moon_snax` (a loud night poster: banner, a star inside the O, sparkles, a price burst; / `_pink` / `_mono`).
+- **Back prints:** `street_sticker_row` (/ `_candy`), `street_wall_cat_long` (the cat on a long wall with twigs; / `_dusk`).
+- **All-over:** `street_sticker_tile` (/ `_candy`). **Sleeve:** `street_sleeve_signs` (a no-sign and made-up signs; / `_pink`).
+- **Looks (27):** 20 tees, 2 all-overs (tee and long sleeve), 3 hoodies, a track suit and a windbreaker over tees.
+- **Deck graphics (ride_kit):** `streetOni`, `streetCat` (its tail hangs to the tail of the board), `streetStickers` (all over), `streetPoster` (the poster made tall), in `packages/ride_kit/lib/src/skateboard/graphics_art.dart`, 3 colourways each. Every print is also usable as a ride decal by its id.
+- **Known limits:** the small words (NO NAP, ZUBO, UP LATE) are letters 3 texels wide: they read on the clean page and as marks at PS1 size. On the MOON SNAX tee the price burst sits over the end of SNAX. The jackets' backs are plain (no Street JP back print is the same either way round).
+- Sheets: `flutter test tool/print_sheet_test.dart --dart-define=NAME=SJ --dart-define=ONLY=street_tees_a` (also `street_tees_b`, `street_tees_c`, `street_more`) in `apps/puppet_stage`; decks: `packages/ride_kit/tool/ride_sheet_test.dart` (`graphics_3_*.png`, `graphics_4_*.png`).
 
 ## 4. Environment props and set dressing
 
