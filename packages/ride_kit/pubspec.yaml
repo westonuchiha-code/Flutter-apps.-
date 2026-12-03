@@ -1,0 +1,25 @@
+name: ride_kit
+description: "Customisable PS1-style rides for engine3d (skateboard first; bike and scooter to follow): a parts registry per ride type, validate/repair/shuffle, and models built from an ItemDesign with pixel_kit-painted textures."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+  pixel_kit:
+    path: ../pixel_kit
+  # Its Painter, baked light and material ramps (metal, plastic, rubber,
+  # acrylic, enamel), so rides match the characters that ride them.
+  character_kit:
+    path: ../character_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
