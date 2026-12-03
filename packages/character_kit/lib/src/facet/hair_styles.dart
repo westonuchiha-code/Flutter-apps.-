@@ -2359,8 +2359,9 @@ void buildPigtailsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
 void buildRingletsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   final h = _Hair(b, s);
   final hh = s.head.height;
+  // (The cap comes down over the nape, behind the curls.)
   h.dome(
-    [0.5, 0.5, 0.52, 0.58, 0.74, 0.82, 0.84, 0.82, 0.74, 0.58, 0.52, 0.5],
+    [0.16, 0.18, 0.3, 0.52, 0.74, 0.82, 0.84, 0.82, 0.74, 0.52, 0.3, 0.18],
     0.045 * hh,
     topY: 1.08,
     shoulder: 0.9,
@@ -2375,16 +2376,18 @@ void buildRingletsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
         for (var k = 0; k < n; k++)
           () {
             final y = 0.62 + (end - 0.62) * k / (n - 1);
-            // (Each turn of the curl swings it to one side.)
+            // (A corkscrew: a third of a turn at each point, round and
+            // in and out; every other curl winds the other way.)
+            final turn = 2 * math.pi * k / 3 * (i.isEven ? 1 : -1) + i;
             final p = h.drape(
-              a + (k.isOdd ? 0.1 : -0.1) * (i.isEven ? 1 : -1),
+              a + 0.2 * math.cos(turn),
               y,
-              (0.05 + 0.03 * k) * hh,
+              (0.1 + 0.02 * k + 0.07 * math.sin(turn)) * hh,
             );
             return (p - o) / hh;
           }(),
       ],
-      [0.09, 0.15, 0.09, 0.15, 0.09],
+      [0.1, 0.12, 0.12, 0.12, 0.09],
       sides: 3,
     );
   }
@@ -2431,4 +2434,195 @@ void buildWildManeHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   );
   h.spike(Vector3(0.1, 0.98, -0.24), Vector3(0.22, 1.32, -0.54), 0.18, u: 0.6);
   h.spike(Vector3(0.3, 0.92, -0.14), Vector3(0.74, 1.12, -0.26), 0.15, u: 0.2);
+}
+
+extension _Band on _Hair {
+  /// A headband over the top of the head from ear to ear, [w] head
+  /// heights wide, its middle [z] head heights forward of the crown, in
+  /// trim colour [colour].
+  void headband(double w, double z, int colour, {double pad = 0.03}) {
+    const n = 8;
+    final side = around(3, 0.72, 0).x + pad * hh;
+    final t = trim(colour);
+    // (It leans forward: from behind the ears up to [z] in front of the
+    // crown. Its width runs across that lean, so it shows from the front.)
+    final rise = Vector3(0, 0.42, z + 0.06);
+    final across = Vector3(0, -rise.z * 0.8, rise.y).normalized();
+    final rows = [
+      for (var i = 0; i <= n; i++)
+        () {
+          final th = math.pi * 0.96 * (i / n - 0.5);
+          final sx = math.sin(th), up = math.pow(math.cos(th), 0.5);
+          final c = Vector3(
+            sx.sign * math.pow(sx.abs(), 0.5) * side,
+            s.chinY + (0.6 + rise.y * up + pad) * hh,
+            (-0.06 + rise.z * up) * hh,
+          );
+          return [
+            b.vert(c + across * (w * hh / 2), _w),
+            b.vert(c - across * (w * hh / 2), _w),
+          ];
+        }(),
+    ];
+    for (var i = 0; i < n; i++) {
+      b.polyFacing(
+        [rows[i][0], rows[i + 1][0], rows[i + 1][1], rows[i][1]],
+        [t, t, t, t],
+        centre,
+      );
+    }
+  }
+}
+
+/// A short puffy 80s crop: blow-dried up and out into a soft round
+/// helmet, cut close at the nape, the fringe feathered to one side.
+void buildPuffCropHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.ball(
+    [0.46, 0.46, 0.48, 0.52, 0.68, 0.84, 0.88, 0.84, 0.68, 0.52, 0.48, 0.46],
+    0.13 * hh,
+    topY: 1.25,
+  );
+  // The feathered fringe, flicked to the figure's left.
+  h.leaf(Vector3(-0.2, 1.1, 0.3), Vector3(0.46, 0.74, 0.44), 0.34, u: 0.14);
+  h.leaf(Vector3(-0.3, 1.04, 0.3), Vector3(0.14, 0.7, 0.58), 0.3, u: 0.38);
+  h.leaf(Vector3(-0.34, 1.0, 0.26), Vector3(-0.44, 0.68, 0.42), 0.24, u: 0.62);
+  // Wisps flicked out at the nape.
+  h.leaf(Vector3(0.2, 0.52, -0.5), Vector3(0.34, 0.3, -0.66), 0.2, u: 0.26);
+  h.leaf(Vector3(-0.2, 0.52, -0.5), Vector3(-0.34, 0.3, -0.66), 0.2, u: 0.5);
+}
+
+/// Long straight hair under a headband: combed back off the forehead,
+/// falling flat and even to the middle of the back.
+void buildHeadbandHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.6, 0.78, 0.88, 0.9, 0.88, 0.78, 0.6, 0.52, 0.5],
+    0.04 * hh,
+    topY: 1.07,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  h.curtain(
+    -4.4,
+    4.4,
+    9,
+    [0.74, 0.1, -0.7],
+    [0.045 * hh, 0.1 * hh, 0.08 * hh],
+    hem: (a) => a.abs() > 3 ? -0.34 : -0.72,
+    zig: 0.02,
+    ridge: 0.03,
+    linedFrom: 1,
+  );
+  h.headband(0.17, 0.24, 0);
+}
+
+/// A big curly perm to the shoulders: tight curls widening all the way
+/// down into a triangle, a curly fringe tumbling over the forehead.
+void buildPermHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.6, 0.74, 0.8, 0.82, 0.8, 0.74, 0.6, 0.52, 0.5],
+    0.12 * hh,
+    topY: 1.3,
+    shoulder: 0.8,
+    shoulderY: 1.14,
+  );
+  h.curtain(
+    -4.5,
+    4.5,
+    8,
+    [0.8, 0.34, -0.1],
+    [0.12 * hh, 0.3 * hh, 0.2 * hh],
+    hem: (a) => a.abs() > 3.2 ? 0.02 : -0.14,
+    zig: 0.05,
+    ridge: 0.1,
+    wave: 0.08,
+    linedFrom: 1,
+  );
+  // The fringe: fat curls.
+  for (final (i, (x, y)) in const [
+    (-0.3, 0.7),
+    (-0.1, 0.62),
+    (0.12, 0.66),
+    (0.32, 0.72),
+  ].indexed) {
+    h.spike(
+      Vector3(x * 0.7, 1.04, 0.24),
+      Vector3(x, y, 0.56 - x.abs() * 0.3),
+      0.15,
+      sides: 4,
+      u: 0.14 + 0.24 * i,
+    );
+  }
+}
+
+/// A pageboy bob: cut short at the nape and sloping down to a point by
+/// each cheek, under a heavy fringe to the eyes.
+void buildPageboyHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.52, 0.52, 0.52, 0.52, 0.58, 0.8, 0.82, 0.8, 0.58, 0.52, 0.52, 0.52],
+    0.06 * hh,
+    topY: 1.12,
+    shoulder: 0.84,
+    shoulderY: 1.03,
+  );
+  h.curtain(
+    -4.7,
+    4.7,
+    8,
+    [0.6, 0.36, 0.3],
+    [0.06 * hh, 0.11 * hh, 0.05 * hh],
+    // (Short behind, long in front.)
+    hem: (a) => 0.42 - 0.52 * (a / 4.7) * (a / 4.7),
+    zig: 0.0,
+    ridge: 0.03,
+  );
+  h.bangs(0.5, count: 5, width: 0.86, puff: 0.05);
+}
+
+/// A side ponytail: all the hair pulled up to one side of the crown in
+/// a scrunchie and falling past the shoulder, a wispy fringe.
+void buildSideTailHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.36, 0.38, 0.46, 0.58, 0.74, 0.82, 0.84, 0.82, 0.74, 0.58, 0.46, 0.38],
+    0.035 * hh,
+    topY: 1.06,
+    shoulder: 0.9,
+    shoulderY: 0.98,
+  );
+  h.tail(
+    [
+      Vector3(0.36, 0.98, -0.04),
+      Vector3(0.58, 1.1, -0.04),
+      Vector3(0.8, 0.9, 0.0),
+      Vector3(0.84, 0.46, 0.06),
+      Vector3(0.78, 0.02, 0.12),
+      Vector3(0.7, -0.34, 0.14),
+    ],
+    [0.1, 0.19, 0.22, 0.2, 0.16, 0.08],
+    sides: 6,
+  );
+  h.bobble(Vector3(0.37, 0.98, -0.04), Vector3(0.47, 1.04, -0.04), 0.15, 0);
+  h.leaf(Vector3(-0.1, 1.04, 0.2), Vector3(-0.4, 0.66, 0.42), 0.28, u: 0.5);
+  h.leaf(Vector3(0.0, 1.05, 0.2), Vector3(-0.1, 0.7, 0.53), 0.22, u: 0.14);
+  h.leaf(Vector3(0.14, 1.04, 0.18), Vector3(0.3, 0.72, 0.46), 0.22, u: 0.26);
+  // A loose strand by the other cheek.
+  h.strands(
+    Vector3(-0.38, 0.92, 0.08),
+    Vector3(-0.52, 0.5, 0.2),
+    Vector3(-0.5, 0.1, 0.2),
+    0.09,
+    0.1,
+    0.04,
+    ridge: 0.03,
+    u: 0.02,
+  );
 }

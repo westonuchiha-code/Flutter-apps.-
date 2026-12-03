@@ -51,6 +51,11 @@ void main() {
     'pigtailsClips',
     'ringlets',
     'wildMane',
+    'puffCrop80s',
+    'longHeadband',
+    'bigPerm',
+    'pageboyBob',
+    'sideTail',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 

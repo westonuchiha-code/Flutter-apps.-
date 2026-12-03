@@ -651,6 +651,131 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'puffCrop80s',
+    label: 'Puffy 80s crop',
+    build: buildPuffCropHair,
+    hairline: 0.84,
+    fringeShadow: 0.7,
+    sideHair: 0.5,
+    colorways: [
+      Colorway('Frosted tips', {
+        ColorChannel.hair: 0xFF7A4A2C,
+        ColorChannel.hairLight: 0xFFFFE89C,
+      }),
+      Colorway('Hot magenta', {
+        ColorChannel.hair: 0xFFE02C8C,
+        ColorChannel.hairLight: 0xFFFFC04A,
+      }),
+      Colorway('Teal rinse', {
+        ColorChannel.hair: 0xFF1C8C8C,
+        ColorChannel.hairLight: 0xFFB8FFE0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'longHeadband',
+    label: 'Long and straight, headband',
+    build: buildHeadbandHair,
+    paintHair: paintTrimHair,
+    hairline: 0.88,
+    sideHair: 0.3,
+    channels: [ColorChannel.hair, ColorChannel.jewel],
+    colorways: [
+      Colorway('Chestnut, red band', {
+        ColorChannel.hair: 0xFF6A3A22,
+        ColorChannel.jewel: 0xFFE03C30,
+      }),
+      Colorway('Mint, violet band', {
+        ColorChannel.hair: 0xFF7CE0B8,
+        ColorChannel.hairLight: 0xFFF0FFF0,
+        ColorChannel.jewel: 0xFF6A2CC8,
+      }),
+      Colorway('Ink blue, yellow band', {
+        ColorChannel.hair: 0xFF22306A,
+        ColorChannel.hairLight: 0xFF5C9CFF,
+        ColorChannel.jewel: 0xFFFFD42C,
+      }),
+      Colorway('Peach, black band', {
+        ColorChannel.hair: 0xFFFFA07A,
+        ColorChannel.hairLight: 0xFFFFF0C8,
+        ColorChannel.jewel: 0xFF22222A,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'bigPerm',
+    label: 'Big curly perm',
+    build: buildPermHair,
+    paintHair: paintCurlHair,
+    hairline: 0.82,
+    fringeShadow: 0.68,
+    sideHair: 0.1,
+    sidePaint: false,
+    colorways: [
+      Colorway('Copper', {
+        ColorChannel.hair: 0xFFC8562C,
+        ColorChannel.hairLight: 0xFFFFC07A,
+      }),
+      Colorway('Ultraviolet', {
+        ColorChannel.hair: 0xFF5A2CC8,
+        ColorChannel.hairLight: 0xFFFF7AE0,
+      }),
+      Colorway('Seafoam', {
+        ColorChannel.hair: 0xFF2CA890,
+        ColorChannel.hairLight: 0xFFF0FF9C,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'pageboyBob',
+    label: 'Pageboy bob, heavy fringe',
+    build: buildPageboyHair,
+    hairline: 0.82,
+    fringeShadow: 0.56,
+    sideHair: 0.1,
+    sidePaint: false,
+    colorways: [
+      Colorway('Cherry cola', {
+        ColorChannel.hair: 0xFF7A1C2C,
+        ColorChannel.hairLight: 0xFFFF6A5C,
+      }),
+      Colorway('Blue-black', {
+        ColorChannel.hair: 0xFF1C2244,
+        ColorChannel.hairLight: 0xFF4AA8FF,
+      }),
+      Colorway('Acid lime', {
+        ColorChannel.hair: 0xFFA8E02C,
+        ColorChannel.hairLight: 0xFFFFFFB0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'sideTail',
+    label: 'Side ponytail',
+    build: buildSideTailHair,
+    paintHair: paintTrimHair,
+    hairline: 0.82,
+    fringeShadow: 0.68,
+    sideHair: 0.46,
+    channels: [ColorChannel.hair, ColorChannel.jewel],
+    colorways: [
+      Colorway('Bubblegum, turquoise', {
+        ColorChannel.hair: 0xFFFF8CC0,
+        ColorChannel.hairLight: 0xFFFFE8F4,
+        ColorChannel.jewel: 0xFF2CD0D0,
+      }),
+      Colorway('Sandy, neon orange', {
+        ColorChannel.hair: 0xFFD8A85C,
+        ColorChannel.jewel: 0xFFFF6A1C,
+      }),
+      Colorway('Midnight, yellow', {
+        ColorChannel.hair: 0xFF2A2440,
+        ColorChannel.hairLight: 0xFF8C7AE0,
+        ColorChannel.jewel: 0xFFFFE04A,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',
