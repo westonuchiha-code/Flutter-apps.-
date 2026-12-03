@@ -5,7 +5,9 @@
 //   flutter test tool/waist_sheet_test.dart --dart-define=OUT=/some/dir
 //       (--dart-define=NAME=waist_before, --dart-define=TOPS=a,b
 //        --dart-define=BOTTOMS=c,d --dart-define=BODIES=Juno,Kei
-//        --dart-define=OUTER=jacket_track_stripe)
+//        --dart-define=OUTER=jacket_track_stripe
+//        --dart-define=TARGET=legs: framed on the hips to the knees
+//        --dart-define=COLORWAY=0: the bottom in its first colourway)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -84,6 +86,20 @@ void main() {
         for (final o in [null, ...outers]) {
           for (final bt in bottomIds) {
             var d = base.copyWith(top: t, bottom: bt);
+            const cw = int.fromEnvironment('COLORWAY', defaultValue: -1);
+            final ways = FacetParts.bottom(bt)?.colorways ?? const [];
+            if (cw >= 0 && cw < ways.length) {
+              // (Its shades worked out again, as the creator does.)
+              final c = ways[cw].colors;
+              d = d.copyWith(
+                colors: {
+                  for (final e in d.colors.entries)
+                    if (!c.keys.any((k) => e.key == '${k}Shade'))
+                      e.key: e.value,
+                  ...c,
+                },
+              );
+            }
             if (o != null) d = d.copyWith(outer: o, outerOpen: true);
             if (d.validate().isNotEmpty) continue;
             rows.add(('${base.name} $t${o == null ? '' : '+$o'} / $bt', d));
@@ -114,7 +130,9 @@ void main() {
         -24 * math.pi / 180,
       );
       updateSkins(c.root);
-      final target = Vector3(0, (spec.hipsY + spec.chestY) / 2, 0);
+      final target = const String.fromEnvironment('TARGET') == 'legs'
+          ? Vector3(0, (spec.hipsY * 0.6 + spec.kneeY * 0.4), 0)
+          : Vector3(0, (spec.hipsY + spec.chestY) / 2, 0);
       final scene = Scene(
         sky: grey,
         ambient: 0xFFB4B4B8,

@@ -9,6 +9,10 @@ import 'hats.dart';
 import 'jeans.dart';
 import 'jersey_hockey.dart';
 import 'jersey_tank.dart';
+import 'overalls.dart';
+import 'pants.dart';
+import 'shorts.dart';
+import 'skirts.dart';
 import 'shirt_button.dart';
 import 'shooting_shirt.dart';
 import 'skate_shoes.dart';
@@ -53,4 +57,9 @@ final List<FacetPart> wardrobeParts = [
   ...funHats2,
   ...cropTops,
   ...cropJackets,
+  ...pants,
+  ...overalls,
+  ...shorts,
+  ...skirts,
+  ...leggings,
 ];

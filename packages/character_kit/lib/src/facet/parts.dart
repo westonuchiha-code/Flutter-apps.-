@@ -79,6 +79,13 @@ abstract final class ColorChannel {
   /// default for one that is not set.
   static const shoePanel = 'shoePanel', shoeHeel = 'shoeHeel', lace = 'lace';
   static const shoeTrim = [shoePanel, shoeHeel, lace];
+
+  /// A bottom's own second colours (kept in `FacetPalette.gear`, so they
+  /// never recolour anything else worn): its trim (pockets, stripes,
+  /// cuffs, piping) and its hardware (buttons, buckles, zips, toggles).
+  /// A bottom paints its own default for one that is not set.
+  static const bottomTrim = 'bottomTrim', bottomMetal = 'bottomMetal';
+  static const bottomGear = [bottomTrim, bottomMetal];
   static const sock = 'sock', sockShade = 'sockShade';
   static const outer = 'outer', outerShade = 'outerShade';
   static const trim = 'trim', trimShade = 'trimShade';
@@ -132,6 +139,7 @@ abstract final class ColorChannel {
     hairRoots, jewel, jewel2, jewel3,
     ...gear,
     ...shoeTrim,
+    ...bottomGear,
   ];
 }
 
@@ -400,6 +408,8 @@ class BottomPart extends FacetPart {
     this.seatEase = 1.12,
     this.paintLeg,
     this.paintSeat,
+    this.paintOver,
+    this.buildExtra,
     super.fits,
     super.channels,
     super.triangles,
@@ -419,6 +429,17 @@ class BottomPart extends FacetPart {
   /// Paints its seat on the torso picture, from the row [from] (just
   /// under the top's hem) down; tops cut by [TopPart.fit] call it.
   final void Function(Painter p, FacetSpec s, double from)? paintSeat;
+
+  /// Paints over the torso picture once the top has painted it (and its
+  /// prints): what a bottom wears over the top, an overall's bib and
+  /// straps.
+  final PartPaint? paintOver;
+
+  /// Builds what its legs cannot give it (a skirt) into [skirt], a piece
+  /// sorted with the body ('skirt'), and the dark plate under its hem
+  /// into [shade] (see `buildHemShade`).
+  final void Function(FacetBuilder skirt, FacetBuilder shade, FacetSpec s)?
+  buildExtra;
 
   bool hasShape(String body) => shapes.containsKey(body) || fit != null;
 }
@@ -686,6 +707,7 @@ abstract final class FacetParts {
       buildShoe(b, s, side);
       sockOf(s)?.build?.call(b, s, side);
     }
+    bottomOf(s)?.buildExtra?.call(b, b, s);
     final head = FacetBuilder(Tex.facePage.toDouble());
     final skull = FacetBuilder(Tex.page.toDouble());
     buildHead(head, s, skull);
@@ -730,6 +752,7 @@ abstract final class FacetParts {
       PartSlot.bottom: count((b, _) {
         buildLeg(b, s, 1);
         buildLeg(b, s, -1);
+        bottomOf(s)?.buildExtra?.call(b, b, s);
       }),
       PartSlot.shoes: count((b, _) {
         buildShoe(b, s, 1);

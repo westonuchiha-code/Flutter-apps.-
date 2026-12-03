@@ -236,6 +236,10 @@ void main() {
           'windbreaker_jeans',
         )!.on(junoDesign),
         'shoe_work_boot_timber' => junoDesign.copyWith(shoes: p.id),
+        // (Bottoms are worn: some colourways change only their trim.)
+        _ when p is BottomPart => wardrobeOutfit(
+          'crew_track_snapback',
+        )!.on(junoDesign).copyWith(bottom: p.id),
         _ => wardrobeOutfit('crew_track_snapback')!.on(junoDesign),
       };
       final pages = {
