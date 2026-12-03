@@ -593,6 +593,50 @@ const wardrobeOutfits = [
       ColorChannel.sole: 0xFFE9E5DA,
     },
   ),
+  // The chambray button shirt: with its embroidered patches, and plain.
+  Outfit(
+    id: 'shirt_chambray_crash',
+    label: 'Chambray shirt with embroidered patches (CRASH! on the pocket)',
+    top: 'shirt_chambray_button',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'crash_patches',
+    colors: {
+      ColorChannel.top: 0xFF8EA8D2,
+      ColorChannel.accent: 0xFF6A4A2A,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'shirt_chambray_indigo',
+    label: 'Indigo button shirt',
+    top: 'shirt_chambray_button',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    colors: {
+      ColorChannel.top: 0xFF3A4E86,
+      ColorChannel.accent: 0xFFD8CFB8,
+      ColorChannel.bottom: 0xFFC9B892,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'shirt_chambray_ecru',
+    label: 'Ecru button shirt',
+    top: 'shirt_chambray_button',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    colors: {
+      ColorChannel.top: 0xFFE9E0C8,
+      ColorChannel.accent: 0xFF7A5630,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
   // Jerseys: the team on the chest, the wearer's name and number behind.
   Outfit(
     id: 'jersey_comets',
