@@ -55,8 +55,11 @@ const juno = FacetSpec(
   torso: [
     TorsoRing(0.775, 0.05, 0.05, 0.05),
     TorsoRing(0.85, 0.148, 0.092, 0.104),
-    TorsoRing(0.955, 0.08, 0.06, 0.062),
-    TorsoRing(1.025, 0.084, 0.066, 0.062),
+    // (Her waist under the jacket's hem was 0.08 wide, 0.06 deep: filled
+    // out, as `fillWaist` does, so no empty space shows between the
+    // cropped jacket and the waistband.)
+    TorsoRing(0.955, 0.118, 0.0855, 0.0852),
+    TorsoRing(1.025, 0.112, 0.0855, 0.0826),
     TorsoRing(1.02, 0.13, 0.104, 0.096, square: 0.5),
     TorsoRing(1.12, 0.128, 0.108, 0.096),
     TorsoRing(1.185, 0.124, 0.082, 0.082),

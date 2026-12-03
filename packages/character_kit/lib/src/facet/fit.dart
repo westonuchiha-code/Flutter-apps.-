@@ -216,3 +216,98 @@ bool trousersOverShaft(FacetSpec s, double shaft) {
   }
   return widest > shaft * 0.95;
 }
+
+/// How much of a hem's width the waist under it keeps at least (see
+/// [fillWaist]): a little narrower, so the hem still reads as a hem.
+const waistFill = 0.86;
+
+/// [torso] (bottom to top) with the waist under a short hem filled out.
+///
+/// A short top or jacket stands off the body at its hem; under it the
+/// body (or a fitted top) pinches in to the waist before the bottom's
+/// seat swells out again. Drawn without a depth buffer and seen from a
+/// little below, that notch reads as an empty space between the hem and
+/// the waistband. So every ring between a hem and the widest ring below
+/// it (the seat) is let out to at least [fill] of the straight line from
+/// the hem to that ring: the top, or the skin, runs on down to the
+/// waistband. [over] is the hem of a jacket worn open over [torso] (its
+/// shell's lowest ring), which counts as a hem too. Rings are only ever
+/// let out, never taken in, and nothing changes where there is no notch.
+List<TorsoRing> fillWaist(
+  List<TorsoRing> torso, {
+  TorsoRing? over,
+  double fill = waistFill,
+}) {
+  if (torso.length < 3) return torso;
+  final out = [...torso];
+  // Hems: (the hem ring, the last index of the torso under it). A hem in
+  // the torso is where it doubles back down: the ring after a higher one.
+  final hems = <(TorsoRing, int)>[
+    for (var i = 0; i + 1 < torso.length; i++)
+      if (torso[i + 1].y < torso[i].y - 1e-6 && torso[i + 1].w > torso[i].w)
+        (torso[i + 1], i),
+    if (over != null)
+      (
+        over,
+        () {
+          // (The rings under the shell's hem: up to the highest below it.)
+          var last = -1;
+          for (var i = 0; i < torso.length; i++) {
+            if (torso[i].y < over.y) last = i;
+          }
+          return last;
+        }(),
+      ),
+  ];
+  for (final (hem, upTo) in hems) {
+    if (upTo < 1) continue;
+    // The seat: the widest ring under the hem.
+    var seat = -1;
+    for (var i = 0; i <= upTo; i++) {
+      if (out[i].y >= hem.y - 1e-6) continue;
+      if (seat < 0 || out[i].w > out[seat].w) seat = i;
+    }
+    if (seat < 0) continue;
+    final s = out[seat];
+    var raised = false;
+    TorsoRing? lastRaised;
+    for (var i = seat + 1; i <= upTo; i++) {
+      final r = out[i];
+      if (r.y <= s.y || r.y >= hem.y - 1e-6) continue;
+      final t = (hem.y - r.y) / (hem.y - s.y);
+      double line(double a, double c) => fill * (a + (c - a) * t);
+      final w = line(hem.w, s.w);
+      final front = line(hem.front, s.front);
+      final back = line(hem.back, s.back);
+      if (w <= r.w && front <= r.front && back <= r.back) continue;
+      raised = true;
+      out[i] = lastRaised = TorsoRing(
+        r.y,
+        math.max(r.w, w),
+        math.max(r.front, front),
+        math.max(r.back, back),
+        square: r.square,
+        z: r.z,
+        v: r.v,
+      );
+    }
+    if (!raised) continue;
+    // Above the waist, up inside the hem, the torso keeps at least that
+    // width (so it does not taper back in under the hem).
+    for (var i = seat + 1; i <= upTo; i++) {
+      final r = out[i];
+      if (r.y < hem.y - 1e-6) continue;
+      final l = lastRaised!;
+      out[i] = TorsoRing(
+        r.y,
+        math.max(r.w, math.min(l.w, hem.w * fill)),
+        math.max(r.front, math.min(l.front, hem.front * fill)),
+        math.max(r.back, math.min(l.back, hem.back * fill)),
+        square: r.square,
+        z: r.z,
+        v: r.v,
+      );
+    }
+  }
+  return out;
+}

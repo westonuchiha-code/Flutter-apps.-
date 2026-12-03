@@ -953,9 +953,14 @@ class CharacterDesign {
     // Open, the jacket's body is a shell over the top, clear of it; its
     // sleeves are the arms.
     var shell = const <TorsoRing>[];
+    // No notch between a short hem and the waistband (see [fillWaist]).
+    topFit = (torso: fillWaist(topFit.torso), arm: topFit.arm);
     if (outerP != null && outerOpen) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
-      final inner = underShell(topFit.torso, cut.torso);
+      final inner = underShell(
+        fillWaist(topFit.torso, over: cut.torso.first),
+        cut.torso,
+      );
       shell = clearShell(cut.torso, inner, 0.03 * form.unit);
       topFit = (torso: inner, arm: cut.arm);
     }
