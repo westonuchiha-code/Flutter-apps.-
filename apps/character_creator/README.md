@@ -23,6 +23,11 @@ apps, and later for the music video maker.
   Each page remembers its row and each grid its cell. Fingers tap a row's
   arrows (48 dp) and its value (the grid); a mouse and the arrow keys,
   Enter and Escape work too.
+- **Height:** the whole-body shots are framed for the body type's height
+  at the tallest the slider goes (`fullBodyReference` in `stage.dart`), so
+  the Height slider really makes the character taller or shorter in the
+  picture; slider changes don't move the camera. While the Height row has
+  the cursor a ruler stands beside the character (`1.56 m · 5'1"`).
 - **Preview:** each page moves the camera where it makes sense (eyes close up,
   the face at 3/4, the hair swinging round to show the back, the torso, the
   legs, the feet from low down). Drag to turn, pinch or scroll to zoom, right
