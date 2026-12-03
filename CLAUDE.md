@@ -187,6 +187,11 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,
   Lo-Fi Video Maker...), not outside generators or converters.
 
+- **No AI stamps** (owner's rule): no "Co-Authored-By: Claude" / "Claude-Session"
+  lines in commits, and no Claude or AI mentions in code, comments, docs or
+  generated files unless truly necessary. Remove such stamps when you come
+  across them (old commit history only in a planned cleanup, never mid-work).
+
 ## Toolchain
 
 - Flutter **3.50.1** (stable), Dart 3.14. The version is pinned in
