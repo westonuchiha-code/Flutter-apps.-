@@ -1,3 +1,5 @@
+import 'necklace.dart';
+
 /// One level of the torso: half width, depth to the front and to the back
 /// of the body's centre line, at height [y] (metres).
 class TorsoRing {
@@ -144,6 +146,7 @@ class FacetPalette {
     this.hatTrimColor,
     this.hairRoots,
     this.lip,
+    this.gear = const {},
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
   final int top, topShade, accent, accentShade, under;
@@ -173,6 +176,14 @@ class FacetPalette {
   int get hatAccent => hatAccentColor ?? accent;
   int get hatAccentShade =>
       hatAccentShadeColor ?? (hatAccentColor == null ? accentShade : accent);
+
+  /// The colours of the small accessories (glasses, earrings...), by
+  /// their own channels (`ColorChannel.gear`); a part paints its own
+  /// default for one that is not set.
+  final Map<String, int> gear;
+
+  /// The accessory colour [channel], or [orElse] if it is not set.
+  int gearColor(String channel, int orElse) => gear[channel] ?? orElse;
 
   /// A hat's third colour: its own, or the outerwear's trim.
   int get hatTrim => hatTrimColor ?? trim;
@@ -322,6 +333,7 @@ class FacetSpec {
     this.accessories = const {},
     this.sockPart,
     this.finishes = const {},
+    this.necklaces = const [],
   });
 
   final String name;
@@ -371,6 +383,10 @@ class FacetSpec {
   /// painted: 'photo' or 'redraw' by the slot's name ('top', 'outer',
   /// 'bottom', 'shoes', 'head', 'neck'). See `wardrobe/fabric.dart`.
   final Map<String, String> finishes;
+
+  /// Its own necklaces (worn by the part `neck_necklaces`), layered in
+  /// this order.
+  final List<Necklace> necklaces;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

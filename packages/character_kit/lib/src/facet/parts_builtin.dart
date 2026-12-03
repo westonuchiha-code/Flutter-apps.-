@@ -6,6 +6,8 @@ import 'paint.dart';
 import 'parts.dart';
 import 'presets.dart';
 import 'spec.dart';
+import 'wardrobe/glasses.dart';
+import 'wardrobe/necklaces.dart';
 import 'wardrobe/wardrobe.dart';
 
 TopFit _top(FacetSpec s) => (torso: s.torso, arm: s.arm);
@@ -387,6 +389,8 @@ final List<FacetPart> builtinParts = [
   ),
   const SockPart(id: 'plain', label: 'As the bottom wears them'),
   ...wardrobeParts,
+  ...glassesParts,
+  ...necklaceParts,
 ];
 
 /// The base set's bodies without their clothes (measured where their

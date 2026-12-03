@@ -39,13 +39,15 @@ class FacetModel {
     this.parts,
     this.bodyPage,
     this.faces,
-    this.movers,
-  );
+    this.movers, [
+    this.gearPage,
+  ]);
 
   final FacetSpec spec;
   final FacetLook look;
 
   /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
+  /// 'gear' (accessories on the gear page: glasses),
   /// 'outer' (the shell of a jacket worn open over the top) and 'under'
   /// (what shows of the top under it), 'acc' (accessories other than
   /// hats),
@@ -54,6 +56,12 @@ class FacetModel {
 
   /// Body texture page, ARGB, [pageSize] square.
   final Uint32List bodyPage;
+
+  /// The gear page (the small accessories' own: `AccessoryPart.gear`),
+  /// ARGB, [gearSize] square; null if nothing worn is on it. The 'gear'
+  /// part is textured from it.
+  final Uint32List? gearPage;
+  int get gearSize => Tex.gearPage * look.textureScale;
 
   /// Face pictures, ARGB, [faceSize] square.
   final Map<FacetFace, Uint32List> faces;
@@ -111,7 +119,8 @@ class FacetModel {
     final hair = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
     final acc = FacetBuilder(Tex.page.toDouble());
-    buildHairAndAccessories(hair, hat, acc, spec);
+    final gear = FacetBuilder(Tex.gearPage.toDouble());
+    buildHairAndAccessories(hair, hat, acc, spec, gear: gear);
     return FacetModel._(
       spec,
       look,
@@ -122,6 +131,7 @@ class FacetModel {
         'hair': hair.build(),
         if (hat.triangleCount > 0) 'hat': hat.build(),
         if (acc.triangleCount > 0) 'acc': acc.build(),
+        if (gear.triangleCount > 0) 'gear': gear.build(),
         if (under.triangleCount > 0) 'under': under.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
       },
@@ -138,6 +148,7 @@ class FacetModel {
             return (m, b.build());
           }(),
       ],
+      paintGear(spec, look.textureScale),
     );
   }
 }
@@ -152,13 +163,15 @@ class FacetCharacter {
     this._page,
     this._faces,
     this._headSurface,
-    this._movers,
-  );
+    this._movers, [
+    this._gear,
+  ]);
 
   final FacetModel model;
   final Node root;
   final Map<String, Node> joints;
   final ui.Image _page;
+  final ui.Image? _gear;
   final Map<FacetFace, ui.Image> _faces;
   final Surface _headSurface;
   final List<_Moving> _movers;
@@ -347,6 +360,7 @@ class FacetCharacter {
     _stateImages.clear();
     _stateOf.clear();
     _page.dispose();
+    _gear?.dispose();
     for (final i in _faces.values) {
       i.dispose();
     }
@@ -386,6 +400,10 @@ Future<FacetCharacter> instantiateFacet(
     model.pageSize,
     model.pageSize,
   );
+  final gearPage = model.gearPage;
+  final gear = gearPage == null
+      ? null
+      : await imageFromArgb(gearPage, model.gearSize, model.gearSize);
   final faces = <FacetFace, ui.Image>{
     for (final f in FacetFace.values)
       f: await imageFromArgb(model.faces[f]!, model.faceSize, model.faceSize),
@@ -418,6 +436,7 @@ Future<FacetCharacter> instantiateFacet(
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
     'under': Surface(texture: page, lit: lit, name: 'under'),
     'acc': Surface(texture: page, lit: lit, doubleSided: true, name: 'acc'),
+    'gear': Surface(texture: gear, lit: lit, doubleSided: true, name: 'gear'),
     // (An open jacket shows its inside too.)
     'outer': Surface(texture: page, lit: lit, doubleSided: true, name: 'outer'),
   };
@@ -429,6 +448,8 @@ Future<FacetCharacter> instantiateFacet(
     'hat': 0.045,
     // (Chains and the like lie on the clothes.)
     'acc': 0.02,
+    // (Glasses: over the face, under the hair and hats.)
+    'gear': 0.02,
     // (What an open jacket covers of the top always loses to the jacket
     // and its sleeves; the jacket itself sorts with the body.)
     'under': -0.03,
@@ -495,6 +516,7 @@ Future<FacetCharacter> instantiateFacet(
     faces,
     headSurface,
     moving,
+    gear,
   );
 }
 

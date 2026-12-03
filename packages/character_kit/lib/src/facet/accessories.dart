@@ -20,13 +20,15 @@ import 'spec.dart';
 
 /// Builds the hair of [s] into [hair], its hat (the hair style's own, or
 /// the one worn in the head slot) into [hat], and its other accessories
-/// into [acc]. [accessories] false: the hair alone.
+/// into [acc] (those of the gear page into [gear], if given).
+/// [accessories] false: the hair alone.
 void buildHairAndAccessories(
   FacetBuilder hair,
   FacetBuilder hat,
   FacetBuilder acc,
   FacetSpec s, {
   bool accessories = true,
+  FacetBuilder? gear,
 }) {
   final worn = FacetParts.accessoryOf(s, PartSlot.head);
   final line = worn?.hatLine;
@@ -54,7 +56,10 @@ void buildHairAndAccessories(
   }
   if (!accessories) return;
   for (final a in FacetParts.accessoriesOf(s)) {
-    a.build?.call(a.slot == PartSlot.head ? hat : acc, s);
+    a.build?.call(
+      a.gear ? gear ?? acc : (a.slot == PartSlot.head ? hat : acc),
+      s,
+    );
   }
 }
 
