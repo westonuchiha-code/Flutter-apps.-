@@ -358,13 +358,21 @@ class PaintPageState extends State<PaintPage> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-            child: wide
-                ? Row(
+            child: _sideways
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(flex: 5, child: canvas),
-                      const SizedBox(width: 8),
-                      Expanded(flex: 2, child: BevelPanel(child: preview)),
+                      // (The page lies on its side: as tall as it needs,
+                      // the model gets the rest.)
+                      SizedBox(
+                        height: math.min(
+                          box.maxHeight * 0.5,
+                          (box.maxWidth - 28) * t.width / t.height + 18,
+                        ),
+                        child: canvas,
+                      ),
+                      const SizedBox(height: 6),
+                      Expanded(child: BevelPanel(child: preview)),
                     ],
                   )
                 : Row(
