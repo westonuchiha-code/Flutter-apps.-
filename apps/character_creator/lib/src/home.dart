@@ -10,6 +10,7 @@ import 'package:pad_input/pad_input.dart';
 
 import 'catalog.dart';
 import 'controller.dart';
+import 'exports.dart';
 import 'library.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
@@ -211,6 +212,8 @@ class CreatorHomeState extends State<CreatorHome>
       null;
 
   void _snack(String text) {
+    // (A save or export still going when the screen changed.)
+    if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
@@ -427,11 +430,7 @@ class CreatorHomeState extends State<CreatorHome>
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) return;
     if (!mounted) return;
-    final info = await pickFromLocker(
-      context,
-      locker,
-      types: const [AssetType.preset],
-    );
+    final info = await pickCreation(context, locker);
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
@@ -481,9 +480,11 @@ class CreatorHomeState extends State<CreatorHome>
     // (Built and exported off the UI thread, as a ride's is.)
     final glb = await runInBackground(facetGlbJob, (d.toJson(), look.index));
     if (!mounted) return;
-    final msg = await services.exporter.exportFile(
-      '${_fileName(d.name)}.glb',
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(d.name, 'character')}.glb',
       glb,
+      pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
     );
     final locker = services.locker;
@@ -504,17 +505,27 @@ class CreatorHomeState extends State<CreatorHome>
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
-    final msg = await services.exporter.exportFile(
-      '${_fileName(ctl.design.name)}.png',
+    final name = ctl.design.name;
+    final msg = await Exports.save(
+      services.exporter,
+      '${Exports.fileName(name, 'character')}.png',
       png,
+      pad: inputMode == InputMode.pad,
       mimeType: 'image/png',
     );
+    // (Pictures go to the Locker's Pictures too.)
+    final locker = services.locker;
+    if (locker.ready) {
+      await locker.save(
+        type: AssetType.picture,
+        name: name,
+        bytes: png,
+        extension: 'png',
+        tags: const ['character', 'character creator'],
+        thumbnail: await picture(256),
+      );
+    }
     if (msg != null) _snack(msg);
-  }
-
-  String _fileName(String s) {
-    final f = s.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '').trim();
-    return f.isEmpty ? 'character' : f;
   }
 
   /// Asks for the character's name (a controller: on the on-screen keyboard).

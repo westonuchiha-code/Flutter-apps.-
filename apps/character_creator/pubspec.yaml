@@ -49,6 +49,7 @@ dependencies:
   pixel_kit:
     path: ../../packages/pixel_kit
   path: ^1.9.1
+  path_provider: ^2.1.6
   chip_synth:
     path: ../../packages/chip_synth
   flutter_soloud: 5.3.2
