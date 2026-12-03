@@ -623,12 +623,22 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - `globe_trees`: a blue globe with five trees growing out of the top, GO GREEN under it. A chest print: the reference is a back print with words curved round the globe, which do not read at 40 x 24.
 - `border_parrot`: a red parrot on a branch (orange sun, violet hill) inside a wide black border of bright triangles with a square at each corner. The reference repeats the border as a band at the hem: not built (needs a hem print panel).
 
+### Kids' animal tees (batch 8, built)
+
+`tool/prints/lib/src/designs/tees_j.dart`; outfits `tee_iguana_bones`, `tee_sunset_shark`, `tee_tiger_face`, `tee_frog_stack`.
+
+- `neon_iguana_bones`: a rearing iguana as its skeleton in neon on black: a solid lime skull with a pink eye, a spine of beads, cyan crest, ribs and claws, the tail curling under. Black cloth only (three neon inks, no backing).
+- `sunset_shark`: a round sunset badge (orange sky, sun, palms, sea) with a cartoon shark bursting up out of the water, mouth wide open. For bright blue; fine on white.
+- `tiger_roar_face`: just the face, mid-roar: white ruffs and brows, black stripes, narrowed yellow eyes, four fangs. For orange (it is outlined, so it holds on its own colour).
+- `frog_stack`: three fat tree frogs sitting on each other (blue, green with red eyes, orange), each one's eyes standing up either side of the frog above.
+
 ### Queue (from the later references; all our own, none built)
 
 - A small chest mark (pocket-sized, with a big back print); a pocket long-sleeve tee variant.
 - (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) An all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a loud all-over sports graphic with a giant word across the back.
 - Rainforest souvenir tees (generic eco slogans only; six are built): still to do, a three-panel jungle back print and a hem band repeating a border.
-- Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs.
+- Punk and DIY tees (references 48 to 53; our own pictures and invented band names, no real band logos): a screaming skeleton punk with liberty spikes on a field of stars, one white halftone ink on black; a distressed red star with a band name in cracked brush letters; a big skull face with a red paint drip; a spray-stencil butterfly with a pink airbrush halo; a hand-painted firecracker with a sparking fuse and a word in a doodled oval; a framed line-art dragon pair with vertical text.
+- Tee finishes, as an option on any tee (new, from the same references): distressed (bleach blotches, frayed holes, ripped hems) and tie-dye / crumple dye (grey-black first).
 
 ### Still to do for the jerseys and knits
 

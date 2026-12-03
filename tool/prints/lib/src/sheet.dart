@@ -16,6 +16,19 @@ const cloths = <String, int>{
   'cream': 0xE8DDBF,
 };
 
+/// More cloth colours a print can name first in its `bestOn` (the big
+/// preview only; the three small ones stay white, black and cream).
+const moreCloths = <String, int>{
+  'grey': 0xB9B9BD,
+  'blue': 0x2F9ED8,
+  'orange': 0xF08A3A,
+  'navy': 0x232C4A,
+  'red': 0xC8352E,
+  'green': 0x2F8F5A,
+  'pink': 0xF2A0BC,
+  'chambray': 0x7C9CC2,
+};
+
 int _shade(int c, double t) => lerpC(c, 0xFF000000, t);
 int _light(int c, double t) => lerpC(c, 0xFFFFFFFF, t);
 
@@ -204,7 +217,7 @@ int Function(int) clothMapper(PrintDesign d, int cloth) {
 
 /// The tee mock at [scale] (1 = PS1 size, 4 = clean) with [print] on it.
 Img teeWithPrint(PrintDesign d, Pen print, String cloth, int scale) {
-  final cl = rgbC(cloths[cloth]!);
+  final cl = rgbC(cloths[cloth] ?? moreCloths[cloth] ?? cloths['white']!);
   final tee = Pen(104 * scale, 92 * scale, scale, {});
   drawTee(tee, cl, back: d.kind == 'back');
   final img = Img(tee.w, tee.h, 0);

@@ -217,6 +217,15 @@ const _sheets = <String, List<_Look>>{
     ('kei', 'tee_jungle_cat', null, null, 0xFF23232C, 'black'),
     ('bo', 'tee_bird_grid', null, null, 0xFF23232C, 'black'),
   ],
+  // Batch 8: kids' animal tees.
+  'animals': [
+    ('juno', 'tee_iguana_bones', null, null, 0, ''),
+    ('kei', 'tee_sunset_shark', null, null, 0, ''),
+    ('bo', 'tee_tiger_face', null, null, 0, ''),
+    ('juno', 'tee_frog_stack', null, null, 0, ''),
+    ('kei', 'tee_frog_stack', null, null, 0xFFF4F2EA, 'white'),
+    ('bo', 'tee_sunset_shark', null, null, 0xFFF4F2EA, 'white'),
+  ],
   // The Parody Pack (a group of its own).
   'parody': [
     ('juno', 'parody_starbugs', null, null, 0, ''),
