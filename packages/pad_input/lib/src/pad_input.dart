@@ -42,6 +42,11 @@ class PadInput extends ChangeNotifier {
   @visibleForTesting
   static set instance(PadInput? input) => _instance = input;
 
+  /// Hears every button press this reads (whoever gets it), for crash
+  /// breadcrumbs (app_shell's CrashCatcher sets it). Android's controller
+  /// keys don't come through here (they are key events).
+  static void Function(PadButton button)? onAnyPress;
+
   /// Troubleshooting notes (controllers found), if wanted.
   final void Function(String message)? log;
 
@@ -121,6 +126,9 @@ class PadInput extends ChangeNotifier {
   }
 
   void _press(PadButton button) {
+    try {
+      onAnyPress?.call(button);
+    } catch (_) {}
     if (!_used) {
       _used = true;
       notifyListeners();

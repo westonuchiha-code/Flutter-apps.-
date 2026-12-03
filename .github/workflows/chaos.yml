@@ -10,6 +10,7 @@ on:
     paths:
       - "apps/character_creator/**"
       - "packages/pad_input/**"
+      - "packages/app_shell/**"
       - "packages/character_kit/**"
       - "packages/ride_kit/**"
       - ".github/workflows/chaos.yml"
@@ -61,6 +62,27 @@ jobs:
       - name: Every outfit, fast
         if: ${{ !cancelled() }}
         run: flutter test integration_test/outfits_test.dart -d windows --reporter expanded
+      # What app_shell's crash catcher caught (native crash or hang reports
+      # from crash_handler.cpp, the last breadcrumbs), shown and kept.
+      - name: Crash catcher's reports
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA "character_creator\crash"
+          if (-not (Test-Path $dir)) { "No crash folder."; exit 0 }
+          Get-ChildItem $dir | Format-Table Name, Length, LastWriteTime
+          foreach ($f in Get-ChildItem $dir -Filter *.txt) {
+            "===== $($f.Name)"
+            Get-Content $f.FullName
+          }
+          $reports = @(Get-ChildItem $dir -Filter "native-*.txt") + @(Get-ChildItem $dir -Filter "hang-*.txt")
+          if ($reports.Count -gt 0) { "::warning::The crash catcher wrote $($reports.Count) report(s); see this step." }
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: creator-crash-reports
+          path: ~/AppData/Local/character_creator/crash
+          if-no-files-found: ignore
 
   creator-dpad:
     name: Character Creator d-pad reaches every option

@@ -14,8 +14,11 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  pad_input:
+    path: ../pad_input
   path: ^1.9.1
   path_provider: ^2.1.6
+  qr: ^4.0.1
   share_plus: ^13.3.1
 
 dev_dependencies:

@@ -65,17 +65,20 @@ class CrashLog {
     StackTrace? stack, {
     String? context,
     bool fatal = false,
-  }) async {
+  }) => add(
+    CrashEntry(
+      time: DateTime.now(),
+      error: error.toString(),
+      stack: (stack ?? StackTrace.current).toString(),
+      context: context,
+      fatal: fatal,
+    ),
+  );
+
+  /// Adds a ready-made entry (e.g. a CrashReport's from the last run).
+  Future<void> add(CrashEntry entry) async {
     final list = await entries();
-    list.add(
-      CrashEntry(
-        time: DateTime.now(),
-        error: error.toString(),
-        stack: (stack ?? StackTrace.current).toString(),
-        context: context,
-        fatal: fatal,
-      ),
-    );
+    list.add(entry);
     final trimmed = list.length > maxEntries
         ? list.sublist(list.length - maxEntries)
         : list;

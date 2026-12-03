@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'src/controller.dart';
 import 'src/home.dart';
 import 'src/render.dart';
+import 'src/rides/ride_controller.dart';
 import 'src/sfx.dart';
 import 'src/theme.dart';
 
@@ -87,6 +89,11 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
   late final ThumbCache thumbs = widget.thumbs ?? ThumbCache(factory);
   Sfx? _sfx;
 
+  // Made here (not in CreatorHome) so their changes go into the crash
+  // catcher's breadcrumbs (app_shell's Breadcrumbs).
+  final _character = CreatorController();
+  final _ride = RideController();
+
   bool? _full;
 
   @override
@@ -94,6 +101,20 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.manageWindow) HardwareKeyboard.instance.addHandler(_onKey);
+    noteDesignChanges(
+      'character',
+      _character,
+      () => _character.design.toJson(),
+      () => _character.preview?.toJson(),
+      () => _character.problem,
+    );
+    noteDesignChanges(
+      'ride',
+      _ride,
+      () => _ride.design.toJson(),
+      () => _ride.preview?.toJson(),
+      () => _ride.problem,
+    );
   }
 
   bool _onKey(KeyEvent e) {
@@ -140,7 +161,7 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final settings = Shell.of(context).settings;
-    _sfx ??= widget.sfx ?? Sfx();
+    _sfx ??= widget.sfx ?? NotedSfx();
     final full = settings.get(fullscreenSetting);
     if (widget.manageWindow && full != _full) {
       _full = full;
@@ -159,7 +180,60 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
     child: Studio(
       factory: factory,
       thumbs: thumbs,
-      child: widget.home ?? CreatorHome(sfx: _sfx),
+      child:
+          widget.home ??
+          CreatorHome(sfx: _sfx, controller: _character, rideController: _ride),
     ),
   );
+}
+
+/// Notes each change to a design (what changed), each option being looked
+/// at on the big model, and each change refused, as breadcrumbs for crash
+/// reports.
+void noteDesignChanges(
+  String what,
+  Listenable changes,
+  Map<String, Object?> Function() design,
+  Map<String, Object?>? Function() preview,
+  String? Function() problem,
+) {
+  var last = design();
+  Map<String, Object?>? lastPreview;
+  changes.addListener(() {
+    try {
+      final d = design();
+      final change = Breadcrumbs.describeChange(last, d);
+      if (change.isNotEmpty) Breadcrumbs.note('$what: $change');
+      last = d;
+      final p = preview();
+      if (p != null && Breadcrumbs.describeChange(lastPreview, p).isNotEmpty) {
+        Breadcrumbs.note('$what preview: ${Breadcrumbs.describeChange(d, p)}');
+      }
+      lastPreview = p;
+      final refused = problem();
+      if (refused != null) Breadcrumbs.note('$what refused: $refused');
+    } catch (_) {}
+  });
+}
+
+/// The menu sounds, each noted as a breadcrumb (a sound starting is one
+/// of the native calls a crash report wants to see).
+class NotedSfx extends Sfx {
+  @override
+  void play(Blip b) {
+    if (b != Blip.move) Breadcrumbs.note('sound ${b.name}');
+    super.play(b);
+  }
+
+  @override
+  void setMusic(bool on, double volume) {
+    Breadcrumbs.note('music ${on ? 'on' : 'off'} ${volume.toStringAsFixed(1)}');
+    super.setMusic(on, volume);
+  }
+
+  @override
+  void setPaused(bool paused) {
+    Breadcrumbs.note('music ${paused ? 'paused' : 'playing'}');
+    super.setPaused(paused);
+  }
 }

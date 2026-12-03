@@ -81,6 +81,11 @@ if [[ -f "$manifest" ]]; then
   sed -i "s/android:label=\"$name\"/android:label=\"$title\"/" "$manifest"
 fi
 
+# app_shell's native crash catcher in the Windows runner.
+if [[ -d windows/runner ]]; then
+  "$root/tool/add_crash_handler.sh" "$name" >/dev/null
+fi
+
 dart format lib test >/dev/null
 echo "Created apps/$name ($platforms). CI picks it up on the next push."
 
