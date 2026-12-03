@@ -92,6 +92,7 @@ export 'src/facet/necklace.dart';
 export 'src/facet/wardrobe/materials.dart'
     show jewelShine, materialHasTile, materialShine, materialTexel;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
+export 'src/facet/wardrobe/wrists.dart' show ringParts, wristParts;
 export 'src/facet/wardrobe/face_mask.dart' show faceMaskParts;
 export 'src/facet/wardrobe/glasses.dart' show glassesParts, tortoiseshell;
 export 'src/facet/wardrobe/necklaces.dart'

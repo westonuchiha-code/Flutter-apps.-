@@ -44,6 +44,14 @@ abstract final class Tex {
   /// and bamboo (see `wardrobe/earrings.dart`).
   static const earrings = TexRect(48, 0, 16, 32);
 
+  /// Bracelets, cuffs and watches, on the gear page: two bands that go
+  /// once round the wrist, a watch's face and case, spikes (see
+  /// `wardrobe/wrists.dart`).
+  static const wrists = TexRect(0, 40, 32, 24);
+
+  /// Rings, on the gear page: two faces.
+  static const rings = TexRect(48, 32, 16, 8);
+
   /// Socks worn as a part of their own (a tube round the ankle).
   static const sock = TexRect(32, 104, 16, 12);
 
