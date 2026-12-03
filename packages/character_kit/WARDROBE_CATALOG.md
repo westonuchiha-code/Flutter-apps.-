@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+Queued (owner's order): A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -296,6 +296,31 @@ Plastic, rubber, acrylic and enamel are textures, not flat colours: each is a 16
 | Enamel | `subway_tile` | glazed and even, deep under side, a soft glaze highlight; an enamel stud is a coloured centre in a steel rim |
 
 Each tints to any colour. API (`facet.dart`): `materialTexel(material, colour, x, y)` (the tile, repeating), `materialShine(material, colour, t)` (the ramp, with the glint), `materialHasTile`, `jewelShine`. Metals keep their painted ramps. Used so far by the piercings; A4 to A6 use them for the jelly watch, slap bracelets, plastic rings and claw clips. Sheets: `accessory_sheet_test.dart` with `NAME=M1` (`M1_tiles`: tile, ramp and a ball at two sizes in five colours; `M1_materials`: the piercings in each).
+
+
+#### A4 Wrists and rings — built
+
+`wardrobe/wrists.dart`. Both are on the gear page (`Tex.wrists`, `Tex.rings`), so a character without them is as before. Bracelets are bands of facets round the forearm just above the hand, sized from the arm as it is dressed (they ride over a cuff or a sleeve). Rings are a new accessory slot, `PartSlot.hands`: a strap across one finger of the mitt and a raised face on the back of the hand. Colour channels `wrist`, `wrist2`, `wristMetal`, `ring`, `ring2`, `ringMetal`. The M1 tiles are used on the bigger pieces. Sheets: `accessory_sheet_test.dart` with `NAME=A4` (wrists) and `NAME=A4r` (rings).
+
+| Id | Item | Build | Materials | Colourways |
+|---|---|---|---|---|
+| `wrist_slap` | Slap bracelet (right) | wide band | glossy plastic tile, zigzag and confetti | 6 |
+| `wrist_beads` | Bead bracelets (three left, one right) | bands of painted beads | plastic and clear acrylic beads, enamel tile beads | 5 |
+| `wrist_spiked_cuff` | Spiked cuffs (both) | strap + five cone spikes each | rubber-grain strap, metal spikes (any colour) | 5 |
+| `wrist_pyramid_cuff` | Pyramid-stud cuff (left) | wide strap, two rows of studs | strap, metal studs | 5 |
+| `wrist_jelly_watch` | Jelly digital watch (left) | strap + case with an LCD face | clear acrylic strap with glitter, plastic case | 6 |
+| `wrist_bangles` | Bangles (right) | three loose tilted hoops | enamel, candy-striped plastic, metal | 5 |
+| `wrist_jelly_bands` | Jelly bands (four left, two right) | thin rings | matte rubber | 5 |
+| `wrist_friendship` | Friendship bracelet (left) | band | knotted thread chevrons | 5 |
+| `ring_mood` | Mood ring | domed stone | enamel, colour drifting across | 5 |
+| `ring_swirl` | Two-drop swirl ring | round face | two colours | 5 |
+| `ring_eyeball` | Eyeball ring | tall face | enamel white, any iris | 5 |
+| `ring_smiley` | Smiley ring | round face | glossy plastic | 5 |
+| `ring_signet` | Signet ring | flat face, a star cut in | metal, enamel ground | 5 |
+| `ring_chunky` | Chunky plastic rings (two right, one left) | faceted blocks | clear acrylic | 5 |
+| `ring_smiley_eyeball` | Smiley and eyeball rings (one each hand) | as above | as above | 4 |
+
+Colourways are our own (one plain black-and-silver at most per item). Budgets: a wrist item up to 48 triangles (stacks 64 to 72), rings 48.
 
 #### Accessories library, batch A3: the necklace system (**BUILT**)
 

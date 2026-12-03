@@ -141,6 +141,16 @@ final _batches = <String, _Batch>{
     items: [for (final p in earringParts) p.id],
     view: 'ear',
   ),
+  'A4': (
+    slot: PartSlot.wrists,
+    items: [for (final p in wristParts) p.id],
+    view: 'wrist',
+  ),
+  'A4r': (
+    slot: PartSlot.hands,
+    items: [for (final p in ringParts) p.id],
+    view: 'hand',
+  ),
   'A3': (
     slot: PartSlot.neck,
     items: [
@@ -794,6 +804,36 @@ void main() {
       'chest' => (Vector3(0, s.chestY + 0.02 * s.height, 0), 0.72),
       _ => (Vector3(0, s.chinY + s.head.height * 0.5, 0), 0.95),
     };
+    final limb = batch.view == 'wrist' || batch.view == 'hand';
+    // (A wrist's or a hand's thing: which side it is on.)
+    double sideOf(FacetSpec s, String id) {
+      final b = FacetBuilder(Tex.gearPage.toDouble());
+      (FacetParts.find(batch.slot, id)! as AccessoryPart).build?.call(b, s);
+      return b.triangleCount > 0 && b.pos(0).x < 0 ? -1 : 1;
+    }
+
+    // Where to look with the figure in the A pose, turned [turn] degrees.
+    (Vector3, double) viewAt(FacetSpec s, String id, double turn) {
+      if (!limb) return view(s);
+      final side = sideOf(s, id);
+      final len =
+          s.upperArm +
+          s.foreArm +
+          (batch.view == 'hand' ? s.handLen * 0.6 : -0.02);
+      const a = 24 * math.pi / 180;
+      final x = side * (s.shoulderX + len * math.sin(a));
+      final y = s.shoulderY - len * math.cos(a);
+      final t = turn * math.pi / 180;
+      return (
+        Vector3(x * math.cos(t), y, -x * math.sin(t)),
+        batch.view == 'hand' ? 0.3 : 0.42,
+      );
+    }
+
+    // (Turned so that the side it is on comes to the camera.)
+    double turnFor(FacetSpec s, String id, double turn) =>
+        limb ? -sideOf(s, id) * turn.abs() : turn;
+
     Future<FacetCharacter> make(CharacterDesign d, FacetLook look) async {
       expect(d.validate(), isEmpty, reason: d.name);
       return buildFacet(d.toSpec(), look: look);
@@ -881,7 +921,6 @@ void main() {
         final d = _wear(closeBase, batch.slot, id);
         final clean = await make(d, FacetLook.clean);
         final ps1 = await make(d, FacetLook.ps1);
-        final (target, dist) = view(d.toSpec());
         final label = FacetParts.find(batch.slot, id)!.label;
         for (final (col, turn, c, o, tag) in [
           (0, 0.0, clean, cleanO, label),
@@ -895,7 +934,10 @@ void main() {
           ],
         ]) {
           _aPose(c);
-          _turn(c, turn);
+          final sp = d.toSpec();
+          final at = turnFor(sp, id, turn);
+          final (target, dist) = viewAt(sp, id, at);
+          _turn(c, at);
           s.cell(r, c.root, col, row, target, dist, o, label: tag);
         }
         clean.dispose();
@@ -922,9 +964,14 @@ void main() {
         for (final (col, way) in part.colorways.indexed) {
           final d = _wear(closeBase, batch.slot, id, col);
           final c = await make(d, FacetLook.ps1);
-          final (target, dist) = view(d.toSpec());
+          final at = turnFor(d.toSpec(), id, col.isEven ? 30 : 60);
+          final (target, dist) = viewAt(
+            d.toSpec(),
+            id,
+            limb ? at : (col.isEven ? 20 : -20),
+          );
           _aPose(c);
-          _turn(c, col.isEven ? 20 : -20);
+          _turn(c, limb ? at : (col.isEven ? 20 : -20));
           s.cell(r, c.root, col, row, target, dist, cleanO, label: way.name);
           c.dispose();
         }
@@ -996,9 +1043,12 @@ void main() {
           final d = _wear(base, batch.slot, id, (row + col) % 2);
           if (d.validate().isNotEmpty) continue;
           final c = await make(d, FacetLook.clean);
-          final (target, dist) = view(d.toSpec());
+          final at = limb
+              ? turnFor(d.toSpec(), id, col.isEven ? 30 : 70)
+              : (col.isEven ? 25.0 : -25.0);
+          final (target, dist) = viewAt(d.toSpec(), id, at);
           _aPose(c);
-          _turn(c, col.isEven ? 25 : -25);
+          _turn(c, at);
           s.cell(r, c.root, col, row, target, dist * 1.08, cleanO, label: who);
           c.dispose();
         }

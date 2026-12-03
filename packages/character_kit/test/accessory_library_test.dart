@@ -546,6 +546,92 @@ void main() {
     });
   });
 
+  group('wrists and rings', () {
+    test('are registered, in budget, on every body, with bold colourways', () {
+      expect(wristParts.length, 8);
+      expect(ringParts.length, 7);
+      for (final p in [...wristParts, ...ringParts]) {
+        expect(FacetParts.find(p.slot, p.id), same(p));
+        expect(p.gear, isTrue);
+        expect(p.colorways.length, greaterThanOrEqualTo(4), reason: p.id);
+        for (final c in p.colorways) {
+          expect(c.colors.keys, everyElement(isIn(ColorChannel.gear)));
+        }
+        for (final base in [...facetBaseDesigns, CharacterDesign.random(3)]) {
+          final d = _wear(base, p);
+          expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+          final n = FacetParts.spent(d.toSpec())[p.slot]!;
+          expect(n, inInclusiveRange(10, p.budget!), reason: p.id);
+        }
+        final pages = {
+          for (var w = 0; w < p.colorways.length; w++)
+            FacetModel.build(_wear(junoDesign, p, w).toSpec()).gearPage!.join(),
+        };
+        expect(pages.length, p.colorways.length, reason: p.id);
+      }
+    });
+
+    test('sit on the wrist and the hand; the body stays as it was', () {
+      for (final base in facetBaseDesigns) {
+        final plain = FacetModel.build(base.toSpec());
+        final s = plain.spec;
+        final wristY = s.shoulderY - s.upperArm - s.foreArm;
+        for (final p in [...wristParts, ...ringParts]) {
+          final m = FacetModel.build(_wear(base, p).toSpec());
+          expect(m.bodyPage, plain.bodyPage, reason: p.id);
+          for (final part in plain.parts.keys) {
+            expect(
+              m.parts[part]!.mesh.positions,
+              plain.parts[part]!.mesh.positions,
+            );
+          }
+          final q = m.parts['gear']!.mesh.positions;
+          final ring = p.slot == PartSlot.hands;
+          for (var i = 0; i < q.length; i += 3) {
+            // Out at the arm, not on the body.
+            expect(q[i].abs(), greaterThan(s.shoulderX - 0.09), reason: p.id);
+            expect(
+              q[i + 1],
+              ring
+                  ? inInclusiveRange(wristY - s.handLen, wristY)
+                  : inInclusiveRange(wristY - 0.012, wristY + 0.08),
+              reason: '${p.id} on ${base.name}',
+            );
+          }
+        }
+      }
+    });
+
+    test('a watch and rings go with glasses, earrings and a necklace', () {
+      final d = junoDesign.copyWith(
+        accessories: {
+          PartSlot.face: glassesParts.first.id,
+          PartSlot.ears: earringParts.first.id,
+          PartSlot.wrists: 'wrist_jelly_watch',
+          PartSlot.hands: 'ring_chunky',
+        },
+      );
+      expect(d.validate(), isEmpty);
+      final back = CharacterDesign.fromJson(
+        jsonDecode(jsonEncode(d.toJson())) as Map<String, Object?>,
+      );
+      expect(back.accessories, d.accessories);
+      final m = FacetModel.build(d.toSpec());
+      final only = FacetModel.build(
+        junoDesign
+            .copyWith(accessories: {PartSlot.wrists: 'wrist_jelly_watch'})
+            .toSpec(),
+      );
+      // Each paints its own corner of the gear page.
+      final size = m.gearSize;
+      for (var y = 40; y < 64; y++) {
+        for (var x = 0; x < 32; x++) {
+          expect(m.gearPage![y * size + x], only.gearPage![y * size + x]);
+        }
+      }
+    });
+  });
+
   group('piercings (face styles with one)', () {
     CharacterDesign face(CharacterDesign d, Map<String, Object?> f) =>
         d.copyWith(face: FaceDesign.fromJson({...d.face.toJson(), ...f}));
