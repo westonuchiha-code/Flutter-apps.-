@@ -293,6 +293,21 @@ class PanelNav extends ChangeNotifier {
     return true;
   }
 
+  /// LB / RB in a grid: three lines up or down at once, stopping at the
+  /// first and last cells (long grids, such as the hair, are many lines).
+  bool _jumpCells(int dir) {
+    final l = layer;
+    if (l is! GridLayer) return false;
+    final r = rowOf(rows(), l);
+    if (r == null) return false;
+    final n = cellCount(r);
+    final to = (l.at + dir * l.cols * 3).clamp(0, n - 1);
+    if (to == l.at) return false;
+    setCell(to);
+    _play(Blip.move);
+    return true;
+  }
+
   /// A on the grid's cell [i] (or a finger on it): chosen, and the grid
   /// closes (a many-choice grid stays open).
   void pickCell(int i) {
@@ -444,6 +459,8 @@ class PanelNav extends ChangeNotifier {
         _moveCell(dir * l.cols);
       } else if (side != 0) {
         _moveCell(side);
+      } else if (b == PadButton.l1 || b == PadButton.r1) {
+        _jumpCells(b == PadButton.l1 ? -1 : 1);
       } else if (b == PadButton.south) {
         pickCell(l.at);
       } else if (b == PadButton.east) {
@@ -509,6 +526,12 @@ class PanelNav extends ChangeNotifier {
           keys: 'Arrows',
           label: 'Move',
         ),
+        if (r != null && cellCount(r) > l.cols * 3)
+          (
+            buttons: const [PadButton.l1, PadButton.r1],
+            keys: 'Q E',
+            label: 'Jump',
+          ),
         (
           buttons: const [PadButton.south],
           keys: 'Enter',

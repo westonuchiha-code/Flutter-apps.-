@@ -256,6 +256,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('LB and RB jump three lines in a long grid', (tester) async {
+    await pumpCreator(tester, cat: _cat('hair'));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    final before = home.ctl.design.toJson().toString();
+    home.handlePad(PadButton.south);
+    await tester.pump();
+    final grid = home.nav.layer! as GridLayer;
+    final n = PanelNav.cellCount(home.nav.rowOf(home.nav.rows(), grid)!);
+    expect(n, greaterThan(grid.cols * 6));
+    final start = grid.at;
+    final page = home.sub.label;
+    home.handlePad(PadButton.r1);
+    await tester.pump();
+    expect(grid.at, (start + grid.cols * 3).clamp(0, n - 1));
+    expect(home.sub.label, page, reason: 'the page stays put');
+    for (var i = 0; i < n; i++) {
+      home.handlePad(PadButton.r1);
+    }
+    await tester.pump();
+    expect(grid.at, n - 1);
+    for (var i = 0; i < n; i++) {
+      home.handlePad(PadButton.l1);
+    }
+    await tester.pump();
+    expect(grid.at, 0);
+    expect(home.legendItems.any((it) => it.label == 'Jump'), isTrue);
+    home.handlePad(PadButton.east);
+    await tester.pump();
+    expect(home.nav.layer, isNull);
+    expect(home.ctl.design.toJson().toString(), before);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a finger taps a row\'s arrows, its value and the tabs', (
     tester,
   ) async {
