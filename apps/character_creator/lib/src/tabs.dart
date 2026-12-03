@@ -174,6 +174,9 @@ ChoiceRow optRow(
         selected: o.selected,
         tip: o.tip,
         swatch: o.swatch,
+        blocked: o.selected || kind != ChoiceKind.one
+            ? null
+            : () => blockedNote(ctx.controller.design, o.result),
         pick: () {
           ctx.set(o.result, group: group);
           onPicked?.call(o);

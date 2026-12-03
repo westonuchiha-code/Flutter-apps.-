@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart';
@@ -261,9 +262,7 @@ CharacterDesign withOuter(CharacterDesign d, String? id) =>
 /// What the randomiser can change: everything, or one tab's worth.
 enum Shuffle { all, body, face, hair, clothes, extras, jewels, prints }
 
-/// [d] with the parts of [what] taken from a random character (the same
-/// for the same [seed]); repaired so it can be built.
-CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
+CharacterDesign? _shuffleOnce(CharacterDesign d, Shuffle what, int seed) {
   var r = CharacterDesign.random(seed);
   // (A random body must fit the clothes the character keeps.)
   if (what != Shuffle.all && what != Shuffle.body) {
@@ -326,7 +325,20 @@ CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
             ),
   };
   final fixed = repair(out);
-  return fixed.validate().isEmpty ? fixed : repair(r.copyWith(name: d.name));
+  return fixed.validate().isEmpty ? fixed : null;
+}
+
+/// [d] with the parts of [what] taken from a random character (the same
+/// for the same [seed]); repaired so it can be built, and always valid:
+/// a pick that comes out too detailed (over the triangle budget) is
+/// thrown away and the next seed tried, and [d] itself is kept if none
+/// work.
+CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
+  for (var i = 0; i < 40; i++) {
+    final out = _shuffleOnce(d, what, seed + i * 7919);
+    if (out != null) return out;
+  }
+  return d.validate().isEmpty ? d : repair(d);
 }
 
 CharacterDesign _randomOutfit(CharacterDesign d, math.Random r) {
@@ -372,4 +384,36 @@ int fromHsv(double h, double s, double v) {
   };
   int ch(double q) => ((q + m) * 255).round().clamp(0, 255);
   return 0xFF000000 | (ch(r1) << 16) | (ch(g1) << 8) | ch(b1);
+}
+
+final _notes = <String, String?>{};
+
+/// Why [next] cannot be worn, in plain words, or null when it can (the
+/// pickers grey such a choice out and show this under it). [now] is the
+/// design as it is, to say what it clashes with.
+String? blockedNote(CharacterDesign now, CharacterDesign next) {
+  final key = jsonEncode(next.toJson());
+  if (_notes.containsKey(key)) {
+    final v = _notes.remove(key);
+    _notes[key] = v;
+    return v;
+  }
+  var d = next;
+  if (d.validate().isNotEmpty) d = repair(d);
+  final errors = d.validate();
+  final String? note;
+  if (errors.isEmpty) {
+    note = null;
+  } else if (!errors.any((e) => e.contains('triangles'))) {
+    note = "Doesn't fit this body";
+  } else if (next.outer != null && next.outer == now.outer) {
+    note = 'Too bulky with this jacket';
+  } else if (next.outer != null) {
+    note = 'Too bulky over this top';
+  } else {
+    note = 'Too much with everything else on';
+  }
+  _notes[key] = note;
+  if (_notes.length > 600) _notes.remove(_notes.keys.first);
+  return note;
 }
