@@ -94,5 +94,6 @@ export 'src/facet/wardrobe/necklaces.dart'
         paintNecklaces,
         validateNecklaces;
 export 'src/facet/wardrobe/outfits.dart';
+export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/parody_pack.dart';
 export 'src/facet/wardrobe/wardrobe.dart';

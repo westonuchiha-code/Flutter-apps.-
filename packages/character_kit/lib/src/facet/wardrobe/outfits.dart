@@ -15,6 +15,7 @@ class Outfit {
     this.print,
     this.backPrint,
     this.allOver,
+    this.treatment,
     this.number,
     this.outer,
     this.outerOpen = true,
@@ -23,7 +24,7 @@ class Outfit {
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
-  final String? print, backPrint, allOver, number;
+  final String? print, backPrint, allOver, treatment, number;
 
   /// Socks (a `SockPart` id); the character's own if not given.
   final String? socks;
@@ -61,6 +62,7 @@ class Outfit {
     print: print,
     backPrint: backPrint,
     allOver: allOver,
+    treatment: treatment,
     number: number,
     outer: outer,
     outerOpen: outerOpen,
@@ -588,6 +590,112 @@ const wardrobeOutfits = [
     allOver: 'ball_game_tile',
     colors: {
       ColorChannel.top: 0xFFFF6A2A,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  // Tee finishes (treatments): distressed and tie-dye, with the punk
+  // prints made for them; and louder colourways of the long tee and shirt.
+  Outfit(
+    id: 'tee_skull_distressed',
+    label: 'Distressed black tee (bleach, holes, ripped hems) with the paint-drip skull',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'skull_paint_drip',
+    treatment: 'distressed',
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_skull_distressed_violet',
+    label: 'Distressed ultraviolet tee with the paint-drip skull',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'skull_paint_drip',
+    treatment: 'distressed',
+    colors: {
+      ColorChannel.top: 0xFF5A2AC8,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_dragons_tie_dye',
+    label: 'Grey and black tie-dye tee with the two dragons',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'dragon_pair_frame',
+    treatment: 'tie_dye',
+    colors: {
+      ColorChannel.top: 0xFFA9ABB2,
+      ColorChannel.accent: 0xFF1C1C22,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_dragons_tie_dye_lemon',
+    label: 'Lemon and hot pink tie-dye tee with the two dragons',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'dragon_pair_frame',
+    treatment: 'tie_dye',
+    colors: {
+      ColorChannel.top: 0xFFF2E03A,
+      ColorChannel.accent: 0xFFFF3E9A,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_long_tie_dye_aqua',
+    label: 'Aqua and violet tie-dye pocket long-sleeve tee',
+    top: 'tee_long_pocket',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    treatment: 'tie_dye',
+    colors: {
+      ColorChannel.top: 0xFF3AD0D8,
+      ColorChannel.accent: 0xFF5A2AD0,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_long_pocket_tangerine',
+    label: 'Pocket long-sleeve tee, tangerine',
+    top: 'tee_long_pocket',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    colors: {
+      ColorChannel.top: 0xFFFF8A2A,
+      ColorChannel.bottom: 0xFF2C3654,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'shirt_chambray_bubblegum',
+    label: 'Bubblegum button shirt, lime buttons',
+    top: 'shirt_chambray_button',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    colors: {
+      ColorChannel.top: 0xFFF28AC0,
+      ColorChannel.accent: 0xFFB6FF3A,
       ColorChannel.bottom: 0xFF26262E,
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFE9E5DA,

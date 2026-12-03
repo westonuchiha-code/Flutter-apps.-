@@ -326,6 +326,7 @@ class FacetSpec {
     this.print,
     this.backPrint,
     this.allOver,
+    this.treatment,
     this.backName,
     this.number,
     this.outerPart,
@@ -361,6 +362,9 @@ class FacetSpec {
 
   /// The print repeated all over the top (a tile's id), if any.
   final String? allOver;
+
+  /// What has been done to the top's cloth (a `Treatment`), if anything.
+  final String? treatment;
 
   /// The name and number on a jersey's back (`jerseyBack`): its own
   /// name, and the number its chest print ends in, if not given.

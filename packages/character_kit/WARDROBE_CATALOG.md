@@ -694,23 +694,38 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 
 ### Rooster parody and two hoodie prints (batch 11, built)
 
-- `parody_rooster_braces` (**Parody Pack**, under the widened exception; `tees_parody.dart`, `parodyPrints`, outfit `parody_rooster_braces`): a yellow badge with our own rooster's head on it, facing the other way from the one it is after, beak wide open in a grin with a row of teeth in metal braces, ROOSTER BRACES under it (dark on pale cloth, pale on dark). The pack is now eight.
+- `parody_cluckle_fudge` (**Parody Pack**, under the widened exception; `tees_parody.dart`, `parodyPrints`, outfit `parody_cluckle_fudge`): a yellow badge with our own rooster's head on it, facing the other way from the one it is after, beak wide open mid-crow, CLUCKLE FUDGE under it in two lines (dark on pale cloth, pale on dark). The owner's name for it; it was first built as ROOSTER BRACES with a braces gag, dropped at the owner's word in batch 12. The pack is now eight.
 - `stencil_bolt_emblem` (`tool/prints/lib/src/designs/tees_m.dart`; outfit `hoodie_stencil_bolt`, heather grey): one ink, cut like a spray stencil: a heavy ring broken into three arcs, a disc inside it, a lightning bolt knocked out of the disc. Dark on pale cloth, pale on dark. Our own emblem, not a parody (the reference's emblem is a real mark: only "a stencil emblem on a grey hoodie" is taken).
 - `title_screen_gloop` (same file; outfit `hoodie_gloop`, black): the title screen of a game that was never made: a skull melting in green slime, GLOOP in fat dripping capitals, a menu under it (START with the cursor on it, CONTINUE). Our own title, not a parody.
 - Both hoodie prints are on `hoodie_pullover_kangaroo` (the reference's stencil hoodie is a zip hoodie: `hoodie_zip` is not built).
+
+### Tee finishes and the first punk prints (batch 12, built)
+
+- **Tee finishes** (`CharacterDesign.treatment`, `Outfit.treatment`; `wardrobe/treatments.dart`, `Treatment.all`): what has been done to the cloth after the tee was made. Painted into the tee's own torso and sleeve pictures by the cloth's measure (as the all-over prints are), so they run unbroken round the body, under the folds and under any print; no triangles, no page room. On `tee_boxy_oversized` and `tee_long_pocket` so far (two lines in a top's painting add it to another).
+  - `distressed`: bleach blotches and spatter (rust on dark cloth, pale on light), frayed holes showing skin, ripped hems on the body and the short sleeves; the wear gathers at the collar, shoulders and hems.
+  - `tie_dye`: crumple dye, veins and blots of a second dye, which is the **accent colour** (so any pairing works).
+  - Limits: holes are painted, not cut (nothing shows through from behind, and a hole never falls inside a print's ink). Tie-dye is the crumple kind only (no spirals or bullseyes yet).
+- `skull_paint_drip` (`tool/prints/lib/src/designs/tees_n.dart`): our own skull face (round dome, hollow sockets, a heart for a nose, a grin of square teeth with one missing) with red paint poured over the top and running down in drips. Outfits `tee_skull_distressed` (black, the faithful one), `tee_skull_distressed_violet`.
+- `dragon_pair_frame`: one ink (dark on pale cloth, pale on dark): a tall frame with two horned dragons curled head to tail inside it, TWINS turned on its side down the frame. The reference is fine line art; at 32 texels ours are solid shapes. Outfits `tee_dragons_tie_dye` (grey and black, the faithful one), `tee_dragons_tie_dye_lemon` (lemon and hot pink); `tee_long_tie_dye_aqua` is the long tee in aqua and violet with no print.
+- **Colour (the owner's rule, 2026-12-03: references set shapes, not palettes; one faithful colourway at most):** `tee_long_pocket` is now washed charcoal (faithful), tangerine, grape soda, mint chip; `shirt_chambray_button` is chambray blue (faithful), bubblegum with lime buttons, acid yellow with violet buttons, teal with tangerine buttons. New outfits `tee_long_pocket_tangerine`, `shirt_chambray_bubblegum` (the bone, indigo and ecru outfits stay).
+- The rooster parody is now `parody_cluckle_fudge` (see batch 11).
 
 ### Queue (from the later references; all our own, none built)
 
 - A small chest mark (pocket-sized, with a big back print). (Built: the pocket long-sleeve tee.)
 - (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) (Built: the all-over bug print with its big beetle, the all-over ball game print with BASEBALL across the back.) (Built: the chambray button shirt with its patches and the CRASH! pocket.)
 - Rainforest souvenir tees (generic eco slogans only; six are built): still to do, a three-panel jungle back print and a hem band repeating a border.
-- Punk and DIY tees (references 48 to 53; our own pictures and invented band names, no real band logos): a screaming skeleton punk with liberty spikes on a field of stars, one white halftone ink on black; a distressed red star with a band name in cracked brush letters; a big skull face with a red paint drip; a spray-stencil butterfly with a pink airbrush halo; a hand-painted firecracker with a sparking fuse and a word in a doodled oval; a framed line-art dragon pair with vertical text.
-- Tee finishes, as an option on any tee (new, from the same references): distressed (bleach blotches, frayed holes, ripped hems) and tie-dye / crumple dye (grey-black first).
+- Punk and DIY tees, still to do (references 48, 49, 51, 52; our own pictures and invented band names, no real band logos): a screaming skeleton punk with liberty spikes on a field of stars, one white halftone ink on black; a distressed red star with a band name in cracked brush letters; a spray-stencil butterfly with a pink airbrush halo; a hand-painted firecracker with a sparking fuse and a word in a doodled oval. (Built: the skull with the paint drip, the framed dragon pair.)
+- (Built: the tee finishes, distressed and tie-dye.)
 - Anime and game merch (references 54 to 59; licensed characters there, so the look only: our own cast, words and monsters), after the punk tees:
   - A two-tone merch hoodie: contrast hood and sleeves, a small chest logo, a big framed back panel of one of our cast (Juno) in front of a manga-panel collage with a title bar and our own katakana title; big vertical katakana and English words down the sleeves, a barcode strip, a mascot on one sleeve. Needs **sleeve prints**: a new print slot on long sleeves.
   - A monster-in-a-circle back panel: our own creature in a round burst inside a framed box, an outlined word above and below, a katakana title; on a dark green hoodie with cream hood and sleeves.
   - Two "ugly Christmas" knit sweaters: knitted-stitch texture, band rows of zigzags and diamonds, a big middle motif (our own dragon-crest monster; a knight with raised arms in a sun halo over a slogan in knit letters, ours, e.g. "PRAISE THE BEAT"). Uses the Fabric Lab's knit texture and the patterned-knits plan above.
   - An oversized white tee look: drop shoulders, a small patch on a chest pocket, black wide trousers, canvas sneakers, a black bucket hat with embroidered kanji-style text (our own), a face mask.
+- For whoever builds outerwear and casual tops (moodboard batch 5, lines 48 to 50; shapes and styling only, our own colours):
+  - A rumpled oversized button shirt with rolled sleeves worn open over a tee, wide cargo trousers with toggled hems, penny loafers, a canvas tote.
+  - An 18-look grid of layered Japanese casual outfits: striped knits, oversized coats, waistcoats over long shirts, wide skirts and trousers, flat caps and berets, totes and baskets.
+  - A fuzzy suede-and-sherpa zip jacket: brown sherpa trim, seams turned outward, an embroidered chest letter and script (ours), over a hoodie, with a beanie and blue rectangular shades.
 
 ### Still to do for the jerseys and knits
 

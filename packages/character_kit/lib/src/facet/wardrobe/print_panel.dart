@@ -134,6 +134,73 @@ List<String> get allOverIds => [
     if (e.value.$2 == 'tile') e.key,
 ];
 
+/// The cloth's own measure of the current region's picture (the torso's
+/// if [torso], else a sleeve's): where a point of the picture is round
+/// the garment and down it, in spans (a span: about nine tenths of the
+/// torso's length), and how many spans go round ([round]: a whole
+/// number, so a pattern that repeats every span joins up).
+({(double, double) Function(double x, double y) at, int round}) clothMeasure(
+  Painter p,
+  FacetSpec s, {
+  required bool torso,
+}) {
+  final w = p.w, h = p.h;
+  if (!torso) return (at: (x, y) => (x / w, y / (w * 0.82)), round: 1);
+  const n = Tex.torsoSides;
+  final rows = torsoRows(s), rings = s.torso;
+  final unit = (s.neckY - s.hipsY) * 0.9;
+  // How far round each corner is (0..1) at a height, and the way round.
+  (List<double>, double) round(double y) {
+    final r =
+        torsoOutlineAt(rings, y) ??
+        (y > rings.last.y ? rings.last : rings.first);
+    final pts = ringPoints(
+      Vector3(0, y, r.z),
+      n,
+      r.w,
+      r.front,
+      r.back,
+      square: r.square,
+    );
+    final cum = [0.0];
+    for (var k = 0; k < n; k++) {
+      cum.add(cum.last + (pts[(k + 1) % n] - pts[k]).length);
+    }
+    return ([for (final c in cum) c / cum.last], cum.last);
+  }
+
+  final count = math.max(2, (round(s.chestY).$2 / unit).round());
+  final span = round(s.chestY).$2 / count;
+  final top = rings.last.y;
+  final cache = <int, (List<double>, double)>{};
+  return (
+    at: (x, y) {
+      final key = (y * 16).floor();
+      final (cum, wy) = cache[key] ??= () {
+        // The height this row of the picture is at.
+        final v = y / h;
+        var wy = v <= rows.last ? rings.last.y : rings.first.y;
+        for (var i = 0; i + 1 < rows.length; i++) {
+          final a = rows[i + 1], b = rows[i];
+          if (b - a > 1e-9 && v >= a && v <= b) {
+            wy =
+                rings[i + 1].y +
+                (rings[i].y - rings[i + 1].y) * (v - a) / (b - a);
+            break;
+          }
+        }
+        return (round(wy).$1, wy);
+      }();
+      final q = (x / w * n).clamp(0.0, n - 1e-9);
+      final k = q.floor();
+      final along = cum[k] + (cum[k + 1] - cum[k]) * (q - k);
+      // (The picture runs from the figure's left to its right.)
+      return (-along * count, (top - wy) / span);
+    },
+    round: count,
+  );
+}
+
 /// Lays the all-over print of [s] (if it wears one) over the rows [y0]
 /// to [y1] of the current region, on cloth of the colour [ground]. It
 /// goes on before the folds and shading, which then fall across it, and
@@ -160,63 +227,8 @@ bool paintAllOver(
 }) {
   final art = allOverArtOf(s);
   if (art == null) return false;
-  final w = p.w, h = p.h;
-  // Where a point of the picture is on the tile, in tiles.
-  (double, double) Function(double x, double y) at;
-  if (!torso) {
-    at = (x, y) => (x / w, y / (w * 0.82));
-  } else {
-    const n = Tex.torsoSides;
-    final rows = torsoRows(s), rings = s.torso;
-    final unit = (s.neckY - s.hipsY) * 0.9;
-    // How far round each corner is (0..1) at a height, and the way round.
-    (List<double>, double) round(double y) {
-      final r =
-          torsoOutlineAt(rings, y) ??
-          (y > rings.last.y ? rings.last : rings.first);
-      final pts = ringPoints(
-        Vector3(0, y, r.z),
-        n,
-        r.w,
-        r.front,
-        r.back,
-        square: r.square,
-      );
-      final cum = [0.0];
-      for (var k = 0; k < n; k++) {
-        cum.add(cum.last + (pts[(k + 1) % n] - pts[k]).length);
-      }
-      return ([for (final c in cum) c / cum.last], cum.last);
-    }
-
-    final count = math.max(2, (round(s.chestY).$2 / unit).round());
-    final span = round(s.chestY).$2 / count;
-    final top = rings.last.y;
-    final cache = <int, (List<double>, double)>{};
-    at = (x, y) {
-      final key = (y * 16).floor();
-      final (cum, wy) = cache[key] ??= () {
-        // The height this row of the picture is at.
-        final v = y / h;
-        var wy = v <= rows.last ? rings.last.y : rings.first.y;
-        for (var i = 0; i + 1 < rows.length; i++) {
-          final a = rows[i + 1], b = rows[i];
-          if (b - a > 1e-9 && v >= a && v <= b) {
-            wy =
-                rings[i + 1].y +
-                (rings[i].y - rings[i + 1].y) * (v - a) / (b - a);
-            break;
-          }
-        }
-        return (round(wy).$1, wy);
-      }();
-      final q = (x / w * n).clamp(0.0, n - 1e-9);
-      final k = q.floor();
-      final along = cum[k] + (cum[k + 1] - cum[k]) * (q - k);
-      // (The picture runs from the figure's left to its right.)
-      return (-along * count, (top - wy) / span);
-    };
-  }
+  final w = p.w;
+  final at = clothMeasure(p, s, torso: torso).at;
   // The inks under each pixel: the commonest, if they cover enough of it.
   final m = p.scale > 1 ? 2 : 4;
   final step = 1 / (p.scale * m);

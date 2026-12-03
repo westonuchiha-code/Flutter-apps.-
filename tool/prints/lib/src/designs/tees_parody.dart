@@ -25,7 +25,7 @@ final teesParody = <PrintDesign>[
   _cringles,
   _nope,
   _roastBird,
-  _roosterBraces,
+  _cluckleFudge,
 ];
 
 const _black = Ink('black', 0x141418);
@@ -544,9 +544,9 @@ final _roastBird = PrintDesign(
   },
 );
 
-final _roosterBraces = PrintDesign(
-  id: 'parody_rooster_braces',
-  title: 'ROOSTER BRACES (the rooster badge, at the orthodontist)',
+final _cluckleFudge = PrintDesign(
+  id: 'parody_cluckle_fudge',
+  title: 'CLUCKLE FUDGE (the rooster badge, renamed)',
   catalog: 'parody_pack',
   width: 32,
   height: 32,
@@ -558,17 +558,16 @@ final _roosterBraces = PrintDesign(
     Ink('red', 0xE2362E),
     Ink('beak', 0xF6921E),
     Ink('white', 0xFFFFFF),
-    Ink('wire', 0x8A93A6),
     _black,
     Ink('word', 0xF4F2EA, 'contrast'),
   ],
   bestOn: const ['white', 'cream', 'black'],
   notes:
       'Parody Pack (the widened exception: more little parodies, our own '
-      'drawing, a changed name, a gag). A yellow badge with a rooster\'s '
-      'head on it, our own rooster, looking the other way with its beak '
-      'wide open in a grin: a full row of teeth in metal braces, one '
-      'glinting. ROOSTER BRACES under it.',
+      'drawing, a changed name). A yellow badge with a rooster\'s head on '
+      'it, our own rooster, looking the other way, beak wide open '
+      'mid-crow. CLUCKLE FUDGE under it in two lines (the owner\'s name '
+      'for it).',
   draw: (p) {
     final black = p.c('black'), white = p.c('white'), rust = p.c('rust');
     // The badge.
@@ -597,22 +596,13 @@ final _roosterBraces = PrintDesign(
       p.dome(18.2, 9.6, 5.6, 5.4, [p.c('rustD'), rust, rust], hard: !p.hi),
     );
     p.fill(ellipse(13, 16, 1.5, 2.1), p.c('red'));
-    // The beak, wide open in a grin: the dark of the mouth, a row of
-    // top teeth, the wire across them with a bracket on each.
+    // The beak, wide open, mid-crow.
     final upper = poly([14.6, 7.4, 5.6, 10.6, 14.6, 11.2]);
     final lower = poly([14.6, 13.8, 7.2, 14.4, 14.6, 16.2]);
     p.fill(poly([14.6, 10.8, 6.6, 10.8, 7.6, 14.4, 14.6, 14.2]), p.c('rustD'));
-    final teeth = rectS(7.4, 10.8, 14.4, 12.8);
-    p.fill(teeth, white);
+    p.fill(poly([14.6, 12, 10, 12.6, 14.6, 13.6]), p.c('red'));
     p.fill(upper, p.c('beak'));
     p.fill(lower, p.c('beak'));
-    p.fill(rectS(7.4, 11.6, 14.4, 11.6 + p.by(1.0, .45)), p.c('wire'));
-    if (p.hi) {
-      for (var x = 7.9; x < 14; x += 1.4) {
-        p.fill(rectS(x, 11.3, x + .6, 12.35), p.c('wire'));
-        p.fill(rectS(x + .95, 10.8, x + 1.1, 12.8), p.c('wire'));
-      }
-    }
     // The eye, pleased with itself.
     p.fill(ellipse(18, 8.2, 1.7, 1.7), white);
     p.fill(ellipse(17.6, 8.4, .8, .85), black);
@@ -622,11 +612,10 @@ final _roosterBraces = PrintDesign(
     if (p.hi) {
       p.edge(upper, black, px: 2, outside: false);
       p.edge(lower, black, px: 2, outside: false);
-      p.sparkle(8, 12.2, 1.2, white, core: white);
     }
     // The name.
     final word = p.c('word');
-    final a = font3.text('ROOSTER'), b = font3.text('BRACES');
+    final a = font3.text('CLUCKLE'), b = font3.text('FUDGE');
     p.fill(p.bitsShape(a, (32 - a.w) / 2, 21), word);
     p.fill(p.bitsShape(b, (32 - b.w) / 2, 27), word);
   },

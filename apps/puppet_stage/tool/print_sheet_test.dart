@@ -260,12 +260,24 @@ const _sheets = <String, List<_Look>>{
     ('bo', 'parody_nope', null, null, 0, ''),
     ('juno', 'parody_roast_bird', null, null, 0, ''),
     ('kei', 'parody_nope', null, null, 0xFFF4F2EA, 'white'),
-    ('bo', 'parody_rooster_braces', null, null, 0, ''),
+    ('bo', 'parody_cluckle_fudge', null, null, 0, ''),
+  ],
+  // Batch 12: tee finishes (distressed, tie-dye) and their prints; the
+  // renamed rooster parody; louder colourways.
+  'finishes': [
+    ('juno', 'tee_skull_distressed', null, null, 0, ''),
+    ('kei', 'tee_skull_distressed_violet', null, null, 0, ''),
+    ('bo', 'tee_dragons_tie_dye', null, null, 0, ''),
+    ('juno', 'tee_dragons_tie_dye_lemon', null, null, 0, ''),
+    ('kei', 'tee_long_tie_dye_aqua', null, null, 0, ''),
+    ('bo', 'parody_cluckle_fudge', null, null, 0, ''),
+    ('juno', 'tee_long_pocket_tangerine', null, null, 0, ''),
+    ('kei', 'shirt_chambray_bubblegum', null, null, 0, ''),
   ],
   // Batch 11: the rooster parody and two hoodie prints.
   'hoodies': [
-    ('bo', 'parody_rooster_braces', null, null, 0, ''),
-    ('juno', 'parody_rooster_braces', null, null, 0xFF23232C, 'black'),
+    ('bo', 'parody_cluckle_fudge', null, null, 0, ''),
+    ('juno', 'parody_cluckle_fudge', null, null, 0xFF23232C, 'black'),
     ('kei', 'hoodie_stencil_bolt', null, null, 0, ''),
     ('juno', 'hoodie_stencil_bolt', null, null, 0xFF23232C, 'black'),
     ('kei', 'hoodie_gloop', null, null, 0, ''),
