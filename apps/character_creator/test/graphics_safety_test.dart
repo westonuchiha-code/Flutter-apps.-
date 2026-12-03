@@ -128,4 +128,41 @@ void main() {
     expect(GraphicsSafety.isDriverModule('kernelbase.dll'), isFalse);
     expect(GraphicsSafety.isDriverModule(null), isFalse);
   });
+
+  test('a picture frozen inside the driver switches Gentle on too', () {
+    CrashReport frozen(String busyTop) => CrashReport(
+      appName: 'Character Creator',
+      version: '0.1.0',
+      platform: 'windows',
+      foundAt: DateTime(2026, 12, 3),
+      unclean: false,
+      frozen:
+          'frames asked for but none started (the raster thread looks '
+          'stuck)',
+      hangReports: [
+        'app_shell hang report v1 (the picture stopped updating)\n'
+            '[threads]\n'
+            'thread 100 (main thread)\n'
+            '  #00 kernelbase.dll+0xF6B30D\n'
+            '  #01 flutter_windows.dll+0x1234\n'
+            'thread 200\n'
+            '  #00 $busyTop\n'
+            '  #01 nvwgf2umx.dll+0x6A319D\n'
+            'thread 300\n'
+            '  #00 ntdll.dll+0x9D0C4\n'
+            '  #01 KERNELBASE.dll+0x3F1E\n'
+            '  #02 nvwgf2umx.dll+0xB9F19A\n',
+      ],
+    );
+    // Driver workers only idling (waits on top): not the driver's fault.
+    final idle = frozen('ntdll.dll+0x9D0C4');
+    expect(GraphicsSafety.afterCrash(idle), isFalse);
+    expect(GraphicsSafety.gentle, isFalse);
+    // One busy inside nvwgf2umx (the owner's freeze).
+    final busy = frozen('nvwgf2umx.dll+0x6AE5E7');
+    expect(busy.hangTopModules, contains('nvwgf2umx.dll'));
+    expect(GraphicsSafety.afterCrash(busy), isTrue);
+    expect(GraphicsSafety.gentle, isTrue);
+    expect(busy.notes, [GraphicsSafety.frozeNote]);
+  });
 }

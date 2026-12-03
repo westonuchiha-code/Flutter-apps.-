@@ -18,13 +18,14 @@ import 'package:flutter/scheduler.dart';
 class ImageReleaser {
   /// [clock] is for tests; a releaser other than [instance] counts frames
   /// only when told ([frame]).
-  ImageReleaser({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  ImageReleaser({DateTime Function()? clock}) : clock = clock ?? DateTime.now;
 
   /// The one every engine3d part (and the apps) use: it counts the
   /// scheduler's frames itself.
   static final instance = ImageReleaser();
 
-  final DateTime Function() _clock;
+  /// The time (tests may replace it, on [instance] too).
+  DateTime Function() clock;
 
   /// The least time between letting go of a picture and disposing it.
   Duration minAge = const Duration(seconds: 2);
@@ -59,18 +60,18 @@ class ImageReleaser {
   void releaseImage(ui.Image? image) {
     if (image == null || image.debugDisposed) return;
     final b = image.width * image.height * 4;
-    _add(_Held(image.dispose, b, _clock(), _frames));
+    _add(_Held(image.dispose, b, clock(), _frames));
   }
 
   /// Disposes [shader] later.
   void releaseShader(ui.ImageShader? shader) {
     if (shader == null) return;
-    _add(_Held(shader.dispose, 0, _clock(), _frames));
+    _add(_Held(shader.dispose, 0, clock(), _frames));
   }
 
   /// Runs [dispose] later, counting [bytes] against the budget.
   void releaseLater(void Function() dispose, {int bytes = 0}) =>
-      _add(_Held(dispose, bytes, _clock(), _frames));
+      _add(_Held(dispose, bytes, clock(), _frames));
 
   void _add(_Held h) {
     _queue.add(h);
@@ -89,7 +90,7 @@ class ImageReleaser {
   /// either over the budget or past [maxAge].
   void sweep() {
     if (_queue.isEmpty) return;
-    final now = _clock();
+    final now = clock();
     while (_queue.isNotEmpty) {
       final h = _queue.first;
       final age = now.difference(h.at);

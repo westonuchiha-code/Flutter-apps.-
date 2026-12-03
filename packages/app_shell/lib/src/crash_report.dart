@@ -83,6 +83,26 @@ class CrashReport {
     return null;
   }
 
+  /// The newest hang report's threads' top frames' modules (lower case),
+  /// one per thread with a stack: the code each thread was in when the
+  /// picture froze. A thread waiting idles in ntdll/kernelbase; one busy
+  /// inside a driver shows the driver's file here.
+  List<String> get hangTopModules {
+    if (hangReports.isEmpty) return const [];
+    final out = <String>[];
+    var top = false;
+    for (final l in const LineSplitter().convert(hangReports.last)) {
+      if (l.startsWith('thread ')) {
+        top = true;
+      } else if (top && l.trimLeft().startsWith('#')) {
+        top = false;
+        final m = RegExp(r'#\s*\d+\s+([^\s+]+)\+').firstMatch(l);
+        if (m != null) out.add(m.group(1)!.toLowerCase());
+      }
+    }
+    return out;
+  }
+
   /// The QR code's limit (version 35 at the lowest error correction: 2303
   /// bytes; less makes a code that is easier to scan off a TV).
   static const qrBytes = 2300;

@@ -201,16 +201,32 @@ abstract final class GraphicsSafety {
       'Switched to Gentle graphics after a graphics-driver crash. '
       'Change it in Settings.';
 
-  /// At start, with the last run's crash: a native crash inside a graphics
-  /// driver switches Gentle on (saved) and adds [switchedNote] to the
-  /// report's dialog. Returns whether it did.
+  /// The note when the picture froze inside the driver.
+  static const frozeNote =
+      'Switched to Gentle graphics after the graphics driver froze the '
+      'picture. Change it in Settings.';
+
+  /// At start, with the last run's report: a native crash inside a
+  /// graphics driver, or a frozen picture whose hang report has a thread
+  /// busy inside one (its top frame in the driver), switches Gentle on
+  /// (saved) and adds a note to the report's dialog. Returns whether it
+  /// did.
   static bool afterCrash(CrashReport report, [ShellServices? services]) {
     final module = report.faultingModule;
-    if (!isDriverModule(module)) return false;
+    final String why, note;
+    if (isDriverModule(module)) {
+      why = 'graphics-driver crash in $module';
+      note = switchedNote;
+    } else {
+      final busy = report.hangTopModules.where(isDriverModule);
+      if (busy.isEmpty) return false;
+      why = 'picture froze inside ${busy.first}';
+      note = frozeNote;
+    }
     if (services != null) attach(services);
     final was = gentle;
-    enableGentle('graphics-driver crash in $module');
-    if (!was) report.notes.add(switchedNote);
+    enableGentle(why);
+    if (!was) report.notes.add(note);
     return true;
   }
 
