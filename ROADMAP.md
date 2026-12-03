@@ -265,6 +265,16 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
   layout), tests ride/grind/tricks/toybox (frame-by-frame behaviour checklist).
   Plain TypeScript logic, portable to Dart/Flame or the Game Prototypes engine.
 
+## Proposed · creator also customises rides and gear (owner's idea, 2026-12-03)
+
+- ⬜ **Customisable rides.** The Character Creator also customises the character's
+  things the same way: skateboard (deck shape and graphic, grip tape, trucks,
+  wheels, stickers), bike (BMX/cruiser/road/fixie, frame finish, decals, wheels,
+  seat, grips, pegs), motor scooter (80s/90s, two-tone panels, decals,
+  pinstripes, seat, mirrors, windscreen, top box). Saved as their own Locker
+  kind and ridden or held by the character, for future games (e.g. the skate
+  game). The creator's editor is being built generic so items slot in.
+
 ## On hold · needs AI (voices or a language model)
 
 The owner won't pay a per-minute voice or AI service. These wait until voices can
