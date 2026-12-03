@@ -1,3 +1,4 @@
+import 'jewel.dart';
 import 'necklace.dart';
 
 /// One level of the torso: half width, depth to the front and to the back
@@ -229,6 +230,9 @@ class FacetHead {
     this.noseStyle,
     this.browStyle,
     this.mouthStyle,
+    this.mouthJewel,
+    this.noseJewel,
+    this.browJewel,
     this.lips,
     this.lipColor,
     this.blushStyle,
@@ -276,6 +280,10 @@ class FacetHead {
   /// `mouthStyles` and `lipStyles`; null: plain), and the lips' colour
   /// (null: a rose mixed from the blush).
   final String? mouthStyle, lips;
+
+  /// What the piercings of the mouth, nose and brow styles that have
+  /// one are made of (null: surgical steel).
+  final Jewel? mouthJewel, noseJewel, browJewel;
   final int? lipColor;
 
   /// How the cheeks blush at rest (an id of `blushStyles`; null: the

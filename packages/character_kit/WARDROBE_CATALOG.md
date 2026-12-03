@@ -248,7 +248,27 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): A2 earrings; piercings as mouth / nose / brow style variants with a material choice; material tiles (plastic, rubber, acrylic, enamel) from the owner's photo textures; A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A3, the necklace system, is built: see 2.4.)
+Queued (owner's order): piercings as mouth / nose / brow style variants with a material choice; material tiles (plastic, rubber, acrylic, enamel) from the owner's photo textures; A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+
+#### Accessories library, batch A2: earrings (**BUILT**)
+
+`wardrobe/earrings.dart` (`earringParts`), a new `ears` slot (a pair; budget 48 triangles), on the gear page (`Tex.earrings`). Sheets: `accessory_sheet_test.dart` with `NAME=A2` (close / ways / cast / bodies, and `A2_swing`: the drops on their springs as the head turns).
+
+Hoops and drops are moving parts on springs (`FacetMover` with `gear: true`: on the gear page, drawn under the hair), one a lobe, out of step with each other; huggies, studs and cuffs are fixed. Each hangs from its ear's lobe (`earLobe`: the lowest point of that head's own ear, a little behind the jaw's corner; where the ear would be on a head drawn without ears), in a plane mostly fore and aft, turned out enough to show from in front (A2b: re-anchored after the owner's note; sheets `NAME=A2b`, with back views). Long hair covers them, as it would. Colourways: one faithful at most, the rest our own (lacquered and anodised metals, odd pairings).
+
+| id | Earrings | Triangles | Moves | Status |
+|---|---|---|---|---|
+| `ear_bamboo_hoop` | Bamboo hoops (knotted cane all round) | 32 | spring | **BUILT** (A2) |
+| `ear_bamboo_triangle` | Bamboo triangle hoops | 12 | spring | **BUILT** (A2) |
+| `ear_big_hoop` | Big thin hoops (covers `face_earring_hoops`) | 40 | spring | **BUILT** (A2) |
+| `ear_huggie` | Small huggie hoops | 24 | fixed | **BUILT** (A2) |
+| `ear_drop_cassette` | Cassette tapes (label stripes, reels; no text) | 8 | spring | **BUILT** (A2) |
+| `ear_drop_cube` | Colour-tile cubes (our own two-by-two tiles) | 28 | spring | **BUILT** (A2) |
+| `ear_drop_bolt` | Lightning bolts | 18 | spring | **BUILT** (A2) |
+| `ear_drop_skate` | Roller skates (boot, star, two wheels) | 42 | spring | **BUILT** (A2) |
+| `ear_drop_peace` | Peace signs | 20 | spring | **BUILT** (A2) |
+| `ear_critter_stud` | Critter studs (our own bug-eyed little critter) | 16 | fixed | **BUILT** (A2) |
+| `ear_cuff` | Ear cuffs (two bands high on the rim) | 16 | fixed | **BUILT** (A2) |
 
 #### Accessories library, batch A3: the necklace system (**BUILT**)
 

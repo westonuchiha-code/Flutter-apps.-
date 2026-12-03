@@ -40,6 +40,10 @@ abstract final class Tex {
   /// chains' (see `wardrobe/necklaces.dart`).
   static const necklaces = TexRect(0, 16, 48, 24);
 
+  /// Earrings, on the gear page: a charm's picture over strips of metal
+  /// and bamboo (see `wardrobe/earrings.dart`).
+  static const earrings = TexRect(48, 0, 16, 32);
+
   /// Socks worn as a part of their own (a tube round the ankle).
   static const sock = TexRect(32, 104, 16, 12);
 

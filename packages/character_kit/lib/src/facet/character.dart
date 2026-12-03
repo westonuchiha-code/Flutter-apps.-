@@ -75,16 +75,22 @@ class FacetModel {
 
   /// Every moving part in one piece, at rest (for exports, which have
   /// them standing still); null if there are none.
-  FacetMesh? get moversAtRest {
-    if (movers.isEmpty) return null;
-    final b = FacetBuilder(Tex.page.toDouble());
+  FacetMesh? get moversAtRest => _atRest(false);
+
+  /// The same, for the moving parts on the gear page (earrings).
+  FacetMesh? get gearMoversAtRest => _atRest(true);
+
+  FacetMesh? _atRest(bool gear) {
+    final size = (gear ? Tex.gearPage : Tex.page).toDouble();
+    final b = FacetBuilder(size);
     for (final (m, _) in movers) {
-      final own = FacetBuilder(Tex.page.toDouble());
+      if (m.gear != gear) continue;
+      final own = FacetBuilder(size);
       m.build(own);
       own.follow(Wt(m.joint));
       b.addAll(own);
     }
-    return b.build();
+    return b.triangleCount == 0 ? null : b.build();
   }
 
   int get triangleCount =>
@@ -143,7 +149,9 @@ class FacetModel {
       [
         for (final m in FacetParts.moversOf(spec))
           () {
-            final b = FacetBuilder(Tex.page.toDouble());
+            final b = FacetBuilder(
+              (m.gear ? Tex.gearPage : Tex.page).toDouble(),
+            );
             m.build(b);
             return (m, b.build());
           }(),
@@ -501,8 +509,9 @@ Future<FacetCharacter> instantiateFacet(
         indices: fm.mesh.indices,
         colors: lit ? null : fm.mesh.colors,
       ),
-      material: surfaces['acc'],
-      depthBias: 0.05 * k,
+      material: surfaces[m.gear ? 'gear' : 'acc'],
+      // (Earrings hang under the hair; a hat's parts stand over it.)
+      depthBias: (m.gear ? 0.025 : 0.05) * k,
       position: m.pivot - at[facetJoints[m.joint]]!,
     );
     parent.add(node);

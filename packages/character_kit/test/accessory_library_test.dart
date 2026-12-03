@@ -404,4 +404,144 @@ void main() {
       }
     });
   });
+
+  group('earrings', () {
+    test('are registered, in budget, on every body, with bold colourways', () {
+      expect(earringParts.length, 11);
+      for (final p in earringParts) {
+        expect(FacetParts.find(PartSlot.ears, p.id), same(p));
+        expect(p.gear, isTrue);
+        expect(p.colorways.length, greaterThanOrEqualTo(4), reason: p.id);
+        for (final base in [...facetBaseDesigns, CharacterDesign.random(3)]) {
+          for (var w = 0; w < p.colorways.length; w++) {
+            final d = _wear(base, p, w);
+            expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+            final n = FacetParts.spent(d.toSpec())[PartSlot.ears]!;
+            expect(n, inInclusiveRange(8, p.budget!), reason: p.id);
+          }
+        }
+        final pages = {
+          for (var w = 0; w < p.colorways.length; w++)
+            FacetModel.build(_wear(junoDesign, p, w).toSpec()).gearPage!.join(),
+        };
+        expect(pages.length, p.colorways.length, reason: p.id);
+      }
+    });
+
+    test('hang at the lobes: the body and its page stay as they were', () {
+      final plain = FacetModel.build(junoDesign.toSpec());
+      for (final base in facetBaseDesigns) {
+        final s = base.toSpec();
+        for (final side in [1.0, -1.0]) {
+          final lobe = earLobe(s, side);
+          expect(lobe.x * side, greaterThan(0.6 * headOutline(s, 0.46).$1));
+          expect(lobe.y, lessThan(s.chinY + s.head.eyeY * s.head.height));
+          expect(lobe.y, greaterThan(s.chinY + 0.2 * s.head.height));
+        }
+      }
+      for (final p in earringParts) {
+        final m = FacetModel.build(_wear(junoDesign, p).toSpec());
+        expect(m.bodyPage, plain.bodyPage, reason: p.id);
+        for (final part in plain.parts.keys) {
+          expect(
+            m.parts[part]!.mesh.positions,
+            plain.parts[part]!.mesh.positions,
+          );
+        }
+        final s = m.spec;
+        final meshes = [?m.parts['gear'], for (final (_, fm) in m.movers) fm];
+        expect(meshes, isNotEmpty);
+        for (final fm in meshes) {
+          final q = fm.mesh.positions;
+          for (var i = 0; i < q.length; i += 3) {
+            // Beside the head, between the crown and the shoulders.
+            expect(q[i].abs(), greaterThan(0.5 * headOutline(s, 0.46).$1));
+            expect(q[i + 1], inInclusiveRange(s.chinY - 0.02, s.height));
+          }
+        }
+      }
+    });
+
+    test(
+      'hoops and drops swing on springs; studs and cuffs are fixed',
+      () async {
+        const fixed = {'ear_huggie', 'ear_critter_stud', 'ear_cuff'};
+        for (final p in earringParts) {
+          final s = _wear(junoDesign, p).toSpec();
+          final movers = FacetParts.moversOf(s);
+          if (fixed.contains(p.id)) {
+            expect(movers, isEmpty, reason: p.id);
+            continue;
+          }
+          expect(movers.length, 2, reason: p.id);
+          for (final m in movers) {
+            expect(m.kind, MoverKind.spring);
+            expect(m.gear, isTrue);
+            expect(m.joint, FJ.head);
+            expect(m.axis.y, -1);
+            expect(m.length, greaterThan(0.02));
+          }
+          expect(movers[0].phase, isNot(movers[1].phase));
+        }
+        final c = await buildFacet(
+          _wear(junoDesign, earringParts.first).toSpec(),
+        );
+        final nodes = <Node>[];
+        c.root.visit(Matrix4.identity(), (n, _) {
+          if (n.name.startsWith('move:earring')) nodes.add(n);
+        });
+        expect(nodes.length, 2);
+        final gear = c.root.children.firstWhere((x) => x.name == 'skin:hair');
+        expect(nodes.first.depthBias, lessThan(gear.depthBias));
+        // The head whips round: the hoops lag behind, then settle.
+        c.animate(0);
+        var most = 0.0;
+        for (var i = 1; i <= 120; i++) {
+          final t = i / 60;
+          c.joints['head']!.rotation = Quaternion.axisAngle(
+            Vector3(0, 1, 0),
+            t < 0.2 ? t * 5 : 1,
+          );
+          c.animate(t);
+          final q = nodes.first.rotation;
+          most = math.max(most, 1 - q.w.abs());
+        }
+        expect(most, greaterThan(0.001));
+        for (var i = 121; i <= 900; i++) {
+          c.animate(i / 60);
+        }
+        expect(1 - nodes.first.rotation.w.abs(), lessThan(most));
+        c.dispose();
+      },
+    );
+
+    test('go with glasses and necklaces, through JSON and .glb', () async {
+      final d = _wear(
+        _wear(keiDesign, glassesParts[3]),
+        earringParts[6],
+        1,
+      ).copyWith(necklaces: const [Necklace(pendant: 'peace')]);
+      expect(d.validate(), isEmpty);
+      final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+      expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+      final model = FacetModel.build(back.toSpec());
+      expect(model.gearMoversAtRest!.mesh.triangleCount, greaterThan(8));
+      expect(model.moversAtRest, isNull);
+      final glb = exportFacetGlbInfo(model);
+      final loaded = await loadGltfModel(glb.bytes, name: 'x');
+      var tris = 0;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        tris += n.mesh?.triangleCount ?? 0;
+      });
+      expect(tris, model.triangleCount);
+      // A hat's moving parts stay on the body page.
+      final hat = FacetModel.build(
+        junoDesign
+            .copyWith(accessories: {PartSlot.head: 'hat_propeller_beanie'})
+            .toSpec(),
+      );
+      expect(hat.moversAtRest, isNotNull);
+      expect(hat.gearMoversAtRest, isNull);
+    });
+  });
 }

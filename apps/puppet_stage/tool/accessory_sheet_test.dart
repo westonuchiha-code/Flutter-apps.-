@@ -131,6 +131,16 @@ final _batches = <String, _Batch>{
     items: [for (final p in glassesParts) p.id],
     view: 'head',
   ),
+  'A2': (
+    slot: PartSlot.ears,
+    items: [for (final p in earringParts) p.id],
+    view: 'ear',
+  ),
+  'A2b': (
+    slot: PartSlot.ears,
+    items: [for (final p in earringParts) p.id],
+    view: 'ear',
+  ),
   'A3': (
     slot: PartSlot.neck,
     items: [
@@ -454,6 +464,7 @@ void main() {
     final ps1Close = FacetLook.ps1.render.copyWith(lowRes: 110, fog: false);
 
     (Vector3, double) view(FacetSpec s) => switch (batch.view) {
+      'ear' => (Vector3(0, s.chinY + s.head.height * 0.42, 0), 0.8),
       'chest' => (Vector3(0, s.chestY + 0.02 * s.height, 0), 0.72),
       _ => (Vector3(0, s.chinY + s.head.height * 0.5, 0), 0.95),
     };
@@ -463,21 +474,76 @@ void main() {
     }
 
     if (name == 'A3') await _necklaceSheets(out, r, cleanO, ps1Close);
+    // (Earrings: on a Juno whose hair shows her ears.)
+    final closeBase = batch.view == 'ear'
+        ? junoDesign.copyWith(
+            hair: 'highPonytail',
+            face: FaceDesign.fromJson({
+              ...junoDesign.face.toJson(),
+              'ears': true,
+            }),
+          )
+        : junoDesign;
+    if (batch.view == 'ear') {
+      // The drops on their springs: the head shakes, a frame a column.
+      const frames = 8;
+      final ids = [
+        for (final p in earringParts)
+          if (p.movers != null) p.id,
+      ];
+      final s = _Sheet(
+        frames,
+        ids.length,
+        200,
+        200,
+        'A2 on their springs: the head turns and tips, every 1/8 s (clean)',
+      );
+      for (final (row, id) in ids.indexed) {
+        final d = _wear(closeBase, batch.slot, id, row % 3);
+        final c = await make(d, FacetLook.clean);
+        final (target, dist) = view(d.toSpec());
+        _aPose(c);
+        var t = 0.0;
+        for (var f = 0; f < frames; f++) {
+          for (var k = 0; k < 15; k++) {
+            t += 1 / 120;
+            c.joints['head']!.rotation = euler(
+              0,
+              28 * math.sin(2 * math.pi * 1.1 * t),
+              10 * math.sin(2 * math.pi * 0.8 * t),
+            );
+            c.animate(t);
+          }
+          s.cell(
+            r,
+            c.root,
+            f,
+            row,
+            target,
+            dist,
+            cleanO,
+            label: f == 0 ? FacetParts.find(batch.slot, id)!.label : null,
+          );
+        }
+        c.dispose();
+      }
+      await s.save('$out/${name}_swing.png');
+    }
 
     // Close up on Juno.
     {
       final s = _Sheet(
-        5,
+        batch.view == 'ear' ? 7 : 5,
         batch.items.length,
         250,
         250,
         '$name close up on Juno: ${[for (final id in batch.items) () {
-            final sp = _wear(junoDesign, batch.slot, id).toSpec();
+            final sp = _wear(closeBase, batch.slot, id).toSpec();
             return '${FacetParts.spent(sp)[batch.slot]}';
           }()].join(', ')} triangles',
       );
       for (final (row, id) in batch.items.indexed) {
-        final d = _wear(junoDesign, batch.slot, id);
+        final d = _wear(closeBase, batch.slot, id);
         final clean = await make(d, FacetLook.clean);
         final ps1 = await make(d, FacetLook.ps1);
         final (target, dist) = view(d.toSpec());
@@ -488,6 +554,10 @@ void main() {
           (2, 90.0, clean, cleanO, 'side'),
           (3, 35.0, ps1, ps1Close, '3/4, PS1'),
           (4, 0.0, ps1, ps1Close, 'front, PS1'),
+          if (batch.view == 'ear') ...[
+            (5, 180.0, clean, cleanO, 'back'),
+            (6, 140.0, clean, cleanO, 'from behind'),
+          ],
         ]) {
           _aPose(c);
           _turn(c, turn);
@@ -515,7 +585,7 @@ void main() {
       for (final (row, id) in batch.items.indexed) {
         final part = FacetParts.find(batch.slot, id)!;
         for (final (col, way) in part.colorways.indexed) {
-          final d = _wear(junoDesign, batch.slot, id, col);
+          final d = _wear(closeBase, batch.slot, id, col);
           final c = await make(d, FacetLook.ps1);
           final (target, dist) = view(d.toSpec());
           _aPose(c);
@@ -529,29 +599,56 @@ void main() {
 
     // On the others; under hats; with other hair and eyes.
     {
-      final cast = <(String, CharacterDesign)>[
-        ('Kei', keiDesign),
-        ('Bo', boDesign),
-        (
-          'Juno, bucket hat',
-          junoDesign.copyWith(accessories: {PartSlot.head: 'hat_bucket_soft'}),
-        ),
-        (
-          'Kei, snapback',
-          keiDesign.copyWith(accessories: {PartSlot.head: 'hat_snapback_flat'}),
-        ),
-        ('Juno, afro', junoDesign.copyWith(hair: 'afro')),
-        ('Juno, hime cut', junoDesign.copyWith(hair: 'himeCut')),
-        ('Kei, 80s mane', keiDesign.copyWith(hair: 'mane80s')),
-        (
-          'Juno, sharp eyes',
-          junoDesign.copyWith(face: _eyes(junoDesign.face, 'sharp')),
-        ),
-        (
-          'Bo, round eyes',
-          boDesign.copyWith(face: _eyes(boDesign.face, 'round')),
-        ),
-      ];
+      FaceDesign eared(CharacterDesign d) =>
+          FaceDesign.fromJson({...d.face.toJson(), 'ears': true});
+      final deep = junoDesign.copyWith(
+        hair: 'buzzCut',
+        face: eared(junoDesign),
+        colors: {
+          ...junoDesign.colors,
+          ColorChannel.skin: 0xFF5E3A24,
+          ColorChannel.skinShade: 0xFF452818,
+        },
+      );
+      final cast = batch.view == 'ear'
+          ? <(String, CharacterDesign)>[
+              ('Juno, her bob over the ears', junoDesign),
+              ('Kei', keiDesign),
+              ('Bo', boDesign),
+              ('Deep skin, buzz cut', deep),
+              ('Kei, slicked back', keiDesign.copyWith(hair: 'slickedBack')),
+              ('Juno, hime cut', junoDesign.copyWith(hair: 'himeCut')),
+              ('Bo, mullet', boDesign.copyWith(hair: 'mullet')),
+              ('Random 3', CharacterDesign.random(3)),
+              ('Random 8', CharacterDesign.random(8)),
+            ]
+          : <(String, CharacterDesign)>[
+              ('Kei', keiDesign),
+              ('Bo', boDesign),
+              (
+                'Juno, bucket hat',
+                junoDesign.copyWith(
+                  accessories: {PartSlot.head: 'hat_bucket_soft'},
+                ),
+              ),
+              (
+                'Kei, snapback',
+                keiDesign.copyWith(
+                  accessories: {PartSlot.head: 'hat_snapback_flat'},
+                ),
+              ),
+              ('Juno, afro', junoDesign.copyWith(hair: 'afro')),
+              ('Juno, hime cut', junoDesign.copyWith(hair: 'himeCut')),
+              ('Kei, 80s mane', keiDesign.copyWith(hair: 'mane80s')),
+              (
+                'Juno, sharp eyes',
+                junoDesign.copyWith(face: _eyes(junoDesign.face, 'sharp')),
+              ),
+              (
+                'Bo, round eyes',
+                boDesign.copyWith(face: _eyes(boDesign.face, 'round')),
+              ),
+            ];
       final s = _Sheet(
         cast.length,
         batch.items.length,

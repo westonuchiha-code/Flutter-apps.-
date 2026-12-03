@@ -1980,3 +1980,8 @@ const faceEyeParts = <EyePart>[
   ),
   EyePart(id: 'catEye', label: 'Cat eyes', style: EyeStyle.sharp, paint: _cat),
 ];
+
+/// The nose, brow and mouth styles without a piercing.
+List<FaceFeature> get plainNoseStyles => noseStyles;
+List<FaceFeature> get plainBrowStyles => browStyles;
+List<FaceFeature> get plainMouthStyles => mouthStyles;
