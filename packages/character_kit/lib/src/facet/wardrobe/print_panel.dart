@@ -72,13 +72,18 @@ class PrintArt {
   }
 
   /// The colour of palette entry [i] on cloth of the colour [ground].
-  int colorOn(int i, int ground) => switch (roles.codeUnitAt(i)) {
-    0x63 => ground,
-    0x64 => shadeColor(ground, 0.78),
-    0x6C => mixColor(ground, 0xFFFFFFFF, 0.3),
-    0x6B => _pale(ground) ? 0xFF16182C : palette[i],
-    _ => palette[i],
-  };
+  /// An all-over tile's `accent` and `under` inks take the garment's
+  /// [accent] and [under] where it gives them.
+  int colorOn(int i, int ground, {int? accent, int? under}) =>
+      switch (roles.codeUnitAt(i)) {
+        0x61 => accent ?? palette[i],
+        0x75 => under ?? palette[i],
+        0x63 => ground,
+        0x64 => shadeColor(ground, 0.78),
+        0x6C => mixColor(ground, 0xFFFFFFFF, 0.3),
+        0x6B => _pale(ground) ? 0xFF16182C : palette[i],
+        _ => palette[i],
+      };
 }
 
 bool _pale(int c) =>
@@ -249,7 +254,8 @@ List<String> get allOverIds => [
 /// is no seam; writing reads the right way round. On the chest that
 /// leaves about ten texels across at PS1 size: motifs become blots
 /// there, as a busy print does at that distance. On the arm's picture
-/// one tile goes round the sleeve.
+/// one tile goes round the sleeve. A tile's `accent` and `under` inks take
+/// [accent] and [under] if given (a knit's other yarns).
 bool paintAllOver(
   Painter p,
   FacetSpec s,
@@ -257,6 +263,8 @@ bool paintAllOver(
   double y1,
   int ground, {
   bool torso = false,
+  int? accent,
+  int? under,
 }) {
   final art = allOverArtOf(s);
   if (art == null) return false;
@@ -289,7 +297,7 @@ bool paintAllOver(
         best = c;
       }
     });
-    return art.colorOn(best, ground);
+    return art.colorOn(best, ground, accent: accent, under: under);
   });
   return true;
 }

@@ -299,6 +299,21 @@ const _sheets = <String, List<_Look>>{
     ('bo', 'knit_dragon_crest_mint', null, null, 0, ''),
     ('juno', 'knit_dragon_crest_black', null, null, 0, ''),
   ],
+  // Batch 18: the knitted all-over patterns.
+  'knittiles': [
+    ('juno', 'knit_patchwork_ridge', null, null, 0, ''),
+    ('kei', 'knit_shard_intarsia', null, null, 0, ''),
+    ('bo', 'knit_diamond_grey', null, null, 0, ''),
+    ('juno', 'knit_diamond_bubblegum', null, null, 0, ''),
+    ('kei', 'knit_fairisle_southwest', null, null, 0, ''),
+  ],
+  'knittiles2': [
+    ('bo', 'knit_fairisle_sherbet', null, null, 0, ''),
+    ('juno', 'knit_jacquard_drift', null, null, 0, ''),
+    ('kei', 'knit_chevron_mono', null, null, 0, ''),
+    ('bo', 'knit_chevron_acid', null, null, 0, ''),
+    ('juno', 'knit_burst', null, null, 0, ''),
+  ],
   // Batch 16: the oversized tee look (pocket patch, bucket hat, mask).
   'whitetee': [
     ('juno', 'look_white_tee_bucket', null, null, 0, ''),

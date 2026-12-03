@@ -72,6 +72,13 @@ void main() {
         'knit_knight_beat',
         'knit_dragon_crest',
         'pocket_patch_mark',
+        'knit_patchwork_ridge',
+        'knit_shard_intarsia',
+        'knit_diamond_grey',
+        'knit_fairisle_southwest',
+        'knit_jacquard_drift',
+        'knit_chevron_mono',
+        'knit_burst',
         'parody_cluckle_fudge',
         'parody_starbugs',
         'parody_spotifly',
@@ -167,6 +174,8 @@ void main() {
             'cloth_dark',
             'cloth_light',
             'contrast',
+            'accent',
+            'under',
           ], contains(i.role));
         }
       });

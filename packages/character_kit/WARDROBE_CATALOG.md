@@ -810,7 +810,7 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - The stitches are painted: the Fabric Lab has a rib tile but no plain-knit tile yet (`rib_navy` only), so there is no photo or redraw finish for the body.
 - `knit_knight_beat` (`tool/prints/lib/src/designs/tees_q.dart`): a stitch a dot (the clean version is the same grid as the PS1 one): a knight in a bucket helm with red headphones over it, arms up in a Y with a drumstick in each fist, a sun with rays behind him, PRAISE / THE BEAT under him. Our own knight and words (the reference is a game's knight and its slogan). Outfits `knit_praise_the_beat`, `knit_praise_the_beat_cobalt`.
 - `knit_dragon_crest`: a cream-edged shield with our own dragon's face head on (cream horns, heavy brows, gold slit eyes, a green snout, two fangs), a snowflake each side. Outfits `knit_dragon_crest_mint`, `knit_dragon_crest_black`.
-- The seven knit tile patterns planned above (patchwork ridge, shard intarsia, diamond grey, fair isle, jacquard drift, chevron, burst) are still to do; this garment and its band painter are the base for them.
+- (Built in batch 18: the seven knit tile patterns.)
 
 ### The oversized tee look: pocket patch, embroidered bucket hat, face mask (batch 16, built)
 
@@ -838,6 +838,23 @@ Seven shoes from one last (`wardrobe/skate_shoes.dart`: a `_Cut` per shoe says h
 
 - Outfits `skate_puffy_jeans` and `track_heel_wheels`.
 - Limits: both shoes of a pair share one mirrored picture, so the mark is on the inside as well as the outside; the grind plate's arch is a notch three facets wide (no curve); the wheel does not turn; the checkerboard is the mid-top's own trim, not an option on the others yet.
+
+### Knitted all-over patterns (batch 18, built)
+
+Seven tiles for `knit_crewneck_chunky` (`tool/prints/lib/src/designs/tees_s.dart`; kind `tile`, 32 x 32, a stitch to a dot, no seam either way). Worn as the design's `allOver`: the pattern is knitted through the body and sleeves in place of the two bands, under the stitch texture, with the collar, cuffs and hem ribs kept plain; a chest print still goes over it. Two new ink roles, `accent` and `under`, take the sweater's own second and third colours (their own colours on a tee, which gives none), so the ground is the `top` colour and every colourway of the sweater recolours the whole pattern. Shapes are kept big because the flat chest has about ten PS1 texels across.
+
+| Id | Pattern | Yarns besides the ground |
+|---|---|---|
+| `knit_patchwork_ridge` | Panels that do not line up, each its own pattern (ridged stripes, blobs, waves, upright ridges, checks), dark seams | accent, under, pink, teal, yellow, orange, navy, violet |
+| `knit_shard_intarsia` | Two sets of uneven diagonal bands crossing, cream slivers, thin dark lines | accent, under, cream, ink |
+| `knit_diamond_grey` | Marled ground (flecked darker and lighter), a big diamond with a small one inside and a dark line round it, little diamonds at the corners | accent, under, flecks of the ground's own tones, ink |
+| `knit_fairisle_southwest` | Stacked bands: stepped diamonds with cream hearts on a dark band, a fat zigzag, a band of crosses, a row of dots | accent, under, cream, navy |
+| `knit_jacquard_drift` | Large soft shapes drifting like camouflage, tweedy fleck | accent, under, a darker and a lighter tone of the ground |
+| `knit_chevron_mono` | Nested chevrons four stitches deep, flecked yarn | accent, flecks |
+| `knit_burst` | Eight-rayed starbursts with a bright heart and sparks past the tips, smaller bursts where tiles meet | accent, under, pink sparks |
+
+- Outfits: `knit_patchwork_ridge` (cherry), `knit_shard_intarsia` (cobalt, lemon, hot pink), `knit_diamond_grey` (the faithful grey) and `knit_diamond_bubblegum`, `knit_fairisle_southwest` (navy, rust, teal: the faithful one) and `knit_fairisle_sherbet` (lilac, tangerine, mint), `knit_jacquard_drift` (moss, tangerine, plum), `knit_chevron_mono` (black and bone: the faithful one) and `knit_chevron_acid` (violet and lime), `knit_burst` (grape, cream, gold).
+- Limits: at PS1 size on a wide chest (Bo) the chevrons break into steps and checks, and the fair isle's small crosses and dots merge; the sleeves take one tile round, so their pattern is finer than the body's and does not meet it at the shoulder seam.
 
 ### Queue (from the later references; all our own, none built)
 

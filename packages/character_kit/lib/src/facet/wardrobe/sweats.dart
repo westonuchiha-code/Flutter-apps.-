@@ -640,6 +640,21 @@ void _knitTorso(Painter p, FacetSpec s) {
     c.accent,
     c.accentShade,
     cloth: (hem, chest) {
+      // An all-over pattern is knitted through the whole body, in the
+      // sweater's own three yarns, in place of the bands.
+      if (paintAllOver(
+        p,
+        s,
+        4.4,
+        hem - _rib,
+        c.top,
+        torso: true,
+        accent: c.accent,
+        under: c.under,
+      )) {
+        _stitches(p, 0, hem, c.topShade, light);
+        return;
+      }
       _stitches(p, 0, hem, c.topShade, light);
       // Bands: a zigzag yoke under the collar, diamonds above the rib.
       _band(p, s, 5, 10.5, c.under, c.accent, torso: true);
@@ -683,6 +698,18 @@ void _knitArm(Painter p, FacetSpec s) {
     c.accent,
     c.accentShade,
     cloth: (cuff) {
+      if (paintAllOver(
+        p,
+        s,
+        0,
+        cuff,
+        c.top,
+        accent: c.accent,
+        under: c.under,
+      )) {
+        _stitches(p, 0, cuff, c.topShade, light);
+        return;
+      }
       _stitches(p, 0, cuff, c.topShade, light);
       _band(p, s, 7, 12.5, c.under, c.accent, torso: false);
       _band(

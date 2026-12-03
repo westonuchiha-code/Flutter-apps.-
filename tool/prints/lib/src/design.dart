@@ -13,6 +13,9 @@ import 'pen.dart';
 ///  cloth_light  the garment colour, lighter (a highlight on the cloth)
 ///  contrast     its own colour on dark cloth, a dark ink on pale cloth
 ///               (white jersey letters that must show on a white jersey)
+///  accent       the garment's accent colour (all-over tiles; its own
+///               colour where a garment gives none)
+///  under        the garment's third colour, likewise
 class Ink {
   const Ink(this.name, this.rgb, [this.role = 'ink']);
   final String name;

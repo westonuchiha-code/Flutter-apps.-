@@ -1793,6 +1793,62 @@ void sweatsTests() {
     );
   });
 
+  test('knit tiles: seven patterns knitted through the chunky knit', () {
+    const tiles = [
+      'knit_patchwork_ridge',
+      'knit_shard_intarsia',
+      'knit_diamond_grey',
+      'knit_fairisle_southwest',
+      'knit_jacquard_drift',
+      'knit_chevron_mono',
+      'knit_burst',
+    ];
+    expect(allOverIds, containsAll(tiles));
+    final plain = wardrobeOutfit('knit_praise_the_beat')!
+        .on(junoDesign)
+        .copyWith(print: null);
+    final bare = FacetModel.build(plain.toSpec());
+    final pages = <String>{};
+    for (final id in tiles) {
+      final o = wardrobeOutfit(id)!;
+      expect(o.top, 'knit_crewneck_chunky');
+      expect(o.allOver, id);
+      for (final base in facetBaseDesigns) {
+        expect(o.on(base).validate(), isEmpty, reason: id);
+      }
+      // The pattern is on the picture, not the mesh.
+      final d = plain.copyWith(allOver: id);
+      final m = FacetModel.build(d.toSpec());
+      expect(m.bodyPage, isNot(bare.bodyPage), reason: id);
+      expect(m.triangleCount, bare.triangleCount, reason: id);
+      pages.add(m.bodyPage.join(','));
+      // Its yarns are the sweater's own: another accent or third colour
+      // recolours it (the chevron has two yarns: no third).
+      for (final ch in [ColorChannel.accent, ColorChannel.under]) {
+        if (id == 'knit_chevron_mono' && ch == ColorChannel.under) continue;
+        final other = d.copyWith(colors: {...d.colors, ch: 0xFF00FF7F});
+        final a = FacetModel.build(other.toSpec()).bodyPage;
+        final b = FacetModel.build(
+          plain.copyWith(colors: {...plain.colors, ch: 0xFF00FF7F}).toSpec(),
+        ).bodyPage;
+        var changed = 0, plainChanged = 0;
+        for (var i = 0; i < a.length; i++) {
+          if (a[i] != m.bodyPage[i]) changed++;
+          if (b[i] != bare.bodyPage[i]) plainChanged++;
+        }
+        expect(changed, greaterThan(40), reason: '$id $ch');
+        expect(plainChanged, greaterThan(0));
+      }
+    }
+    expect(pages, hasLength(tiles.length));
+    // A tile's accent and under inks keep their own colours on a tee.
+    final art = printArt('knit_burst')!;
+    expect(art.roles, contains('a'));
+    final i = art.roles.indexOf('a');
+    expect(art.colorOn(i, 0xFF000000), art.palette[i]);
+    expect(art.colorOn(i, 0xFF000000, accent: 0xFF123456), 0xFF123456);
+  });
+
   test('all-over prints: a tile over the torso and the sleeves', () {
     expect(allOverIds, containsAll(['bug_swarm_tile', 'ball_game_tile']));
     for (final id in allOverIds) {
