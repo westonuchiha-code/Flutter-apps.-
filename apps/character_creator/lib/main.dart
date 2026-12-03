@@ -12,6 +12,19 @@ const menuSoundsSetting = BoolSetting(
   defaultValue: true,
 );
 
+const musicSetting = BoolSetting(
+  key: 'menuMusic',
+  title: 'Menu music',
+  defaultValue: true,
+);
+
+const musicVolumeSetting = SliderSetting(
+  key: 'menuMusicVolume',
+  title: 'Music volume',
+  defaultValue: 0.6,
+  divisions: 10,
+);
+
 const appConfig = AppShellConfig(
   id: 'character_creator',
   name: 'Character Creator',
@@ -21,7 +34,7 @@ const appConfig = AppShellConfig(
       'a live 3D preview, saved to the Asset Locker for the other apps.',
   accent: Color(0xFFFF7A1A),
   defaultThemeMode: ThemeMode.dark,
-  settings: [menuSoundsSetting],
+  settings: [menuSoundsSetting, musicSetting, musicVolumeSetting],
 );
 
 void main() => runShellApp(appConfig, (_) => const CreatorApp());
@@ -41,10 +54,31 @@ class CreatorApp extends StatefulWidget {
   State<CreatorApp> createState() => _CreatorAppState();
 }
 
-class _CreatorAppState extends State<CreatorApp> {
+class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
   late final ModelFactory factory = widget.factory ?? ModelFactory();
   late final ThumbCache thumbs = widget.thumbs ?? ThumbCache(factory);
   Sfx? _sfx;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sfx?.setMusic(false, 0);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The menu loop stops while the app is in the background.
+    _sfx?.setPaused(
+      state == AppLifecycleState.paused || state == AppLifecycleState.hidden,
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -52,6 +86,10 @@ class _CreatorAppState extends State<CreatorApp> {
     final settings = Shell.of(context).settings;
     _sfx ??= widget.sfx ?? Sfx();
     _sfx!.enabled = settings.get(menuSoundsSetting);
+    _sfx!.setMusic(
+      settings.get(musicSetting),
+      settings.get(musicVolumeSetting),
+    );
   }
 
   @override
