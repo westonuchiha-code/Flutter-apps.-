@@ -100,6 +100,7 @@ void main() {
   final extras = categories.indexWhere((c) => c.id == 'extras');
   final jewels = categories.indexWhere((c) => c.id == 'jewels');
   final prints = categories.indexWhere((c) => c.id == 'prints');
+  final moves = categories.indexWhere((c) => c.id == 'moves');
   // What each Extras shot puts on first (so its colours show).
   const taps = {
     'hats': ['Bucket hat'],
@@ -193,12 +194,12 @@ void main() {
     ('phone_mood', phone, 2, 8),
     ('land_mood', land, 2, 8),
     // Moves and poses (the last category).
-    ('desk_moves', desk, 7, 0),
-    ('desk_pose', desk, 7, 1),
-    ('retroid_moves', retroid, 7, 0),
-    ('retroid_pose', retroid, 7, 1),
-    ('phone_moves', phone, 7, 0),
-    ('phone_pose', phone, 7, 1),
+    ('desk_moves', desk, moves, 0),
+    ('desk_pose', desk, moves, 1),
+    ('retroid_moves', retroid, moves, 0),
+    ('retroid_pose', retroid, moves, 1),
+    ('phone_moves', phone, moves, 0),
+    ('phone_pose', phone, moves, 1),
     for (final (size, screen) in [
       ('desk', desk),
       ('retroid', retroid),
