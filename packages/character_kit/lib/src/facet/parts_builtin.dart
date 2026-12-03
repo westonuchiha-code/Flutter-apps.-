@@ -6,6 +6,7 @@ import 'paint.dart';
 import 'parts.dart';
 import 'presets.dart';
 import 'spec.dart';
+import 'wardrobe/earrings.dart';
 import 'wardrobe/glasses.dart';
 import 'wardrobe/necklaces.dart';
 import 'wardrobe/wardrobe.dart';
@@ -390,6 +391,7 @@ final List<FacetPart> builtinParts = [
   const SockPart(id: 'plain', label: 'As the bottom wears them'),
   ...wardrobeParts,
   ...glassesParts,
+  ...earringParts,
   ...necklaceParts,
 ];
 

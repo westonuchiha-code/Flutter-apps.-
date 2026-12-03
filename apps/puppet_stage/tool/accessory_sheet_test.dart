@@ -131,6 +131,11 @@ final _batches = <String, _Batch>{
     items: [for (final p in glassesParts) p.id],
     view: 'head',
   ),
+  'A2': (
+    slot: PartSlot.ears,
+    items: [for (final p in earringParts) p.id],
+    view: 'ear',
+  ),
   'A3': (
     slot: PartSlot.neck,
     items: [
@@ -454,6 +459,7 @@ void main() {
     final ps1Close = FacetLook.ps1.render.copyWith(lowRes: 110, fog: false);
 
     (Vector3, double) view(FacetSpec s) => switch (batch.view) {
+      'ear' => (Vector3(0, s.chinY + s.head.height * 0.42, 0), 0.8),
       'chest' => (Vector3(0, s.chestY + 0.02 * s.height, 0), 0.72),
       _ => (Vector3(0, s.chinY + s.head.height * 0.5, 0), 0.95),
     };
@@ -463,6 +469,55 @@ void main() {
     }
 
     if (name == 'A3') await _necklaceSheets(out, r, cleanO, ps1Close);
+    // (Earrings: on a Juno whose hair shows her ears.)
+    final closeBase = batch.view == 'ear'
+        ? junoDesign.copyWith(hair: 'highPonytail')
+        : junoDesign;
+    if (name == 'A2') {
+      // The drops on their springs: the head shakes, a frame a column.
+      const frames = 8;
+      final ids = [
+        for (final p in earringParts)
+          if (p.movers != null) p.id,
+      ];
+      final s = _Sheet(
+        frames,
+        ids.length,
+        200,
+        200,
+        'A2 on their springs: the head turns and tips, every 1/8 s (clean)',
+      );
+      for (final (row, id) in ids.indexed) {
+        final d = _wear(closeBase, batch.slot, id, row % 3);
+        final c = await make(d, FacetLook.clean);
+        final (target, dist) = view(d.toSpec());
+        _aPose(c);
+        var t = 0.0;
+        for (var f = 0; f < frames; f++) {
+          for (var k = 0; k < 15; k++) {
+            t += 1 / 120;
+            c.joints['head']!.rotation = euler(
+              0,
+              28 * math.sin(2 * math.pi * 1.1 * t),
+              10 * math.sin(2 * math.pi * 0.8 * t),
+            );
+            c.animate(t);
+          }
+          s.cell(
+            r,
+            c.root,
+            f,
+            row,
+            target,
+            dist,
+            cleanO,
+            label: f == 0 ? FacetParts.find(batch.slot, id)!.label : null,
+          );
+        }
+        c.dispose();
+      }
+      await s.save('$out/A2_swing.png');
+    }
 
     // Close up on Juno.
     {
@@ -472,12 +527,12 @@ void main() {
         250,
         250,
         '$name close up on Juno: ${[for (final id in batch.items) () {
-            final sp = _wear(junoDesign, batch.slot, id).toSpec();
+            final sp = _wear(closeBase, batch.slot, id).toSpec();
             return '${FacetParts.spent(sp)[batch.slot]}';
           }()].join(', ')} triangles',
       );
       for (final (row, id) in batch.items.indexed) {
-        final d = _wear(junoDesign, batch.slot, id);
+        final d = _wear(closeBase, batch.slot, id);
         final clean = await make(d, FacetLook.clean);
         final ps1 = await make(d, FacetLook.ps1);
         final (target, dist) = view(d.toSpec());
@@ -515,7 +570,7 @@ void main() {
       for (final (row, id) in batch.items.indexed) {
         final part = FacetParts.find(batch.slot, id)!;
         for (final (col, way) in part.colorways.indexed) {
-          final d = _wear(junoDesign, batch.slot, id, col);
+          final d = _wear(closeBase, batch.slot, id, col);
           final c = await make(d, FacetLook.ps1);
           final (target, dist) = view(d.toSpec());
           _aPose(c);

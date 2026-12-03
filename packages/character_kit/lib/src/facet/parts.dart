@@ -27,9 +27,10 @@ enum PartSlot {
   neck,
   wrists,
   back,
-  held;
+  held,
+  ears;
 
-  static const accessories = [head, face, neck, wrists, back, held];
+  static const accessories = [head, face, ears, neck, wrists, back, held];
 }
 
 /// The colours a character is painted from, by name (the fields of
@@ -66,9 +67,14 @@ abstract final class ColorChannel {
   /// A necklace set's second metal (a pendant's, another layer's).
   static const pendant = 'pendant';
 
+  /// Earrings: their colour, a second one, and their metal.
+  static const earring = 'earring', earring2 = 'earring2';
+  static const earMetal = 'earMetal';
+
   /// The small accessories' own channels (kept in `FacetPalette.gear`).
   static const gear = [
     frame, frame2, lens, lens2, frameMetal, necklace, pendant, //
+    earring, earring2, earMetal,
   ];
 
   static const all = [
@@ -109,6 +115,7 @@ abstract final class FacetBudget {
     PartSlot.wrists: 40,
     PartSlot.back: 120,
     PartSlot.held: 200,
+    PartSlot.ears: 48,
   };
 }
 
@@ -457,6 +464,7 @@ class FacetMover {
     this.rate = 1.5,
     this.length = 0.1,
     this.phase = 0,
+    this.gear = false,
   }) : axis = (axis ?? Vector3(0, 1, 0)).normalized();
   final String name;
 
@@ -479,6 +487,10 @@ class FacetMover {
 
   /// Sets two of a kind out of step with each other (0..1).
   final double phase;
+
+  /// Whether it is built on the gear page (an earring) and not the body
+  /// page; it is then drawn with the small accessories, under the hair.
+  final bool gear;
 
   /// Adds its facets, in the bind pose (where it is at rest).
   final void Function(FacetBuilder b) build;
