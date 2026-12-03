@@ -21,3 +21,4 @@ here with what it's for and its status, so we gradually get to them.
 | Jeans (16): giant 90s raver/skater flares, side stripes, embroidered back pockets, cargo, ripped, painted, bondage | bottoms batch: upgrade the baggy jeans + variants | waiting |
 | 80s/90s accessories (17) | earrings, chains, chokers, rings, bracelets, hair clips/bands, glasses, bags, watches | in progress: A1 (glasses), A2 (earrings) and A3 (necklace system) built, see WARDROBE_CATALOG.md 2.3; piercings, materials, A4-A6 queued |
 | Avant-garde, weirdcore, cyber-goth (8) | bold colour and odd ideas: patchwork coat, lightning-lapel blazer, big round boots, face-knit sweater, polka-dot suit with mask, cyber-goth falls, cartoon masks | waiting; a 'weird' wardrobe group later |
+| Shoes (14): puffy 90s skate shoes, grind shoes with a sole plate, heel-wheel shoes, suede skate lows/mids, chunky runner, padded hi-top | a shoes batch (own logos/stripes; owner's colour rule) | waiting; shoes batch |
