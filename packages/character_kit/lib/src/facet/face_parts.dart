@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'emotion.dart';
+import 'jewel.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'wardrobe/materials.dart';
 
 /// The face part library: styles of eyes, of the highlights in them and
 /// of what is drawn under them, for a creator to pick from. All our own
@@ -45,8 +47,13 @@ bool _inPoly(List<(double, double)> p, double x, double y) {
 
 /// A style of one small thing on a face (under the eyes, a highlight).
 class FaceFeature {
-  const FaceFeature(this.id, this.label);
+  const FaceFeature(this.id, this.label, {this.base, this.piercing});
   final String id, label;
+
+  /// A style that comes with a piercing: which piercing it is, and the
+  /// plain style it is drawn as under it ([base]; null: the usual one).
+  /// Its material and colour are the face's own choice (a `Jewel`).
+  final String? base, piercing;
 }
 
 /// What can be drawn under the eyes.
@@ -93,6 +100,30 @@ const noseStyles = [
   FaceFeature('tip', 'Triangle tip'),
   FaceFeature('bridge', 'Long bridge line'),
   FaceFeature('nostrils', 'Two dots'),
+  // With a nose piercing (the eye family's own nose, unless it says).
+  FaceFeature(
+    'septumHorseshoe',
+    'Septum horseshoe',
+    piercing: 'septumHorseshoe',
+  ),
+  FaceFeature('septumRing', 'Septum ring', piercing: 'septumRing'),
+  FaceFeature('septumClicker', 'Septum clicker', piercing: 'septumClicker'),
+  FaceFeature('nostrilStud', 'Nostril stud', piercing: 'nostrilStud'),
+  FaceFeature('nostrilHoop', 'Nostril hoop', piercing: 'nostrilHoop'),
+  FaceFeature('nostrilStar', 'Nostril star wire', piercing: 'nostrilStar'),
+  FaceFeature('bridgeBar', 'Bridge bar', piercing: 'bridgeBar'),
+  FaceFeature(
+    'button+septumRing',
+    'Button nose, septum ring',
+    base: 'button',
+    piercing: 'septumRing',
+  ),
+  FaceFeature(
+    'tick+nostrilHoop',
+    'Tick nose, nostril hoop',
+    base: 'tick',
+    piercing: 'nostrilHoop',
+  ),
 ];
 
 /// How the brows can be drawn (in place of the eye family's own).
@@ -103,6 +134,23 @@ const browStyles = [
   FaceFeature('straight', 'Straight'),
   FaceFeature('bushy', 'Bushy'),
   FaceFeature('tapered', 'Tapered wedge'),
+  // With a brow piercing (in the character's left brow).
+  FaceFeature('browBarbell', 'Brow barbell', piercing: 'browBarbell'),
+  FaceFeature('browRing', 'Brow ring', piercing: 'browRing'),
+  FaceFeature('browDouble', 'Two brow barbells', piercing: 'browDouble'),
+  FaceFeature('browSpikes', 'Brow spikes', piercing: 'browSpikes'),
+  FaceFeature(
+    'thick+browBarbell',
+    'Thick brows, barbell',
+    base: 'thick',
+    piercing: 'browBarbell',
+  ),
+  FaceFeature(
+    'tapered+browRing',
+    'Tapered brows, ring',
+    base: 'tapered',
+    piercing: 'browRing',
+  ),
 ];
 
 /// The mouth's own shape (in place of the plain one). Every emotion's
@@ -112,6 +160,33 @@ const mouthStyles = [
   FaceFeature('cat', 'Cat mouth'),
   FaceFeature('fang', 'One fang'),
   FaceFeature('flat', 'Flat line'),
+  // With a lip piercing (the plain mouth, unless it says).
+  FaceFeature('snakeBites', 'Snake bites', piercing: 'snakeBites'),
+  FaceFeature('labret', 'Labret stud', piercing: 'labret'),
+  FaceFeature('sideSpikes', 'Side spikes', piercing: 'sideSpikes'),
+  FaceFeature('spiderBites', 'Spider bites', piercing: 'spiderBites'),
+  FaceFeature('angelBites', 'Angel bites', piercing: 'angelBites'),
+  FaceFeature('medusa', 'Medusa stud', piercing: 'medusa'),
+  FaceFeature('lipRing', 'Lip ring', piercing: 'lipRing'),
+  FaceFeature('lipRings', 'Two lip rings', piercing: 'lipRings'),
+  FaceFeature(
+    'fang+lipRing',
+    'One fang, lip ring',
+    base: 'fang',
+    piercing: 'lipRing',
+  ),
+  FaceFeature(
+    'cat+medusa',
+    'Cat mouth, medusa stud',
+    base: 'cat',
+    piercing: 'medusa',
+  ),
+  FaceFeature(
+    'flat+snakeBites',
+    'Flat line, snake bites',
+    base: 'flat',
+    piercing: 'snakeBites',
+  ),
 ];
 
 /// How the lips are made up (none: only the mouth's line).
@@ -513,8 +588,40 @@ FaceFeature? _named(List<FaceFeature> all, String? id) {
   for (final f in all) {
     if (f.id == id) return f;
   }
+  // Any plain style with any piercing of its kind: "<style>+<piercing>".
+  if (id != null && id.contains('+')) {
+    final at = id.indexOf('+');
+    final base = _named(all, id.substring(0, at));
+    final pierced = _named(all, id.substring(at + 1));
+    if (base != null &&
+        base.piercing == null &&
+        pierced != null &&
+        pierced.piercing == pierced.id) {
+      return FaceFeature(
+        id,
+        '${base.label}, ${pierced.label.toLowerCase()}',
+        base: base.id,
+        piercing: pierced.piercing,
+      );
+    }
+  }
   return null;
 }
+
+/// The plain style [id] is drawn as (itself, or a pierced style's
+/// base), and the piercing it comes with, if any.
+String? _baseOf(List<FaceFeature> all, String? id) {
+  final f = _named(all, id);
+  return f == null || f.piercing == null ? id : f.base;
+}
+
+String? _piercingOf(List<FaceFeature> all, String? id) =>
+    _named(all, id)?.piercing;
+
+/// The piercing a nose, brow or mouth style comes with (null: none).
+String? nosePiercing(String? style) => _piercingOf(noseStyles, style);
+String? browPiercing(String? style) => _piercingOf(browStyles, style);
+String? mouthPiercing(String? style) => _piercingOf(mouthStyles, style);
 
 FaceFeature? underEyeStyle(String? id) => _named(underEyeStyles, id);
 FaceFeature? highlightStyle(String? id) => _named(highlightStyles, id);
@@ -872,7 +979,8 @@ _Mouth _mouthOf(
 }
 
 /// How wide [s]'s mouth style makes every mouth (1: as drawn).
-double mouthScale(FacetSpec s) => s.head.mouthStyle == 'small' ? 0.7 : 1.0;
+double mouthScale(FacetSpec s) =>
+    _baseOf(mouthStyles, s.head.mouthStyle) == 'small' ? 0.7 : 1.0;
 
 /// Draws [look]'s mouth in [s]'s own mouth style, where the style has a
 /// drawing of its own for it (the mouths at rest, and a cat's closed
@@ -887,7 +995,7 @@ bool paintMouthBase(
   double wide,
   int line,
 ) {
-  final kind = s.head.mouthStyle;
+  final kind = _baseOf(mouthStyles, s.head.mouthStyle);
   if (kind == null) return false;
   final m = _mouthOf(s, look, cx, my, wide);
   final rest = look.mouth == MouthShape.rest;
@@ -943,8 +1051,13 @@ void paintMouthOver(
   final h = s.head, c = s.palette;
   if (h.mouthStyle == null && h.lips == null) return;
   final m = _mouthOf(s, look, cx, my, wide);
+  final style = _baseOf(mouthStyles, h.mouthStyle);
+  final pierced = mouthPiercing(h.mouthStyle);
+  if (pierced != null) {
+    _lipPiercing(p, s, pierced, m, h.mouthJewel ?? const Jewel());
+  }
   const white = 0xFFFFFFFF;
-  if (h.mouthStyle == 'cat' && m.open) {
+  if (style == 'cat' && m.open) {
     // The top lip comes to a point in the open mouth.
     p.poly([
       (m.cx - 1.8, m.top - 0.6),
@@ -957,7 +1070,7 @@ void paintMouthOver(
       width: 1,
     );
   }
-  if (h.mouthStyle == 'fang') {
+  if (style == 'fang') {
     // One fang, on the character's left: in an open mouth it hangs from
     // the top; over a closed one it shows below the line.
     final fx = (m.cx + m.half * 0.45).roundToDouble();
@@ -1030,7 +1143,7 @@ void paintMouthOver(
 /// own nose still stands out of the face under any of them.
 bool paintNose(Painter p, FacetSpec s, double cx, double ny, int skinLight) {
   final h = s.head, c = s.palette;
-  final kind = h.noseStyle;
+  final kind = _baseOf(noseStyles, h.noseStyle);
   if (kind == null) return false;
   final ink = mixColor(c.skinShade, c.line, 0.45);
   final w = h.noseW;
@@ -1099,7 +1212,7 @@ bool paintBrow(
   int ink,
 ) {
   final h = s.head;
-  final kind = h.browStyle;
+  final kind = _baseOf(browStyles, h.browStyle);
   if (kind == null) return false;
   final t = h.browThick;
   final inX = ex - d * ew * 0.48, outX = ex + d * ew * 0.56;
@@ -1982,6 +2095,249 @@ const faceEyeParts = <EyePart>[
 ];
 
 /// The nose, brow and mouth styles without a piercing.
-List<FaceFeature> get plainNoseStyles => noseStyles;
-List<FaceFeature> get plainBrowStyles => browStyles;
-List<FaceFeature> get plainMouthStyles => mouthStyles;
+List<FaceFeature> get plainNoseStyles => _plain(noseStyles);
+List<FaceFeature> get plainBrowStyles => _plain(browStyles);
+List<FaceFeature> get plainMouthStyles => _plain(mouthStyles);
+
+List<FaceFeature> _plain(List<FaceFeature> all) => [
+  for (final f in all)
+    if (f.piercing == null) f,
+];
+
+// ---------------------------------------------------------------------------
+// Piercings: painted on the face, where the feature they are in is (a
+// lip's follow the mouth as an emotion shapes it; a brow's ride the
+// brow). Each is a texel or three on the PS1 page: a stud is a bright
+// texel with its shadow, a ring an arc, in the jewel's own shine.
+
+int _jw(Jewel j, double t) => jewelShine(j, t);
+
+/// A ball at ([x], [y]), [r] across, its shadow on [s]'s skin.
+void _stud(
+  Painter p,
+  FacetSpec s,
+  Jewel j,
+  double x,
+  double y, {
+  double r = 1.05,
+}) {
+  final c = s.palette;
+  final shade = mixColor(c.skinShade, c.line, 0.35);
+  final o = j.material.clear ? 0.72 : 1.0;
+  p.ellipse(x + 0.4, y + 0.6, r + 0.2, r + 0.2, shade, opacity: 0.6);
+  // (A dark edge, so it reads on any skin.)
+  p.ellipse(x, y, r + 0.3, r + 0.3, mixColor(_jw(j, 0), c.line, 0.5));
+  p.ellipse(x, y, r, r, _jw(j, 0.4), opacity: o);
+  p.ellipse(x - 0.12, y - 0.12, r * 0.72, r * 0.72, _jw(j, 0.7), opacity: o);
+  p.rect(x - r * 0.6, y - r * 0.6, x - r * 0.05, y - r * 0.05, _jw(j, 1));
+}
+
+/// A ring round ([x], [y]), [rx] by [ry], from the angle [a0] round to
+/// [a1] (radians, clockwise from the top).
+void _ring(
+  Painter p,
+  FacetSpec s,
+  Jewel j,
+  double x,
+  double y,
+  double rx,
+  double ry, {
+  double a0 = 0,
+  double a1 = 2 * math.pi,
+  double width = 1.05,
+}) {
+  final c = s.palette;
+  final shade = mixColor(c.skinShade, c.line, 0.35);
+  const steps = 10;
+  List<(double, double)> arc(double dx, double dy) => [
+    for (var i = 0; i <= steps; i++)
+      () {
+        final a = a0 + (a1 - a0) * i / steps;
+        return (x + dx + math.sin(a) * rx, y + dy - math.cos(a) * ry);
+      }(),
+  ];
+  final o = j.material.clear ? 0.72 : 1.0;
+  final edge = mixColor(_jw(j, 0), c.line, 0.5);
+  for (final (pts, col, op, width) in [
+    (arc(0.4, 0.55), shade, 0.5, width + 0.3),
+    (arc(0, 0), edge, 1.0, width + 0.7),
+    (arc(0, 0), _jw(j, 0.6), o, width),
+  ]) {
+    for (var i = 0; i + 1 < pts.length; i++) {
+      p.line(
+        pts[i].$1,
+        pts[i].$2,
+        pts[i + 1].$1,
+        pts[i + 1].$2,
+        col,
+        width: width,
+        opacity: op,
+      );
+    }
+  }
+  // A glint on its upper left.
+  final g = arc(0, 0)[steps ~/ 4];
+  p.rect(g.$1 - 0.4, g.$2 - 0.4, g.$1 + 0.3, g.$2 + 0.3, _jw(j, 1));
+}
+
+/// A spike from ([x], [y]) [len] along ([dx], [dy]).
+void _spike(
+  Painter p,
+  FacetSpec s,
+  Jewel j,
+  double x,
+  double y,
+  double dx,
+  double dy,
+  double len,
+) {
+  final l = math.sqrt(dx * dx + dy * dy);
+  final ux = dx / l, uy = dy / l;
+  p.poly([
+    (x - uy * 1.3 - ux * 0.3, y + ux * 1.3 - uy * 0.3),
+    (x + uy * 1.3 - ux * 0.3, y - ux * 1.3 - uy * 0.3),
+    (x + ux * (len + 0.5), y + uy * (len + 0.5)),
+  ], mixColor(_jw(j, 0), s.palette.line, 0.5));
+  p.poly([
+    (x - uy * 0.9, y + ux * 0.9),
+    (x + uy * 0.9, y - ux * 0.9),
+    (x + ux * len, y + uy * len),
+  ], _jw(j, 0.5));
+  p.line(
+    x - uy * 0.5,
+    y + ux * 0.5,
+    x + ux * len,
+    y + uy * len,
+    _jw(j, 0.95),
+    width: 0.6,
+  );
+}
+
+/// The lip piercing [kind] on the mouth [m].
+void _lipPiercing(Painter p, FacetSpec s, String kind, _Mouth m, Jewel j) {
+  // Along the lips: t from -1 (the character's right corner) to 1.
+  final half = math.max(m.half, 2.6);
+  double x(double t) => m.cx + t * half;
+  double lower(double t) =>
+      m.bottom + ((t < 0 ? m.yl : m.yr) - m.bottom) * t * t;
+  double upper(double t) => m.top + ((t < 0 ? m.yl : m.yr) - m.top) * t * t;
+  switch (kind) {
+    case 'labret':
+      _stud(p, s, j, m.cx, lower(0) + 2.4);
+    case 'medusa':
+      _stud(p, s, j, m.cx, upper(0) - 2.2);
+    case 'snakeBites':
+      for (final t in [-0.62, 0.62]) {
+        _ring(p, s, j, x(t), lower(t) + 1.0, 1.0, 1.25, a0: 1.2, a1: 5.1);
+      }
+    case 'spiderBites':
+      for (final t in [0.42, 0.82]) {
+        _stud(p, s, j, x(t), lower(t) + 1.7, r: 0.9);
+      }
+    case 'angelBites':
+      for (final t in [-0.6, 0.6]) {
+        _stud(p, s, j, x(t), upper(t) - 1.8, r: 0.9);
+      }
+    case 'sideSpikes':
+      for (final t in [-0.8, 0.8]) {
+        _spike(p, s, j, x(t), lower(t) + 1.0, t * 0.35, 1, 2.6);
+      }
+    case 'lipRing':
+      _ring(p, s, j, x(0.55), lower(0.55) + 1.0, 1.1, 1.4, a0: 1.2, a1: 5.1);
+    case 'lipRings':
+      for (final t in [0.3, 0.72]) {
+        _ring(p, s, j, x(t), lower(t) + 1.0, 0.95, 1.3, a0: 1.2, a1: 5.1);
+      }
+  }
+}
+
+/// Draws the piercing of [s]'s nose style, if it has one: the nose's
+/// tip is at ([cx], [ny]). Called once the nose is drawn.
+void paintNosePiercing(Painter p, FacetSpec s, double cx, double ny) {
+  final h = s.head;
+  final kind = nosePiercing(h.noseStyle);
+  if (kind == null) return;
+  final j = h.noseJewel ?? const Jewel();
+  final w = h.noseW;
+  // (The character's left nostril.)
+  final nx = cx + 2.3 * w, nyy = ny + 0.2;
+  switch (kind) {
+    case 'septumHorseshoe':
+      // A "U" under the nose, a ball on each end.
+      _ring(p, s, j, cx, ny + 1.5, 1.5, 1.5, a0: 1.75, a1: 4.55);
+      _stud(p, s, j, cx - 1.5, ny + 1.3, r: 0.75);
+      _stud(p, s, j, cx + 1.5, ny + 1.3, r: 0.75);
+    case 'septumRing':
+      // A plain ring: all of it that shows under the nose, a bead on it.
+      _ring(p, s, j, cx, ny + 1.4, 1.35, 1.7, a0: 1.5, a1: 4.8);
+      _stud(p, s, j, cx, ny + 3.1, r: 0.75);
+    case 'septumClicker':
+      // A wide hinged ring with a row of points on its lower edge.
+      _ring(p, s, j, cx, ny + 1.2, 2.0, 1.9, a0: 1.6, a1: 4.7, width: 1.2);
+      for (final dx in [-1.5, 0.0, 1.5]) {
+        _spike(p, s, j, cx + dx, ny + 2.9 - dx.abs() * 0.5, dx * 0.2, 1, 1.5);
+      }
+    case 'nostrilStud':
+      _stud(p, s, j, nx, nyy - 0.4);
+    case 'nostrilHoop':
+      _ring(p, s, j, nx - 0.4, nyy + 0.2, 1.2, 1.3, a0: 0.4, a1: 3.6);
+    case 'nostrilStar':
+      // A little star on a wire: four points.
+      p.rect(nx - 0.5, nyy - 2.0, nx + 0.5, nyy + 1.0, _jw(j, 0.6));
+      p.rect(nx - 1.5, nyy - 1.0, nx + 1.5, nyy, _jw(j, 0.6));
+      p.rect(nx - 0.5, nyy - 1.0, nx + 0.5, nyy, _jw(j, 1));
+    case 'bridgeBar':
+      // A ball each side of the bridge, between the eyes.
+      final y = ny - 7.2 * h.nose;
+      _stud(p, s, j, cx - 2.0, y, r: 0.95);
+      _stud(p, s, j, cx + 2.0, y, r: 0.95);
+  }
+}
+
+/// Draws the piercing of [s]'s brow style, if it has one, in the brow
+/// over the eye at [ex] (the same brow [paintBrow] is given; only the
+/// character's left one is pierced).
+void paintBrowPiercing(
+  Painter p,
+  FacetSpec s,
+  double d,
+  double ex,
+  double by,
+  double ew,
+  double lift,
+  double arch,
+) {
+  final h = s.head;
+  final kind = browPiercing(h.browStyle);
+  if (kind == null || d < 0) return;
+  final j = h.browJewel ?? const Jewel();
+  // Along the brow: k from 0.1 (its middle) to 0.56 (its outer end).
+  (double, double) on(double k) {
+    final midY = by - lift * 0.2 - arch;
+    final u = ((k - 0.1) / 0.46).clamp(0.0, 1.0);
+    return (ex + d * ew * k, midY + (by - lift - midY) * u);
+  }
+
+  void barbell(double k) {
+    final (x, y) = on(k);
+    _stud(p, s, j, x - d * 0.3, y - 1.9, r: 0.9);
+    _stud(p, s, j, x + d * 0.3, y + 1.9, r: 0.9);
+  }
+
+  switch (kind) {
+    case 'browBarbell':
+      barbell(0.38);
+    case 'browDouble':
+      barbell(0.27);
+      barbell(0.46);
+    case 'browRing':
+      final (x, y) = on(0.42);
+      _ring(p, s, j, x, y + 0.2, 1.0, 2.0);
+    case 'browSpikes':
+      for (final k in [0.3, 0.46]) {
+        final (x, y) = on(k);
+        _spike(p, s, j, x, y - 1.0, d * 0.25, -1, 2.4);
+        _stud(p, s, j, x, y + 1.8, r: 0.75);
+      }
+  }
+}

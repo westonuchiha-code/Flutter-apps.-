@@ -19,5 +19,5 @@ here with what it's for and its status, so we gradually get to them.
 | Tees: drink-label, collage, front+back city print, pocket long-sleeve (5) | print styles | passed to the prints agent |
 | Jackets (5): bomber, cord work jacket, fur-hood sherpa parkas, varsity | Group 2 outerwear | waiting |
 | Jeans (16): giant 90s raver/skater flares, side stripes, embroidered back pockets, cargo, ripped, painted, bondage | bottoms batch: upgrade the baggy jeans + variants | waiting |
-| 80s/90s accessories (17) | earrings, chains, chokers, rings, bracelets, hair clips/bands, glasses, bags, watches | in progress: A1 (glasses), A2 (earrings) and A3 (necklace system) built, see WARDROBE_CATALOG.md 2.3; piercings, materials, A4-A6 queued |
+| 80s/90s accessories (17) | earrings, chains, chokers, rings, bracelets, hair clips/bands, glasses, bags, watches | in progress: A1 (glasses), A2 (earrings) and A3 (necklace system) built, see WARDROBE_CATALOG.md 2.3; piercings built as face-style variants (P1); material tiles, A4-A6 queued |
 | Avant-garde, weirdcore, cyber-goth (8) | bold colour and odd ideas: patchwork coat, lightning-lapel blazer, big round boots, face-knit sweater, polka-dot suit with mask, cyber-goth falls, cartoon masks | waiting; a 'weird' wardrobe group later |

@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): piercings as mouth / nose / brow style variants with a material choice; material tiles (plastic, rubber, acrylic, enamel) from the owner's photo textures; A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+Queued (owner's order): material tiles (plastic, rubber, acrylic, enamel) from the owner's photo textures; A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -269,6 +269,20 @@ Hoops and drops are moving parts on springs (`FacetMover` with `gear: true`: on 
 | `ear_drop_peace` | Peace signs | 20 | spring | **BUILT** (A2) |
 | `ear_critter_stud` | Critter studs (our own bug-eyed little critter) | 16 | fixed | **BUILT** (A2) |
 | `ear_cuff` | Ear cuffs (two bands high on the rim) | 16 | fixed | **BUILT** (A2) |
+
+#### Piercings: face styles that come with one (**BUILT**, batch P1)
+
+The owner's design: piercings are not a system of their own. They are extra entries of the face part library's style lists (`face_parts.dart`: `mouthStyles`, `noseStyles`, `browStyles`), each a plain style with a piercing built in (`FaceFeature.piercing`, and `base` for the style it is drawn as). Any plain style takes any piercing of its kind as `"<style>+<piercing>"` (`cat+labret`, `wedge+bridgeBar`). The style then offers a material and colour: `FaceDesign.mouthJewel` / `noseJewel` / `browJewel` (a `Jewel`: `JewelMaterial` + colour; none: surgical steel). `plainMouthStyles` etc. are the lists without them (a random character keeps to those).
+
+They are painted on the face picture, where the feature is: a lip's follow the mouth through every emotion, a brow's ride the brow as it lifts and frowns. A stud is a texel or two with a dark edge and a shadow, so it reads on any skin, clean and PS1. Sheets: `accessory_sheet_test.dart` with `NAME=P1` (`P1_styles`, `P1_moods`, `P1_materials`, `P1_cast`).
+
+| Kind | Styles with a piercing |
+|---|---|
+| Mouth | `snakeBites`, `labret`, `sideSpikes`, `spiderBites`, `angelBites`, `medusa`, `lipRing`, `lipRings`; ready-made pairings `fang+lipRing`, `cat+medusa`, `flat+snakeBites` |
+| Nose | `septumHorseshoe`, `septumRing`, `septumClicker`, `nostrilStud`, `nostrilHoop`, `nostrilStar` (star wire), `bridgeBar`; `button+septumRing`, `tick+nostrilHoop` |
+| Brow (the character's left) | `browBarbell`, `browRing`, `browDouble`, `browSpikes`; `thick+browBarbell`, `tapered+browRing` |
+
+Materials (`JewelMaterial`, shines in `wardrobe/materials.dart`): surgical steel, gold, rose gold, black steel; and in any colour: anodised titanium, glossy plastic, matte rubber (bright neon is just a colour), clear acrylic, enamel. (The tiles from the owner's photo textures are the next batch; these are their shine ramps.)
 
 #### Accessories library, batch A3: the necklace system (**BUILT**)
 
