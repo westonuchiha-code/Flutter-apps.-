@@ -11,7 +11,8 @@
 //
 //   flutter test tool/shot_test.dart --dart-define=OUT=build/shots
 //   (--dart-define=ONLY=tv_pad_top_grid to take one, ONLY=page_ for every
-//   page, ONLY=shots for the others)
+//   page, ONLY=touch for fingers on a phone and the Retroid, ONLY=shots
+//   for the others)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -106,6 +107,7 @@ void main() {
   const tv = (Size(1280, 720), 1.0);
   const retroid = (Size(1240, 1080), 2.75);
   const phone = (Size(1080, 2340), 2.77);
+  const phoneSide = (Size(2340, 1080), 2.77);
   int cat(String id) => categories.indexWhere((c) => c.id == id);
   int sub(String c, String label) =>
       categories[cat(c)].subs.indexWhere((s) => s.label == label);
@@ -133,8 +135,23 @@ void main() {
           ),
     ],
   ];
+  // Fingers on a phone (both ways) and the Retroid: each category's
+  // first page and each ride category ('touch_…', ONLY=touch).
+  final touch = [
+    for (final (sn, screen) in [
+      ('phone', phone),
+      ('phoneside', phoneSide),
+      ('retroid', retroid),
+    ]) ...[
+      for (var c = 0; c < categories.length; c++)
+        ('touch_${sn}_${categories[c].id}', screen, c, 0),
+      for (var c = 0; c < rideCats.length; c++)
+        ('touch_${sn}_ride_${rideCats[c].id}', screen, c, 0),
+    ],
+  ];
   for (final (name, screen, c, p) in [
     ...pages,
+    ...touch,
     ('tv_pad_body', tv, cat('body'), 0),
     ('tv_keys_body', tv, cat('body'), 0),
     ('tv_pad_shape', tv, cat('body'), sub('body', 'Shape')),
@@ -176,7 +193,10 @@ void main() {
               (o) =>
                   o == name ||
                   (o == 'page_' && name.startsWith(o)) ||
-                  (o == 'shots' && !name.startsWith('page_')),
+                  (o == 'touch' && name.startsWith('touch_')) ||
+                  (o == 'shots' &&
+                      !name.startsWith('page_') &&
+                      !name.startsWith('touch_')),
             )) {
       continue;
     }
