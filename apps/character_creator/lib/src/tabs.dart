@@ -212,6 +212,7 @@ ColourRow colourRow(
   String? help,
   List<int> others = const [],
   int? noneShows,
+  bool custom = true,
 }) => ColourRow(
   label,
   value: value,
@@ -220,6 +221,7 @@ ColourRow colourRow(
   allowNone: allowNone,
   noneLabel: noneLabel,
   others: others,
+  custom: custom,
   id: id,
   help: help,
   onPick: (c) => ctx.set(result(c), group: group),
@@ -270,17 +272,27 @@ ChoiceRow? colourwayRow(
   String? none,
   String? scope,
   bool ownIsFirst = false,
+  Set<String> skip = const {},
 }) {
   if (part == null || part.colorways.isEmpty) return null;
   final set = scope == null ? ctx.d.colors : ctx.d.colorsIn(scope);
   // (A part that looks like its first colourway while nothing is set.)
   final own = ownIsFirst && !part.channels.any(set.containsKey);
   final now = own ? {...set, ...part.colorways.first.colors} : set;
+  final ways = [
+    for (final c in part.colorways)
+      skip.isEmpty
+          ? c
+          : Colorway(c.name, {
+              for (final e in c.colors.entries)
+                if (!skip.contains(e.key)) e.key: e.value,
+            }),
+  ];
   return optRow(
     ctx,
     label,
     [
-      for (final c in part.colorways)
+      for (final c in ways)
         Opt(
           c.name,
           scope == null
@@ -307,30 +319,65 @@ List<PageRow> _partColours(TabCtx ctx, FacetPart? part, String scope) {
   ];
 }
 
-/// Whether [p] has the photo finishes (the wardrobe's clothes do).
+/// Whether [p] has the photo finishes (the wardrobe's clothes do, but
+/// for [paintedOnly]).
 bool _hasFinish(FacetPart? p) =>
     p != null &&
+    !paintedOnly.contains(p.id) &&
     (wardrobeParts.contains(p) || p.defaultFinish != FabricFinish.painted);
 
-PageRow _finish(TabCtx ctx, String slot) => optRow(
-  ctx,
-  'Finish',
-  [
-    for (final (f, label) in const [
-      (FabricFinish.painted, 'Painted'),
-      (FabricFinish.photo, 'Photo'),
-      (FabricFinish.redraw, 'Redraw'),
-    ])
-      Opt(
-        label,
-        ctx.d.copyWith(finishes: {...ctx.d.finishes, slot: f}),
-        ctx.d.finishIn(slot) == f,
-      ),
-  ],
-  pictures: false,
-  id: 'finish:$slot',
-  help: 'How the cloth is drawn: flat paint, a photo texture, or redrawn.',
-);
+/// The wardrobe's clothes that look the same in every finish (their
+/// painters draw no cloth texture), so they have no Finish row.
+/// (test/wear_test.dart checks the list against the painted pages.)
+const paintedOnly = {
+  'jacket_track_stripe',
+  'jacket_windbreaker_colourblock',
+  'knit_crewneck_chunky',
+  'shirt_chambray_button',
+  'top_tube',
+  'top_crop_tank',
+  'top_tied_shirt',
+  'jacket_crop_denim',
+  'jacket_crop_bomber',
+  'jacket_bolero',
+  'jacket_crop_moto',
+  'jacket_crop_track',
+  'jacket_crop_puffer',
+  'skirt_plaid_mini',
+  'shoe_skate_puffy',
+  'shoe_grind_plate',
+  'shoe_heel_wheel',
+  'shoe_skate_suede_low',
+  'shoe_skate_mid',
+  'shoe_runner_chunky_2k',
+  'shoe_platform_hi_quilted',
+};
+
+PageRow _finish(TabCtx ctx, String slot) {
+  // (The part's own finish is left unset, so it still follows the part
+  // when another is put on.)
+  final rest = {...ctx.d.finishes}..remove(slot);
+  final own = ctx.d.copyWith(finishes: rest).finishIn(slot);
+  return optRow(
+    ctx,
+    'Finish',
+    [
+      for (final (f, label) in const [
+        (FabricFinish.painted, 'Painted'),
+        (FabricFinish.photo, 'Photo'),
+        (FabricFinish.redraw, 'Redraw'),
+      ])
+        Opt(
+          label,
+          ctx.d.copyWith(finishes: f == own ? rest : {...rest, slot: f}),
+          ctx.d.finishIn(slot) == f,
+        ),
+    ],
+    pictures: false,
+    id: 'finish:$slot',
+    help: 'How the cloth is drawn: flat paint, a photo texture, or redrawn.',
+  );
+}
 
 FaceDesign _face(FaceDesign f, Map<String, Object?> changes) {
   final j = f.toJson();
@@ -373,11 +420,11 @@ List<PageRow> _origins(TabCtx ctx) {
         now == key(base.copyWith(name: name)),
       ),
     for (var seed = 1; seed <= 9; seed++)
-      Opt(
-        'Random $seed',
-        CharacterDesign.random(seed * 7 + 3).copyWith(name: 'Rookie $seed'),
-        false,
-      ),
+      if (CharacterDesign.random(seed * 7 + 3).copyWith(name: 'Rookie $seed')
+          case final r)
+        // (Shown as chosen while it is worn as it came, so left and
+        // right step on from it.)
+        Opt('Random $seed', r, now == key(r)),
   ];
   final mine = ctx.library?.items ?? const <CharacterDesign>[];
   return [
@@ -647,6 +694,11 @@ List<PageRow> _top(TabCtx ctx) {
   final part = FacetParts.top(d.top);
   return [
     optRow(ctx, 'Top', opts, framing: Framing.torso),
+    if (d.outer != null && !d.outerOpen)
+      NoteRow(
+        'A jacket is zipped over it: wear the jacket open (Jacket page) '
+        'to see the top.',
+      ),
     ..._partColours(ctx, part, ColorScope.top),
     if (_hasFinish(part)) _finish(ctx, 'top'),
   ];

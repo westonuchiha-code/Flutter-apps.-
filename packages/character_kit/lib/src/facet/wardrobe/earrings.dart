@@ -305,7 +305,8 @@ void _paintCassette(Painter p, _Colours c) {
 
 void _paintCube(Painter p, _Colours c) {
   p.region(_charmT);
-  // Four faces' worth of tiles, two by two each, in the cube's plastic.
+  // Four faces' worth of tiles, two by two each, in the cube's plastic
+  // (which shows round them: the cube's own colour).
   p.fill(c.main);
   final tiles = [
     c.second,
@@ -320,8 +321,8 @@ void _paintCube(Painter p, _Colours c) {
     for (var t = 0; t < 4; t++) {
       final x = ox + 0.7 + (t % 2) * 3.6, y = oy + 0.7 + (t ~/ 2) * 3.6;
       final col = tiles[(q * 3 + t * (q + 1)) % tiles.length];
-      p.rect(x, y, x + 3, y + 3, col);
-      p.rect(x, y, x + 3, y + 0.8, mixColor(col, _white, 0.45));
+      p.rect(x, y, x + 2.6, y + 2.6, col);
+      p.rect(x, y, x + 2.6, y + 0.8, mixColor(col, _white, 0.45));
     }
   }
 }

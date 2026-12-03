@@ -215,7 +215,13 @@ void _torsoOf(Painter p, FacetSpec s, {required bool pocket}) {
   p.rect(0, hem - 1.1, w, hem, c.topShade);
   paintStitch(p, 0, hem - 2.6, w, hem - 2.6, c.topShade, on: 1.5);
   p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
-  paintTornHem(p, s, hem, c.bottom, torso: true);
+  paintTornHem(
+    p,
+    s,
+    hem,
+    s.inScope(ColorScope.bottom).palette.bottom,
+    torso: true,
+  );
 }
 
 /// Cotton jersey over the tee's own colour, down to the row [hem].

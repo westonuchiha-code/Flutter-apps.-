@@ -34,8 +34,13 @@ final List<Category> wearCategories = [
 // ------------------------------------------------------------ helpers
 
 /// The colours of [part]: its colourways, a row per colour it takes,
-/// "reset" and "use these on the whole outfit".
-List<PageRow> wearColours(TabCtx ctx, FacetPart? part) {
+/// "reset" and "use these on the whole outfit". [skip]: channels it does
+/// not show where it is worn (left out of the rows and the colourways).
+List<PageRow> wearColours(
+  TabCtx ctx,
+  FacetPart? part, {
+  Set<String> skip = const {},
+}) {
   if (part == null) return const [];
   final d = ctx.d;
   final canCopy = mainColours(d, part).$1 != null;
@@ -46,19 +51,43 @@ List<PageRow> wearColours(TabCtx ctx, FacetPart? part) {
       part,
       none: hasOwnColours(d, part) ? 'Your mix' : 'Its own',
       ownIsFirst: ownLooksLikeFirstColourway.contains(part.id),
+      skip: skip,
     ),
     for (final ch in partChannels(part))
-      colourRow(
-        ctx,
-        partChannelLabel(part, ch),
-        d.colors[ch],
-        clothPalette,
-        (c) =>
-            c == null ? withoutColors(ctx.d, [ch]) : withColors(ctx.d, {ch: c}),
-        allowNone: !requiredChannels.contains(ch),
-        noneLabel: 'Its own colour',
-        id: 'colour:$ch',
-      ),
+      if (!skip.contains(ch))
+        if (metalsOnly(part, ch))
+          // (Shown as the metal it is drawn in.)
+          colourRow(
+            ctx,
+            partChannelLabel(part, ch),
+            switch (d.colors[ch]) {
+              final int c => NecklaceMetal.nearest(c).color,
+              null => null,
+            },
+            necklaceMetalPalette,
+            (c) => c == null
+                ? withoutColors(ctx.d, [ch])
+                : withColors(ctx.d, {ch: c}),
+            allowNone: true,
+            noneLabel: ch == ColorChannel.metal
+                ? 'Its own colour'
+                : 'Same metal',
+            custom: false,
+            id: 'colour:$ch',
+          )
+        else
+          colourRow(
+            ctx,
+            partChannelLabel(part, ch),
+            d.colors[ch],
+            clothPalette,
+            (c) => c == null
+                ? withoutColors(ctx.d, [ch])
+                : withColors(ctx.d, {ch: c}),
+            allowNone: !requiredChannels.contains(ch),
+            noneLabel: 'Its own colour',
+            id: 'colour:$ch',
+          ),
     if (hasOwnColours(d, part))
       ActionRow(
         'Reset colours',
@@ -176,6 +205,8 @@ List<PageRow> _hairJewels(TabCtx ctx) => slotPage(
   PartSlot.locks,
   title: 'Hair jewels',
   framing: Framing.head,
+  // (On other hair they would not show: none are offered.)
+  parts: takesHairJewels(ctx.d) ? null : const [],
   note: takesHairJewels(ctx.d)
       ? 'Worn on the locs and braids of this hair.'
       : 'These show on locs and braids: pick one of those under Hair.',

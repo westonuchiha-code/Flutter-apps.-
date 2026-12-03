@@ -448,6 +448,7 @@ class FacetSpec {
       finishes: finishes,
       necklaces: necklaces,
       art: art,
+      scopes: scopes,
     );
   }
 

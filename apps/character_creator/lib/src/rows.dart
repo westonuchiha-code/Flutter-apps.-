@@ -163,8 +163,12 @@ class ChoiceRow extends PageRow {
       ? '${at < 0 ? '–' : at + 1}/${choices.length}'
       : null;
 
+  // (A single choice not on yet can be stepped onto: one saved
+  // character.)
   @override
-  bool get steps => kind == ChoiceKind.one && choices.length > 1;
+  bool get steps =>
+      kind == ChoiceKind.one &&
+      (choices.length > 1 || (choices.length == 1 && at < 0));
 
   @override
   bool step(int dir) {

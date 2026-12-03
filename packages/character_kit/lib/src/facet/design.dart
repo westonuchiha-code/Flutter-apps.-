@@ -144,8 +144,8 @@ class FaceDesign {
   final double? noseY;
   final bool freckles, lashes, ears;
 
-  /// The lashes' style (an id of [lashStyles]; null: the eye shape's own,
-  /// drawn if [lashes]) and their colour (null: the line colour, as the
+  /// The lashes' style (an id of [lashStyles]; null: the eye shape's own;
+  /// either drawn only if [lashes]) and their colour (null: the line colour, as the
   /// brows have their own).
   final String? lashStyle;
   final int? lashColor;
@@ -1336,6 +1336,11 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     accessories: s.accessories,
     sockPart: s.sockPart,
     finishes: s.finishes,
+    // (Everything the spec carries goes through: the slots' own colours
+    // and the necklaces were once left behind here, so a character
+    // with its proportions changed lost them.)
+    scopes: s.scopes,
+    necklaces: s.necklaces,
     outerPart: s.outerPart,
     outer: [
       for (final r in s.outer)
