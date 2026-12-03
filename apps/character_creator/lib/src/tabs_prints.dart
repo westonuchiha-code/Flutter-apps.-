@@ -30,7 +30,8 @@ final List<Category> printCategories = [
 
 // ------------------------------------------------------------ helpers
 
-int _ground(CharacterDesign d) => d.colors[ColorChannel.top] ?? 0xFFF1E6CF;
+int _ground(CharacterDesign d) =>
+    d.colorsIn(ColorScope.top)[ColorChannel.top] ?? 0xFFF1E6CF;
 
 /// "This top takes none: change into one of these", with the tops that
 /// pass [takes].

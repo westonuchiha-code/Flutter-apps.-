@@ -233,12 +233,17 @@ ColourRow channelRow(
   List<(String, int)>? palette,
   bool allowNone = false,
   String noneLabel = 'Auto',
+  String? scope,
 }) => colourRow(
   ctx,
   label ?? channelLabel(ch),
-  ctx.d.colors[ch],
+  scope == null ? ctx.d.colors[ch] : ctx.d.colorsIn(scope)[ch],
   palette ?? clothPalette,
-  (c) => c == null ? withoutColors(ctx.d, [ch]) : withColors(ctx.d, {ch: c}),
+  (c) => scope != null
+      ? withScopedColors(ctx.d, scope, {ch: c})
+      : c == null
+      ? withoutColors(ctx.d, [ch])
+      : withColors(ctx.d, {ch: c}),
   allowNone: allowNone,
   noneLabel: noneLabel,
   id: 'colour:$ch',
@@ -250,8 +255,10 @@ ChoiceRow? colourwayRow(
   FacetPart? part, {
   String label = 'Colourway',
   String? none,
+  String? scope,
 }) {
   if (part == null || part.colorways.isEmpty) return null;
+  final now = scope == null ? ctx.d.colors : ctx.d.colorsIn(scope);
   return optRow(
     ctx,
     label,
@@ -259,8 +266,10 @@ ChoiceRow? colourwayRow(
       for (final c in part.colorways)
         Opt(
           c.name,
-          withColorway(ctx.d, c),
-          c.colors.entries.every((e) => ctx.d.colors[e.key] == e.value),
+          scope == null
+              ? withColorway(ctx.d, c)
+              : withScopedColors(ctx.d, scope, c.colors),
+          c.colors.entries.every((e) => now[e.key] == e.value),
           swatch: c.colors.values.firstOrNull,
         ),
     ],
@@ -271,12 +280,13 @@ ChoiceRow? colourwayRow(
 }
 
 /// The colour rows of [part], and its ready-made colourways.
-List<PageRow> _partColours(TabCtx ctx, FacetPart? part) {
+/// They change [scope]'s clothes alone (see `ColorScope`).
+List<PageRow> _partColours(TabCtx ctx, FacetPart? part, String scope) {
   if (part == null) return const [];
   return [
-    ?colourwayRow(ctx, part),
+    ?colourwayRow(ctx, part, scope: scope),
     for (final ch in part.channels)
-      if (ch != ColorChannel.skin) channelRow(ctx, ch),
+      if (ch != ColorChannel.skin) channelRow(ctx, ch, scope: scope),
   ];
 }
 
@@ -620,7 +630,7 @@ List<PageRow> _top(TabCtx ctx) {
   final part = FacetParts.top(d.top);
   return [
     optRow(ctx, 'Top', opts, framing: Framing.torso),
-    ..._partColours(ctx, part),
+    ..._partColours(ctx, part, ColorScope.top),
     if (_hasFinish(part)) _finish(ctx, 'top'),
   ];
 }
@@ -634,9 +644,9 @@ List<PageRow> _bottoms(TabCtx ctx) {
   final part = FacetParts.bottom(d.bottom);
   return [
     optRow(ctx, 'Bottoms', opts, framing: Framing.legs),
-    ..._partColours(ctx, part),
+    ..._partColours(ctx, part, ColorScope.bottom),
     if (part != null && !part.channels.contains(ColorChannel.bottom))
-      channelRow(ctx, ColorChannel.bottom),
+      channelRow(ctx, ColorChannel.bottom, scope: ColorScope.bottom),
     if (_hasFinish(part)) _finish(ctx, 'bottom'),
   ];
 }
@@ -650,10 +660,10 @@ List<PageRow> _shoes(TabCtx ctx) {
   final part = FacetParts.shoes(d.shoes);
   return [
     optRow(ctx, 'Shoes', opts, framing: Framing.feet),
-    ..._partColours(ctx, part),
+    ..._partColours(ctx, part, ColorScope.shoes),
     if (part != null && part.channels.isEmpty) ...[
-      channelRow(ctx, ColorChannel.shoe),
-      channelRow(ctx, ColorChannel.sole),
+      channelRow(ctx, ColorChannel.shoe, scope: ColorScope.shoes),
+      channelRow(ctx, ColorChannel.sole, scope: ColorScope.shoes),
     ],
     if (_hasFinish(part)) _finish(ctx, 'shoes'),
   ];
@@ -667,7 +677,22 @@ List<PageRow> _socks(TabCtx ctx) {
   ];
   return [
     optRow(ctx, 'Socks', opts, framing: Framing.feet),
-    channelRow(ctx, ColorChannel.sock, allowNone: true),
+    // (Socks "as the bottom wears them" are painted with the bottom, and
+    // have no colour to change where it covers them.)
+    if ((FacetParts.find(PartSlot.socks, d.socks) as SockPart?)?.paint !=
+            null ||
+        (FacetParts.bottom(d.bottom)?.channels.contains(ColorChannel.sock) ??
+            false))
+      channelRow(
+        ctx,
+        ColorChannel.sock,
+        allowNone: true,
+        scope:
+            (FacetParts.find(PartSlot.socks, d.socks) as SockPart?)?.paint ==
+                null
+            ? ColorScope.bottom
+            : ColorScope.socks,
+      ),
   ];
 }
 

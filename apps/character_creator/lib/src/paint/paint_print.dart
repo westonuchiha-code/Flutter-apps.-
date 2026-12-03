@@ -45,7 +45,7 @@ PaintTemplate printPaintTemplate(CharacterDesign d, {required bool back}) {
     width: w,
     height: h,
     on: (_, _) => true,
-    base: d.colors[ColorChannel.top] ?? 0xFFF1E6CF,
+    base: d.colorsIn(ColorScope.top)[ColorChannel.top] ?? 0xFFF1E6CF,
     note: back
         ? 'Across the shoulders, as it reads from behind. Unpainted pixels '
               'are the shirt.'

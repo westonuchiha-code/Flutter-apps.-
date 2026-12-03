@@ -771,6 +771,20 @@ class CharacterDesign {
       if (!colors.containsKey(ch)) out.add('No colour for $ch');
     }
     for (final e in colors.entries) {
+      final scoped = ColorScope.split(e.key);
+      if (scoped != null) {
+        if (!ColorScope.all.contains(scoped.$1) ||
+            !ColorChannel.all.contains(scoped.$2)) {
+          out.add('No colour channel "${e.key}"');
+        }
+        if (e.value != 0 && e.value >> 24 != 0xFF) {
+          out.add('Colour ${e.key} is not opaque');
+        }
+        if (e.value == 0 && _needed.contains(scoped.$2)) {
+          out.add('No colour for ${e.key}');
+        }
+        continue;
+      }
       if (!ColorChannel.all.contains(e.key)) {
         out.add('No colour channel "${e.key}"');
       }
@@ -828,7 +842,31 @@ class CharacterDesign {
     ColorChannel.sole,
   ];
 
-  FacetPalette _palette() {
+  /// The colours [scope]'s parts are painted in: the design's, with the
+  /// ones changed on that slot's page in their place (see [ColorScope]).
+  Map<String, int> colorsIn(String scope) {
+    final out = <String, int>{
+      for (final e in colors.entries)
+        if (ColorScope.split(e.key) == null) e.key: e.value,
+    };
+    for (final e in colors.entries) {
+      final k = ColorScope.split(e.key);
+      if (k == null || k.$1 != scope) continue;
+      if (e.value == 0) {
+        out.remove(k.$2);
+      } else {
+        out[k.$2] = e.value;
+      }
+    }
+    return out;
+  }
+
+  /// Whether [scope] has colours of its own.
+  bool hasScope(String scope) =>
+      colors.keys.any((k) => k.startsWith('$scope:'));
+
+  FacetPalette _palette([Map<String, int>? own]) {
+    final colors = own ?? this.colors;
     const d = FacetPalette(
       skin: 0,
       skinShade: 0,
@@ -1011,6 +1049,10 @@ class CharacterDesign {
         mouthSize: face.mouthSize,
       ),
       palette: _palette(),
+      scopes: {
+        for (final scope in ColorScope.all)
+          if (hasScope(scope)) scope: _palette(colorsIn(scope)),
+      },
       // A part that is one of the built-in styles is worn as that style;
       // any other by its id (its own build and paint).
       hair: hairP.style ?? HairStyle.bob,

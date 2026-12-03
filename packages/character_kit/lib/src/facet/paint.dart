@@ -37,13 +37,17 @@ Uint32List paintBody(FacetSpec s, int scale) {
   p
     ..region(const TexRect(0, 0, 128, 128))
     ..fill(c.skin);
-  _torso(p, s);
-  FacetParts.outerOf(s)?.paintShell?.call(p, s);
-  _arm(p, s);
-  _leg(p, s);
-  _shoe(p, s);
+  // (Each clothes slot in its own colours: see ColorScope.)
+  final top = s.inScope(ColorScope.top);
+  final legs = s.inScope(ColorScope.bottom);
+  final feet = s.inScope(ColorScope.shoes);
+  _torso(p, top);
+  FacetParts.outerOf(s)?.paintShell?.call(p, top);
+  _arm(p, top);
+  _leg(p, legs);
+  _shoe(p, feet);
   _hand(p, s);
-  _neck(p, s);
+  _neck(p, top);
   final ownHair = FacetParts.hairOf(s).paintHair;
   if (ownHair == null) {
     _hair(p, s);
@@ -54,12 +58,12 @@ Uint32List paintBody(FacetSpec s, int scale) {
   // (A hat worn as an accessory takes the place of the hair style's own.)
   final hat = FacetParts.accessoryOf(s, PartSlot.head);
   if (hat == null) FacetParts.hairOf(s).paintExtra?.call(p, s);
-  FacetParts.sockOf(s)?.paint?.call(p, s);
+  FacetParts.sockOf(s)?.paint?.call(p, s.inScope(ColorScope.socks));
   for (final a in FacetParts.accessoriesOf(s)) {
     if (!a.gear) a.paint?.call(p, s);
   }
   if (s.head.sidePaint) _side(p, s);
-  paintPrints(p, s);
+  paintPrints(p, top);
   if (scale == 1) p.to15Bit();
   return p.px;
 }
