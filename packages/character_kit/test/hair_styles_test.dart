@@ -71,6 +71,9 @@ void main() {
     'choppyPixie',
     'heavyBangsLong',
     'spikyLong',
+    'shaggyLayers',
+    'wavyBobLocks',
+    'softSidePart',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
