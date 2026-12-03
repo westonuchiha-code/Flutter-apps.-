@@ -51,6 +51,7 @@ void main() {
     defaultValue: 'mane80s,bluntBob,himeCut,heroSpikes',
   );
   const beards = bool.fromEnvironment('BEARDS');
+  const colours = bool.fromEnvironment('COLOURS');
   const clean = FacetLook.clean, ps1 = FacetLook.ps1;
 
   test('hair sheet', () async {
@@ -154,6 +155,69 @@ void main() {
         ]);
       }
     }
+    // Hair colours (COLOURS=true): every colourway in the first style,
+    // on skins from across the range; then the beard tints.
+    final dyed = rows.length;
+    if (colours) {
+      const tones = [1, 7, 3, 9, 5, 0, 8, 12, 4, 6, 15];
+      CharacterDesign coloured(int i, Colorway w) {
+        final v = on(i.isEven ? junoDesign : keiDesign, ids[i % ids.length]);
+        return v.copyWith(
+          colors: {
+            for (final e in v.colors.entries)
+              if (!const {
+                ColorChannel.skinShade,
+                ColorChannel.hairShade,
+                ColorChannel.hairLight,
+                ColorChannel.blush,
+              }.contains(e.key))
+                e.key: e.value,
+            ColorChannel.skin: skinTones[tones[i % tones.length]].color,
+            ...w.colors,
+          },
+        );
+      }
+
+      for (var i = 0; i < hairColorways.length; i += 7) {
+        rows.add([
+          for (final (k, w) in hairColorways.skip(i).take(7).indexed)
+            (
+              coloured(i + k, w),
+              (i + k) % 4 == 3 ? ps1 : clean,
+              const [0.0, 30.0, -30.0, 150.0][(i + k) % 4],
+              0.0,
+              w.name,
+            ),
+        ]);
+      }
+      for (var i = 0; i < beardColors.length; i += 7) {
+        rows.add([
+          for (final (k, (label, tint)) in beardColors.skip(i).take(7).indexed)
+            () {
+              final n = i + k;
+              final d = skin(
+                n.isEven ? boDesign : keiDesign,
+                n.isEven ? 'buzzCut' : 'slickedBack',
+                skinTones[tones[(n + 3) % tones.length]].color,
+                hairColorways[(n * 5) % 8].colors[ColorChannel.hair]!,
+              );
+              return (
+                d.copyWith(
+                  face: FaceDesign.fromJson({
+                    ...d.face.toJson(),
+                    'beard': const ['fullBeard', 'goatee', 'moustache'][n % 3],
+                    'beardColor': tint,
+                  }),
+                ),
+                n % 4 == 3 ? ps1 : clean,
+                n.isEven ? 0.0 : 30.0,
+                0.0,
+                'Beard: $label',
+              );
+            }(),
+        ]);
+      }
+    }
     final toned = rows.length;
     // The skin tones (natural, then the others), in the first style.
     for (var i = 0; i < skinTones.length; i += 7) {
@@ -186,6 +250,16 @@ void main() {
       final y = headerH + j * (cellH + labelH);
       if (beards && j == styled) {
         _text(canvas, 'Facial hair', 8, y + 90, bold: true, width: sideW - 12);
+      }
+      if (colours && j == dyed) {
+        _text(
+          canvas,
+          'Hair colours\nand beard tints',
+          8,
+          y + 90,
+          bold: true,
+          width: sideW - 12,
+        );
       }
       if (j == toned) {
         _text(canvas, 'Skin tones', 8, y + 90, bold: true, width: sideW - 12);

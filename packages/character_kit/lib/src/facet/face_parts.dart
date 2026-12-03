@@ -243,8 +243,80 @@ const faceMarks = [
 ];
 const maxFaceMarks = 6;
 
+/// Hair colours a creator can offer: the natural range, then the bold
+/// ones (arcade neons, 90s box dyes, pastel washes, two-tone tops over
+/// dark roots, frosted bleach). Some bring a light or roots of their own.
+const hairColorways = <Colorway>[
+  Colorway('Jet black', {ColorChannel.hair: 0xFF2A2226}),
+  Colorway('Espresso', {ColorChannel.hair: 0xFF40281C}),
+  Colorway('Chestnut', {ColorChannel.hair: 0xFF7A4A2C}),
+  Colorway('Auburn', {ColorChannel.hair: 0xFF9C3E24}),
+  Colorway('Copper', {ColorChannel.hair: 0xFFD0682C}),
+  Colorway('Honey blonde', {ColorChannel.hair: 0xFFD9A441}),
+  Colorway('Platinum', {ColorChannel.hair: 0xFFECE4C8}),
+  Colorway('Silver', {ColorChannel.hair: 0xFFB4B8C4}),
+  Colorway('Bubblegum', {ColorChannel.hair: 0xFFFF6EB4}),
+  Colorway('Arcade blue', {ColorChannel.hair: 0xFF2E6CF0}),
+  Colorway('Slime green', {
+    ColorChannel.hair: 0xFF8CE02C,
+    ColorChannel.hairLight: 0xFFF2FF8A,
+  }),
+  Colorway('Traffic cone', {ColorChannel.hair: 0xFFFF7A1C}),
+  Colorway('Grape soda', {
+    ColorChannel.hair: 0xFF7A3CD8,
+    ColorChannel.hairLight: 0xFFFF9CF0,
+  }),
+  Colorway('Cherry cola', {ColorChannel.hair: 0xFF8C1430}),
+  Colorway('Swimming pool', {
+    ColorChannel.hair: 0xFF24C8C0,
+    ColorChannel.hairLight: 0xFFD8FFF0,
+  }),
+  Colorway('Lilac wash', {ColorChannel.hair: 0xFFC8A8F0}),
+  Colorway('Highlighter', {
+    ColorChannel.hair: 0xFFF2E82C,
+    ColorChannel.hairRoots: 0xFF2A2226,
+  }),
+  Colorway('Bleach over roots', {
+    ColorChannel.hair: 0xFFF4E6B0,
+    ColorChannel.hairRoots: 0xFF40281C,
+  }),
+  Colorway('Flamingo over midnight', {
+    ColorChannel.hair: 0xFFFF5C8A,
+    ColorChannel.hairRoots: 0xFF1E2450,
+  }),
+  Colorway('Sunset', {
+    ColorChannel.hair: 0xFFFF5A3C,
+    ColorChannel.hairLight: 0xFFFFD84A,
+  }),
+  Colorway('Seafoam over plum', {
+    ColorChannel.hair: 0xFF7CE8B4,
+    ColorChannel.hairRoots: 0xFF5A2460,
+  }),
+  Colorway('Ink and ice', {
+    ColorChannel.hair: 0xFF1C2038,
+    ColorChannel.hairLight: 0xFF7CD8FF,
+  }),
+];
+
+/// Beard tints a creator can offer (in place of the hair's own colour):
+/// the natural ones, salt and pepper, and dyed.
+const beardColors = <(String, int)>[
+  ('Black', 0xFF2A2226),
+  ('Dark brown', 0xFF40281C),
+  ('Ginger', 0xFFC0602C),
+  ('Sandy', 0xFFC8A060),
+  ('Salt and pepper', 0xFF8C8C94),
+  ('White', 0xFFE8E4DC),
+  ('Bleached', 0xFFF4E6B0),
+  ('Arcade blue', 0xFF2E6CF0),
+  ('Bubblegum', 0xFFFF6EB4),
+  ('Slime green', 0xFF8CE02C),
+  ('Grape soda', 0xFF7A3CD8),
+  ('Swimming pool', 0xFF24C8C0),
+];
+
 /// Hair on the face, painted in the hair's colour (its roots', under
-/// dyed hair).
+/// dyed hair) or a tint of its own.
 const beardStyles = [
   FaceFeature('stubble', 'Stubble'),
   FaceFeature('moustache', 'Moustache'),
@@ -317,14 +389,11 @@ void paintBeard(
   final kind = s.head.beard;
   if (kind == null) return;
   final c = s.palette;
-  final base = c.hairRoots ?? c.hair;
-  final shade = c.hairRoots == null
-      ? c.hairShade
-      : mixColor(shadeColor(base, 0.78), 0xFF40285A, 0.25);
+  final (base, shade) = _beardInk(s);
   int at(double x, double y) => _beardAt(kind, x - cx, y, half(y), my, wide);
   if (kind == 'stubble') {
     // A shadow of bristles: the hair's colour thinned over the skin.
-    final ink = stubbleBeardColor(c);
+    final ink = stubbleBeardColor(s);
     p.shape(0, my - 16, 64, 64, (x, y) => at(x, y) > 0, ink, opacity: 0.4);
     p.shape(0, my - 16, 64, 64, (x, y) => at(x, y) > 0, ink, dither: 0.5);
     return;
@@ -333,7 +402,9 @@ void paintBeard(
   p.shape(0, my - 18, 64, 64, (x, y) => at(x, y) == 2, shade);
   if (kind == 'fullBeard') {
     // Its nap: a few crisp flecks of light on the cheeks and the chin.
-    final light = mixColor(base, c.hairLight, 0.55);
+    final light = s.head.beardColor == null
+        ? mixColor(base, c.hairLight, 0.55)
+        : mixColor(base, 0xFFFFFFFF, 0.4);
     for (final (fx, fy) in const [
       (-9.0, 3.0),
       (-6.5, 6.5),
@@ -352,28 +423,45 @@ void paintBeard(
   }
 }
 
-/// The colour of a day's growth on [c]'s chin.
-int stubbleBeardColor(FacetPalette c) => mixColor(
-  mixColor(c.hairRoots ?? c.hairShade, 0xFF2A2630, 0.5),
-  c.skinShade,
-  0.3,
-);
+/// A beard's colour and its shade: its own tint, or the hair's (the
+/// roots', under dyed hair).
+(int, int) _beardInk(FacetSpec s) {
+  final c = s.palette;
+  final base = s.head.beardColor ?? c.hairRoots ?? c.hair;
+  return (
+    base,
+    base == c.hair
+        ? c.hairShade
+        : mixColor(shadeColor(base, 0.78), 0xFF40285A, 0.25),
+  );
+}
+
+/// The colour of a day's growth on [s]'s chin.
+int stubbleBeardColor(FacetSpec s) {
+  final c = s.palette;
+  final tint = s.head.beardColor;
+  return mixColor(
+    tint ?? mixColor(c.hairRoots ?? c.hairShade, 0xFF2A2630, 0.5),
+    c.skinShade,
+    0.3,
+  );
+}
 
 /// Paints the beard on the strip the jaw's sides are coloured from (the
 /// face page's second column, by height; [row]: a height's row), so it
 /// runs on from the face round the jaw.
 void paintJawBeard(Painter p, FacetSpec s, double Function(double y) row) {
-  final c = s.palette;
+  final (base, shade) = _beardInk(s);
   switch (s.head.beard) {
     case 'fullBeard':
-      p.rect(1.5, row(0.36), 2.8, 64, c.hairRoots ?? c.hair);
-      p.rect(1.5, row(0.12), 2.8, 64, c.hairShade);
+      p.rect(1.5, row(0.36), 2.8, 64, base);
+      p.rect(1.5, row(0.12), 2.8, 64, shade);
     case 'chinStrap':
-      p.rect(1.5, row(0.22), 2.8, 64, c.hairRoots ?? c.hair);
-      p.rect(1.5, row(0.1), 2.8, 64, c.hairShade);
+      p.rect(1.5, row(0.22), 2.8, 64, base);
+      p.rect(1.5, row(0.1), 2.8, 64, shade);
     case 'stubble':
       // (One colour by height here: dots would smear into stripes.)
-      p.rect(1.5, row(0.36), 2.8, 64, stubbleBeardColor(c), opacity: 0.6);
+      p.rect(1.5, row(0.36), 2.8, 64, stubbleBeardColor(s), opacity: 0.6);
   }
 }
 
@@ -387,8 +475,7 @@ void paintSideBeard(
   double Function(double y) row,
 ) {
   final kind = s.head.beard;
-  final c = s.palette;
-  final base = c.hairRoots ?? c.hair;
+  final (base, shade) = _beardInk(s);
   switch (kind) {
     case 'chinStrap':
       p.poly([
@@ -405,8 +492,8 @@ void paintSideBeard(
         (w * 0.1, row(0.16)),
         (0, row(0.06)),
       ], base);
-      p.line(w * 0.1, row(0.5), w * 0.14, row(0.3), c.hairShade, width: 1);
-      p.line(w * 0.14, row(0.3), w * 0.1, row(0.16), c.hairShade, width: 1);
+      p.line(w * 0.1, row(0.5), w * 0.14, row(0.3), shade, width: 1);
+      p.line(w * 0.14, row(0.3), w * 0.1, row(0.16), shade, width: 1);
     case 'stubble':
       p.poly(
         [
@@ -416,7 +503,7 @@ void paintSideBeard(
           (w * 0.1, row(0.16)),
           (0, row(0.06)),
         ],
-        stubbleBeardColor(c),
+        stubbleBeardColor(s),
         dither: 0.5,
       );
   }

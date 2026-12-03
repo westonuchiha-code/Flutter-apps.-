@@ -82,6 +82,7 @@ class FaceDesign {
     this.lipColor,
     this.blushStyle,
     this.beard,
+    this.beardColor,
     this.browColor,
     this.marks = const [],
     this.markColor,
@@ -111,6 +112,10 @@ class FaceDesign {
 
   /// Hair on the face (an id of [beardStyles]; null: none).
   final String? beard;
+
+  /// The beard's own colour (one of [beardColors], or any; null: the
+  /// hair's).
+  final int? beardColor;
   final List<String> marks;
 
   final String eyes;
@@ -130,6 +135,7 @@ class FaceDesign {
     lipColor: h.lipColor,
     blushStyle: h.blushStyle,
     beard: h.beard,
+    beardColor: h.beardColor,
     browColor: h.browColor,
     marks: h.marks,
     markColor: h.markColor,
@@ -180,6 +186,7 @@ class FaceDesign {
     if (lipColor != null) 'lipColor': lipColor,
     if (blushStyle != null) 'blushStyle': blushStyle,
     if (beard != null) 'beard': beard,
+    if (beardColor != null) 'beardColor': beardColor,
     if (browColor != null) 'browColor': browColor,
     if (marks.isNotEmpty) 'marks': marks,
     if (markColor != null) 'markColor': markColor,
@@ -218,6 +225,7 @@ class FaceDesign {
       lipColor: j['lipColor'] is int ? j['lipColor'] as int : null,
       blushStyle: j['blushStyle'] is String ? j['blushStyle'] as String : null,
       beard: j['beard'] is String ? j['beard'] as String : null,
+      beardColor: j['beardColor'] is int ? j['beardColor'] as int : null,
       browColor: j['browColor'] is int ? j['browColor'] as int : null,
       marks: [
         if (j['marks'] is List)
@@ -854,6 +862,7 @@ class CharacterDesign {
         lipColor: face.lipColor,
         blushStyle: face.blushStyle,
         beard: face.beard,
+        beardColor: face.beardColor,
         browColor: face.browColor,
         marks: face.marks,
         markColor: face.markColor,
@@ -1076,6 +1085,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       lipColor: h.lipColor,
       blushStyle: h.blushStyle,
       beard: h.beard,
+      beardColor: h.beardColor,
       browColor: h.browColor,
       marks: h.marks,
       markColor: h.markColor,

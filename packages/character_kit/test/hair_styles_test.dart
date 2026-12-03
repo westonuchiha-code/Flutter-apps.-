@@ -464,6 +464,45 @@ void main() {
         bearded(keiDesign, 'handlebar').validate(),
         contains(contains('facial hair')),
       );
+      // A tint of its own: every one offered paints differently.
+      expect(beardColors.length, greaterThanOrEqualTo(10));
+      final tinted = <int>{};
+      for (final (_, tint) in beardColors) {
+        final d = bearded(boDesign, 'fullBeard');
+        final v = d.copyWith(
+          face: FaceDesign.fromJson({...d.face.toJson(), 'beardColor': tint}),
+        );
+        expect(v.validate(), isEmpty);
+        expect(
+          CharacterDesign.fromJson(jsonDecode(jsonEncode(v.toJson())))
+              .face
+              .beardColor,
+          tint,
+        );
+        expect(face(v), isNot(face(d)));
+        tinted.add(Object.hashAll(face(v)));
+      }
+      expect(tinted.length, beardColors.length);
+      // Hair colours: the natural range and bold ones, some two-tone.
+      expect(hairColorways.length, greaterThanOrEqualTo(20));
+      expect(
+        {for (final w in hairColorways) w.name}.length,
+        hairColorways.length,
+      );
+      expect(
+        hairColorways.where(
+          (w) => w.colors.containsKey(ColorChannel.hairRoots),
+        ),
+        hasLength(greaterThanOrEqualTo(4)),
+      );
+      for (final w in hairColorways) {
+        final d = on(
+          junoDesign,
+          'spongeHighTop',
+        ).copyWith(colors: {...junoDesign.colors, ...w.colors});
+        expect(d.validate(), isEmpty, reason: w.name);
+        expect(d.toSpec().palette.hair, w.colors[ColorChannel.hair]);
+      }
       // Under a dyed top it grows in the roots' colour.
       final dyed = bearded(on(keiDesign, 'spongeHighTop'), 'fullBeard');
       final roots = dyed.copyWith(
