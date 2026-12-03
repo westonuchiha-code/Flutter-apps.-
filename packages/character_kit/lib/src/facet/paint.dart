@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'body.dart';
 import 'mesh.dart';
+import 'hair_paint.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -1370,6 +1371,30 @@ void _side(Painter p, FacetSpec s) {
     (x, y) => (y - row(0.24)) / (h - row(0.24)),
     max: 0.9,
   );
+  final cut = FacetParts.hairOf(s).sideCut;
+  if (cut != null) {
+    if (cut == 'fade') {
+      // Clipped: stubble, dense at the top, thinning out to the skin
+      // in steps.
+      final stubble = stubbleColor(c);
+      for (var x = 0.0; x < w; x += 1) {
+        final y1 = row(sideHairline(s, (x + 0.5) / w));
+        p.rect(x, 0, x + 1, y1 * 0.4, stubble);
+        p.rect(x, y1 * 0.4, x + 1, y1 * 0.62, stubble, opacity: 0.7);
+        p.rect(x, y1 * 0.62, x + 1, y1 * 0.82, stubble, opacity: 0.42);
+        p.rect(x, y1 * 0.82, x + 1, y1, stubble, opacity: 0.2);
+      }
+    }
+    p.ellipse(w * 0.2, row(0.44), 2.6, 3.2, c.skinShade);
+    p.ellipse(
+      w * 0.17,
+      row(0.44),
+      1.4,
+      2.4,
+      mixColor(c.skinShade, c.line, 0.2),
+    );
+    return;
+  }
   // The hair, down to its line.
   final edge = <(double, double)>[
     for (var x = 0.0; x <= w; x += 1) (x, row(sideHairline(s, x / w))),

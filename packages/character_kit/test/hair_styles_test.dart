@@ -21,6 +21,10 @@ void main() {
     'afro',
     'buzzCut',
     'slickedBack',
+    'locsLong',
+    'locsShort',
+    'locsGoddess',
+    'locsHighTop',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
@@ -164,7 +168,7 @@ void main() {
         return n;
       }
 
-      for (final id in ['himeCut', 'wavyMane', 'highPonytail']) {
+      for (final id in ['himeCut', 'wavyMane', 'highPonytail', 'locsLong']) {
         expect(await held(id), greaterThan(8), reason: id);
       }
       expect(await held('bluntBob'), 0);
@@ -184,6 +188,38 @@ void main() {
         for (var x = 0; x < 64; x++) {
           expect(afro[y * 128 + x], locks[y * 128 + x]);
         }
+      }
+    });
+
+    test('locs are ropes with a picture of their own', () {
+      Uint32List page(String id) =>
+          FacetModel.build(on(junoDesign, id).toSpec()).bodyPage;
+      expect(page('locsLong'), isNot(page('bluntBob')));
+      expect(page('locsLong'), isNot(page('afro')));
+      expect(page('locsShort'), page('locsLong'));
+      // (Goddess locs: the same ropes, their ends let out in curls.)
+      expect(page('locsGoddess'), isNot(page('locsLong')));
+    });
+
+    test('clipped sides: a fade on the side picture, stubble not hair', () {
+      for (final id in ['buzzCut', 'locsHighTop']) {
+        final part = FacetParts.hair(id)!;
+        expect(part.sideCut, 'fade', reason: id);
+        expect(part.sidePaint, isTrue, reason: id);
+        // (The side picture is not the short ragged hair other styles
+        // have under their clumps.)
+        final r = Tex.side;
+        List<int> side(String hair) {
+          final page = FacetModel.build(on(junoDesign, hair).toSpec()).bodyPage;
+          return [
+            for (var y = r.y.round(); y < (r.y + r.h).round(); y++)
+              for (var x = r.x.round(); x < (r.x + r.w).round(); x++)
+                page[y * 128 + x],
+          ];
+        }
+
+        expect(side(id), isNot(side('slickedBack')), reason: id);
+        expect(side(id), side('buzzCut'), reason: id);
       }
     });
 

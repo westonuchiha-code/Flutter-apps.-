@@ -110,6 +110,116 @@ extension _Cut on _Hair {
     );
   }
 
+  /// A smooth sheet of hair through [columns] of points side by side
+  /// (head heights from the chin's centre), each from root to end: a
+  /// roll, a quiff, a wave. The locks of the hair picture run along it.
+  void sweep(List<List<Vector3>> columns) {
+    final grid = [
+      for (final col in columns) [for (final p in col) b.vert(_at(p), _w)],
+    ];
+    final rows = columns.first.length;
+    for (var c = 0; c + 1 < grid.length; c++) {
+      final u0 = 0.02 + 0.96 * c / (grid.length - 1),
+          u1 = 0.02 + 0.96 * (c + 1) / (grid.length - 1);
+      for (var r = 0; r + 1 < rows; r++) {
+        final v0 = 0.08 + 0.56 * r / (rows - 1),
+            v1 = 0.08 + 0.56 * (r + 1) / (rows - 1);
+        b.polyFacing(
+          [grid[c][r], grid[c + 1][r], grid[c + 1][r + 1], grid[c][r + 1]],
+          [tx(u0, v0), tx(u1, v0), tx(u1, v1), tx(u0, v1)],
+          centre,
+        );
+      }
+    }
+  }
+
+  /// A rope of hair (a loc, a braid, a twist) through [path] (points in
+  /// the world), [radii] metres thick at each: three-sided, one edge
+  /// turned out from the head, its end closed. [lock]: which of the hair
+  /// picture's eight ropes it takes; it hangs as [hangs] says at each
+  /// point's height.
+  void rope(List<Vector3> path, List<double> radii, int lock) {
+    final rings = <List<int>>[];
+    for (var i = 0; i < path.length; i++) {
+      final axis =
+          (path[math.min(i + 1, path.length - 1)] - path[math.max(i - 1, 0)])
+              .normalized();
+      final (tan, n) = _frame(path[i], axis);
+      final wt = hangs((path[i].y - s.chinY) / hh);
+      rings.add([
+        for (final a in [90.0, 210.0, 330.0])
+          b.vert(
+            path[i] +
+                n * (math.sin(a * math.pi / 180) * radii[i]) +
+                tan * (math.cos(a * math.pi / 180) * radii[i]),
+            wt,
+          ),
+      ]);
+    }
+    final u0 = 0.02 + 0.12 * (lock % 8);
+    // (Round the rope: lit side, shaded side, and the side to the head.)
+    const us = [0.0, 0.05, 0.115, 0.0];
+    for (var i = 0; i + 1 < rings.length; i++) {
+      final v0 = 0.48 + 0.44 * i / (rings.length - 1),
+          v1 = 0.48 + 0.44 * (i + 1) / (rings.length - 1);
+      final inside = (path[i] + path[i + 1]) * 0.5;
+      for (var k = 0; k < 3; k++) {
+        final k1 = (k + 1) % 3;
+        b.polyFacing(
+          [rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k]],
+          [
+            tx(u0 + us[k], v0),
+            tx(u0 + us[k + 1], v0),
+            tx(u0 + us[k + 1], v1),
+            tx(u0 + us[k], v1),
+          ],
+          inside,
+        );
+      }
+    }
+    b.polyFacing(rings.last, [
+      tx(u0, 0.96),
+      tx(u0 + 0.05, 0.96),
+      tx(u0 + 0.1, 0.99),
+    ], path[path.length - 2]);
+  }
+
+  /// Locs hanging round the head from angle [from] to [to], [count] of
+  /// them, each through the heights [ys] (head heights; [hem]: a loc's
+  /// own last height by its angle), [pads] metres off the head at each,
+  /// [r] metres thick. Alternate locs hang a little shorter and prouder.
+  void locs(
+    double from,
+    double to,
+    int count,
+    List<double> ys,
+    List<double> pads,
+    double r, {
+    double Function(double angle)? hem,
+    double zig = 0.06,
+    int lock = 0,
+  }) {
+    for (var i = 0; i < count; i++) {
+      final a = from + (to - from) * (i + 0.5) / count;
+      final last = (hem?.call(a) ?? ys.last) + (i.isOdd ? zig : 0);
+      rope(
+        [
+          for (var k = 0; k < ys.length; k++)
+            drape(
+              a + (k == ys.length - 1 ? (i.isOdd ? 0.08 : -0.08) : 0),
+              k == ys.length - 1 ? last : math.max(ys[k], last),
+              pads[k] + (i.isOdd ? 0.012 * hh : 0),
+            ),
+        ],
+        [
+          for (var k = 0; k < ys.length; k++)
+            r * (k == ys.length - 1 ? 0.8 : 1),
+        ],
+        lock + i * 3,
+      );
+    }
+  }
+
   /// [strand] on both sides of the head.
   void strands(
     Vector3 root,
@@ -799,35 +909,29 @@ void buildPompadourHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     shoulderY: 0.99,
     dark: true,
   );
-  // The roll: up off the forehead, over, and back.
-  h.strand(
-    Vector3(0, 0.88, 0.4),
-    Vector3(0, 1.3, 0.5),
-    Vector3(0, 1.13, -0.04),
-    0.46,
-    0.56,
-    0.46,
-    ridge: 0.12,
-    u: 0.14,
-    lined: true,
-  );
-  h.strands(
-    Vector3(0.27, 0.86, 0.34),
-    Vector3(0.3, 1.25, 0.46),
-    Vector3(0.26, 1.06, -0.06),
-    0.34,
-    0.5,
-    0.36,
-    ridge: 0.1,
-    u: 0.02,
-    lined: true,
-  );
+  // The roll: one smooth sweep up off the forehead, over, and back;
+  // highest in the middle, rounding down to the temples.
+  h.sweep([
+    for (final x in [-0.33, -0.18, 0.0, 0.18, 0.33])
+      () {
+        final e = (x / 0.33) * (x / 0.33), m = 1 - e;
+        return [
+          Vector3(x, 0.84 - e * 0.02, 0.42 - e * 0.1),
+          Vector3(x * 1.04, 1.1 + m * 0.06, 0.55 - e * 0.1),
+          Vector3(x * 1.02, 1.26 + m * 0.08, 0.36 - e * 0.06),
+          Vector3(x * 0.95, 1.2 + m * 0.04, 0.02),
+          Vector3(x * 0.9, 1.08, -0.2),
+        ];
+      }(),
+  ]);
   // (Its sides: the roll is solid, seen from beside.)
   for (final x in [-0.31, 0.31]) {
     h.wall([
-      Vector3(x, 0.84, 0.3),
-      Vector3(x * 0.95, 1.27, 0.5),
-      Vector3(x * 0.9, 1.1, -0.08),
+      Vector3(x * 1.06, 0.82, 0.32),
+      Vector3(x * 1.08, 1.1, 0.45),
+      Vector3(x * 1.06, 1.26, 0.3),
+      Vector3(x, 1.2, 0.02),
+      Vector3(x * 0.95, 1.08, -0.2),
       Vector3(x, 0.96, 0.02),
     ], u: x > 0 ? 0.38 : 0.62);
   }
@@ -943,4 +1047,140 @@ void buildSlickHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     _Clump(0.36, flare: 0.03),
     _Clump(0.24, flare: 0.05, shift: -0.2),
   ], pad);
+}
+
+const _locScalp = [
+  0.5,
+  0.5,
+  0.52,
+  0.56,
+  0.7,
+  0.8,
+  0.82,
+  0.8,
+  0.7,
+  0.56,
+  0.52,
+  0.5,
+];
+
+/// Long locs: parted in the middle, hanging past the shoulders all
+/// round the back, one by each cheek.
+void buildLongLocsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(_locScalp, 0.04 * hh, topY: 1.07, shoulder: 0.9, shoulderY: 0.99);
+  h.locs(
+    -4.5,
+    4.5,
+    12,
+    [0.62, 0.0, -0.78],
+    [0.035 * hh, 0.075 * hh, 0.055 * hh],
+    0.058 * hh,
+    hem: (a) => a.abs() > 2.6 ? -0.02 : (a.abs() > 1.6 ? -0.62 : -0.8),
+  );
+}
+
+/// Short locs: a mop of them to the ears and the nape, a few falling
+/// over the forehead.
+void buildShortLocsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(_locScalp, 0.045 * hh, topY: 1.08, shoulder: 0.9, shoulderY: 0.99);
+  h.locs(
+    -4.6,
+    4.6,
+    11,
+    [0.74, 0.3],
+    [0.05 * hh, 0.1 * hh],
+    0.06 * hh,
+    hem: (a) => a.abs() > 3.4 ? 0.36 : 0.26,
+    zig: 0.08,
+  );
+  // From the crown: falling forward over the forehead, and out to the
+  // sides.
+  final o = Vector3(0, s.chinY, 0);
+  for (final (i, (x, y, z)) in const [
+    (-0.2, 0.62, 0.5),
+    (0.02, 0.58, 0.55),
+    (0.24, 0.64, 0.48),
+    (-0.42, 0.66, 0.34),
+    (0.44, 0.7, 0.3),
+  ].indexed) {
+    h.rope(
+      [
+        o + Vector3(x * 0.4, 1.05, 0.12) * hh,
+        o + Vector3(x * 0.9, 0.92, z * 0.92) * hh,
+        o + Vector3(x, y, z) * hh,
+      ],
+      [0.05 * hh, 0.06 * hh, 0.05 * hh],
+      i * 3 + 1,
+    );
+  }
+}
+
+/// Goddess locs: long locs parted to one side, their ends left out in
+/// loose curls that kick out from the back and the shoulders.
+void buildGoddessLocsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(_locScalp, 0.04 * hh, topY: 1.07, shoulder: 0.9, shoulderY: 0.99);
+  const n = 8;
+  for (var i = 0; i < n; i++) {
+    final a = -4.4 + 8.8 * (i + 0.5) / n;
+    // (By the cheeks to the collar; behind, down the back.)
+    final front = a.abs() > 2.6;
+    final end = front ? -0.04 : (a.abs() > 1.6 ? -0.5 : -0.66);
+    final kick = i.isOdd ? 0.5 : -0.5;
+    final lift = i.isOdd ? 0.012 * hh : 0.0;
+    h.rope(
+      [
+        h.drape(a, 0.62, 0.035 * hh + lift),
+        h.drape(a, math.max(0.02, end + 0.3), 0.078 * hh + lift),
+        // The curl: out to one side, then back and off the body.
+        h.drape(a + kick * 0.6, end + 0.12, 0.09 * hh + lift),
+        h.drape(a - kick * 0.2, end - (i.isOdd ? 0.0 : 0.06), 0.13 * hh),
+      ],
+      [0.062 * hh, 0.064 * hh, 0.078 * hh, 0.062 * hh],
+      i * 3,
+    );
+  }
+}
+
+/// A loc high-top: the sides and back clipped to a fade, a thick top of
+/// short locs standing up and flopping out over it all round.
+void buildLocTopHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.76, 0.76, 0.78, 0.8, 0.82, 0.83, 0.84, 0.83, 0.82, 0.8, 0.78, 0.76],
+    0.035 * hh,
+    topY: 1.2,
+    shoulder: 0.96,
+    shoulderY: 1.1,
+  );
+  final o = Vector3(0, s.chinY, 0);
+  var lock = 0;
+  // Rings of them, from the edge (flopping out and down) to the crown
+  // (standing).
+  for (final (count, r0, y0, r1, y1, turn) in const [
+    (9, 0.36, 0.98, 0.56, 0.86, 0.0),
+    (8, 0.3, 1.1, 0.5, 1.2, 0.4),
+    (5, 0.14, 1.16, 0.24, 1.38, 0.2),
+  ]) {
+    for (var i = 0; i < count; i++) {
+      final a = 2 * math.pi * (i + turn) / count;
+      final sx = math.sin(a), sz = math.cos(a);
+      // (Alternate ones shorter, each a little off its line.)
+      final len = lock.isOdd ? 0.86 : 1.0;
+      final root = Vector3(sx * r0, y0, sz * r0 * 1.05 - 0.02);
+      final tip = Vector3(
+        sx * (r0 + (r1 - r0) * len) + sz * 0.04,
+        y0 + (y1 - y0) * len,
+        sz * (r0 + (r1 - r0) * len) * 1.05 - 0.02 - sx * 0.04,
+      );
+      h.rope([o + root * hh, o + tip * hh], [0.07 * hh, 0.058 * hh], lock * 3);
+      lock++;
+    }
+  }
 }
