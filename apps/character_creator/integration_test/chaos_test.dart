@@ -233,7 +233,8 @@ void main() {
 
 /// A controller button to whichever screen is in front.
 void _pad(WidgetTester tester, PadButton b) {
-  final ride = find.byType(RideHome);
+  // (Offstage too: a page pushed on top, such as Paint, hides the home.)
+  final ride = find.byType(RideHome, skipOffstage: false);
   if (ride.evaluate().isNotEmpty) {
     tester.state<RideHomeState>(ride).handlePad(b);
     return;
@@ -241,5 +242,7 @@ void _pad(WidgetTester tester, PadButton b) {
   // (A dialog or page on top — the menu, the keyboard, Paint — takes the
   // buttons: the home's handler routes them there through padScopes or
   // the navigator.)
-  tester.state<CreatorHomeState>(find.byType(CreatorHome)).handlePad(b);
+  tester
+      .state<CreatorHomeState>(find.byType(CreatorHome, skipOffstage: false))
+      .handlePad(b);
 }
