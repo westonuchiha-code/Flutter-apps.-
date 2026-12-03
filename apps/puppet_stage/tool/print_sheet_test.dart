@@ -274,6 +274,17 @@ const _sheets = <String, List<_Look>>{
     ('juno', 'tee_long_pocket_tangerine', null, null, 0, ''),
     ('kei', 'shirt_chambray_bubblegum', null, null, 0, ''),
   ],
+  // Batch 13: punk and DIY tees, part 2.
+  'punk': [
+    ('juno', 'tee_skeleton_punk', null, null, 0, ''),
+    ('kei', 'tee_skeleton_punk_cobalt', null, null, 0, ''),
+    ('bo', 'tee_red_star_dents', null, null, 0, ''),
+    ('juno', 'tee_red_star_dents_mustard', null, null, 0, ''),
+    ('kei', 'tee_butterfly_stencil', null, null, 0, ''),
+    ('bo', 'tee_butterfly_stencil_mint', null, null, 0, ''),
+    ('juno', 'tee_firecracker', null, null, 0, ''),
+    ('kei', 'tee_firecracker_sky', null, null, 0, ''),
+  ],
   // Batch 11: the rooster parody and two hoodie prints.
   'hoodies': [
     ('bo', 'parody_cluckle_fudge', null, null, 0, ''),

@@ -710,12 +710,21 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - **Colour (the owner's rule, 2026-12-03: references set shapes, not palettes; one faithful colourway at most):** `tee_long_pocket` is now washed charcoal (faithful), tangerine, grape soda, mint chip; `shirt_chambray_button` is chambray blue (faithful), bubblegum with lime buttons, acid yellow with violet buttons, teal with tangerine buttons. New outfits `tee_long_pocket_tangerine`, `shirt_chambray_bubblegum` (the bone, indigo and ecru outfits stay).
 - The rooster parody is now `parody_cluckle_fudge` (see batch 11).
 
+### Punk and DIY tees, part 2 (batch 13, built)
+
+`tool/prints/lib/src/designs/tees_o.dart`. Each has one faithful outfit and one in our own colours.
+
+- `skeleton_punk_burst`: one ink (pale on dark, dark on pale), like a photocopied gig poster: a skeleton in profile with its jaw dropped in a scream, a fan of liberty spikes, a studded collar, on a torn block of halftone dots with solid stars in the corner. Outfits `tee_skeleton_punk` (black), `tee_skeleton_punk_cobalt`.
+- `red_star_dents`: a worn, flaking red star and across it THE DENTS (a band that never was) in white capitals, each letter at its own height. Outfits `tee_red_star_dents` (black, with the distressed finish), `tee_red_star_dents_mustard`.
+- `stencil_butterfly_halo`: the butterfly is bare cloth in a cloud of sprayed pink dots, its wing cells drawn in by hand in a dark line, curled feelers, flicked spots. Outfits `tee_butterfly_stencil` (white), `tee_butterfly_stencil_mint`.
+- `firecracker_kaboom`: a streaky red firecracker at a slant, its fuse spitting orange and yellow sparks, KABOOM in small type inside a ring doodled twice round. Outfits `tee_firecracker` (white), `tee_firecracker_sky` (sky blue with lemon tie-dye).
+
 ### Queue (from the later references; all our own, none built)
 
 - A small chest mark (pocket-sized, with a big back print). (Built: the pocket long-sleeve tee.)
 - (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) (Built: the all-over bug print with its big beetle, the all-over ball game print with BASEBALL across the back.) (Built: the chambray button shirt with its patches and the CRASH! pocket.)
 - Rainforest souvenir tees (generic eco slogans only; six are built): still to do, a three-panel jungle back print and a hem band repeating a border.
-- Punk and DIY tees, still to do (references 48, 49, 51, 52; our own pictures and invented band names, no real band logos): a screaming skeleton punk with liberty spikes on a field of stars, one white halftone ink on black; a distressed red star with a band name in cracked brush letters; a spray-stencil butterfly with a pink airbrush halo; a hand-painted firecracker with a sparking fuse and a word in a doodled oval. (Built: the skull with the paint drip, the framed dragon pair.)
+- (Built: all six punk and DIY tees.)
 - (Built: the tee finishes, distressed and tie-dye.)
 - Anime and game merch (references 54 to 59; licensed characters there, so the look only: our own cast, words and monsters), after the punk tees:
   - A two-tone merch hoodie: contrast hood and sleeves, a small chest logo, a big framed back panel of one of our cast (Juno) in front of a manga-panel collage with a title bar and our own katakana title; big vertical katakana and English words down the sleeves, a barcode strip, a mascot on one sleeve. Needs **sleeve prints**: a new print slot on long sleeves.
