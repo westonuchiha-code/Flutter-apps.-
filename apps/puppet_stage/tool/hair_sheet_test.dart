@@ -86,6 +86,7 @@ void main() {
           for (final e in v.colors.entries)
             if (!const {
               ColorChannel.skinShade,
+              ColorChannel.blush,
               ColorChannel.hairShade,
               ColorChannel.hairLight,
             }.contains(e.key))
