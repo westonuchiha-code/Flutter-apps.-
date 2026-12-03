@@ -69,6 +69,8 @@ void main() {
         'juno_panel_back',
         'monster_burst_back',
         'sleeve_juno_kana',
+        'knit_knight_beat',
+        'knit_dragon_crest',
         'parody_cluckle_fudge',
         'parody_starbugs',
         'parody_spotifly',

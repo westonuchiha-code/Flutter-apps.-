@@ -1519,6 +1519,8 @@ void sweatsTests() {
       'tee_red_star_dents',
       'tee_butterfly_stencil_mint',
       'tee_firecracker_sky',
+      'knit_praise_the_beat',
+      'knit_dragon_crest_black',
     ]) {
       final d = wardrobeOutfit(id)!.on(boDesign);
       expect(d.validate(), isEmpty, reason: id);
