@@ -95,6 +95,7 @@ final List<Category> categories = [
     SubTab('Looks', Framing.full, _outfits),
     SubTab('Parody', Framing.full, _parody),
     SubTab('Owner Art', Framing.full, _ownerArt),
+    SubTab('Street JP', Framing.full, _streetJp),
   ], Shuffle.clothes),
   // (New categories go after these: tests and shots count from the left.)
   ...wearCategories,
@@ -861,6 +862,9 @@ Widget _outfits(TabCtx ctx) => _page([
 
 Widget _ownerArt(TabCtx ctx) =>
     _page([const SectionTitle('Owner Art'), _outfitGrid(ctx, ownerArtOutfits)]);
+
+Widget _streetJp(TabCtx ctx) =>
+    _page([const SectionTitle('Street JP'), _outfitGrid(ctx, streetJpOutfits)]);
 
 Widget _parody(TabCtx ctx) =>
     _page([const SectionTitle('Parody pack'), _outfitGrid(ctx, parodyOutfits)]);

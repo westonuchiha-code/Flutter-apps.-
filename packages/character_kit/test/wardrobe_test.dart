@@ -1536,6 +1536,38 @@ void p3Tests() {
     }
   });
 
+  test('Street JP is a group of its own', () {
+    final ids = [
+      ...printArtIds,
+      ...allOverIds,
+      ...sleevePrintIds,
+    ].where(isStreetJpPrint).toSet();
+    expect(ids.length, 28);
+    expect(allOverIds.where(isStreetJpPrint).length, 2);
+    expect(sleevePrintIds.where(isStreetJpPrint).length, 2);
+    for (final o in [...wardrobeOutfits, ...ownerArtOutfits]) {
+      for (final p in [o.print, o.backPrint, o.allOver, o.sleevePrint]) {
+        expect(isStreetJpPrint(p), isFalse, reason: o.id);
+      }
+    }
+    final worn = <String>{};
+    for (final o in streetJpOutfits) {
+      expect(o.id, startsWith('street_jp_'));
+      expect(o.label, contains('Street JP'));
+      for (final p in [o.print, o.backPrint, o.allOver, o.sleevePrint]) {
+        if (p == null) continue;
+        expect(ids, contains(p), reason: o.id);
+        worn.add(p);
+      }
+      for (final who in [junoDesign, keiDesign, boDesign]) {
+        final d = wardrobeOutfit(o.id)!.on(who);
+        expect(d.validate(), isEmpty, reason: o.id);
+        FacetModel.build(d.toSpec());
+      }
+    }
+    expect(worn, ids);
+  });
+
   test('a jacket wears a mirrored back print on its own back', () {
     // Only prints that are the same either way round: an open jacket's
     // shell is one half and its mirror image.

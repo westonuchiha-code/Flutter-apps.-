@@ -98,6 +98,11 @@ void main() {
     expect(own.length, greaterThan(40));
     for (final d in allPrints) {
       expect(d.id.startsWith('owner_'), d.catalog == 'owner_art', reason: d.id);
+      expect(
+        d.id.startsWith('street_'),
+        d.catalog == 'street_jp',
+        reason: d.id,
+      );
     }
     expect(own.map((d) => d.kind).toSet(), {'front', 'back', 'tile', 'sleeve'});
     // The back prints that also go on jackets are the same either way
