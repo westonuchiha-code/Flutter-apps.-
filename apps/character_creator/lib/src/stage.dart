@@ -30,6 +30,18 @@ class StageCam extends OrbitCam {
 
   static const fov = 30.0;
 
+  /// A small preview (the Retroid's): face shots come in closer, so a
+  /// nose or mouth can be told apart.
+  bool _small = false;
+
+  /// Told the preview's size as it is laid out.
+  void view(Size size) {
+    final small = size.shortestSide < 260;
+    if (small == _small) return;
+    _small = small;
+    go(shot, orbit: orbit, keepYaw: true);
+  }
+
   /// How much more the big preview shows round a shot than a thumbnail.
   static const spanScale = 1.2;
   static double get _k => math.tan(fov / 2 * math.pi / 180);
@@ -57,12 +69,14 @@ class StageCam extends OrbitCam {
     final s = _spec;
     if (s == null) return;
     final sh = shotOf(s, f);
-    _gY = sh.y;
-    _gDist = sh.span * spanScale / 2 / _k;
+    final close = _small && f == Framing.face;
+    _gY = close ? sh.y - s.head.height * 0.07 : sh.y;
+    _gDist = sh.span * (close ? 0.7 : 1) * spanScale / 2 / _k;
     _gPitch = sh.pitch;
     if (!keepYaw) {
       // The nearest way round to the shot's turn.
-      var target = sh.yaw;
+      // (Close up in a narrow preview: nearly face on, so it stays in.)
+      var target = close ? 0.1 : sh.yaw;
       while (target - _gYaw > math.pi) {
         target -= 2 * math.pi;
       }
@@ -359,6 +373,8 @@ class CharacterStageState extends State<CharacterStage>
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);
     _last = now;
     _time += dt;
+    final size = context.size;
+    if (size != null) widget.cam.view(size);
     widget.cam.update(dt);
     final c = _char;
     if (c != null) {

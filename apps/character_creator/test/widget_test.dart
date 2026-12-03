@@ -221,13 +221,60 @@ void main() {
     ('phone', const Size(390, 844)),
     ('phone on its side', const Size(844, 390)),
   ]) {
-    for (final cat in [0, 1, 3, 4]) {
-      testWidgets('${categories[cat].label}: finger sized on a $name', (
-        tester,
-      ) async {
-        await _pumpCreator(tester, cat: cat, size: size);
-        expect(tooSmallToTap(tester), isEmpty);
-      });
-    }
+    testWidgets('every page is finger sized on a $name', (tester) async {
+      for (final (ci, c) in categories.indexed) {
+        await _pumpCreator(tester, cat: ci, size: size);
+        final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+        for (var si = 0; si < c.subs.length; si++) {
+          home.goSub(si);
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(
+            tooSmallToTap(tester),
+            isEmpty,
+            reason: '${c.label} › ${c.subs[si].label}',
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   }
+
+  testWidgets('L and R walk through every category and back round', (
+    tester,
+  ) async {
+    await _pumpCreator(tester);
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    final seen = <String>[];
+    for (var i = 0; i < categories.length; i++) {
+      seen.add(home.category.id);
+      home.handlePad(PadButton.r1);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(seen, [for (final c in categories) c.id]);
+    expect(home.cat, 0);
+    home.handlePad(PadButton.l1);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(home.category.id, categories.last.id);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the chosen page is scrolled into view on a Retroid', (
+    tester,
+  ) async {
+    final face = categories.indexWhere((c) => c.id == 'face');
+    await _pumpCreator(tester, cat: face, size: const Size(450, 390));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    // (The options panel is the left 11/20 of the Retroid's screen.)
+    const panel = Rect.fromLTRB(0, 0, 450 * 11 / 20, 390);
+    for (var i = 0; i < categories[face].subs.length; i++) {
+      home.handlePad(PadButton.select);
+      for (var k = 0; k < 8; k++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final label = home.sub.label.toUpperCase();
+      final r = tester.getRect(find.text(label).first);
+      expect(r.left, greaterThanOrEqualTo(panel.left), reason: label);
+      expect(r.right, lessThanOrEqualTo(panel.right), reason: label);
+    }
+  });
 }

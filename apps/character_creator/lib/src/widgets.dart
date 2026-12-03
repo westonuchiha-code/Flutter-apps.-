@@ -193,17 +193,24 @@ class _StepperRowState extends State<StepperRow> {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
+              // (Small screens: the name gets two lines, a size down.)
               child: Text.rich(
                 TextSpan(
                   children: [
+                    if (!compactUi(context))
+                      TextSpan(
+                        text: '${widget.label.toUpperCase()}  ',
+                        style: Cc.label(12, color: Cc.dim),
+                      ),
                     TextSpan(
-                      text: '${widget.label.toUpperCase()}  ',
-                      style: Cc.label(12, color: Cc.dim),
+                      text: widget.value,
+                      style: compactUi(context)
+                          ? Cc.head(14).copyWith(height: 1.05)
+                          : Cc.head(16),
                     ),
-                    TextSpan(text: widget.value, style: Cc.head(16)),
                   ],
                 ),
-                maxLines: 1,
+                maxLines: compactUi(context) ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
               ),
@@ -329,9 +336,13 @@ class _ChipState extends State<_Chip> {
                 ),
               ),
             if (widget.colors.isNotEmpty) const SizedBox(width: 3),
-            Text(
-              widget.label,
-              style: Cc.label(12, color: sel ? Cc.ink : Cc.text),
+            Flexible(
+              child: Text(
+                widget.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Cc.label(12, color: sel ? Cc.ink : Cc.text),
+              ),
             ),
           ],
         ),

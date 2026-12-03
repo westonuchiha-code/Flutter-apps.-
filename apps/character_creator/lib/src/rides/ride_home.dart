@@ -454,7 +454,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
             children: [
               Expanded(flex: 11, child: _panel(compact: true)),
               const SizedBox(width: 4),
-              Expanded(flex: 9, child: _stageFrame(big: false)),
+              Expanded(flex: 9, child: _stageFrame(big: false, slim: true)),
             ],
           ),
         ),
@@ -659,18 +659,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
           Row(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < category.pages.length; i++)
-                        _SubTabButton(
-                          label: category.pages[i].label,
-                          selected: i == _pageIndex,
-                          onTap: () => goPage(i),
-                        ),
-                    ],
-                  ),
+                child: _SubTabStrip(
+                  labels: [for (final p in category.pages) p.label],
+                  selected: _pageIndex,
+                  onPick: goPage,
                 ),
               ),
               if (!compact)
@@ -723,7 +715,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     'underside': (Icons.vertical_align_bottom, 'Underside'),
   };
 
-  Widget _stageFrame({required bool big}) => BevelPanel(
+  Widget _stageFrame({required bool big, bool slim = false}) => BevelPanel(
     color: Cc.night,
     glow: camMode ? Cc.cyan : null,
     padding: const EdgeInsets.all(4),
@@ -744,13 +736,20 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
             top: 6,
             child: Column(
               children: [
-                for (final v in _views)
+                if (slim)
                   _StageButton(
-                    icon: _viewIcons[v]?.$1 ?? Icons.videocam_outlined,
-                    tip: _viewIcons[v]?.$2 ?? v,
-                    on: cam.shot == v,
-                    onTap: () => setState(() => cam.go(v)),
-                  ),
+                    icon: Icons.cameraswitch_outlined,
+                    tip: 'Next view',
+                    onTap: _cycleView,
+                  )
+                else
+                  for (final v in _views)
+                    _StageButton(
+                      icon: _viewIcons[v]?.$1 ?? Icons.videocam_outlined,
+                      tip: _viewIcons[v]?.$2 ?? v,
+                      on: cam.shot == v,
+                      onTap: () => setState(() => cam.go(v)),
+                    ),
                 _StageButton(
                   icon: Icons.center_focus_strong,
                   tip: 'Reset view (Home)',
@@ -759,25 +758,26 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
               ],
             ),
           ),
-          Positioned(
-            left: 6,
-            top: 6,
-            child: Row(
-              children: [
-                _Toggle(
-                  label: s.look == FacetLook.ps1 ? 'PS1' : 'CLEAN',
-                  tip: 'PS1 or clean look (P)',
-                  onTap: _toggleLook,
-                ),
-                const SizedBox(width: 4),
-                _Toggle(
-                  label: s.light ? 'LIGHT' : 'DARK',
-                  tip: 'Backdrop',
-                  onTap: () => setState(() => s.light = !s.light),
-                ),
-              ],
+          if (!slim)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: Row(
+                children: [
+                  _Toggle(
+                    label: s.look == FacetLook.ps1 ? 'PS1' : 'CLEAN',
+                    tip: 'PS1 or clean look (P)',
+                    onTap: _toggleLook,
+                  ),
+                  const SizedBox(width: 4),
+                  _Toggle(
+                    label: s.light ? 'LIGHT' : 'DARK',
+                    tip: 'Backdrop',
+                    onTap: () => setState(() => s.light = !s.light),
+                  ),
+                ],
+              ),
             ),
-          ),
           if (big)
             Positioned(
               left: 10,

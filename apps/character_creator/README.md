@@ -26,9 +26,17 @@ apps, and later for the music video maker.
 - **Save** (Ctrl+S, Start → menu): to this device's list (Start → My
   characters) and the Asset Locker. Load from the Locker, export `.glb` (also
   kept in the Locker's Models) and a PNG.
-- Controller: d-pad moves the cursor (left/right adjust sliders and steppers),
-  A chooses, B backs out, Y cycles the view, X shuffles, L3/R3 turn the model,
-  Start opens the menu. Button prompts follow what you last used.
+- Controller (both modes, `lib/src/pad_core.dart`): d-pad or left stick moves
+  the cursor (left/right adjust sliders and steppers), A chooses, B backs
+  out, L1/R1 change category, Select the page, X shuffles, the right stick
+  turns and tilts the model, L2/R2 zoom, R3 resets the view, L3 steps
+  through the views, Start opens the menu (PS1/Clean and the backdrop are
+  in it). Y is camera mode for pads without a right stick (the Retroid
+  Pocket Classic): the d-pad turns the model until Y or B.
+- The legend along the bottom shows the controller's own symbols (Xbox
+  letters, PlayStation shapes), key caps for a keyboard, and hides while
+  fingers are used. On small screens and under fingers everything to tap is
+  at least 48 dp (`fingerUi`; tests check every page).
 
 ## Code
 
@@ -39,7 +47,10 @@ apps, and later for the music video maker.
   shared by thumbnails and the preview), framings, the thumbnail cache.
 - `lib/src/stage.dart`: the preview (turntable, rings, camera, moves).
 - `lib/src/tabs.dart`: categories and pages; `lib/src/home.dart`: layout
-  (wide, Retroid, phone), keyboard and controller.
+  (wide, Retroid, phone), keyboard; `lib/src/pad_core.dart`: the controller
+  layout, input mode (pad / keys / touch), stick camera, legend and button
+  symbols, shared by the character and ride screens. Android sends sticks
+  and triggers from `MainActivity` (channel `character_creator/pad`).
 - `lib/src/moves/`: Puppet Stage's human moves, copied (the creator only
   needs the player and the keys, not Puppet Stage's whole app).
 - `lib/src/sfx.dart`: menu blips from chip_synth's Game Boy pulse.

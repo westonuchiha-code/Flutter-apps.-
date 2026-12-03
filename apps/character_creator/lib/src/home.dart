@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
@@ -548,7 +549,7 @@ class CreatorHomeState extends State<CreatorHome>
             children: [
               Expanded(flex: 11, child: _panel(compact: true)),
               const SizedBox(width: 4),
-              Expanded(flex: 9, child: _stageFrame(big: false)),
+              Expanded(flex: 9, child: _stageFrame(big: false, slim: true)),
             ],
           ),
         ),
@@ -753,18 +754,10 @@ class CreatorHomeState extends State<CreatorHome>
           Row(
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < category.subs.length; i++)
-                        _SubTabButton(
-                          label: category.subs[i].label,
-                          selected: i == _sub[cat],
-                          onTap: () => goSub(i),
-                        ),
-                    ],
-                  ),
+                child: _SubTabStrip(
+                  labels: [for (final s in category.subs) s.label],
+                  selected: _sub[cat],
+                  onPick: goSub,
                 ),
               ),
               if (!compact)
@@ -809,7 +802,9 @@ class CreatorHomeState extends State<CreatorHome>
     );
   }
 
-  Widget _stageFrame({required bool big}) => BevelPanel(
+  // [slim]: a narrow preview keeps two buttons (next view, reset); the
+  // look and backdrop are in the menu.
+  Widget _stageFrame({required bool big, bool slim = false}) => BevelPanel(
     color: Cc.night,
     glow: camMode ? Cc.cyan : null,
     padding: const EdgeInsets.all(4),
@@ -823,17 +818,24 @@ class CreatorHomeState extends State<CreatorHome>
             top: 6,
             child: Column(
               children: [
-                for (final (f, icon, tip) in [
-                  (Framing.full, Icons.accessibility_new, 'Full body'),
-                  (Framing.face, Icons.face, 'Face'),
-                  (Framing.back, Icons.flip_camera_android, 'Back'),
-                ])
+                if (slim)
                   _StageButton(
-                    icon: icon,
-                    tip: tip,
-                    on: cam.shot == f,
-                    onTap: () => setState(() => cam.go(f)),
-                  ),
+                    icon: Icons.cameraswitch_outlined,
+                    tip: 'Next view',
+                    onTap: _cycleView,
+                  )
+                else
+                  for (final (f, icon, tip) in [
+                    (Framing.full, Icons.accessibility_new, 'Full body'),
+                    (Framing.face, Icons.face, 'Face'),
+                    (Framing.back, Icons.flip_camera_android, 'Back'),
+                  ])
+                    _StageButton(
+                      icon: icon,
+                      tip: tip,
+                      on: cam.shot == f,
+                      onTap: () => setState(() => cam.go(f)),
+                    ),
                 _StageButton(
                   icon: Icons.center_focus_strong,
                   tip: 'Reset view (Home)',
@@ -844,25 +846,26 @@ class CreatorHomeState extends State<CreatorHome>
               ],
             ),
           ),
-          Positioned(
-            left: 6,
-            top: 6,
-            child: Row(
-              children: [
-                _Toggle(
-                  label: look == FacetLook.ps1 ? 'PS1' : 'CLEAN',
-                  tip: 'PS1 or clean look (P)',
-                  onTap: _toggleLook,
-                ),
-                const SizedBox(width: 4),
-                _Toggle(
-                  label: light ? 'LIGHT' : 'DARK',
-                  tip: 'Backdrop',
-                  onTap: () => setState(() => light = !light),
-                ),
-              ],
+          if (!slim)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: Row(
+                children: [
+                  _Toggle(
+                    label: look == FacetLook.ps1 ? 'PS1' : 'CLEAN',
+                    tip: 'PS1 or clean look (P)',
+                    onTap: _toggleLook,
+                  ),
+                  const SizedBox(width: 4),
+                  _Toggle(
+                    label: light ? 'LIGHT' : 'DARK',
+                    tip: 'Backdrop',
+                    onTap: () => setState(() => light = !light),
+                  ),
+                ],
+              ),
             ),
-          ),
           if (big)
             Positioned(
               left: 10,
@@ -1019,9 +1022,10 @@ class _CategoryStripState extends State<_CategoryStrip> {
 
   @override
   Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
     children: [
       ?widget.before,
-      Expanded(
+      Flexible(
         child: LayoutBuilder(
           builder: (context, box) {
             final n = widget.tabs.length, big = widget.big;
@@ -1031,7 +1035,7 @@ class _CategoryStripState extends State<_CategoryStrip> {
               math.min(big ? 88.0 : 56.0, _room / n),
             );
             final row = Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 for (final (i, (icon, label)) in widget.tabs.indexed)
                   SizedBox(
@@ -1125,8 +1129,85 @@ class _CategoryButtonState extends State<_CategoryButton> {
   }
 }
 
+/// The pages of a category in a row that scrolls, keeping the chosen
+/// one in view.
+class _SubTabStrip extends StatefulWidget {
+  const _SubTabStrip({
+    required this.labels,
+    required this.selected,
+    required this.onPick,
+  });
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onPick;
+
+  @override
+  State<_SubTabStrip> createState() => _SubTabStripState();
+}
+
+class _SubTabStripState extends State<_SubTabStrip> {
+  final _scroll = ScrollController();
+  var _keys = <GlobalKey>[];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _show(jump: true));
+  }
+
+  @override
+  void didUpdateWidget(_SubTabStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected ||
+        !listEquals(oldWidget.labels, widget.labels)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _show());
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _show({bool jump = false}) {
+    if (!mounted || widget.selected >= _keys.length) return;
+    final c = _keys[widget.selected].currentContext;
+    if (c == null) return;
+    Scrollable.ensureVisible(
+      c,
+      alignment: 0.5,
+      duration: jump ? Duration.zero : const Duration(milliseconds: 160),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_keys.length != widget.labels.length) {
+      _keys = [for (final _ in widget.labels) GlobalKey()];
+    }
+    return SingleChildScrollView(
+      controller: _scroll,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (i, label) in widget.labels.indexed)
+            _SubTabButton(
+              key: _keys[i],
+              label: label,
+              selected: i == widget.selected,
+              onTap: () => widget.onPick(i),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SubTabButton extends StatelessWidget {
   const _SubTabButton({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
