@@ -71,6 +71,7 @@ void main() {
         'sleeve_juno_kana',
         'knit_knight_beat',
         'knit_dragon_crest',
+        'pocket_patch_mark',
         'parody_cluckle_fudge',
         'parody_starbugs',
         'parody_spotifly',
