@@ -546,6 +546,84 @@ void main() {
     });
   });
 
+  group('bags and belts', () {
+    test('are registered, in budget, on every body, with bold colourways', () {
+      expect(bagParts.length, 5);
+      expect(waistParts.length, 6);
+      for (final p in [...bagParts, ...waistParts]) {
+        expect(FacetParts.find(p.slot, p.id), same(p));
+        expect(p.gear, isTrue);
+        expect(p.colorways.length, 4, reason: p.id);
+        for (final c in p.colorways) {
+          expect(c.colors.keys, everyElement(isIn(ColorChannel.gear)));
+        }
+        for (final base in [...facetBaseDesigns, CharacterDesign.random(3)]) {
+          final d = _wear(base, p);
+          expect(d.validate(), isEmpty, reason: '${p.id} on ${base.name}');
+          final n = FacetParts.spent(d.toSpec())[p.slot]!;
+          expect(n, inInclusiveRange(10, p.budget!), reason: p.id);
+          expect(n, lessThanOrEqualTo(FacetBudget.perSlot[p.slot]!));
+        }
+        final pages = {
+          for (var w = 0; w < p.colorways.length; w++)
+            FacetModel.build(_wear(junoDesign, p, w).toSpec()).gearPage!.join(),
+        };
+        expect(pages.length, p.colorways.length, reason: p.id);
+      }
+    });
+
+    test('are worn outside the clothes; the body stays as it was', () {
+      for (final base in facetBaseDesigns) {
+        final plain = FacetModel.build(base.toSpec());
+        final s = plain.spec;
+        for (final p in [...bagParts, ...waistParts]) {
+          final m = FacetModel.build(_wear(base, p).toSpec());
+          expect(m.bodyPage, plain.bodyPage, reason: p.id);
+          for (final part in plain.parts.keys) {
+            expect(
+              m.parts[part]!.mesh.positions,
+              plain.parts[part]!.mesh.positions,
+            );
+          }
+          final q = m.parts['gear']!.mesh.positions;
+          for (var i = 0; i < q.length; i += 3) {
+            // Between the knee and the shoulder, never inside the middle.
+            expect(
+              q[i + 1],
+              inInclusiveRange(s.kneeY, s.shoulderY + 0.08),
+              reason: '${p.id} on ${base.name}',
+            );
+          }
+        }
+      }
+    });
+
+    test('a bag and a belt share the gear page without touching', () {
+      final bag = FacetModel.build(_wear(junoDesign, bagParts.first).toSpec());
+      final both = FacetModel.build(
+        _wear(_wear(junoDesign, bagParts.first), waistParts.first).toSpec(),
+      );
+      const size = Tex.gearPage;
+      final a = bag.gearPage!, b = both.gearPage!;
+      final scale = a.length ~/ (size * size);
+      expect(scale, 1);
+      for (var y = 40; y < 52; y++) {
+        for (var x = 32; x < 64; x++) {
+          expect(b[y * size + x], a[y * size + x]);
+        }
+      }
+    });
+
+    test('the dagger and the heart hang on springs', () {
+      for (final id in ['chain_wallet_dagger', 'strap_leg_heart']) {
+        final p = FacetParts.find(PartSlot.waist, id)! as AccessoryPart;
+        final movers = p.movers!(junoDesign.toSpec());
+        expect(movers.single.kind, MoverKind.spring);
+        expect(movers.single.gear, isTrue);
+      }
+    });
+  });
+
   group('wrists and rings', () {
     test('are registered, in budget, on every body, with bold colourways', () {
       expect(wristParts.length, 8);

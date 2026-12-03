@@ -26,6 +26,8 @@ final List<Category> wearCategories = [
     SubTab('Ears', Framing.ears, _ears),
     SubTab('Wrists', Framing.wrist, _wrists),
     SubTab('Rings', Framing.hands, _rings),
+    SubTab('Bags', Framing.torso, _bags),
+    SubTab('Belts', Framing.legs, _belts),
     SubTab('Hair', Framing.head, _hairJewels, orbit: true),
   ], Shuffle.jewels),
 ];
@@ -215,6 +217,16 @@ Widget _wrists(TabCtx ctx) =>
 
 Widget _rings(TabCtx ctx) =>
     slotPage(ctx, PartSlot.hands, title: 'Rings', framing: Framing.hands);
+
+Widget _bags(TabCtx ctx) =>
+    slotPage(ctx, PartSlot.back, title: 'Bags', framing: Framing.torso);
+
+Widget _belts(TabCtx ctx) => slotPage(
+  ctx,
+  PartSlot.waist,
+  title: 'Belts and straps',
+  framing: Framing.legs,
+);
 
 Widget _hairJewels(TabCtx ctx) => slotPage(
   ctx,

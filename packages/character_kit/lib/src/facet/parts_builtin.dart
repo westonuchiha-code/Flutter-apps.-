@@ -6,6 +6,7 @@ import 'paint.dart';
 import 'parts.dart';
 import 'presets.dart';
 import 'spec.dart';
+import 'wardrobe/bags.dart';
 import 'wardrobe/earrings.dart';
 import 'wardrobe/clips.dart';
 import 'wardrobe/wrists.dart';
@@ -1053,6 +1054,8 @@ final List<FacetPart> builtinParts = [
   ...wristParts,
   ...hairClipParts,
   ...ringParts,
+  ...bagParts,
+  ...waistParts,
   ...faceMaskParts,
   ...necklaceParts,
 ];

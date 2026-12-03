@@ -52,6 +52,14 @@ abstract final class Tex {
   /// Rings, on the gear page: two faces.
   static const rings = TexRect(48, 32, 16, 8);
 
+  /// Bags, on the gear page: a bag's face, its side, its strap (see
+  /// `wardrobe/bags.dart`).
+  static const bags = TexRect(32, 40, 32, 12);
+
+  /// Belts, wallet chains and leg straps, on the gear page: a band that
+  /// goes once round, a buckle, chain links, a charm.
+  static const waist = TexRect(32, 52, 32, 12);
+
   /// Socks worn as a part of their own (a tube round the ankle).
   static const sock = TexRect(32, 104, 16, 12);
 
