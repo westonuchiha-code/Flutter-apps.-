@@ -27,9 +27,14 @@ enum PartSlot {
   neck,
   wrists,
   back,
-  held;
+  held,
 
-  static const accessories = [head, face, neck, wrists, back, held];
+  /// Worn in the hair itself: cuffs, rings, beads and shells on locs,
+  /// braids and twists (painted on their ropes; under a hat they are
+  /// still there).
+  locks;
+
+  static const accessories = [head, face, neck, wrists, back, held, locks];
 }
 
 /// The colours a character is painted from, by name (the fields of
@@ -41,6 +46,10 @@ abstract final class ColorChannel {
   /// The hair's own colour where it is clipped short (a fade under a
   /// dyed top); not given: the hair's.
   static const hairRoots = 'hairRoots';
+
+  /// Hair jewellery's colours: beads come in all three; cuffs and rings
+  /// in the first (not given: gold, then the accent and white).
+  static const jewel = 'jewel', jewel2 = 'jewel2', jewel3 = 'jewel3';
   static const eye = 'eye', blush = 'blush', line = 'line';
   static const top = 'top', topShade = 'topShade';
   static const accent = 'accent', accentShade = 'accentShade', under = 'under';
@@ -76,7 +85,7 @@ abstract final class ColorChannel {
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,
-    hairRoots,
+    hairRoots, jewel, jewel2, jewel3,
     ...gear,
   ];
 }
@@ -109,6 +118,7 @@ abstract final class FacetBudget {
     PartSlot.wrists: 40,
     PartSlot.back: 120,
     PartSlot.held: 200,
+    PartSlot.locks: 0,
   };
 }
 

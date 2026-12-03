@@ -304,6 +304,39 @@ final List<FacetPart> builtinParts = [
     fringeShadow: 0.78,
     sideHair: 0.46,
   ),
+  // Worn in the hair.
+  const AccessoryPart(
+    id: 'jewels_cuffs',
+    slot: PartSlot.locks,
+    label: 'Cuffs on locs and braids',
+    paint: paintHairCuffs,
+    channels: [ColorChannel.jewel],
+    colorways: hairJewelMetals,
+  ),
+  const AccessoryPart(
+    id: 'jewels_rings',
+    slot: PartSlot.locks,
+    label: 'Rings on locs and braids',
+    paint: paintHairRings,
+    channels: [ColorChannel.jewel],
+    colorways: hairJewelMetals,
+  ),
+  const AccessoryPart(
+    id: 'jewels_beads',
+    slot: PartSlot.locks,
+    label: 'Beads on the ends',
+    paint: paintHairBeads,
+    channels: [ColorChannel.jewel, ColorChannel.jewel2, ColorChannel.jewel3],
+    colorways: hairBeadColors,
+  ),
+  const AccessoryPart(
+    id: 'jewels_shells',
+    slot: PartSlot.locks,
+    label: 'Cowrie shells and gold',
+    paint: paintHairShells,
+    channels: [ColorChannel.jewel, ColorChannel.jewel3],
+    colorways: hairJewelMetals,
+  ),
   // Tops.
   TopPart(
     id: 'cropJacket',

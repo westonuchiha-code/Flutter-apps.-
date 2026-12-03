@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'body.dart' show Tex;
 import 'painter.dart';
+import 'parts.dart';
 import 'spec.dart';
 
 /// Hair pictures for the styles that are not locks (a [HairPart]'s
@@ -369,3 +371,155 @@ void paintBoxBraidHair(Painter p, FacetSpec s) => _weave(p, s, boxes: true);
 /// head.
 void paintTwistHair(Painter p, FacetSpec s) =>
     _weave(p, s, twist: true, partings: false);
+
+/// The hair pictures that are ropes (locs, braids, twists): what hair
+/// jewellery can go on.
+const _roped = <PartPaint>{
+  paintLocHair,
+  paintGoddessLocHair,
+  paintCornrowHair,
+  paintBoxBraidHair,
+  paintTwistHair,
+};
+
+/// What cuffs and rings are made of.
+const hairJewelMetals = [
+  Colorway('Gold', {ColorChannel.jewel: 0xFFE8B83C}),
+  Colorway('Silver', {ColorChannel.jewel: 0xFFC8CCD8}),
+  Colorway('Copper', {ColorChannel.jewel: 0xFFD87A4A}),
+  Colorway('Hot pink chrome', {ColorChannel.jewel: 0xFFFF5CA8}),
+  Colorway('Ice blue', {ColorChannel.jewel: 0xFF7CD8FF}),
+  Colorway('Lime', {ColorChannel.jewel: 0xFFB8F03C}),
+];
+
+/// Sets of beads.
+const hairBeadColors = [
+  Colorway('Gold, red and white', {
+    ColorChannel.jewel: 0xFFE8B83C,
+    ColorChannel.jewel2: 0xFFD83A3A,
+    ColorChannel.jewel3: 0xFFF4EEE0,
+  }),
+  Colorway('Candy', {
+    ColorChannel.jewel: 0xFFFF6EB4,
+    ColorChannel.jewel2: 0xFF5CE0E0,
+    ColorChannel.jewel3: 0xFFFFE04A,
+  }),
+  Colorway('Red, gold and green', {
+    ColorChannel.jewel: 0xFFD83030,
+    ColorChannel.jewel2: 0xFFF0C030,
+    ColorChannel.jewel3: 0xFF2CA050,
+  }),
+  Colorway('Clear and sky', {
+    ColorChannel.jewel: 0xFFE8F4FF,
+    ColorChannel.jewel2: 0xFF6CB8FF,
+    ColorChannel.jewel3: 0xFFFFFFFF,
+  }),
+  Colorway('Arcade', {
+    ColorChannel.jewel: 0xFFB8F03C,
+    ColorChannel.jewel2: 0xFF7A3CD8,
+    ColorChannel.jewel3: 0xFFFF7A1C,
+  }),
+  Colorway('Wood and bone', {
+    ColorChannel.jewel: 0xFF9A6234,
+    ColorChannel.jewel2: 0xFF5A3418,
+    ColorChannel.jewel3: 0xFFEADFC8,
+  }),
+];
+
+/// Paints on the hanging part of the hair picture's eight ropes, if [s]'s
+/// hair is ropes: [draw] gets each rope's number and its left and right
+/// edges in texels (rows 20 to 37 are the rope from root to end).
+void _onRopes(
+  Painter p,
+  FacetSpec s,
+  void Function(int k, double l, double r) draw,
+) {
+  if (!_roped.contains(FacetParts.hairOf(s).paintHair)) return;
+  p.region(Tex.hair);
+  for (var k = -1; k < 9; k++) {
+    final x0 = (0.02 + 0.12 * k) * p.w;
+    draw((k + 8) % 8, x0 + 0.5, x0 + 0.12 * p.w - 0.5);
+  }
+}
+
+void _band(Painter p, double l, double r, double y, double h, int metal) {
+  p.rect(l, y, r, y + h, metal);
+  p.rect(
+    l,
+    y + h - 0.8,
+    r,
+    y + h,
+    mixColor(shadeColor(metal, 0.62), 0xFF40285A, 0.2),
+  );
+  p.rect(l + 0.8, y, l + (r - l) * 0.45, y + 0.9, mixColor(metal, _white, 0.6));
+}
+
+/// Cuffs: broad bands of metal round some of the ropes, here and there
+/// down their length, no two at one height.
+void paintHairCuffs(Painter p, FacetSpec s) => _onRopes(p, s, (k, l, r) {
+  const at = [23.0, -1.0, 29.5, 21.5, -1.0, 32.0, 26.0, -1.0];
+  if (at[k] > 0) _band(p, l, r, at[k], 2.6, s.palette.jewel);
+  if (k == 3) _band(p, l, r, 31, 2.2, s.palette.jewel);
+});
+
+/// Rings: thin ones, two or three close together on most of the ropes.
+void paintHairRings(Painter p, FacetSpec s) => _onRopes(p, s, (k, l, r) {
+  if (k == 4) return;
+  final y = 21.0 + (k * 5 % 8) * 1.3;
+  final metal = s.palette.jewel;
+  for (var i = 0; i < 2 + k % 2; i++) {
+    p.rect(l, y + i * 2.2, r, y + i * 2.2 + 1, metal);
+    p.rect(
+      l + 0.8,
+      y + i * 2.2,
+      l + 2.6,
+      y + i * 2.2 + 1,
+      mixColor(metal, _white, 0.6),
+    );
+  }
+  if (k.isEven) p.rect(l, y + 9, r, y + 10, metal);
+});
+
+/// Beads: two or three threaded on the end of every rope but one, in
+/// the three bead colours, a glint on each.
+void paintHairBeads(Painter p, FacetSpec s) => _onRopes(p, s, (k, l, r) {
+  if (k == 6) return;
+  final c = s.palette;
+  final colors = [c.jewel, c.jewel2, c.jewel3];
+  final n = 2 + (k % 3 == 0 ? 1 : 0);
+  for (var i = 0; i < n; i++) {
+    final y = 37.4 - (i + 1) * 2.2;
+    final bead = colors[(k + i) % 3];
+    p.rect(l - 0.3, y, r + 0.3, y + 2.2, bead);
+    p.rect(
+      l - 0.3,
+      y + 1.6,
+      r + 0.3,
+      y + 2.2,
+      mixColor(shadeColor(bead, 0.6), 0xFF40285A, 0.2),
+    );
+    p.rect(l + 0.9, y + 0.3, l + 2, y + 1.1, mixColor(bead, _white, 0.7));
+  }
+});
+
+/// Cowrie shells: a pale shell with its dark slit sewn on some of the
+/// ropes, a thin gold ring above each, and a gold cuff or two between.
+void paintHairShells(Painter p, FacetSpec s) => _onRopes(p, s, (k, l, r) {
+  final c = s.palette;
+  const at = [24.0, 31.0, -1.0, 27.5, -1.0, 22.5, 33.0, -1.0];
+  if (at[k] < 0) {
+    if (k == 2) _band(p, l, r, 25, 2, c.jewel);
+    return;
+  }
+  final y = at[k], cx = (l + r) / 2;
+  p.rect(l, y - 1.2, r, y - 0.2, c.jewel);
+  p.ellipse(cx, y + 2.2, (r - l) / 2 - 0.4, 2.1, c.jewel3);
+  p.ellipse(
+    cx + 0.9,
+    y + 2.6,
+    (r - l) / 2 - 1.6,
+    1.4,
+    mixColor(c.jewel3, 0xFFB09070, 0.4),
+  );
+  p.rect(cx - 0.5, y + 0.9, cx + 0.5, y + 3.6, 0xFF4A3428);
+});

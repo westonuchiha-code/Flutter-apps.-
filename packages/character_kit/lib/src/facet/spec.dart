@@ -146,6 +146,9 @@ class FacetPalette {
     this.hatTrimColor,
     this.hairRoots,
     this.lip,
+    this.jewelColor,
+    this.jewel2Color,
+    this.jewel3Color,
     this.gear = const {},
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
@@ -171,6 +174,15 @@ class FacetPalette {
   /// for skin no rose suits (teal, grey, gold); null: a rose from
   /// [blush].
   final int? lip;
+
+  /// Hair jewellery's colours, if they are set apart: see [jewel].
+  final int? jewelColor, jewel2Color, jewel3Color;
+
+  /// What hair jewellery is made of: gold; beads also come in the
+  /// accent and in white.
+  int get jewel => jewelColor ?? 0xFFE8B83C;
+  int get jewel2 => jewel2Color ?? accent;
+  int get jewel3 => jewel3Color ?? 0xFFF4EEE0;
 
   /// A hat's second colour: its own, or the clothes' accent.
   int get hatAccent => hatAccentColor ?? accent;

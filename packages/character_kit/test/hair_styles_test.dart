@@ -511,6 +511,67 @@ void main() {
       expect(face(roots), isNot(face(dyed)));
     });
 
+    test('hair jewellery: painted on the ropes of locs, braids, twists', () {
+      final parts = FacetParts.inSlot(PartSlot.locks);
+      expect(
+        [for (final p in parts) p.id],
+        ['jewels_cuffs', 'jewels_rings', 'jewels_beads', 'jewels_shells'],
+      );
+      Uint32List hair(CharacterDesign d) {
+        final px = FacetModel.build(d.toSpec()).bodyPage;
+        const r = Tex.hair;
+        return Uint32List.fromList([
+          for (var y = r.y.round(); y < (r.y + r.h).round(); y++)
+            for (var x = r.x.round(); x < (r.x + r.w).round(); x++)
+              px[y * 128 + x],
+        ]);
+      }
+
+      for (final id in ['locsLong', 'boxBraids', 'twistsFade', 'cornrows']) {
+        final bare = on(junoDesign, id);
+        final seen = <int>{Object.hashAll(hair(bare))};
+        for (final p in parts) {
+          expect(p.colorways.length, greaterThanOrEqualTo(6), reason: p.id);
+          final d = bare.copyWith(
+            accessories: {
+              PartSlot.locks: p.id,
+              PartSlot.head: 'hat_beanie_cuff',
+            },
+          );
+          expect(d.validate(), isEmpty, reason: '${p.id} on $id');
+          expect(
+            CharacterDesign.fromJson(jsonDecode(jsonEncode(d.toJson())))
+                .toJson(),
+            d.toJson(),
+          );
+          final worn = bare.copyWith(accessories: {PartSlot.locks: p.id});
+          // Paint only: the cap of the hair untouched, not a triangle more.
+          final a = hair(bare), b = hair(worn);
+          expect(b.sublist(0, 64 * 18), a.sublist(0, 64 * 18), reason: p.id);
+          expect(
+            FacetModel.build(worn.toSpec()).triangleCount,
+            FacetModel.build(bare.toSpec()).triangleCount,
+          );
+          for (final w in p.colorways) {
+            final px = hair(
+              worn.copyWith(colors: {...worn.colors, ...w.colors}),
+            );
+            expect(
+              seen.add(Object.hashAll(px)),
+              isTrue,
+              reason: '${p.id} ${w.name}',
+            );
+          }
+        }
+      }
+      // Hair that is not ropes takes none.
+      final mane = on(junoDesign, 'mane80s');
+      expect(
+        hair(mane.copyWith(accessories: {PartSlot.locks: 'jewels_cuffs'})),
+        hair(mane),
+      );
+    });
+
     test('two-tone hair: a dyed top over roots of another colour', () {
       Uint32List page(Map<String, int> more) => FacetModel.build(
         on(

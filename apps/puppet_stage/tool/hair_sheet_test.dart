@@ -52,6 +52,7 @@ void main() {
   );
   const beards = bool.fromEnvironment('BEARDS');
   const colours = bool.fromEnvironment('COLOURS');
+  const jewels = bool.fromEnvironment('JEWELS');
   const clean = FacetLook.clean, ps1 = FacetLook.ps1;
 
   test('hair sheet', () async {
@@ -218,6 +219,46 @@ void main() {
         ]);
       }
     }
+    // Hair jewellery (JEWELS=true): each kind on the roped styles asked
+    // for, in its colourways.
+    final jewelled = rows.length;
+    if (jewels) {
+      for (final part in FacetParts.inSlot(PartSlot.locks)) {
+        CharacterDesign worn(int i, double turn) {
+          final id = ids[i % ids.length];
+          final base = i.isEven
+              ? skin(junoDesign, id, i % 4 == 0 ? deep : brown, black)
+              : skin(keiDesign, id, darkest, i % 3 == 0 ? honey : darkBrown);
+          return base.copyWith(
+            accessories: {PartSlot.locks: part.id},
+            colors: {
+              ...base.colors,
+              ...part.colorways[i % part.colorways.length].colors,
+            },
+          );
+        }
+
+        rows.add([
+          for (final (i, turn) in const [
+            0.0,
+            35.0,
+            180.0,
+            20.0,
+            150.0,
+            -30.0,
+            160.0,
+          ].indexed)
+            (
+              worn(i, turn),
+              i == 4 || i == 6 ? ps1 : clean,
+              turn,
+              0.0,
+              '${i == 0 ? '${part.label}: ' : ''}'
+                  '${part.colorways[i % part.colorways.length].name}',
+            ),
+        ]);
+      }
+    }
     final toned = rows.length;
     // The skin tones (natural, then the others), in the first style.
     for (var i = 0; i < skinTones.length; i += 7) {
@@ -255,6 +296,16 @@ void main() {
         _text(
           canvas,
           'Hair colours\nand beard tints',
+          8,
+          y + 90,
+          bold: true,
+          width: sideW - 12,
+        );
+      }
+      if (jewels && j == jewelled) {
+        _text(
+          canvas,
+          'Hair jewellery',
           8,
           y + 90,
           bold: true,

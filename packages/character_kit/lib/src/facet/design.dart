@@ -798,6 +798,9 @@ class CharacterDesign {
           : null,
       hatTrimColor: colors[ColorChannel.hatTrim],
       hairRoots: colors[ColorChannel.hairRoots],
+      jewelColor: colors[ColorChannel.jewel],
+      jewel2Color: colors[ColorChannel.jewel2],
+      jewel3Color: colors[ColorChannel.jewel3],
       gear: {
         for (final ch in ColorChannel.gear)
           if (colors.containsKey(ch)) ch: colors[ch]!,
