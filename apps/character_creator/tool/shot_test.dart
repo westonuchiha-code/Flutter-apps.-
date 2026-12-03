@@ -6,8 +6,12 @@
 // category and page are then the ride's). [_steps] are the buttons pressed
 // before each picture.
 //
+// 'page_tv_…' and 'page_retroid_…' are every page of the character and
+// the ride as it opens (the controller's cursor on its first row).
+//
 //   flutter test tool/shot_test.dart --dart-define=OUT=build/shots
-//   (--dart-define=ONLY=tv_pad_top_grid to take one)
+//   (--dart-define=ONLY=tv_pad_top_grid to take one, ONLY=page_ for every
+//   page, ONLY=shots for the others)
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -101,7 +105,30 @@ void main() {
       categories[cat(c)].subs.indexWhere((s) => s.label == label);
   final rideCats = rideCategories(skateboardType);
   int rcat(String id) => rideCats.indexWhere((c) => c.id == id);
+  String slug(String s) =>
+      s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
+  final pages = [
+    for (final (sn, screen) in [('tv', tv), ('retroid', retroid)]) ...[
+      for (var c = 0; c < categories.length; c++)
+        for (var p = 0; p < categories[c].subs.length; p++)
+          (
+            'page_${sn}_pad_${categories[c].id}_${slug(categories[c].subs[p].label)}',
+            screen,
+            c,
+            p,
+          ),
+      for (var c = 0; c < rideCats.length; c++)
+        for (var p = 0; p < rideCats[c].pages.length; p++)
+          (
+            'page_${sn}_pad_ride_${rideCats[c].id}_${slug(rideCats[c].pages[p].label)}',
+            screen,
+            c,
+            p,
+          ),
+    ],
+  ];
   for (final (name, screen, c, p) in [
+    ...pages,
     ('tv_pad_body', tv, cat('body'), 0),
     ('tv_keys_body', tv, cat('body'), 0),
     ('tv_pad_shape', tv, cat('body'), sub('body', 'Shape')),
@@ -131,7 +158,17 @@ void main() {
     ('phone_touch_top', phone, cat('clothes'), 0),
     ('phone_touch_top_grid', phone, cat('clothes'), 0),
   ]) {
-    if (only.isNotEmpty && !only.split(',').contains(name)) continue;
+    if (only.isNotEmpty &&
+        !only
+            .split(',')
+            .any(
+              (o) =>
+                  o == name ||
+                  (o == 'page_' && name.startsWith(o)) ||
+                  (o == 'shots' && !name.startsWith('page_')),
+            )) {
+      continue;
+    }
     testWidgets(name, (tester) async {
       tester.view.physicalSize = screen.$1;
       tester.view.devicePixelRatio = screen.$2;

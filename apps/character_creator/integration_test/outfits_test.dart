@@ -1,10 +1,12 @@
 // Every outfit on every Outfits page picked fast, in the real app (run on
-// Windows by chaos.yml): the owner had a crash switching outfits.
+// Windows by chaos.yml): the owner had a crash switching outfits. On
+// each page's row: right through them all, then each from the grid.
 //   flutter test integration_test/outfits_test.dart -d windows
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:character_creator/main.dart' as app;
 import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -53,27 +55,32 @@ void main() {
       for (var si = 0; si < categories[ci].subs.length; si++) {
         home.goCategory(ci, subIndex: si);
         await wait(300);
-        // Walk the page in reading order with the d-pad, A on each.
-        home.handlePad(PadButton.down);
-        await wait(gap);
-        final seen = <FocusNode>{};
-        for (var step = 0; step < 400; step++) {
-          final f = FocusManager.instance.primaryFocus;
-          if (f == null || !seen.add(f)) {
-            home.handlePad(PadButton.down);
-            await wait(gap);
-            if (FocusManager.instance.primaryFocus == f) break;
-            continue;
-          }
+        final rows = home.panelNav.rows();
+        final row = rows[home.panelNav.cursorIn(rows)] as ChoiceRow;
+        final n = row.choices.length;
+        // Every outfit with right (on the row), then every one picked
+        // from the grid: A opens it, right moves on, A picks.
+        for (var k = 0; k < n; k++) {
+          home.handlePad(PadButton.right);
+          await wait(gap);
+        }
+        for (var k = 0; k < n; k++) {
           home.handlePad(PadButton.south);
           await wait(gap);
           home.handlePad(PadButton.right);
+          await wait(gap);
+          home.handlePad(PadButton.south);
+          await wait(gap);
+        }
+        // (Anything left open closes.)
+        while (home.panelNav.layer != null) {
+          home.handlePad(PadButton.east);
           await wait(gap);
         }
         await wait(800);
         debugPrint(
           '${categories[ci].subs[si].label} every ${gap}ms: '
-          '${seen.length} picked, ${errors.length} errors',
+          '$n outfits twice, ${errors.length} errors',
         );
       }
     }

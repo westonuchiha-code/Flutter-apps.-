@@ -80,10 +80,13 @@ apps, and later for the music video maker.
 - `lib/src/sfx.dart`: menu blips from chip_synth's Game Boy pulse.
 - `lib/src/subject.dart`: the editor's generic "thing being edited".
 - `tool/shot_test.dart`: screenshots on a TV (1280×720), the Retroid and a
-  phone, driven with the controller (`--dart-define=OUT=build/shots`).
+  phone, driven with the controller (`--dart-define=OUT=build/shots`), and
+  every page of the character and the ride on the TV and the Retroid
+  (`--dart-define=ONLY=page_`).
 - `test_pad/`: every page of the character and the ride driven by the pad
   alone (rows, values, grids, cells, B); `integration_test/chaos_test.dart`:
-  the real app mashed with buttons (both run by `chaos.yml`).
+  the real app mashed with buttons, `outfits_test.dart`: every outfit picked
+  fast, by right and from the grid (all run by `chaos.yml`).
 
 ## Rides and other items
 

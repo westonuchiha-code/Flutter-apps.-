@@ -222,7 +222,7 @@ class ColourRow extends PageRow {
       if (c == v && name.isNotEmpty) return name;
     }
     if (others.contains(v)) return '—';
-    return isCustom ? 'Custom' : hexOf(v);
+    return isCustom ? 'Custom' : colourWords(v);
   }
 
   String? get position => at < 0 ? null : '${at + 1}/${cells.length}';
@@ -242,6 +242,69 @@ class ColourRow extends PageRow {
     onPick(c[next]);
     return true;
   }
+}
+
+/// A colour in plain words ("Hot pink", "Pale yellow", "Charcoal") for
+/// palette colours without a name of their own: a console screen names
+/// what's on it, it doesn't show a hex code.
+String colourWords(int c) {
+  final r = (c >> 16 & 0xFF) / 255, g = (c >> 8 & 0xFF) / 255;
+  final b = (c & 0xFF) / 255;
+  final mx = [r, g, b].reduce((a, x) => a > x ? a : x);
+  final mn = [r, g, b].reduce((a, x) => a < x ? a : x);
+  final l = (mx + mn) / 2, d = mx - mn;
+  final s = d == 0 ? 0.0 : d / (1 - (2 * l - 1).abs());
+  if (s < 0.12 || d < 0.06) {
+    return l > 0.92
+        ? 'White'
+        : l > 0.7
+        ? 'Silver'
+        : l > 0.4
+        ? 'Grey'
+        : l > 0.15
+        ? 'Charcoal'
+        : 'Black';
+  }
+  var h = d == 0
+      ? 0.0
+      : mx == r
+      ? 60 * (((g - b) / d) % 6)
+      : mx == g
+      ? 60 * ((b - r) / d + 2)
+      : 60 * ((r - g) / d + 4);
+  if (h < 0) h += 360;
+  // Low-colour warm shades have names of their own.
+  if (h >= 15 && h < 50 && s < 0.55) {
+    return l > 0.75
+        ? 'Cream'
+        : l > 0.5
+        ? 'Tan'
+        : 'Brown';
+  }
+  if (h >= 10 && h < 40 && l < 0.35) return 'Brown';
+  const hues = [
+    (10, 'Red'), (20, 'Coral'), (40, 'Orange'), (52, 'Amber'), //
+    (68, 'Yellow'), (90, 'Lime'), (150, 'Green'), (175, 'Teal'),
+    (195, 'Cyan'), (215, 'Sky blue'), (245, 'Blue'), (265, 'Indigo'),
+    (285, 'Violet'), (305, 'Purple'), (325, 'Magenta'), (345, 'Pink'),
+    (354, 'Rose'), (361, 'Red'),
+  ];
+  var name = hues.firstWhere((e) => h < e.$1).$2;
+  if (name == 'Pink' || name == 'Magenta') {
+    if (l > 0.55 && s > 0.6) return 'Hot pink';
+    if (l > 0.75) return 'Pale pink';
+  }
+  if (name == 'Coral' && l < 0.45) name = 'Rust';
+  final word = l > 0.82
+      ? 'Pale'
+      : l > 0.64
+      ? 'Light'
+      : l < 0.22
+      ? 'Dark'
+      : l < 0.36
+      ? 'Deep'
+      : '';
+  return word.isEmpty ? name : '$word ${name.toLowerCase()}';
 }
 
 /// "#RRGGBB" of an ARGB colour.

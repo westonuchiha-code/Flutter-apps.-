@@ -1382,7 +1382,7 @@ class _SubTabStripState extends State<_SubTabStrip> {
     if (_keys.length != widget.labels.length) {
       _keys = [for (final _ in widget.labels) GlobalKey()];
     }
-    return SingleChildScrollView(
+    final strip = SingleChildScrollView(
       controller: _scroll,
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -1395,6 +1395,42 @@ class _SubTabStripState extends State<_SubTabStrip> {
               onTap: () => widget.onPick(i),
             ),
         ],
+      ),
+    );
+    // Tabs cut off at an edge fade out there, so half a word ("ROWS" of
+    // "BROWS") isn't read as a page of its own.
+    // (Metrics notifications: the strip's size changed, no scroll.)
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (_) {
+        setState(() {});
+        return false;
+      },
+      child: ListenableBuilder(
+        listenable: _scroll,
+        builder: (context, child) {
+          final p = _scroll.hasClients && _scroll.position.hasContentDimensions
+              ? _scroll.position
+              : null;
+          final left = p != null && p.pixels > p.minScrollExtent + 0.5;
+          final right = p != null && p.pixels < p.maxScrollExtent - 0.5;
+          // (Always a mask, opaque without fades: the strip keeps its place
+          // in the tree, and so its scroll.)
+          double fade(Rect r) => r.width > 84 ? 28 / r.width : 0;
+          return ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => LinearGradient(
+              colors: [
+                left ? const Color(0x00000000) : const Color(0xFF000000),
+                const Color(0xFF000000),
+                const Color(0xFF000000),
+                right ? const Color(0x00000000) : const Color(0xFF000000),
+              ],
+              stops: [0, fade(r), 1 - fade(r), 1],
+            ).createShader(r),
+            child: child,
+          );
+        },
+        child: strip,
       ),
     );
   }
