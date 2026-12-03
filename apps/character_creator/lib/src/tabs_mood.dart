@@ -21,11 +21,12 @@ List<PageRow> _moodPage(TabCtx ctx) {
             selected: mood == m && c.expression == null,
             pick: () => c.showMood(mood, c.moodStrength),
             // (Only shown, never saved: the cursor in the grid tries it.)
-            preview: () => c.showMood(mood, c.moodStrength),
+            preview: () => c.tryMood(mood),
             picture: () => MoodThumb(design: ctx.d, look: ctx.look, mood: mood),
           ),
       ],
       id: 'mood',
+      endPreview: c.endMoodTry,
       gridTitle: 'Moods (${Mood.values.length})',
       help: 'Moods only show in the preview; they are not saved.',
     ),

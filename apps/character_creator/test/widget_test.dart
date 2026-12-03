@@ -6,6 +6,8 @@ import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/row_panel.dart';
+import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:character_creator/src/text_entry.dart';
@@ -15,7 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
-Future<void> _pumpCreator(
+/// The creator on a screen of [size], on category [cat]'s page [sub].
+Future<void> pumpCreator(
   WidgetTester tester, {
   int cat = 0,
   int sub = 0,
@@ -46,6 +49,31 @@ Future<void> _pumpCreator(
     ),
   );
   await tester.pump(const Duration(milliseconds: 50));
+}
+
+/// Where the cursor is: its row's index and id.
+(int, String) cursorAt(CreatorHomeState home) {
+  final rows = home.nav.rows();
+  final i = home.nav.cursorIn(rows);
+  return (i, i < 0 ? '' : rowKey(rows[i]));
+}
+
+/// Puts the cursor on the row called [id] with the d-pad.
+Future<void> goToRow(WidgetTester tester, CreatorInput home, String id) async {
+  final nav = home.panelNav;
+  (int, String) at() {
+    final rows = nav.rows();
+    final i = nav.cursorIn(rows);
+    return (i, i < 0 ? '' : rowKey(rows[i]));
+  }
+
+  for (var i = 0; i < 80 && at().$2 != id; i++) {
+    final want = nav.rows().indexWhere((r) => rowKey(r) == id);
+    expect(want, isNonNegative, reason: 'no row $id');
+    home.handlePad(at().$1 < want ? PadButton.down : PadButton.up);
+    await tester.pump();
+  }
+  expect(at().$2, id);
 }
 
 /// Things to tap that a finger would miss (under 48 dp either way).
@@ -80,7 +108,7 @@ void main() {
   for (final (ci, c) in categories.indexed) {
     for (final (si, s) in c.subs.indexed) {
       testWidgets('${c.label} › ${s.label} builds', (tester) async {
-        await _pumpCreator(tester, cat: ci, sub: si);
+        await pumpCreator(tester, cat: ci, sub: si);
         expect(tester.takeException(), isNull);
         expect(find.text(s.label.toUpperCase()), findsWidgets);
       });
@@ -92,21 +120,27 @@ void main() {
     ('phone', const Size(390, 844)),
   ]) {
     testWidgets('lays out on a $name screen', (tester) async {
-      await _pumpCreator(tester, cat: 2, size: size);
+      await pumpCreator(tester, cat: 2, size: size);
       expect(tester.takeException(), isNull);
       expect(find.text('EYES'), findsWidgets);
     });
   }
 
   testWidgets('bumpers and keys switch categories; undo works', (tester) async {
-    await _pumpCreator(tester, cat: 1);
+    await pumpCreator(tester, cat: 1);
+    expect(find.text('TYPE'), findsOneWidget);
+    // C and Z: the categories (the triggers); E and Q: the pages.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.pump();
+    expect(find.text('EYES'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.pump();
     expect(find.text('TYPE'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
     await tester.pump();
-    expect(find.text('EYES'), findsOneWidget);
+    expect(find.text('SHAPE'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
     await tester.pump();
-    expect(find.text('TYPE'), findsOneWidget);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     final before = home.ctl.design.toJson().toString();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
@@ -118,19 +152,35 @@ void main() {
   });
 
   testWidgets('a controller previews an option, then wears it', (tester) async {
-    await _pumpCreator(tester, cat: 5);
+    await pumpCreator(tester, cat: 5);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     final top = home.ctl.design.top;
-    home.handlePad(PadButton.down);
+    // A opens the grid of looks; the cursor there shows each on the model.
+    home.handlePad(PadButton.south);
+    await tester.pump();
+    expect(home.nav.layer, isNotNull);
+    home.handlePad(PadButton.right);
     await tester.pump();
     expect(home.ctl.preview, isNotNull);
     expect(home.ctl.design.top, top);
     home.handlePad(PadButton.south);
     await tester.pump();
+    expect(home.nav.layer, isNull);
+    expect(home.ctl.preview, isNull);
     expect(home.ctl.design.top, isNot(top));
+    // B in a grid puts the model back as it was.
+    final now = home.ctl.design.toJson().toString();
+    home.handlePad(PadButton.south);
+    home.handlePad(PadButton.right);
+    await tester.pump();
+    home.handlePad(PadButton.east);
+    await tester.pump();
+    expect(home.nav.layer, isNull);
+    expect(home.ctl.preview, isNull);
+    expect(home.ctl.design.toJson().toString(), now);
     // (Round the end of the bar and back to the start.)
     for (var i = 5; i < categories.length; i++) {
-      home.handlePad(PadButton.r1);
+      home.handlePad(PadButton.r2);
       await tester.pump();
     }
     expect(find.text('ORIGINS'), findsOneWidget);
@@ -138,7 +188,7 @@ void main() {
 
   testWidgets('a controller edits on Windows (each press also sent as a '
       'game-button key)', (tester) async {
-    await _pumpCreator(tester, cat: 1, size: const Size(1920, 1080));
+    await pumpCreator(tester, cat: 1, size: const Size(1920, 1080));
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     Future<void> press(PadButton b, LogicalKeyboardKey windowsKey) async {
       home.handlePad(b);
@@ -168,7 +218,7 @@ void main() {
   testWidgets('the legend shows the pad\'s symbols and hides for fingers', (
     tester,
   ) async {
-    await _pumpCreator(tester, cat: 3);
+    await pumpCreator(tester, cat: 3);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     home.setInputMode(InputMode.keys);
     await tester.pump();
@@ -187,44 +237,68 @@ void main() {
     expect(find.byType(PadGlyph), findsNothing);
     expect(find.byType(KeyGlyph), findsNothing);
     // A key brings the key hints back.
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
     await tester.pump();
     expect(home.inputMode, InputMode.keys);
     expect(find.byType(KeyGlyph), findsWidgets);
   });
 
-  testWidgets('Select steps pages; camera mode and triggers steer', (
+  testWidgets('RB steps pages, Select is the help; camera mode steers', (
     tester,
   ) async {
-    await _pumpCreator(tester, cat: 2);
+    await pumpCreator(tester, cat: 2);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     final second = categories[2].subs[1].label.toUpperCase();
-    home.handlePad(PadButton.select);
+    home.handlePad(PadButton.r1);
     await tester.pump();
     expect(home.sub, categories[2].subs[1]);
     expect(find.text(second), findsWidgets);
+    home.handlePad(PadButton.select);
+    await tester.pump();
+    expect(home.helpOpen, isTrue);
+    expect(find.byType(PadHelp), findsOneWidget);
+    // (Any button closes it, and does nothing else.)
+    home.handlePad(PadButton.r1);
+    await tester.pump();
+    expect(home.helpOpen, isFalse);
+    expect(home.sub, categories[2].subs[1]);
     // Camera mode: the d-pad turns the model, it doesn't move the cursor.
     home.handlePad(PadButton.north);
     await tester.pump();
     expect(home.camMode, isTrue);
     final yaw = home.cam.yaw;
-    final focus = FocusManager.instance.primaryFocus;
+    final row = home.nav.current;
     home.handlePad(PadButton.left);
+    home.handlePad(PadButton.down);
     await tester.pump(const Duration(milliseconds: 400));
     expect(home.cam.yaw, isNot(yaw));
-    expect(FocusManager.instance.primaryFocus, focus);
+    expect(home.nav.current?.id, row?.id);
     home.handlePad(PadButton.east);
     await tester.pump();
     expect(home.camMode, isFalse);
-    // A held trigger zooms until it is let go.
+    // In camera mode a held trigger zooms until it is let go.
+    home.handlePad(PadButton.north);
     home.handlePad(PadButton.r2);
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     expect(home.cam.zoomRate, greaterThan(0));
+    expect(home.category, categories[2], reason: 'no category step');
     home.onPadRelease(PadButton.r2);
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     expect(home.cam.zoomRate, 0);
+    home.handlePad(PadButton.east);
+    // R3 steps the shots; L3 goes back to the page's own.
+    home.handlePad(PadButton.r3);
+    home.handlePad(PadButton.r3);
+    await tester.pump();
+    expect(home.cam.shot, Framing.full);
+    home.handlePad(PadButton.r3);
+    await tester.pump();
+    expect(home.cam.shot, Framing.face);
+    home.handlePad(PadButton.l3);
+    await tester.pump();
+    expect(home.cam.shot, home.sub.framing);
     expect(tester.takeException(), isNull);
   });
 
@@ -260,7 +334,7 @@ void main() {
   ]) {
     testWidgets('every page is finger sized on a $name', (tester) async {
       for (final (ci, c) in categories.indexed) {
-        await _pumpCreator(tester, cat: ci, size: size);
+        await pumpCreator(tester, cat: ci, size: size);
         final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
         for (var si = 0; si < c.subs.length; si++) {
           home.goSub(si);
@@ -276,22 +350,49 @@ void main() {
     });
   }
 
-  testWidgets('L and R walk through every category and back round', (
+  testWidgets('LT and RT walk through every category and back round', (
     tester,
   ) async {
-    await _pumpCreator(tester);
+    await pumpCreator(tester);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     final seen = <String>[];
     for (var i = 0; i < categories.length; i++) {
       seen.add(home.category.id);
-      home.handlePad(PadButton.r1);
+      home.handlePad(PadButton.r2);
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(seen, [for (final c in categories) c.id]);
     expect(home.cat, 0);
-    home.handlePad(PadButton.l1);
+    home.handlePad(PadButton.l2);
     await tester.pump(const Duration(milliseconds: 200));
     expect(home.category.id, categories.last.id);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('LB and RB walk through every page and back round', (
+    tester,
+  ) async {
+    final face = categories.indexWhere((c) => c.id == 'face');
+    await pumpCreator(tester, cat: face);
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    final subs = categories[face].subs;
+    final seen = <String>[];
+    for (var i = 0; i < subs.length; i++) {
+      seen.add(home.sub.label);
+      home.handlePad(PadButton.r1);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(seen, [for (final s in subs) s.label]);
+    expect(home.sub, subs.first);
+    home.handlePad(PadButton.l1);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(home.sub, subs.last);
+    // (One page only: LB and RB stay put.)
+    home.goCategory(0);
+    await tester.pump();
+    home.handlePad(PadButton.r1);
+    await tester.pump();
+    expect(home.cat, 0);
     expect(tester.takeException(), isNull);
   });
 
@@ -299,12 +400,12 @@ void main() {
     tester,
   ) async {
     final face = categories.indexWhere((c) => c.id == 'face');
-    await _pumpCreator(tester, cat: face, size: const Size(450, 390));
+    await pumpCreator(tester, cat: face, size: const Size(450, 390));
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     // (The options panel is the left 11/20 of the Retroid's screen.)
     const panel = Rect.fromLTRB(0, 0, 450 * 11 / 20, 390);
     for (var i = 0; i < categories[face].subs.length; i++) {
-      home.handlePad(PadButton.select);
+      home.handlePad(PadButton.r1);
       for (var k = 0; k < 8; k++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -318,7 +419,7 @@ void main() {
   testWidgets('a controller names the character on the on-screen keyboard', (
     tester,
   ) async {
-    await _pumpCreator(tester);
+    await pumpCreator(tester);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     home.handlePad(PadButton.down);
     await tester.pump();
@@ -364,7 +465,7 @@ void main() {
     testWidgets('the on-screen keyboard fits ${size.width.round()} wide', (
       tester,
     ) async {
-      await _pumpCreator(tester, size: size);
+      await pumpCreator(tester, size: size);
       final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
       home.handlePad(PadButton.down);
       home.rename();

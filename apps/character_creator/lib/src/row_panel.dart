@@ -1008,6 +1008,7 @@ class RowTile extends StatelessWidget {
         (r is ChoiceRow && r.opensGrid && r.choices.isNotEmpty) ||
         r is ColourRow;
     final value = _ValueBox(
+      key: ValueKey('value:${rowKey(r)}'),
       row: r,
       cursor: cursor,
       compact: compact,
@@ -1018,9 +1019,21 @@ class RowTile extends StatelessWidget {
     final arrows = r.steps;
     final controls = Row(
       children: [
-        if (arrows) _Arrow(left: true, cursor: cursor, onTap: () => onStep(-1)),
+        if (arrows)
+          _Arrow(
+            key: ValueKey('prev:${rowKey(r)}'),
+            left: true,
+            cursor: cursor,
+            onTap: () => onStep(-1),
+          ),
         Expanded(child: value),
-        if (arrows) _Arrow(left: false, cursor: cursor, onTap: () => onStep(1)),
+        if (arrows)
+          _Arrow(
+            key: ValueKey('next:${rowKey(r)}'),
+            left: false,
+            cursor: cursor,
+            onTap: () => onStep(1),
+          ),
       ],
     );
     return LayoutBuilder(
@@ -1078,7 +1091,12 @@ class RowTile extends StatelessWidget {
 
 /// A row's ◀ or ▶: one step (finger sized).
 class _Arrow extends StatelessWidget {
-  const _Arrow({required this.left, required this.cursor, required this.onTap});
+  const _Arrow({
+    super.key,
+    required this.left,
+    required this.cursor,
+    required this.onTap,
+  });
   final bool left, cursor;
   final VoidCallback onTap;
 
@@ -1133,6 +1151,7 @@ class _TrianglePainter extends CustomPainter {
 /// does (opens the grid, switches).
 class _ValueBox extends StatelessWidget {
   const _ValueBox({
+    super.key,
     required this.row,
     required this.cursor,
     required this.compact,
