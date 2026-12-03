@@ -255,42 +255,45 @@ Float32List seq(List<(Float32List, double, double)> parts, double len) {
 }
 
 Map<String, Float32List> uiSounds() {
-  final glint = chipNote(mtof(96), 0.05, level: 0.4);
+  // The scratched record: a soft vibes chord in the loop's key (F major),
+  // and the classic "ahh" for the bigger moments.
+  final chord = vibes([65, 69, 72], 0.5);
+  final vox = lowpass(ahh(), 6000);
+  // One stroke list, played at [bpm] (a beat of 0.25 at 240 bpm = 62 ms).
+  Float32List cut(Float32List rec, List<Stroke> strokes, double bpm) =>
+      lowpass(scratch(rec, strokes, bpm), 7000);
   return {
-    // Cursor move: a tiny high mallet tick.
-    'move': seq([(mallet(84, 0.09, vel: 0.5), 0, 1)], 0.1),
-    // Confirm: two notes up (F -> C), a glint on top.
+    // Cursor move: a tiny forward nudge of the record.
+    'move': seq([
+      (cut(chord, const [Stroke(0.25, 0.02, 0.08)], 240), 0, 0.8),
+    ], 0.1),
+    // Confirm: a mallet note with a forward chirp of the chord.
     'select': seq([
-      (mallet(77, 0.18), 0, 0.8),
-      (mallet(84, 0.25), 0.06, 0.8),
-      (glint, 0.06, 0.25),
+      (mallet(77, 0.18), 0, 0.6),
+      (cut(chord, pattern('chirp', 0.25), 300), 0.02, 0.9),
     ], 0.32),
-    // Back: two notes down.
+    // Back: the record pulled backwards.
     'back': seq([
-      (mallet(81, 0.16), 0, 0.7),
-      (mallet(74, 0.22), 0.06, 0.7),
+      (cut(chord, const [Stroke(0.5, 0.2, 0.0)], 220), 0, 0.9),
+      (mallet(74, 0.18), 0.1, 0.4),
     ], 0.3),
-    // Category (L/R): a soft double tap.
-    'tab': seq([
-      (mallet(79, 0.12), 0, 0.6),
-      (mallet(86, 0.15), 0.05, 0.5),
-    ], 0.22),
-    // Randomise: a quick rising chip arpeggio landing on a mallet chord.
+    // Category (L/R): a quick baby scratch.
+    'tab': seq([(cut(chord, pattern('baby', 0.2), 400), 0, 0.85)], 0.22),
+    // Randomise: a scribble on the "ahh", landing on a mallet chord.
     'random': seq([
-      for (var i = 0; i < 6; i++)
-        (chipNote(mtof([65, 69, 72, 77, 81, 84][i]), 0.035), i * 0.035, 0.45),
-      (mallet(77, 0.4), 0.21, 0.5),
-      (mallet(81, 0.4), 0.21, 0.4),
-      (mallet(84, 0.4), 0.21, 0.4),
-    ], 0.62),
-    // Saved: a little vibes arpeggio up the chord, with a sparkle.
+      (cut(vox, pattern('scribble', 0.3), 260), 0, 0.7),
+      (cut(vox, pattern('tear', 0.3), 330), 0.23, 0.7),
+      (mallet(77, 0.4), 0.42, 0.45),
+      (mallet(81, 0.4), 0.42, 0.35),
+      (mallet(84, 0.4), 0.42, 0.35),
+    ], 0.85),
+    // Saved: a vibes arpeggio up the chord, topped with a transformer cut.
     'save': seq([
       (vibes([77], 0.3), 0, 0.9),
       (vibes([81], 0.3), 0.08, 0.9),
       (vibes([84], 0.3), 0.16, 0.9),
       (vibes([89], 0.6), 0.24, 0.9),
-      (glint, 0.24, 0.25),
-      (chipNote(mtof(101), 0.05, level: 0.3), 0.32, 0.2),
+      (cut(vox, pattern('transform', 0.4), 240), 0.3, 0.45),
     ], 1.2),
     // Can't do that: a soft low "uh-uh", never harsh.
     'error': seq([

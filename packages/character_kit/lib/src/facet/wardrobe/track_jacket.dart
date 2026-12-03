@@ -103,6 +103,7 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
     light,
     strength: 0.6,
   );
+  l.backPrint(s, (base + blouse) / 2 + 1, c.outer);
   // Shade down the sides; nylon catching the light on chest and back.
   l.tint(
     top,
