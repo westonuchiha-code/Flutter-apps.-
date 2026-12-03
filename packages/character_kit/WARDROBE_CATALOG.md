@@ -605,12 +605,30 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - `no_rules_skaters`: NO RULES in sticker letters, each on its own crooked coloured square, over three cartoon skaters.
 - Chest prints now also keep clear of the hem (short bodies in ribbed sweats).
 
+### Single prints: cereal club, city corner, drink label, collage (batch 6, built)
+
+`tool/prints/lib/src/designs/tees_h.dart`; outfits `tee_bonkos`, `tee_city_corner`, `tee_momo_sage`, `tee_momo_pink`, `tee_collage`.
+
+- `cereal_club`: a kids' club tee for an invented cereal, BONKOS; its mascot Bonko (a round teal beast with stubby horns, crossed eyes, a huge grin and a spoon), cereal rings flying, CLUB in a red burst.
+- `city_corner_back` (back): a bright cartoon street corner: a brick building and a yellow one, a corner shop with a striped awning, a lamp post, a hydrant, a pink car, a zebra crossing, a big sun. Worn with a word on the chest (`tee_city_corner`: ZOOT in front, the corner behind).
+- `drink_label`: an old label for an invented peach soda, MOMO FIZZ: a red rising sun, a glass jar with a peach slice, the name down both sides in stacked capitals printed straight on the cloth (our own Latin letters, no borrowed script; dark ink, so pastel cloth only: sage, pink, slate).
+- `collage_one_ink`: a cut-and-paste collage in one pale ink for black cloth (an eye and a bird in halftone dots, a moon over rooftops in engraving lines, a hand), as a chest print for now; an all-over version waits for the tile system.
+
+### Rainforest set, part 2 (batch 7, built)
+
+`tool/prints/lib/src/designs/tees_i.dart`; outfits `tee_jungle_cat`, `tee_bird_grid`, `tee_globe_trees`, `tee_border_parrot`.
+
+- `jungle_cat_frame`: a small square painting on a night sky (a spotted jungle cat lying along a branch, a moon, big leaves) in a saw-toothed frame, hot pink outside and lime inside. For washed grey or black cloth.
+- `bird_pop_grid`: one perched bird six times (3 x 2), each square in a different pair of poster colours; SAVE THE BIRDS under it (the words use the `contrast` role: dark on pale cloth, cream on dark).
+- `globe_trees`: a blue globe with five trees growing out of the top, GO GREEN under it. A chest print: the reference is a back print with words curved round the globe, which do not read at 40 x 24.
+- `border_parrot`: a red parrot on a branch (orange sun, violet hill) inside a wide black border of bright triangles with a square at each corner. The reference repeats the border as a band at the hem: not built (needs a hem print panel).
+
 ### Queue (from the later references; all our own, none built)
 
-- Front + back pairs: a small chest mark with a big back print; our own city-corner back print; a drink-label print with invented text; a one-ink collage; a pocket long-sleeve tee variant.
-- (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) An all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a cereal-mascot kids' club tee; a loud all-over sports graphic with a giant word across the back.
-- Rainforest souvenir tees (generic eco slogans only; the painted tree and the folk-art panel are built): a framed jungle scene with a jagged neon border; a 2 x 3 pop-art bird grid; a globe with trees and curved text; a three-panel jungle back print; a tribal border frame with a hem band.
-- Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs; a naive-painted tree and a folk-art jungle panel.
+- A small chest mark (pocket-sized, with a big back print); a pocket long-sleeve tee variant.
+- (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) An all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a loud all-over sports graphic with a giant word across the back.
+- Rainforest souvenir tees (generic eco slogans only; six are built): still to do, a three-panel jungle back print and a hem band repeating a border.
+- Kids' animal tees (a neon iguana skeleton, a shark at sunset, a tiger face); three stacked tree frogs.
 
 ### Still to do for the jerseys and knits
 

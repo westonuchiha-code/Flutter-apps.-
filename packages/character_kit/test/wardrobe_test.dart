@@ -1496,7 +1496,20 @@ void sweatsTests() {
       expect(d.validate(), isEmpty, reason: id);
       FacetModel.build(d.toSpec());
     }
-    for (final id in ['tee_select_fighter', 'tee_no_rules', 'tee_cyber']) {
+    for (final id in [
+      'tee_select_fighter',
+      'tee_no_rules',
+      'tee_cyber',
+      'tee_bonkos',
+      'tee_city_corner',
+      'tee_momo_sage',
+      'tee_momo_pink',
+      'tee_collage',
+      'tee_jungle_cat',
+      'tee_bird_grid',
+      'tee_globe_trees',
+      'tee_border_parrot',
+    ]) {
       final d = wardrobeOutfit(id)!.on(boDesign);
       expect(d.validate(), isEmpty, reason: id);
       expect(frontArtOf(d.toSpec()), isNotNull, reason: id);

@@ -199,6 +199,24 @@ const _sheets = <String, List<_Look>>{
     ),
     ('bo', 'sweat_raglan_grey', 'no_rules_skaters', null, 0, 'sweatshirt'),
   ],
+  // Batch 6: cereal club, city corner, drink label, collage.
+  'singles': [
+    ('juno', 'tee_bonkos', null, null, 0, ''),
+    ('kei', 'tee_city_corner', null, null, 0, ''),
+    ('bo', 'tee_momo_sage', null, null, 0, ''),
+    ('juno', 'tee_momo_pink', null, null, 0, ''),
+    ('kei', 'tee_collage', null, null, 0, ''),
+    ('bo', 'tee_momo_sage', null, 'city_corner_back', 0xFF7C8AA0, 'slate'),
+  ],
+  // Batch 7: the rest of the rainforest set.
+  'rainforest2': [
+    ('juno', 'tee_jungle_cat', null, null, 0, ''),
+    ('kei', 'tee_bird_grid', null, null, 0, ''),
+    ('bo', 'tee_globe_trees', null, null, 0, ''),
+    ('juno', 'tee_border_parrot', null, null, 0, ''),
+    ('kei', 'tee_jungle_cat', null, null, 0xFF23232C, 'black'),
+    ('bo', 'tee_bird_grid', null, null, 0xFF23232C, 'black'),
+  ],
   // The Parody Pack (a group of its own).
   'parody': [
     ('juno', 'parody_starbugs', null, null, 0, ''),
