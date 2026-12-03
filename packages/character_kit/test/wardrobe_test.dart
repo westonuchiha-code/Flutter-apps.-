@@ -1543,6 +1543,23 @@ void sweatsTests() {
     expect(changed, inInclusiveRange(8, 80));
   });
 
+  test('the chambray shirt: a collar, a pocket or the patches', () {
+    for (final who in [junoDesign, keiDesign, boDesign]) {
+      final plain = wardrobeOutfit('shirt_chambray_indigo')!.on(who);
+      final patched = wardrobeOutfit('shirt_chambray_crash')!.on(who);
+      expect(plain.validate(), isEmpty);
+      expect(patched.validate(), isEmpty);
+      expect(frontArtOf(patched.toSpec())!.id, 'crash_patches');
+      // The collar is more than the rings: the tee has none.
+      final shirt = FacetModel.build(plain.toSpec());
+      final tee = FacetModel.build(
+        plain.copyWith(top: 'tee_long_pocket').toSpec(),
+      );
+      expect(shirt.triangleCount - tee.triangleCount, 12);
+      FacetModel.build(patched.toSpec());
+    }
+  });
+
   test('all-over prints: a tile over the torso and the sleeves', () {
     expect(allOverIds, containsAll(['bug_swarm_tile', 'ball_game_tile']));
     for (final id in allOverIds) {

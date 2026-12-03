@@ -235,6 +235,21 @@ const _sheets = <String, List<_Look>>{
     ('kei', 'tee_ball_game', null, null, 0, ''),
     ('bo', 'tee_ball_game', null, null, 0xFF23232C, 'black'),
   ],
+  // Batch 10: the chambray button shirt and its embroidered patches.
+  'chambray': [
+    ('juno', 'shirt_chambray_crash', null, null, 0, ''),
+    ('kei', 'shirt_chambray_crash', null, null, 0, ''),
+    ('bo', 'shirt_chambray_indigo', null, null, 0, ''),
+    ('juno', 'shirt_chambray_ecru', null, null, 0, ''),
+    (
+      'kei',
+      'shirt_chambray_crash',
+      null,
+      'no_worries_back',
+      0xFF3C3C44,
+      'black',
+    ),
+  ],
   // The Parody Pack (a group of its own).
   'parody': [
     ('juno', 'parody_starbugs', null, null, 0, ''),

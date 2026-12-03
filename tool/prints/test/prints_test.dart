@@ -56,6 +56,7 @@ void main() {
         'ball_game_tile',
         'ballpark_kids',
         'baseball_word_back',
+        'crash_patches',
         'parody_starbugs',
         'parody_spotifly',
         'parody_apple_worm',
