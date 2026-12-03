@@ -368,6 +368,7 @@ class FacetSpec {
     this.finishes = const {},
     this.necklaces = const [],
     this.art = const {},
+    this.scopes = const {},
   });
 
   final String name;
@@ -376,6 +377,70 @@ class FacetSpec {
   final double height;
   final FacetHead head;
   final FacetPalette palette;
+
+  /// Each clothes slot's own palette (`ColorScope`), where it differs
+  /// from [palette]: a colour changed on one slot's page is kept for that
+  /// slot alone. Missing: [palette].
+  final Map<String, FacetPalette> scopes;
+
+  /// This spec as the painters of [scope] see it: its palette.
+  FacetSpec inScope(String scope) {
+    final pal = scopes[scope];
+    if (pal == null) return this;
+    return FacetSpec(
+      name: name,
+      height: height,
+      head: head,
+      palette: pal,
+      hair: hair,
+      top: top,
+      legs: legs,
+      shoes: shoes,
+      neckY: neckY,
+      neckR: neckR,
+      shoulderY: shoulderY,
+      shoulderX: shoulderX,
+      chestY: chestY,
+      spineY: spineY,
+      hipsY: hipsY,
+      legTopY: legTopY,
+      legX: legX,
+      kneeY: kneeY,
+      ankleY: ankleY,
+      upperArm: upperArm,
+      foreArm: foreArm,
+      handLen: handLen,
+      handW: handW,
+      torso: torso,
+      arm: arm,
+      leg: leg,
+      footLen: footLen,
+      footW: footW,
+      soleH: soleH,
+      shoeH: shoeH,
+      headZ: headZ,
+      stance: stance,
+      hairPart: hairPart,
+      topPart: topPart,
+      legPart: legPart,
+      shoePart: shoePart,
+      print: print,
+      backPrint: backPrint,
+      allOver: allOver,
+      treatment: treatment,
+      sleevePrint: sleevePrint,
+      backName: backName,
+      number: number,
+      outerPart: outerPart,
+      outer: outer,
+      accessories: accessories,
+      sockPart: sockPart,
+      finishes: finishes,
+      necklaces: necklaces,
+      art: art,
+    );
+  }
+
   final HairStyle hair;
   final TopStyle top;
   final LegStyle legs;

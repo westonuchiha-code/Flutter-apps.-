@@ -344,27 +344,11 @@ const teeBoxyOversized = TopPart(
   paintTorso: _torso,
   paintArm: _arm,
   prints: PrintPlacement(),
-  channels: [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
+  channels: [ColorChannel.top],
   colorways: [
-    Colorway('Cream', {
-      ColorChannel.top: 0xFFF1E6CF,
-      ColorChannel.accent: 0xFFF07A25,
-      ColorChannel.under: 0xFF1F2B5A,
-    }),
-    Colorway('Butter yellow', {
-      ColorChannel.top: 0xFFF2C230,
-      ColorChannel.accent: 0xFF1F2B5A,
-      ColorChannel.under: 0xFFF1E6CF,
-    }),
-    Colorway('Washed lavender', {
-      ColorChannel.top: 0xFF9AA0D6,
-      ColorChannel.accent: 0xFFF1E6CF,
-      ColorChannel.under: 0xFF5A3B82,
-    }),
-    Colorway('Night', {
-      ColorChannel.top: 0xFF23232C,
-      ColorChannel.accent: 0xFFD8A83A,
-      ColorChannel.under: 0xFFD02A2A,
-    }),
+    Colorway('Cream', {ColorChannel.top: 0xFFF1E6CF}),
+    Colorway('Butter yellow', {ColorChannel.top: 0xFFF2C230}),
+    Colorway('Washed lavender', {ColorChannel.top: 0xFF9AA0D6}),
+    Colorway('Night', {ColorChannel.top: 0xFF23232C}),
   ],
 );

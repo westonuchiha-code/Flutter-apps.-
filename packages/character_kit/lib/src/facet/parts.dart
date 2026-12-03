@@ -135,6 +135,28 @@ abstract final class ColorChannel {
   ];
 }
 
+/// Whose colours a colour belongs to. Each clothes slot keeps its own
+/// copy of a colour changed on its page, under `<scope>:<channel>` in
+/// `CharacterDesign.colors`, so that change paints that slot alone (the
+/// shorts' accent band never recolours the shoes). A channel a scope has
+/// not changed is the design's own. A scoped 0 is "not set" there: the
+/// part's own default.
+abstract final class ColorScope {
+  /// The top (and the jacket over it, its prints, the arms).
+  static const top = 'top';
+  static const bottom = 'bottom', shoes = 'shoes', socks = 'socks';
+  static const all = [top, bottom, shoes, socks];
+
+  /// The key of [channel] in [scope].
+  static String key(String scope, String channel) => '$scope:$channel';
+
+  /// (scope, channel) of a scoped key, or null for a plain channel.
+  static (String, String)? split(String key) {
+    final i = key.indexOf(':');
+    return i < 0 ? null : (key.substring(0, i), key.substring(i + 1));
+  }
+}
+
 /// The most triangles a model may have (the PS1 budget; the clean look
 /// is the same mesh), the fewest that still look the part, and what each
 /// kind of part may spend of it. [max] is what a body in one layer of

@@ -58,8 +58,10 @@ class Outfit {
     finishes: d.finishes,
     colors: {
       for (final e in d.colors.entries)
-        // (Shades are worked out again from the new colours.)
-        if (!_shades.contains(e.key)) e.key: e.value,
+        // (Shades are worked out again from the new colours, and the
+        // slots' own colours give way to the outfit's.)
+        if (!_shades.contains(e.key) && ColorScope.split(e.key) == null)
+          e.key: e.value,
       ...colors,
     },
     print: print,

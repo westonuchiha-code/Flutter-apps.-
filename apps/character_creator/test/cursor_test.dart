@@ -172,12 +172,12 @@ void main() {
     home.handlePad(PadButton.right);
     await tester.pump();
     // The model shows it before it is used.
-    expect(home.ctl.preview?.colors[ch], mixer.color);
+    expect(home.ctl.preview?.colorsIn(ColorScope.top)[ch], mixer.color);
     home.handlePad(PadButton.down);
     home.handlePad(PadButton.south);
     await tester.pump();
     expect(home.nav.layer, isNull);
-    expect(home.ctl.design.colors[ch], mixer.color);
+    expect(home.ctl.design.colorsIn(ColorScope.top)[ch], mixer.color);
     expect(cursorAt(home).$2, rowKey(row));
     // B in the mixer goes back to the swatches, B again to the list.
     home.handlePad(PadButton.south);
@@ -195,7 +195,7 @@ void main() {
     await tester.pump();
     expect(home.nav.layer, isNull);
     expect(home.ctl.preview, isNull);
-    expect(home.ctl.design.colors[ch], mixer.color);
+    expect(home.ctl.design.colorsIn(ColorScope.top)[ch], mixer.color);
     expect(tester.takeException(), isNull);
   });
 

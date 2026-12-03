@@ -88,14 +88,36 @@ CharacterDesign withColors(
 }) {
   final drop = <String>{...clear, for (final ch in set.keys) ...?shadesOf[ch]}
     ..removeAll(set.keys);
+  // (Set for the whole character: the slots' own copies go.)
+  final all = {...set.keys, ...drop};
   return d.copyWith(
     colors: {
       for (final e in d.colors.entries)
-        if (!drop.contains(e.key)) e.key: e.value,
+        if (!drop.contains(e.key) && !all.contains(ColorScope.split(e.key)?.$2))
+          e.key: e.value,
       ...set,
     },
   );
 }
+
+/// [d] with colours set for the clothes of [scope] alone (a null: that
+/// slot's part paints its own): the other slots keep theirs, even where
+/// they share the channel (see `ColorScope`).
+CharacterDesign withScopedColors(
+  CharacterDesign d,
+  String scope,
+  Map<String, int?> set,
+) => d.copyWith(
+  colors: {
+    ...d.colors,
+    for (final e in set.entries) ...{
+      ColorScope.key(scope, e.key): e.value ?? 0,
+      // (Its shade follows it again.)
+      for (final sh in shadesOf[e.key] ?? const <String>[])
+        if (!set.containsKey(sh)) ColorScope.key(scope, sh): 0,
+    },
+  },
+);
 
 /// [d] without the colours [channels].
 CharacterDesign withoutColors(CharacterDesign d, Iterable<String> channels) {
