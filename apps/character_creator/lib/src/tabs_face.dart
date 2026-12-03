@@ -291,7 +291,7 @@ const _presetKeys = [
   'eyeY', 'eyeGap', 'eyeW', 'eyeH', 'eyeTilt', //
   'browY', 'browGap', 'browTilt', 'browSize', 'browThick', 'browStyle',
   'nose', 'noseW', 'noseY', 'mouthY', 'mouthSize', 'mouthStyle',
-  'width', 'jaw', 'chin', 'lashes', 'freckles',
+  'width', 'jaw', 'chin', 'lashes', 'lashStyle', 'freckles',
 ];
 
 List<PageRow> _facesPage(TabCtx ctx) {
@@ -414,6 +414,27 @@ List<PageRow> _eyesPage(TabCtx ctx) {
       'Lashes',
       value: f.lashes,
       onChanged: (v) => ctx.set(_withFace(ctx.d, {'lashes': v})),
+    ),
+    optRow(
+      ctx,
+      'Lash style',
+      _featureOpts(
+        ctx,
+        lashStyles,
+        'lashStyle',
+        f.lashStyle,
+        defaultLabel: 'Eyes\' own',
+      ),
+      framing: Framing.eyes,
+      tile: 0.85,
+    ),
+    _faceColour(
+      ctx,
+      'Lash colour',
+      'lashColor',
+      f.lashColor,
+      lashColors,
+      noneLabel: 'Line colour',
     ),
     colourRow(
       ctx,
