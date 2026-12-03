@@ -45,7 +45,7 @@ class PrintArt {
 
   final String id, label;
 
-  /// 'front', 'back' or 'crest'.
+  /// 'front', 'back', 'crest', or 'tile' (repeated all over a top).
   final String kind;
 
   /// Size in PS1 texels ([clean] is [cleanScale] times finer).
@@ -115,6 +115,140 @@ PrintArt? printArt(String? id) {
   );
 }
 
+/// The print [id] if it is one for a panel (not an all-over tile).
+PrintArt? _panelArt(String? id) {
+  final a = printArt(id);
+  return a == null || a.kind == 'tile' ? null : a;
+}
+
+/// The all-over print [s] wears, if any: a tile (32 x 32 texels of the
+/// top's own pictures, repeating) laid over the whole top, sleeves too.
+PrintArt? allOverArtOf(FacetSpec s) {
+  final a = printArt(s.allOver);
+  return a == null || a.kind != 'tile' ? null : a;
+}
+
+/// Every all-over tile's id.
+List<String> get allOverIds => [
+  for (final e in printData.entries)
+    if (e.value.$2 == 'tile') e.key,
+];
+
+/// Lays the all-over print of [s] (if it wears one) over the rows [y0]
+/// to [y1] of the current region, on cloth of the colour [ground]. It
+/// goes on before the folds and shading, which then fall across it, and
+/// a chest or back print lies over it (their panels take these texels
+/// as their ground). Returns whether it did.
+///
+/// On the torso's picture ([torso]) the tile is laid by the cloth's own
+/// measure, not the picture's: the picture gives each of the torso's
+/// eight sides the same eight texels, so the wide flat chest has far
+/// fewer across than the narrow sides, and a tile laid texel for texel
+/// came out three times too wide there. Each texel takes the tile's
+/// commonest ink under it. A whole number of tiles goes round, so there
+/// is no seam; writing reads the right way round. On the chest that
+/// leaves about ten texels across at PS1 size: motifs become blots
+/// there, as a busy print does at that distance. On the arm's picture
+/// one tile goes round the sleeve.
+bool paintAllOver(
+  Painter p,
+  FacetSpec s,
+  double y0,
+  double y1,
+  int ground, {
+  bool torso = false,
+}) {
+  final art = allOverArtOf(s);
+  if (art == null) return false;
+  final w = p.w, h = p.h;
+  // Where a point of the picture is on the tile, in tiles.
+  (double, double) Function(double x, double y) at;
+  if (!torso) {
+    at = (x, y) => (x / w, y / (w * 0.82));
+  } else {
+    const n = Tex.torsoSides;
+    final rows = torsoRows(s), rings = s.torso;
+    final unit = (s.neckY - s.hipsY) * 0.9;
+    // How far round each corner is (0..1) at a height, and the way round.
+    (List<double>, double) round(double y) {
+      final r =
+          torsoOutlineAt(rings, y) ??
+          (y > rings.last.y ? rings.last : rings.first);
+      final pts = ringPoints(
+        Vector3(0, y, r.z),
+        n,
+        r.w,
+        r.front,
+        r.back,
+        square: r.square,
+      );
+      final cum = [0.0];
+      for (var k = 0; k < n; k++) {
+        cum.add(cum.last + (pts[(k + 1) % n] - pts[k]).length);
+      }
+      return ([for (final c in cum) c / cum.last], cum.last);
+    }
+
+    final count = math.max(2, (round(s.chestY).$2 / unit).round());
+    final span = round(s.chestY).$2 / count;
+    final top = rings.last.y;
+    final cache = <int, (List<double>, double)>{};
+    at = (x, y) {
+      final key = (y * 16).floor();
+      final (cum, wy) = cache[key] ??= () {
+        // The height this row of the picture is at.
+        final v = y / h;
+        var wy = v <= rows.last ? rings.last.y : rings.first.y;
+        for (var i = 0; i + 1 < rows.length; i++) {
+          final a = rows[i + 1], b = rows[i];
+          if (b - a > 1e-9 && v >= a && v <= b) {
+            wy =
+                rings[i + 1].y +
+                (rings[i].y - rings[i + 1].y) * (v - a) / (b - a);
+            break;
+          }
+        }
+        return (round(wy).$1, wy);
+      }();
+      final q = (x / w * n).clamp(0.0, n - 1e-9);
+      final k = q.floor();
+      final along = cum[k] + (cum[k + 1] - cum[k]) * (q - k);
+      // (The picture runs from the figure's left to its right.)
+      return (-along * count, (top - wy) / span);
+    };
+  }
+  // The inks under each pixel: the commonest, if they cover enough of it.
+  final m = p.scale > 1 ? 2 : 4;
+  final step = 1 / (p.scale * m);
+  final counts = <int, int>{};
+  p.plotEach(0, y0, w, y1, (x, y) {
+    counts.clear();
+    var ink = 0;
+    for (var j = 0; j < m; j++) {
+      for (var i = 0; i < m; i++) {
+        final (u, v) = at(
+          x + (i - (m - 1) / 2) * step,
+          y + (j - (m - 1) / 2) * step,
+        );
+        final c = art.at(u - u.floorToDouble(), v - v.floorToDouble(), true);
+        if (c == 255) continue;
+        ink++;
+        counts[c] = (counts[c] ?? 0) + 1;
+      }
+    }
+    if (ink * 5 < m * m * 2) return null;
+    var best = 255, most = 0;
+    counts.forEach((c, k) {
+      if (k > most) {
+        most = k;
+        best = c;
+      }
+    });
+    return art.colorOn(best, ground);
+  });
+  return true;
+}
+
 /// Prints made when the character is built: a team word on the chest
 /// (`word:COMETS`, `word:RIVER RATS`: one or two lines) and a jersey's
 /// back, the wearer's name over a big number ([jerseyBack]).
@@ -123,7 +257,7 @@ const wordPrint = 'word:', jerseyBack = 'name_number';
 /// The chest print [s] wears, if any: a drawn one, or a team word.
 PrintArt? frontArtOf(FacetSpec s) {
   final id = s.print;
-  if (id == null || !id.startsWith(wordPrint)) return printArt(id);
+  if (id == null || !id.startsWith(wordPrint)) return _panelArt(id);
   final (fill, edge) = _teamInks(s);
   return _made('$id $fill $edge', () => _wordArt(id, fill, edge));
 }
@@ -132,7 +266,7 @@ PrintArt? frontArtOf(FacetSpec s) {
 /// number ([FacetSpec.backName], or its own name; [FacetSpec.number], or
 /// the number its chest print ends in).
 PrintArt? backArtOf(FacetSpec s) {
-  if (s.backPrint != jerseyBack) return printArt(s.backPrint);
+  if (s.backPrint != jerseyBack) return _panelArt(s.backPrint);
   final name = pixelText(s.backName ?? s.name);
   final number = pixelText(
     s.number ?? RegExp(r'(\d+)$').firstMatch(s.print ?? '')?.group(1) ?? '0',
@@ -274,7 +408,7 @@ PrintArt _backArt(String name, String number, int fill, int edge) {
 /// Every big print's id (chest prints and crests, then back prints).
 List<String> get printArtIds => [
   for (final e in printData.entries)
-    if (e.value.$2 != 'back') e.key,
+    if (e.value.$2 != 'back' && e.value.$2 != 'tile') e.key,
   for (final e in printData.entries)
     if (e.value.$2 == 'back') e.key,
 ];

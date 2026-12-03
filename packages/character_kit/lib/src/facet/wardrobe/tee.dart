@@ -16,7 +16,10 @@ const _white = 0xFFFFFFFF;
 /// `tee_boxy_oversized`: a boxy crew-neck tee a size or two too big.
 /// Dropped shoulders, wide sleeves hanging to the elbow's top, a straight
 /// hem below the hips; a chest print if the design names one.
-TopFit _fit(BodyForm f) {
+TopFit _fit(BodyForm f) => _fitOf(f, long: false);
+TopFit _longFit(BodyForm f) => _fitOf(f, long: true);
+
+TopFit _fitOf(BodyForm f, {required bool long}) {
   final b = f.base, u = f.unit;
   final hemY = b.hipsY - 0.18 * u;
   final chest = f.ring(f.y(3.1), ease: 1.3, add: 0.012);
@@ -59,8 +62,17 @@ TopFit _fit(BodyForm f) {
     arm: [
       LimbRing(-0.1, f.upperArmR * 0.72, x: -0.05 * u),
       LimbRing(0.12, f.upperArmR * 1.5),
-      LimbRing(_sleeve, f.upperArmR * 1.95),
-      ...bareArm(f, _sleeve),
+      if (long) ...[
+        // Loose to the wrist, bunching a little over a plain cuff.
+        LimbRing(1, f.elbowR * 1.72),
+        LimbRing(1.6, f.foreArmR * 1.8),
+        LimbRing(_cuff, f.wristR * 1.72),
+        LimbRing(_cuff + 0.02, f.wristR * 1.4),
+        LimbRing(2, f.wristR * 1.3),
+      ] else ...[
+        LimbRing(_sleeve, f.upperArmR * 1.95),
+        ...bareArm(f, _sleeve),
+      ],
     ],
   );
 }
@@ -68,7 +80,13 @@ TopFit _fit(BodyForm f) {
 /// Where the sleeve ends along the arm (1: the elbow).
 const _sleeve = 0.74;
 
-void _torso(Painter p, FacetSpec s) {
+/// Where the long sleeve's cuff starts (2: the wrist).
+const _cuff = 1.84;
+
+void _torso(Painter p, FacetSpec s) => _torsoOf(p, s, pocket: false);
+void _pocketTorso(Painter p, FacetSpec s) => _torsoOf(p, s, pocket: true);
+
+void _torsoOf(Painter p, FacetSpec s, {required bool pocket}) {
   final c = s.palette;
   p.region(Tex.torso);
   final w = p.w, h = p.h;
@@ -86,6 +104,7 @@ void _torso(Painter p, FacetSpec s) {
   final deep = mixColor(c.topShade, c.line, 0.3);
   p.rect(0, 0, w, hem, c.top);
   _jersey(p, s, hem);
+  paintAllOver(p, s, 0, hem, c.top, torso: true);
   paintSideShade(p, tf, 0, hem, c.topShade);
   // Heavy cotton hanging off the shoulders: a lit chest, long soft folds
   // falling to the hem, short ones gathering at it.
@@ -156,6 +175,28 @@ void _torso(Painter p, FacetSpec s) {
     p.rect(o + bx - 9, 5, o + bx + 9, 5.8, c.topShade, opacity: 0.5);
   });
   chestPrint(s.print)?.paint(p, c, fx, chest + 2.5, c.top);
+  // The chest pocket (the wearer's left), unless a print has its place:
+  // a stitched patch with a turned top, a point at the bottom.
+  if (pocket && s.print == null) {
+    final x0 = fx - 10.5, x1 = fx - 4.5, y0 = chest - 0.5, y1 = chest + 6;
+    paintWrapped(p, (o) {
+      p.poly([
+        (o + x0, y0),
+        (o + x1, y0),
+        (o + x1, y1 - 1.2),
+        (o + (x0 + x1) / 2, y1),
+        (o + x0, y1 - 1.2),
+      ], shadeColor(c.top, 1.06));
+      // Its shadow on the shirt, the turned top, the stitching.
+      p.line(o + x0, y1 - 0.7, o + (x0 + x1) / 2, y1 + 0.5, deep, width: 0.6);
+      p.line(o + x1, y1 - 0.7, o + (x0 + x1) / 2, y1 + 0.5, deep, width: 0.6);
+      p.rect(o + x0, y0, o + x1, y0 + 1.5, light, opacity: 0.35);
+      p.rect(o + x0, y0 + 1.5, o + x1, y0 + 2, c.topShade);
+      p.rect(o + x0 - 0.5, y0, o + x0, y1 - 1.2, c.topShade);
+      p.rect(o + x1, y0, o + x1 + 0.5, y1 - 1.2, c.topShade);
+      p.rect(o + x0, y0 - 0.5, o + x1, y0, c.topShade, opacity: 0.6);
+    });
+  }
   // (A big print is a panel of its own; under an open jacket there is
   // no page room for one, and it is painted here, small.)
   final big = frontArtOf(s);
@@ -201,6 +242,7 @@ void _arm(Painter p, FacetSpec s) {
   paintArmSkin(p, s, hem);
   p.rect(0, 0, w, hem, c.top);
   _jersey(p, s, hem);
+  paintAllOver(p, s, 0, hem, c.top);
   paintSideShade(p, af, 0, hem, c.topShade, inner: true, both: false);
   paintWrapped(p, (o) {
     // The dropped shoulder seam, light on the sleeve's top, a fold where
@@ -226,6 +268,67 @@ void _arm(Painter p, FacetSpec s) {
   p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
   paintCast(p, hem + 1.8, 4, c.skinShade, max: 1);
 }
+
+/// The long sleeve: loose cotton to the wrist, creased at the elbow,
+/// gathering over a plain stitched cuff.
+void _longArm(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.arm);
+  final w = p.w, h = p.h;
+  const af = Tex.armFront;
+  final fx = af * w, outer = (af - 0.25) * w, back = (af + 0.5) * w;
+  final cuff = _cuff / 2 * h;
+  final light = mixColor(c.top, _white, 0.42);
+  p.fill(c.top);
+  _jersey(p, s, h);
+  paintAllOver(p, s, 0, h, c.top);
+  paintSideShade(p, af, 0, cuff, c.topShade, inner: true, both: false);
+  paintWrapped(p, (o) {
+    p.rect(o, 3.2, o + w, 4, c.topShade, opacity: 0.5);
+    p.rect(o + outer - 1.5, 5, o + outer + 0.5, h * 0.42, light, opacity: 0.5);
+    paintFold(p, o + fx + 3, 4.5, o + fx + 5.5, h * 0.3, c.topShade, light);
+    // Creases at the elbow, then long folds down the forearm.
+    paintFold(p, o + fx - 4, h * 0.46, o + fx + 3, h * 0.5, c.topShade, light);
+    paintFold(p, o + fx - 2, h * 0.56, o + fx + 5, h * 0.53, c.topShade, light);
+    p.line(o + back - 3, h * 0.47, o + back + 3, h * 0.5, c.topShade);
+    paintFold(p, o + fx - 3, h * 0.62, o + fx - 1, cuff - 3, c.topShade, light);
+    for (final dx in [-6.0, 0.5, 5.5]) {
+      paintFold(
+        p,
+        o + fx + dx,
+        cuff - 4.5,
+        o + fx + dx + 0.8,
+        cuff - 0.8,
+        c.topShade,
+        light,
+      );
+    }
+  });
+  // The cuff: a plain band, stitched, down to the hand.
+  paintCast(p, cuff - 1.2, 1.2, c.topShade, max: 0.5);
+  p.rect(0, cuff, w, h, shadeColor(c.top, 1.08));
+  p.rect(0, cuff, w, cuff + 0.6, c.topShade);
+  paintStitch(p, 0, cuff + 1.6, w, cuff + 1.6, c.topShade, on: 1.5);
+  p.rect(0, h - 0.8, w, h, mixColor(c.topShade, c.line, 0.5));
+}
+
+/// `tee_long_pocket`: the oversized tee's body with long loose sleeves
+/// and a chest pocket: heavy garment-dyed cotton, worn a size up.
+const teeLongPocket = TopPart(
+  id: 'tee_long_pocket',
+  label: 'Pocket long-sleeve tee',
+  fit: _longFit,
+  paintTorso: _pocketTorso,
+  paintArm: _longArm,
+  prints: PrintPlacement(),
+  channels: [ColorChannel.top],
+  colorways: [
+    Colorway('Washed charcoal', {ColorChannel.top: 0xFF4A4A4E}),
+    Colorway('Faded sage', {ColorChannel.top: 0xFF8FA088}),
+    Colorway('Bone', {ColorChannel.top: 0xFFE6DFCC}),
+    Colorway('Washed navy', {ColorChannel.top: 0xFF2C3654}),
+  ],
+);
 
 const teeBoxyOversized = TopPart(
   id: 'tee_boxy_oversized',

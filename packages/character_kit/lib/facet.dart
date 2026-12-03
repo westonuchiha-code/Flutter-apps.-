@@ -67,6 +67,8 @@ export 'src/facet/wardrobe/print_panel.dart'
         jerseyBack,
         printArt,
         printArtIds,
+        allOverIds,
+        allOverArtOf,
         printPanels,
         wordPrint;
 export 'src/facet/wardrobe/prints.dart'

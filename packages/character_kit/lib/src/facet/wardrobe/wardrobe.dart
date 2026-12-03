@@ -21,6 +21,7 @@ import 'windbreaker.dart';
 /// and a line in this list.
 final List<FacetPart> wardrobeParts = [
   teeBoxyOversized,
+  teeLongPocket,
   jeansBaggyWide,
   sneakerWhiteChunky,
   jacketTrackStripe,

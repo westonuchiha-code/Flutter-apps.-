@@ -1496,13 +1496,96 @@ void sweatsTests() {
       expect(d.validate(), isEmpty, reason: id);
       FacetModel.build(d.toSpec());
     }
-    for (final id in ['tee_select_fighter', 'tee_no_rules', 'tee_cyber']) {
+    for (final id in [
+      'tee_select_fighter',
+      'tee_no_rules',
+      'tee_cyber',
+      'tee_bonkos',
+      'tee_city_corner',
+      'tee_momo_sage',
+      'tee_momo_pink',
+      'tee_collage',
+      'tee_iguana_bones',
+      'tee_sunset_shark',
+      'tee_tiger_face',
+      'tee_frog_stack',
+      'tee_jungle_cat',
+      'tee_bird_grid',
+      'tee_globe_trees',
+      'tee_border_parrot',
+    ]) {
       final d = wardrobeOutfit(id)!.on(boDesign);
       expect(d.validate(), isEmpty, reason: id);
       expect(frontArtOf(d.toSpec()), isNotNull, reason: id);
       FacetModel.build(d.toSpec());
     }
     expect(printArt('no_worries_back')!.kind, 'back');
+  });
+
+  test('the pocket long-sleeve tee: sleeves to the wrist, a pocket', () {
+    final d = wardrobeOutfit('tee_long_pocket_charcoal')!.on(keiDesign);
+    expect(d.validate(), isEmpty);
+    final long = FacetModel.build(d.toSpec());
+    final short = FacetModel.build(
+      d.copyWith(top: 'tee_boxy_oversized').toSpec(),
+    );
+    // The arm's picture is cloth to the cuff (the short tee's is skin).
+    int at(FacetModel m, int x, int y) => m.bodyPage[y * 128 + x];
+    expect(at(long, 16, 48 + 30), isNot(at(short, 16, 48 + 30)));
+    // The pocket is painted (and gives way to a chest print).
+    final printed = FacetModel.build(d.copyWith(print: 'frog_stack').toSpec());
+    var changed = 0;
+    for (var y = 0; y < 48; y++) {
+      for (var x = 0; x < 64; x++) {
+        if (at(long, x, y) != at(printed, x, y)) changed++;
+      }
+    }
+    expect(changed, inInclusiveRange(8, 80));
+  });
+
+  test('all-over prints: a tile over the torso and the sleeves', () {
+    expect(allOverIds, containsAll(['bug_swarm_tile', 'ball_game_tile']));
+    for (final id in allOverIds) {
+      expect(printArtIds, isNot(contains(id)));
+      // (A tile is not a chest or a back print.)
+      final wrong = keiDesign.copyWith(print: id, backPrint: id).toSpec();
+      expect(frontArtOf(wrong), isNull);
+      expect(backArtOf(wrong), isNull);
+    }
+    for (final id in ['tee_bug_swarm', 'tee_long_bug_swarm', 'tee_ball_game']) {
+      final o = wardrobeOutfit(id)!;
+      for (final who in [junoDesign, keiDesign, boDesign]) {
+        final d = o.on(who);
+        expect(d.validate(), isEmpty, reason: id);
+        expect(CharacterDesign.fromJson(d.toJson()).allOver, o.allOver);
+        final spec = d.toSpec();
+        expect(allOverArtOf(spec), isNotNull);
+        final m = FacetModel.build(spec);
+        final plain = FacetModel.build(
+          CharacterDesign.fromJson(d.toJson()..remove('allOver')).toSpec(),
+        );
+        // Ink on the torso's picture and on the arm's, nowhere else.
+        var torso = 0, arm = 0, other = 0;
+        for (var y = 0; y < 128; y++) {
+          for (var x = 0; x < 128; x++) {
+            if (m.bodyPage[y * 128 + x] == plain.bodyPage[y * 128 + x]) {
+              continue;
+            }
+            if (x < 64 && y < 48) {
+              torso++;
+            } else if (x < 32 && y < 88) {
+              arm++;
+            } else if (!(y >= 88 && x < 32) && !(y >= 104 && x < 64)) {
+              // (The print panels' own pictures show it as their ground.)
+              if (!(x >= 120 && y >= 40 && y < 64)) other++;
+            }
+          }
+        }
+        expect(torso, greaterThan(150), reason: id);
+        expect(arm, greaterThan(30), reason: id);
+        expect(other, 0, reason: id);
+      }
+    }
     expect(printArt('rainforest_tree')!.kind, 'front');
     expect(printArt('rainforest_endangered_back')!.kind, 'back');
   });
