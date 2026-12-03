@@ -92,8 +92,9 @@ class _View {
       if (from < 0) from = x;
       to = x;
     }
+    // (A texel or two in from the ends is the outline's own jaggedness.)
     var hole = false;
-    for (var x = from + 1; x < to && from >= 0; x++) {
+    for (var x = from + 3; x < to - 2 && from >= 0; x++) {
       if (cover[r * w + x] == 0) hole = true;
     }
     return (from: from, to: to, hole: hole);
@@ -133,42 +134,40 @@ String? waistFault(CharacterDesign d) {
   final outer = FacetBuilder(Tex.page.toDouble());
   buildTorso(body, s, under);
   buildOuterShell(outer, s);
-  final meshes = [
-    for (final b in [body, under, outer])
+  final torso = [
+    for (final b in [body, under])
       if (b.triangleCount > 0) b.build().mesh,
   ];
-  final pos = [for (final m in meshes) m.positions];
-  final idx = [for (final m in meshes) m.indices];
-  // Level all round (the outline), and from below and above (holes).
+  final all = [...torso, if (outer.triangleCount > 0) outer.build().mesh];
+  // The band between the seat and the hem, a little in from each (clear
+  // of the hem's own sloping edge).
+  final gap = hem.y - seat.y;
+  final y0 = seat.y + gap * 0.12;
+  final y1 = hem.y - math.max(gap * 0.08, 0.01);
+  if (y1 <= y0) return null;
+  // Level all round, with a jacket's shell: the outline must not pinch
+  // in under the hem. From below and above, the torso alone (an open
+  // jacket shows the background past its front edges, as it should):
+  // no hole across it.
   for (final (yaw, pitch) in [
     for (var a = 0.0; a < 360; a += 30) (a, 0.0),
     for (var a = 0.0; a < 360; a += 45) (a, -35.0),
     for (var a = 0.0; a < 360; a += 90) (a, 25.0),
   ]) {
-    final v = _View(pos, idx, yaw, pitch);
-    // The band between the seat and the hem, a little in from each.
-    final gap = hem.y - seat.y;
-    final y0 = seat.y + gap * 0.12;
-    // (Clear of the hem's own sloping edge.)
-    final y1 = hem.y - math.max(gap * 0.08, 0.01);
-    if (y1 <= y0) continue;
-    double widthAt(double y, TorsoRing a, TorsoRing b) {
-      final t = (y - a.y) / (b.y - a.y);
-      double l(double p, double q) => p + (q - p) * t;
-      // Half the outline across this view (an ellipse-ish ring).
-      final ang = yaw * math.pi / 180;
-      final half = l(a.w, b.w), depth = l(a.front + a.back, b.front + b.back);
-      return math.sqrt(
-        math.pow(2 * half * math.cos(ang), 2) +
-            math.pow(depth * math.sin(ang), 2),
-      );
+    final meshes = pitch == 0 ? all : torso;
+    final v = _View(
+      [for (final m in meshes) m.positions],
+      [for (final m in meshes) m.indices],
+      yaw,
+      pitch,
+    );
+    int rowAt(double y) => v.row(v.project(0, y, 0).$2);
+    double across(int r) {
+      final sp = v.span(r);
+      return sp.from < 0 ? 0 : (sp.to - sp.from + 1) / _res;
     }
 
-    final r0 = v.row(v.project(0, y0, 0).$2);
-    final r1 = v.row(v.project(0, y1, 0).$2);
-    // The outline keeps to about the narrower of the hem and the seat.
-    final want =
-        math.min(widthAt(seat.y, seat, hem), widthAt(hem.y, seat, hem)) * 0.8;
+    final r0 = rowAt(y0), r1 = rowAt(y1);
     var narrowest = double.infinity;
     for (var r = math.min(r0, r1); r <= math.max(r0, r1); r++) {
       if (r < 0 || r >= v.h) continue;
@@ -177,9 +176,14 @@ String? waistFault(CharacterDesign d) {
       if (sp.hole) {
         return '${s.name}: a hole across the waist at $yaw°/$pitch°';
       }
-      narrowest = math.min(narrowest, (sp.to - sp.from + 1) / _res);
+      narrowest = math.min(narrowest, across(r));
     }
-    if (pitch == 0 && narrowest < want) {
+    if (pitch != 0) continue;
+    // The outline keeps to about the narrower of the hem (just above
+    // it) and the seat, as drawn.
+    final want =
+        math.min(across(rowAt(hem.y + 0.006)), across(rowAt(seat.y))) * 0.8;
+    if (narrowest < want) {
       return '${s.name}: pinched in under the hem at $yaw° '
           '(${(narrowest * 100).toStringAsFixed(1)} cm across, the hem and '
           'seat want ${(want * 100).toStringAsFixed(1)})';

@@ -957,10 +957,9 @@ class CharacterDesign {
     topFit = (torso: fillWaist(topFit.torso), arm: topFit.arm);
     if (outerP != null && outerOpen) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
-      final inner = underShell(
-        fillWaist(topFit.torso, over: cut.torso.first),
-        cut.torso,
-      );
+      // (Filled under the shell's hem as it will be once let out.)
+      final hem = clearShell(cut.torso, topFit.torso, 0.03 * form.unit).first;
+      final inner = underShell(fillWaist(topFit.torso, over: hem), cut.torso);
       shell = clearShell(cut.torso, inner, 0.03 * form.unit);
       topFit = (torso: inner, arm: cut.arm);
     }

@@ -293,16 +293,27 @@ List<TorsoRing> fillWaist(
     }
     if (!raised) continue;
     // Above the waist, up inside the hem, the torso keeps at least that
-    // width (so it does not taper back in under the hem).
-    for (var i = seat + 1; i <= upTo; i++) {
+    // width (so it does not taper back in under the hem): the rings up to
+    // the hem's own, or under a jacket the first one inside it, no wider
+    // than the ring over them.
+    final last = over != null && identical(hem, over)
+        ? math.min(upTo + 1, out.length - 2)
+        : upTo;
+    for (var i = seat + 1; i <= last; i++) {
       final r = out[i];
       if (r.y < hem.y - 1e-6) continue;
-      final l = lastRaised!;
+      final l = lastRaised!, next = out[i + 1];
       out[i] = TorsoRing(
         r.y,
-        math.max(r.w, math.min(l.w, hem.w * fill)),
-        math.max(r.front, math.min(l.front, hem.front * fill)),
-        math.max(r.back, math.min(l.back, hem.back * fill)),
+        math.max(r.w, math.min(math.min(l.w, hem.w * fill), next.w)),
+        math.max(
+          r.front,
+          math.min(math.min(l.front, hem.front * fill), next.front),
+        ),
+        math.max(
+          r.back,
+          math.min(math.min(l.back, hem.back * fill), next.back),
+        ),
         square: r.square,
         z: r.z,
         v: r.v,

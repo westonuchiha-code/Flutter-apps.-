@@ -1,6 +1,8 @@
 import '../parts.dart';
 import 'boots.dart';
 import 'chain.dart';
+import 'crop_jackets.dart';
+import 'crop_tops.dart';
 import 'fun_hats.dart';
 import 'fun_hats2.dart';
 import 'hats.dart';
@@ -49,4 +51,6 @@ final List<FacetPart> wardrobeParts = [
   shirtChambrayButton,
   ...funHats,
   ...funHats2,
+  ...cropTops,
+  ...cropJackets,
 ];
