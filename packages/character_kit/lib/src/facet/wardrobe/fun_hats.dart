@@ -1183,6 +1183,186 @@ const hatSkullCap = AccessoryPart(
 );
 
 // ---------------------------------------------------------------------------
+// hat_durag
+
+const _duragLine = HatLine(0.72, tilt: 0.14, pad: 0.025);
+
+/// Where the durag is tied: low on the back of the head.
+Vector3 _duragKnot(FacetSpec s) {
+  final hh = s.head.height;
+  final (_, _, bk) = headOutline(s, 0.6);
+  final z = -(bk + 0.05 * hh);
+  return Vector3(0, s.chinY + 0.74 * hh + _duragLine.tilt * z, z);
+}
+
+/// A durag: satin pulled close over the whole head, low on the brow and
+/// down to the nape, a seam over the top, tied behind; a flap hangs
+/// over the neck, and the two ties down the back ([_duragMovers]).
+void _buildDurag(FacetBuilder b, FacetSpec s) {
+  final h = HatBuilder(b, s);
+  final hh = s.head.height;
+  final t = _duragLine.tilt;
+  final edge = h.ring(0.72, 1, 0.03, tilt: t);
+  final mid = h.ring(0.98, 0.9, 0.028, tilt: t * 0.8);
+  final top = h.ring(1.085, 0.5, 0.028, tilt: t * 0.5);
+  b.tube([edge, mid, top], Tex.extra, [hatVBand, 0.3, 0.04], capEnd: true);
+  // The knot.
+  final k = _duragKnot(s), r = 0.055 * hh;
+  final eq = [
+    for (final (dx, dy) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)])
+      b.vert(k + Vector3(dx * r * 1.3, dy * r * 0.7, 0), hatWt),
+  ];
+  final out = b.vert(k + Vector3(0, 0, -r * 0.8), hatWt);
+  for (var i = 0; i < 4; i++) {
+    b.polyFacing(
+      [eq[i], eq[(i + 1) % 4], out],
+      [
+        Tex.extra.at(0.9, hatVBrim0 + 0.02),
+        Tex.extra.at(0.98, hatVBrim0 + 0.02),
+        Tex.extra.at(0.94, hatVBrim1),
+      ],
+      k + Vector3(0, 0, r),
+    );
+  }
+  // The flap: a cape of satin from under the knot down the neck.
+  final (w, _, bk) = headOutline(s, 0.3);
+  final y0 = k.y - 0.02 * hh, y1 = s.chinY + 0.1 * hh;
+  bothSides(
+    b,
+    [
+      b.vert(Vector3(-w * 0.62, y0, k.z + 0.03 * hh), hatWt),
+      b.vert(Vector3(w * 0.62, y0, k.z + 0.03 * hh), hatWt),
+      b.vert(Vector3(w * 0.5, y1, -(bk + 0.06 * hh)), hatWt),
+      b.vert(Vector3(0, y1 - 0.08 * hh, -(bk + 0.09 * hh)), hatWt),
+      b.vert(Vector3(-w * 0.5, y1, -(bk + 0.06 * hh)), hatWt),
+    ],
+    [
+      Tex.extra.at(0.36, hatVBrim0 + 0.02),
+      Tex.extra.at(0.64, hatVBrim0 + 0.02),
+      Tex.extra.at(0.62, hatVBrim1),
+      Tex.extra.at(0.5, hatVBrim1),
+      Tex.extra.at(0.38, hatVBrim1),
+    ],
+  );
+}
+
+List<FacetMover> _duragMovers(FacetSpec s) {
+  final hh = s.head.height;
+  final k = _duragKnot(s);
+  return [
+    for (final (i, side) in [1.0, -1.0].indexed)
+      () {
+        final dir = Vector3(side * 0.16, -1, -0.12).normalized();
+        final len = (0.62 - i * 0.07) * hh;
+        return FacetMover(
+          name: 'duragTie${i == 0 ? 'L' : 'R'}',
+          pivot: k,
+          axis: dir,
+          kind: MoverKind.hang,
+          rate: 1.5,
+          length: len,
+          phase: i * 0.4,
+          build: (b) {
+            // A long ribbon, a fold half way down.
+            final across = Vector3(1, 0, 0);
+            final mid = k + dir * (len * 0.5) + Vector3(0, 0, -0.03 * hh);
+            final end = k + dir * len;
+            final rows = [
+              for (final (p, half) in [(k, 0.028), (mid, 0.045), (end, 0.05)])
+                [
+                  b.vert(p - across * (half * hh), hatWt),
+                  b.vert(p + across * (half * hh), hatWt),
+                ],
+            ];
+            for (var j = 0; j < 2; j++) {
+              final v0 =
+                      hatVBrim0 + 0.02 + (hatVBrim1 - hatVBrim0 - 0.02) * j / 2,
+                  v1 =
+                      hatVBrim0 +
+                      0.02 +
+                      (hatVBrim1 - hatVBrim0 - 0.02) * (j + 1) / 2;
+              bothSides(
+                b,
+                [rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0]],
+                [
+                  Tex.extra.at(0.04, v0),
+                  Tex.extra.at(0.28, v0),
+                  Tex.extra.at(0.28, v1),
+                  Tex.extra.at(0.04, v1),
+                ],
+              );
+            }
+          },
+        );
+      }(),
+  ];
+}
+
+/// Satin: flat colour, one hard sheen across the crown and a second
+/// lower down, the seam from the brow over the top, a stitched edge.
+void _paintDurag(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.extra);
+  final w = p.w, h = p.h;
+  final band = hatVBand * h;
+  final sheen = mixColor(c.hat, _white, 0.55),
+      soft = mixColor(c.hat, _white, 0.22);
+  p.fill(c.hat);
+  p.tint(0, 0, w, band, c.hatShade, (x, y) => y / band - 0.45, max: 0.7);
+  // The sheen: broken, slanting bars of light (satin, not knit).
+  for (var x = 0.0; x < w; x += 1) {
+    final wave = math.sin(x / w * 2 * math.pi * 3) * 1.4;
+    p.rect(x, band * 0.2 + wave, x + 1, band * 0.3 + wave, soft);
+    if ((x ~/ 5).isEven) {
+      p.rect(x, band * 0.22 + wave, x + 1, band * 0.27 + wave, sheen);
+    }
+    p.rect(x, band * 0.62 - wave, x + 1, band * 0.66 - wave, soft);
+  }
+  paintSideShade(p, hatFront, 0, band, c.hatShade, max: 0.7);
+  // The seam, front and back; the stitched edge.
+  for (final u in [hatFront, (hatFront + 0.5) % 1]) {
+    p.rect(u * w - 0.5, 0, u * w + 0.5, band, c.hatShade);
+    p.rect(u * w + 0.5, 0, u * w + 1.3, band * 0.5, soft);
+  }
+  p.rect(0, band - 2.4, w, band, c.hatShade);
+  p.rect(0, band - 2.4, w, band - 1.6, c.hatAccent);
+  // The flap, the knot and the ties: plain satin, a line of light.
+  p.rect(0, band, w, h, c.hat);
+  p.rect(0, band, w, band + 1, c.hatShade);
+  p.rect(0, (hatVBrim0 + 0.06) * h, w, (hatVBrim0 + 0.1) * h, soft);
+  p.rect(0, hatVBrim1 * h - 1.5, w, hatVBrim1 * h, c.hatShade);
+}
+
+const hatDurag = AccessoryPart(
+  id: 'hat_durag',
+  slot: PartSlot.head,
+  label: 'Durag',
+  build: _buildDurag,
+  paint: _paintDurag,
+  hatLine: _duragLine,
+  movers: _duragMovers,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: [
+    Colorway('Black satin', {
+      ColorChannel.hat: 0xFF1E1E26,
+      ColorChannel.hatAccent: 0xFF4A4A5A,
+    }),
+    Colorway('Royal purple', {
+      ColorChannel.hat: 0xFF6A2CC0,
+      ColorChannel.hatAccent: 0xFFE8B83C,
+    }),
+    Colorway('Wave blue', {
+      ColorChannel.hat: 0xFF1E5CE0,
+      ColorChannel.hatAccent: 0xFF9CE8FF,
+    }),
+    Colorway('Gold lamé', {
+      ColorChannel.hat: 0xFFE0A82C,
+      ColorChannel.hatAccent: 0xFF7A3CD8,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------------------
 // hat_bandana_tied
 
 const _bandanaLine = HatLine(0.74, tilt: 0.2, pad: 0.03);
@@ -1777,6 +1957,7 @@ final List<FacetPart> funHats = [
   hatUfo,
   hatHalo,
   hatSkullCap,
+  hatDurag,
   hatBandanaTied,
   hatBeanieCatEars,
   hatRatEars,

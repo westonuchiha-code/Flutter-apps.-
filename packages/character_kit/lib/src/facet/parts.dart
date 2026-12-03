@@ -284,7 +284,8 @@ class HairPart extends FacetPart {
 
   /// How the hair on the head's side picture is cut (with [sidePaint]):
   /// null: short, with ragged ends; 'fade': clipped to stubble that
-  /// fades out to the skin; 'bare': none.
+  /// fades out to the skin; 'bare': none; 'shadow': shaved, only the
+  /// shadow of the hair.
   final String? sideCut;
 
   /// Its loose parts, that hang and sway of themselves (long locs).

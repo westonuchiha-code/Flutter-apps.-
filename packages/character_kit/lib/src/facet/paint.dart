@@ -1393,6 +1393,15 @@ void _side(Painter p, FacetSpec s) {
   paintSideBeard(p, s, w, row);
   final cut = FacetParts.hairOf(s).sideCut;
   if (cut != null) {
+    if (cut == 'shadow') {
+      // A shaved head: only the shadow of the hair, to its line.
+      final stubble = stubbleColor(c);
+      for (var x = 0.0; x < w; x += 1) {
+        final y1 = row(sideHairline(s, (x + 0.5) / w));
+        p.rect(x, 0, x + 1, y1 * 0.8, stubble, opacity: 0.3);
+        p.rect(x, y1 * 0.8, x + 1, y1, stubble, opacity: 0.14);
+      }
+    }
     if (cut == 'fade') {
       // Clipped: stubble, dense at the top, thinning out to the skin
       // in steps.

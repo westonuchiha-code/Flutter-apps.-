@@ -372,6 +372,39 @@ void paintBoxBraidHair(Painter p, FacetSpec s) => _weave(p, s, boxes: true);
 void paintTwistHair(Painter p, FacetSpec s) =>
     _weave(p, s, twist: true, partings: false);
 
+/// A bald head's shadow: skin, darker where the hair would grow (a
+/// receding line at the temples), a shine on the crown; the bottom edge
+/// of the cap (0.42 down) is plain skin.
+void paintShadowHair(Painter p, FacetSpec s) {
+  final c = s.palette;
+  final w = p.w, h = p.h;
+  final skin = mixColor(c.skin, c.skinShade, 0.12);
+  final shadow = mixColor(skin, stubbleColor(c), 0.34);
+  p.fill(skin);
+  // (Round the head the picture runs back, side, front, side, back: the
+  // shadow stops higher over the forehead and higher still at the
+  // temples.)
+  double line(double x) {
+    final f = ((x / w) * 12 - 6).abs();
+    return h * (f < 1.2 ? 0.24 : (f < 2.6 ? 0.17 : 0.36));
+  }
+
+  p.shape(0, 0, w, h * 0.4, (x, y) => y < line(x), shadow);
+  p.shape(
+    0,
+    0,
+    w,
+    h * 0.42,
+    (x, y) => y >= line(x) && y < line(x) + 1.5,
+    mixColor(skin, shadow, 0.5),
+  );
+  // The crown's shine: one soft band and a crisp glint.
+  final light = mixColor(c.skin, _white, 0.4);
+  p.rect(0, h * 0.06, w, h * 0.12, mixColor(shadow, light, 0.5));
+  p.rect(w * 0.42, h * 0.07, w * 0.58, h * 0.1, light);
+  p.rect(0, h * 0.46, w, h, mixColor(skin, c.skinShade, 0.5));
+}
+
 /// The hair pictures that are ropes (locs, braids, twists): what hair
 /// jewellery can go on.
 const _roped = <PartPaint>{

@@ -35,6 +35,13 @@ void main() {
     'boxBraids',
     'twistsFade',
     'twistsSpiky',
+    'curtains90s',
+    'manBun',
+    'shaggySurfer',
+    'emoFringe',
+    'mohawk',
+    'libertySpikes',
+    'baldShadow',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
@@ -219,6 +226,8 @@ void main() {
         'flatTop',
         'spongeHighTop',
         'twistsFade',
+        'mohawk',
+        'libertySpikes',
       ]) {
         final part = FacetParts.hair(id)!;
         expect(part.sideCut, 'fade', reason: id);

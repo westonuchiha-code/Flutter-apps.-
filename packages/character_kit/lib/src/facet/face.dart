@@ -231,7 +231,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         ? mixColor(c.hair, c.hairShade, 0.6)
         : stubbleColor(c);
     for (final d in [-1.0, 1.0]) {
-      if (cut == 'bare') break;
+      if (cut == 'bare' || cut == 'shadow') break;
       double edgeX(double y) =>
           cx + d * headOutline(s, y).$1 / h.height * _page;
       p.poly(

@@ -304,6 +304,138 @@ final List<FacetPart> builtinParts = [
     fringeShadow: 0.78,
     sideHair: 0.46,
   ),
+  const HairPart(
+    id: 'curtains90s',
+    label: '90s curtains',
+    build: buildCurtainsHair,
+    hairline: 0.84,
+    fringeShadow: 0.7,
+    sideHair: 0.46,
+    colorways: [
+      Colorway('Frosted', {
+        ColorChannel.hair: 0xFFF0DC9A,
+        ColorChannel.hairRoots: 0xFF5A3A24,
+      }),
+      Colorway('Blue raspberry', {
+        ColorChannel.hair: 0xFF3C8CF0,
+        ColorChannel.hairLight: 0xFFB8F0FF,
+      }),
+      Colorway('Chestnut', {ColorChannel.hair: 0xFF7A4A2C}),
+    ],
+  ),
+  const HairPart(
+    id: 'manBun',
+    label: 'Man bun',
+    build: buildManBunHair,
+    hairline: 0.86,
+    fringeShadow: 0.84,
+    sideHair: 0.46,
+  ),
+  const HairPart(
+    id: 'shaggySurfer',
+    label: 'Shaggy surfer mop',
+    build: buildSurferHair,
+    hairline: 0.82,
+    fringeShadow: 0.64,
+    sideHair: 0.12,
+    sidePaint: false,
+    colorways: [
+      Colorway('Sun-bleached', {
+        ColorChannel.hair: 0xFFEED27A,
+        ColorChannel.hairLight: 0xFFFFF6C8,
+      }),
+      Colorway('Seaweed', {
+        ColorChannel.hair: 0xFF3CB48C,
+        ColorChannel.hairLight: 0xFFD8FF9C,
+      }),
+      Colorway('Lifeguard red', {
+        ColorChannel.hair: 0xFFE8442C,
+        ColorChannel.hairLight: 0xFFFFC04A,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'emoFringe',
+    label: 'Emo side fringe',
+    build: buildEmoHair,
+    hairline: 0.82,
+    fringeShadow: 0.6,
+    sideHair: 0.16,
+    sidePaint: false,
+    colorways: [
+      Colorway('Black, pink shine', {
+        ColorChannel.hair: 0xFF1E1A24,
+        ColorChannel.hairLight: 0xFFFF5CA8,
+      }),
+      Colorway('Black, acid shine', {
+        ColorChannel.hair: 0xFF1E1A24,
+        ColorChannel.hairLight: 0xFFB8F03C,
+      }),
+      Colorway('Blood orange', {
+        ColorChannel.hair: 0xFFD8341C,
+        ColorChannel.hairLight: 0xFFFFB04A,
+      }),
+      Colorway('Bleached', {ColorChannel.hair: 0xFFF4E6B0}),
+    ],
+  ),
+  const HairPart(
+    id: 'mohawk',
+    label: 'Mohawk',
+    build: buildMohawkHair,
+    hairline: 1.1,
+    fringeShadow: 1.1,
+    sideHair: 1.1,
+    sideCut: 'fade',
+    channels: [ColorChannel.hair, ColorChannel.hairRoots],
+    colorways: [
+      Colorway('Slime green', {
+        ColorChannel.hair: 0xFF8CE02C,
+        ColorChannel.hairLight: 0xFFF2FF8A,
+        ColorChannel.hairRoots: 0xFF2A2226,
+      }),
+      Colorway('Hot pink', {
+        ColorChannel.hair: 0xFFFF3C96,
+        ColorChannel.hairRoots: 0xFF2A2226,
+      }),
+      Colorway('Jet black', {ColorChannel.hair: 0xFF2A2226}),
+    ],
+  ),
+  const HairPart(
+    id: 'libertySpikes',
+    label: 'Liberty spikes',
+    build: buildLibertySpikesHair,
+    hairline: 1.1,
+    fringeShadow: 1.1,
+    sideHair: 1.1,
+    sideCut: 'fade',
+    channels: [ColorChannel.hair, ColorChannel.hairRoots],
+    colorways: [
+      Colorway('Arcade blue', {
+        ColorChannel.hair: 0xFF2E6CF0,
+        ColorChannel.hairLight: 0xFF9CE8FF,
+        ColorChannel.hairRoots: 0xFF2A2226,
+      }),
+      Colorway('Traffic cone', {
+        ColorChannel.hair: 0xFFFF7A1C,
+        ColorChannel.hairRoots: 0xFF40281C,
+      }),
+      Colorway('Grape soda', {
+        ColorChannel.hair: 0xFF7A3CD8,
+        ColorChannel.hairLight: 0xFFFF9CF0,
+        ColorChannel.hairRoots: 0xFF2A2226,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'baldShadow',
+    label: 'Bald, with a shadow',
+    build: buildBaldHair,
+    paintHair: paintShadowHair,
+    hairline: 1.1,
+    fringeShadow: 1.1,
+    sideHair: 1.1,
+    sideCut: 'shadow',
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',

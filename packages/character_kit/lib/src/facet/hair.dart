@@ -195,6 +195,7 @@ class _Hair {
     int sides = 4,
     double u = 0,
     double flat = 1,
+    double thin = 1,
   }) {
     final o = Vector3(0, s.chinY, 0);
     final a = o + base * hh, t = o + tip * hh;
@@ -209,7 +210,7 @@ class _Hair {
           final an = 2 * math.pi * (k + 0.5) / sides;
           return b.vert(
             a +
-                side * (math.cos(an) * r * hh) +
+                side * (math.cos(an) * r * hh * thin) +
                 up * (math.sin(an) * r * hh * flat),
             _w,
           );

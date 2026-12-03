@@ -317,7 +317,10 @@ void main() {
       bool says(CharacterDesign d, String what) =>
           d.validate().any((m) => m.contains(what));
       expect(says(junoDesign.copyWith(body: 'giant'), 'No body type'), isTrue);
-      expect(says(junoDesign.copyWith(hair: 'mohawk'), 'No hair part'), isTrue);
+      expect(
+        says(junoDesign.copyWith(hair: 'noSuchHair'), 'No hair part'),
+        isTrue,
+      );
       // Kei's tee was measured on his body, not hers.
       expect(
         says(junoDesign.copyWith(top: 'layeredTee'), 'does not fit'),
@@ -352,7 +355,7 @@ void main() {
         isTrue,
       );
       expect(
-        () => junoDesign.copyWith(hair: 'mohawk').toSpec(),
+        () => junoDesign.copyWith(hair: 'noSuchHair').toSpec(),
         throwsStateError,
       );
     });

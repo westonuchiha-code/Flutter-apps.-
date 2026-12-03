@@ -53,6 +53,7 @@ void main() {
   const beards = bool.fromEnvironment('BEARDS');
   const colours = bool.fromEnvironment('COLOURS');
   const jewels = bool.fromEnvironment('JEWELS');
+  const hatId = String.fromEnvironment('HAT');
   const clean = FacetLook.clean, ps1 = FacetLook.ps1;
 
   test('hair sheet', () async {
@@ -259,6 +260,50 @@ void main() {
         ]);
       }
     }
+    // A head item (HAT=its id): over several hair styles, in its
+    // colourways, from all round.
+    final hatted = rows.length;
+    if (hatId != '') {
+      final part = FacetParts.find(PartSlot.head, hatId)!;
+      const under = ['waves360', 'cornrows', 'buzzCut', 'locsLong', 'afro'];
+      CharacterDesign worn(int i) {
+        final base = skin(
+          [keiDesign, boDesign, junoDesign][i % 3],
+          under[i % under.length],
+          const [deep, brown, darkest, 0xFFD49A6C][i % 4],
+          black,
+        );
+        return base.copyWith(
+          accessories: {PartSlot.head: hatId},
+          colors: {
+            ...base.colors,
+            ...part.colorways[i % part.colorways.length].colors,
+          },
+        );
+      }
+
+      for (var r = 0; r < 2; r++) {
+        rows.add([
+          for (final (k, turn) in const [
+            0.0,
+            35.0,
+            90.0,
+            180.0,
+            150.0,
+            -30.0,
+            200.0,
+          ].indexed)
+            (
+              worn(r * 7 + k),
+              k == 4 ? ps1 : clean,
+              turn,
+              k == 5 ? 12.0 : 0.0,
+              '${r == 0 && k == 0 ? '${part.label}: ' : ''}'
+                  '${part.colorways[(r * 7 + k) % part.colorways.length].name}',
+            ),
+        ]);
+      }
+    }
     final toned = rows.length;
     // The skin tones (natural, then the others), in the first style.
     for (var i = 0; i < skinTones.length; i += 7) {
@@ -311,6 +356,9 @@ void main() {
           bold: true,
           width: sideW - 12,
         );
+      }
+      if (hatId != '' && j == hatted) {
+        _text(canvas, hatId, 8, y + 90, bold: true, width: sideW - 12);
       }
       if (j == toned) {
         _text(canvas, 'Skin tones', 8, y + 90, bold: true, width: sideW - 12);
