@@ -129,6 +129,8 @@ jobs:
     needs: discover
     if: needs.discover.outputs.android_apps != '[]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       # Fewer jobs downloading at once: Maven Central answers bursts with
@@ -177,12 +179,36 @@ jobs:
           name: ${{ matrix.app }}-android-apk
           path: apps/${{ matrix.app }}/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+      # Publish this app's build at once, so other apps' slow or flaky
+      # builds never hold it back (the publish job below tidies up after).
+      - name: Name the APK
+        if: github.event_name != 'pull_request'
+        run: cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/${{ matrix.app }}-android.apk"
+      - name: Publish this build now
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.app }}-latest
+          APP: ${{ matrix.app }}
+          FILE: ${{ runner.temp }}/${{ matrix.app }}-android.apk
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "$APP (latest build)" --notes "Being built…" || true
+          for i in 1 2 3; do gh release upload "$TAG" "$FILE" --clobber && break; sleep 10; done
+          gh release edit "$TAG" --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+          Android: download the .apk on your phone and open it to install.
+          Windows (if included): unzip and run $APP.exe." || true
 
   build-windows:
     name: Windows (${{ matrix.app }})
     needs: discover
     if: needs.discover.outputs.windows_apps != '[]'
     runs-on: windows-latest
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -227,6 +253,29 @@ jobs:
           name: ${{ matrix.app }}-windows-x64
           path: apps/${{ matrix.app }}/build/windows/x64/runner/Release/
           if-no-files-found: error
+      # Publish this app's build at once, so other apps' slow or flaky
+      # builds never hold it back (the publish job below tidies up after).
+      - name: Zip the Windows build
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath (Join-Path $env:RUNNER_TEMP "${{ matrix.app }}-windows-x64.zip") -Force
+      - name: Publish this build now
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ matrix.app }}-latest
+          APP: ${{ matrix.app }}
+          FILE: ${{ runner.temp }}/${{ matrix.app }}-windows-x64.zip
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+              --title "$APP (latest build)" --notes "Being built…" || true
+          for i in 1 2 3; do gh release upload "$TAG" "$FILE" --clobber && break; sleep 10; done
+          gh release edit "$TAG" --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+          Android: download the .apk on your phone and open it to install.
+          Windows (if included): unzip and run $APP.exe." || true
 
   # Linux is a secondary target: it is built on every run, but a failure here
   # does not fail the workflow.
@@ -280,27 +329,52 @@ jobs:
 
   # Publishes the latest builds of each app as a GitHub pre-release
   # ("<app>-latest") so they can be downloaded and installed from a phone.
+  # Each app is published on its own: a flaky or broken build of another
+  # app never holds it back. An app is published only when its own
+  # analyze/test, Android and Windows jobs all passed (Linux is best-effort);
+  # otherwise its previous <app>-latest release stays.
   publish:
     name: Publish latest builds (${{ matrix.app }})
     needs: [discover, analyze-test, packages, build-android, build-windows]
     if: >-
-      always() && github.event_name != 'pull_request' &&
+      !cancelled() && github.event_name != 'pull_request' &&
       needs.discover.outputs.has_apps == 'true' &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
+      needs.discover.result == 'success' &&
+      needs.packages.result != 'failure'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     strategy:
       fail-fast: false
       matrix:
         app: ${{ fromJson(needs.discover.outputs.apps) }}
     steps:
+      - name: Did this app's own jobs pass?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APP: ${{ matrix.app }}
+        run: |
+          jobs=$(gh api --paginate \
+            "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | [.name, (.conclusion // "none")] | @tsv')
+          bad=$(printf '%s\n' "$jobs" | awk -F'\t' -v a="$APP" \
+            '$1 == "Analyze & test (" a ")" || $1 == "Android (" a ")" || $1 == "Windows (" a ")" { if ($2 != "success") print }')
+          if [ -n "$bad" ]; then
+            echo "::warning::$APP not published (its previous release stays): $bad"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.check.outputs.ok == 'true'
         with:
           pattern: ${{ matrix.app }}-*
           path: dist
       - name: Package files
+        if: steps.check.outputs.ok == 'true'
         run: |
           mkdir out
           if [ -d dist/${{ matrix.app }}-android-apk ]; then
@@ -314,6 +388,7 @@ jobs:
           fi
           ls -l out
       - name: Replace the <app>-latest pre-release
+        if: steps.check.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -332,9 +407,12 @@ jobs:
   # the all-apps-latest pre-release.
   bundle:
     name: Bundle every app
-    needs: [discover, publish]
+    # Only when every app built, so the zips never silently lose an app.
+    needs: [discover, analyze-test, packages, build-android, build-windows, publish]
     if: >-
-      always() && github.event_name != 'pull_request' &&
+      !cancelled() && github.event_name != 'pull_request' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
       needs.publish.result == 'success'
     runs-on: ubuntu-latest
     permissions:

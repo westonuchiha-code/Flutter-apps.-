@@ -193,8 +193,11 @@ Central's 429s and corrupted SDK downloads used to fail runs.
 New apps are picked up automatically — no workflow edits needed. An app with a
 `.ci-skip` file is left out (work in progress, nothing published).
 
-After each push, the `publish` job replaces the `<app>-latest` GitHub
-pre-release with the new APK, Windows zip and Linux tarball (installable
+Each Android/Windows build job uploads its file to the `<app>-latest`
+pre-release as soon as it is built, so one app's slow or failed build never
+holds another back. After each push, the `publish` job then replaces the
+`<app>-latest` GitHub pre-release (only for apps whose own analyze/test,
+Android and Windows jobs passed) with the new APK, Windows zip and Linux tarball (installable
 from a phone via the repo's Releases page), and the `bundle` job puts every
 app, labelled by its Android name, in `all-apps-latest`
 (`All-Apps-Android.zip`, `All-Apps-Windows.zip`).
