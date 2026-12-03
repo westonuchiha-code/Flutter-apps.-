@@ -1,7 +1,7 @@
 // The Character Creator's menu loop and UI sounds, made with the album's
 // own instruments (no samples): a lo-fi study beat with a pleasant,
-// warm sound and a little playful weirdness (chip sparkles, a bouncy bass
-// with octave pops, tape wobble, a short DJ cut on the turnaround).
+// warm sound and a little playful weirdness (chip sparkles, a smooth bass,
+// tape wobble, a short DJ cut on the turnaround).
 //   dart run bin/creator_theme.dart [out]
 // Writes creator_theme.wav/.mp3 (a seamless 16-bar loop), sfx_<name>.wav
 // and sfx_reel.wav (every UI sound in a row, to listen to).
@@ -76,36 +76,25 @@ Float32List theme() {
   final loop = bars * bar;
   final m = Mix(loop + 3);
   final drums = Mix(loop + 3);
-  final k = kick(tone: 0.9), s = lowpass(snare(tone: 0.85, snap: 0.7), 6000);
-  final h = hat(), ho = hat(open: true), sh = shaker(), rm = rim();
+  final h = hat(), ho = hat(open: true), sh = shaker();
 
   for (var b = 0; b < bars; b++) {
     final c = b % 4;
-    final fill = b % 8 == 7;
-    // ---- Drums: lazy, swung, soft ----
+    // ---- Drums: no kick, snare or rims (the owner found them knocking);
+    // just soft hats and shaker under the music ----
     {
-      drums.add(k, at(b, 0), 0.85);
-      drums.add(k, at(b, 1, 2), 0.55);
-      if (b.isOdd) drums.add(k, at(b, 2, 3), 0.45);
-      drums.add(k, at(b, 2, 2), 0.6);
-      drums.add(s, at(b, 1), 0.5, 0.05);
-      drums.add(s, at(b, 3), 0.5, 0.05);
-      if (fill) {
-        drums.add(rm, at(b, 3, 2), 0.35, -0.3);
-        drums.add(rm, at(b, 3, 3), 0.3, 0.3);
-      }
       for (var e = 0; e < 8; e++) {
         final open = e == 7 && b % 2 == 1;
         drums.add(
           open ? ho : h,
           at(b, e ~/ 2, (e % 2) * 2),
-          (e.isEven ? 0.3 : 0.2),
+          (e.isEven ? 0.18 : 0.12),
           0.35,
         );
       }
       for (var q = 0; q < 4; q++) {
-        drums.add(sh, at(b, q, 1), 0.22, -0.4);
-        drums.add(sh, at(b, q, 3), 0.16, -0.4);
+        drums.add(sh, at(b, q, 1), 0.14, -0.4);
+        drums.add(sh, at(b, q, 3), 0.1, -0.4);
       }
     }
 
@@ -117,20 +106,10 @@ Float32List theme() {
     final rs = rhodes(chords[c].sublist(2), beat * 0.8, vel: 0.5);
     m.add(rs, at(b, 2, 2), 0.55, 0.25);
 
-    // ---- Bass: bouncy, with octave pops (the playful part) ----
+    // ---- Bass: smooth, held notes (short plucked notes read as knocking) ----
     final r = roots[c];
-    m.add(bass(r, beat * 0.9), at(b, 0), 0.95);
-    m.add(bass(r + 12, beat * 0.2, vel: 0.7), at(b, 1, 1), 0.6);
-    m.add(bass(r, beat * 0.5), at(b, 1, 3), 0.7);
-    m.add(bass(r + 7, beat * 0.4, vel: 0.8), at(b, 2, 2), 0.7);
-    if (b.isOdd) {
-      // Walk up into the next chord.
-      final next = roots[(c + 1) % 4];
-      m.add(bass(next - 1, beat * 0.25, vel: 0.7), at(b, 3, 2), 0.6);
-    } else {
-      m.add(bass(r + 12, beat * 0.2, vel: 0.6), at(b, 3, 1), 0.5);
-      m.add(bass(r + 10, beat * 0.3, vel: 0.6), at(b, 3, 3), 0.5);
-    }
+    m.add(bass(r, beat * 1.9, vel: 0.7), at(b, 0), 0.7);
+    m.add(bass(r + 7, beat * 1.9, vel: 0.6), at(b, 2), 0.55);
   }
 
   // ---- Melody: vibes, a gentle F major pentatonic tune (bars 4-7, 12-15) ----
