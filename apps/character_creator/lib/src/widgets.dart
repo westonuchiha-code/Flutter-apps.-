@@ -631,19 +631,27 @@ class ToggleRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
+  // The whole row is one target (A toggles it): a switch alone at the
+  // right edge was out of the d-pad's reach from the sliders above.
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 40,
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: Cc.label(13))),
-        Switch(
-          value: value,
-          onChanged: onChanged,
-          activeThumbColor: Cc.amber,
-          activeTrackColor: Cc.orange,
-        ),
-      ],
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => onChanged(!value),
+    focusColor: Cc.cyan.withValues(alpha: 0.18),
+    child: SizedBox(
+      height: fingerUi(context) ? fingerSize : 40,
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: Cc.label(13))),
+          ExcludeFocus(
+            child: Switch(
+              value: value,
+              onChanged: onChanged,
+              activeThumbColor: Cc.amber,
+              activeTrackColor: Cc.orange,
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

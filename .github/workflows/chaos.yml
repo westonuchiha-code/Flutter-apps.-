@@ -1,0 +1,77 @@
+# Chaos run: the Character Creator's real app on Windows, mashed with a
+# controller (integration_test/chaos_test.dart): randomise hammered, every
+# category and page, rides, the menu. Catches what only shows on Windows
+# (graphics, sound, background isolates, SDL3). Runs when the creator or
+# the controller code changes, or by hand.
+name: Chaos
+
+on:
+  push:
+    paths:
+      - "apps/character_creator/**"
+      - "packages/pad_input/**"
+      - "packages/character_kit/**"
+      - "packages/ride_kit/**"
+      - ".github/workflows/chaos.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: chaos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  FLUTTER_CHANNEL: stable
+  SDL3_VERSION: "3.4.20"
+  SDL3_WIN_X64_SHA256: "368bed8b24e44ad9ea372990814f2343fcfb9e468abb7f8f4a3bc146c7304752"
+
+jobs:
+  creator-windows:
+    name: Character Creator chaos (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/character_creator
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      # SDL3 as the app ships it, so the controller code loads it for real.
+      - name: Get SDL3.dll
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "SDL3.zip"
+          $url = "https://github.com/libsdl-org/SDL/releases/download/release-$env:SDL3_VERSION/SDL3-$env:SDL3_VERSION-win32-x64.zip"
+          for ($i = 1; $i -le 3; $i++) {
+            try { Invoke-WebRequest -Uri $url -OutFile $zip; break }
+            catch { if ($i -eq 3) { throw }; Start-Sleep -Seconds (20 * $i) }
+          }
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:SDL3_WIN_X64_SHA256) { throw "SDL3 zip checksum mismatch: $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP "SDL3"
+          Expand-Archive $zip -DestinationPath $dir -Force
+          "PAD_INPUT_SDL3=$(Join-Path $dir 'SDL3.dll')" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Chaos run
+        run: flutter test integration_test/chaos_test.dart -d windows --reporter expanded
+
+  creator-dpad:
+    name: Character Creator d-pad reaches every option
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/character_creator
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test_pad

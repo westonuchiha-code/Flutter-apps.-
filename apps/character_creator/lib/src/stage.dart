@@ -326,8 +326,12 @@ class CharacterStageState extends State<CharacterStage>
     final old = _char;
     if (old != null) {
       _scene.root.children.remove(old.root);
-      // (Its pictures may be in a frame still being drawn.)
-      SchedulerBinding.instance.addPostFrameCallback((_) => old.dispose());
+      // (Its pictures may be in a frame still being drawn. Then forget the
+      // shaders made from them, or every swap keeps its textures alive.)
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        old.dispose();
+        _renderer.clearCache();
+      });
     }
     _scene.root.add(c.root);
     _char = c;

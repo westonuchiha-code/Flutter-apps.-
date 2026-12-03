@@ -190,6 +190,11 @@ Android jobs run at most 8 at a time, cache Gradle plus the NDK/CMake
 Flutter's defaults change), and retry `flutter build apk` twice: Maven
 Central's 429s and corrupted SDK downloads used to fail runs.
 
+`chaos.yml` runs the Character Creator's chaos test (`integration_test/chaos_test.dart`:
+the real app on Windows, mashed with controller buttons, SDL3 loaded) and its d-pad
+walk (`test_pad/`: every option on every page reachable, A on each) when the creator,
+pad_input, character_kit or ride_kit change. Grow both with new pages.
+
 New apps are picked up automatically — no workflow edits needed. An app with a
 `.ci-skip` file is left out (work in progress, nothing published).
 

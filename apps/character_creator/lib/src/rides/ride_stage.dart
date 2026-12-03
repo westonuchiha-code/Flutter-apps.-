@@ -296,7 +296,12 @@ class RideStageState extends State<RideStage>
     if (old != null) {
       _scene.root.children.remove(old.root);
       // (Its picture may be in a frame still being drawn.)
-      SchedulerBinding.instance.addPostFrameCallback((_) => old.dispose());
+      // (Its pictures may be in a frame still being drawn. Then forget the
+      // shaders made from them, or every swap keeps its textures alive.)
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        old.dispose();
+        _renderer.clearCache();
+      });
     }
     _scene.root.add(r.root);
     final first = _ride == null;
