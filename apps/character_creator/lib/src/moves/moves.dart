@@ -1,0 +1,1856 @@
+// Copied from apps/puppet_stage/lib/src/moves.dart (the human moves only;
+// the animals' are left out): the minimal move player Character Creator
+// needs to show an outfit in motion. Keep in step with Puppet Stage.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:engine3d/engine3d.dart';
+
+import 'rig.dart';
+import 'moves_dance.dart';
+import 'moves_more.dart';
+
+/// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
+/// has a limit); 'hips' turns the whole body. Special keys:
+/// 'lift' moves the hips up/down in metres (scaled to the figure's size),
+/// 'rise' in plain metres (flying), 'slide' = (sideways x, forward z) of the
+/// hips in metres scaled like 'lift' (weight shifts, push-ups), and 'sit' (0..1, four legs) drops the
+/// rump to the ground and tilts the body so the front legs still reach it.
+typedef Pose = Map<String, (double, double, double)>;
+
+/// A move written as keyframes.
+class Move {
+  const Move(
+    this.id,
+    this.label,
+    this.duration,
+    this.keys, {
+    this.loop = true,
+    this.rig = 'human',
+    this.levelFeet = false,
+  });
+  final String id, label;
+
+  /// The skeleton it is written for ('human', 'quad', 'bird').
+  final String rig;
+  final double duration;
+  final bool loop;
+
+  /// Turns each foot against its leg's bend (on top of any foot angles in
+  /// the keys) so the soles stay level on the floor: a bent knee does not
+  /// tip the toes into the ground.
+  final bool levelFeet;
+  final List<(double, Pose)> keys;
+}
+
+const _arms = {'upperArmL': (0.0, 0.0, 6.0), 'upperArmR': (0.0, 0.0, -6.0)};
+
+const _baseMoves = <Move>[
+  Move('idle', 'Stand', 2.4, [
+    (0, {..._arms, 'chest': (0, 0, 0)}),
+    (
+      1.2,
+      {
+        'upperArmL': (0, 0, 9),
+        'upperArmR': (0, 0, -9),
+        'chest': (-2, 0, 0),
+        'head': (2, 3, 0),
+      },
+    ),
+    (2.4, {..._arms, 'chest': (0, 0, 0)}),
+  ]),
+  Move('walk', 'Walk', 1.0, [
+    (
+      0,
+      {
+        'upperLegL': (-25, 0, 0),
+        'lowerLegL': (5, 0, 0),
+        'upperLegR': (20, 0, 0),
+        'lowerLegR': (25, 0, 0),
+        'upperArmL': (20, 0, 6),
+        'upperArmR': (-20, 0, -6),
+        'lowerArmL': (-10, 0, 0),
+        'lowerArmR': (-20, 0, 0),
+        'spine': (0, 5, 0),
+        'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-20, 0, 0),
+      },
+    ),
+    (
+      0.25,
+      {
+        'upperLegL': (0, 0, 0),
+        'lowerLegL': (10, 0, 0),
+        'upperLegR': (-10, 0, 0),
+        'lowerLegR': (60, 0, 0),
+        'upperArmL': (0, 0, 6),
+        'upperArmR': (0, 0, -6),
+        'lowerArmL': (-15, 0, 0),
+        'lowerArmR': (-15, 0, 0),
+        'lift': (0.025, 0, 0),
+        'footL': (-10, 0, 0),
+        'footR': (-38, 0, 0),
+      },
+    ),
+    (
+      0.5,
+      {
+        'upperLegL': (20, 0, 0),
+        'lowerLegL': (25, 0, 0),
+        'upperLegR': (-25, 0, 0),
+        'lowerLegR': (5, 0, 0),
+        'upperArmL': (-20, 0, 6),
+        'upperArmR': (20, 0, -6),
+        'lowerArmL': (-20, 0, 0),
+        'lowerArmR': (-10, 0, 0),
+        'spine': (0, -5, 0),
+        'lift': (0, 0, 0),
+        'footL': (-20, 0, 0),
+        'footR': (12, 0, 0),
+      },
+    ),
+    (
+      0.75,
+      {
+        'upperLegL': (-10, 0, 0),
+        'lowerLegL': (60, 0, 0),
+        'upperLegR': (0, 0, 0),
+        'lowerLegR': (10, 0, 0),
+        'upperArmL': (0, 0, 6),
+        'upperArmR': (0, 0, -6),
+        'lowerArmL': (-15, 0, 0),
+        'lowerArmR': (-15, 0, 0),
+        'lift': (0.025, 0, 0),
+        'footL': (-38, 0, 0),
+        'footR': (-10, 0, 0),
+      },
+    ),
+    (
+      1.0,
+      {
+        'upperLegL': (-25, 0, 0),
+        'lowerLegL': (5, 0, 0),
+        'upperLegR': (20, 0, 0),
+        'lowerLegR': (25, 0, 0),
+        'upperArmL': (20, 0, 6),
+        'upperArmR': (-20, 0, -6),
+        'lowerArmL': (-10, 0, 0),
+        'lowerArmR': (-20, 0, 0),
+        'spine': (0, 5, 0),
+        'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-20, 0, 0),
+      },
+    ),
+  ]),
+  Move('run', 'Run', 0.62, [
+    (
+      0,
+      {
+        'upperLegL': (-50, 0, 0),
+        'lowerLegL': (30, 0, 0),
+        'upperLegR': (25, 0, 0),
+        'lowerLegR': (70, 0, 0),
+        'upperArmL': (40, 0, 8),
+        'upperArmR': (-45, 0, -8),
+        'lowerArmL': (-80, 0, 0),
+        'lowerArmR': (-80, 0, 0),
+        'spine': (12, 6, 0),
+        'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-60, 0, 0),
+      },
+    ),
+    (
+      0.155,
+      {
+        'upperLegL': (-10, 0, 0),
+        'lowerLegL': (20, 0, 0),
+        'upperLegR': (-20, 0, 0),
+        'lowerLegR': (100, 0, 0),
+        'upperArmL': (0, 0, 8),
+        'upperArmR': (0, 0, -8),
+        'lowerArmL': (-85, 0, 0),
+        'lowerArmR': (-85, 0, 0),
+        'spine': (12, 0, 0),
+        'lift': (0.06, 0, 0),
+        'footL': (-10, 0, 0),
+        'footR': (-50, 0, 0),
+      },
+    ),
+    (
+      0.31,
+      {
+        'upperLegL': (25, 0, 0),
+        'lowerLegL': (70, 0, 0),
+        'upperLegR': (-50, 0, 0),
+        'lowerLegR': (30, 0, 0),
+        'upperArmL': (-45, 0, 8),
+        'upperArmR': (40, 0, -8),
+        'lowerArmL': (-80, 0, 0),
+        'lowerArmR': (-80, 0, 0),
+        'spine': (12, -6, 0),
+        'lift': (0, 0, 0),
+        'footL': (-60, 0, 0),
+        'footR': (12, 0, 0),
+      },
+    ),
+    (
+      0.465,
+      {
+        'upperLegL': (-20, 0, 0),
+        'lowerLegL': (100, 0, 0),
+        'upperLegR': (-10, 0, 0),
+        'lowerLegR': (20, 0, 0),
+        'upperArmL': (0, 0, 8),
+        'upperArmR': (0, 0, -8),
+        'lowerArmL': (-85, 0, 0),
+        'lowerArmR': (-85, 0, 0),
+        'spine': (12, 0, 0),
+        'lift': (0.06, 0, 0),
+        'footL': (-50, 0, 0),
+        'footR': (-10, 0, 0),
+      },
+    ),
+    (
+      0.62,
+      {
+        'upperLegL': (-50, 0, 0),
+        'lowerLegL': (30, 0, 0),
+        'upperLegR': (25, 0, 0),
+        'lowerLegR': (70, 0, 0),
+        'upperArmL': (40, 0, 8),
+        'upperArmR': (-45, 0, -8),
+        'lowerArmL': (-80, 0, 0),
+        'lowerArmR': (-80, 0, 0),
+        'spine': (12, 6, 0),
+        'lift': (0, 0, 0),
+        'footL': (12, 0, 0),
+        'footR': (-60, 0, 0),
+      },
+    ),
+  ]),
+  Move('wave', 'Wave', 1.2, [
+    (
+      0,
+      {
+        'upperArmR': (0, 0, -160),
+        'lowerArmR': (0, 0, -25),
+        'upperArmL': (0, 0, 6),
+        'head': (0, -10, 0),
+      },
+    ),
+    (
+      0.3,
+      {
+        'upperArmR': (0, 0, -160),
+        'lowerArmR': (0, 0, 20),
+        'upperArmL': (0, 0, 6),
+        'head': (0, -10, 0),
+      },
+    ),
+    (
+      0.6,
+      {
+        'upperArmR': (0, 0, -160),
+        'lowerArmR': (0, 0, -25),
+        'upperArmL': (0, 0, 6),
+        'head': (0, -10, 0),
+      },
+    ),
+    (
+      0.9,
+      {
+        'upperArmR': (0, 0, -160),
+        'lowerArmR': (0, 0, 20),
+        'upperArmL': (0, 0, 6),
+        'head': (0, -10, 0),
+      },
+    ),
+    (
+      1.2,
+      {
+        'upperArmR': (0, 0, -160),
+        'lowerArmR': (0, 0, -25),
+        'upperArmL': (0, 0, 6),
+        'head': (0, -10, 0),
+      },
+    ),
+  ]),
+  Move('dance', 'Dance', 1.6, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (0, 0, 140),
+        'upperArmR': (0, 0, -40),
+        'lowerArmL': (0, 0, 20),
+        'spine': (0, 0, 10),
+        'head': (0, 0, -8),
+        'upperLegL': (-10, 0, 0),
+        'lowerLegL': (20, 0, 0),
+        'lift': (-0.04, 0, 0),
+      },
+    ),
+    (
+      0.4,
+      {
+        'upperArmL': (0, 0, 60),
+        'upperArmR': (0, 0, -60),
+        'spine': (0, 15, 0),
+        'lift': (0.02, 0, 0),
+      },
+    ),
+    (
+      0.8,
+      {
+        'upperArmL': (0, 0, 40),
+        'upperArmR': (0, 0, -140),
+        'lowerArmR': (0, 0, -20),
+        'spine': (0, 0, -10),
+        'head': (0, 0, 8),
+        'upperLegR': (-10, 0, 0),
+        'lowerLegR': (20, 0, 0),
+        'lift': (-0.04, 0, 0),
+      },
+    ),
+    (
+      1.2,
+      {
+        'upperArmL': (0, 0, 60),
+        'upperArmR': (0, 0, -60),
+        'spine': (0, -15, 0),
+        'lift': (0.02, 0, 0),
+      },
+    ),
+    (
+      1.6,
+      {
+        'upperArmL': (0, 0, 140),
+        'upperArmR': (0, 0, -40),
+        'lowerArmL': (0, 0, 20),
+        'spine': (0, 0, 10),
+        'head': (0, 0, -8),
+        'upperLegL': (-10, 0, 0),
+        'lowerLegL': (20, 0, 0),
+        'lift': (-0.04, 0, 0),
+      },
+    ),
+  ]),
+  Move('jump', 'Hop', 1.1, loop: false, [
+    (0, {..._arms}),
+    (
+      0.25,
+      {
+        'lift': (-0.18, 0, 0),
+        'upperLegL': (-45, 0, 0),
+        'upperLegR': (-45, 0, 0),
+        'lowerLegL': (80, 0, 0),
+        'lowerLegR': (80, 0, 0),
+        'spine': (20, 0, 0),
+        'footL': (-35, 0, 0),
+        'footR': (-35, 0, 0),
+        'upperArmL': (40, 0, 10),
+        'upperArmR': (40, 0, -10),
+      },
+    ),
+    (
+      0.5,
+      {
+        'lift': (0.4, 0, 0),
+        'upperArmL': (0, 0, 160),
+        'upperArmR': (0, 0, -160),
+        'lowerLegL': (20, 0, 0),
+        'lowerLegR': (20, 0, 0),
+        'footL': (35, 0, 0),
+        'footR': (35, 0, 0),
+      },
+    ),
+    (
+      0.78,
+      {
+        'lift': (-0.12, 0, 0),
+        'upperLegL': (-30, 0, 0),
+        'upperLegR': (-30, 0, 0),
+        'lowerLegL': (55, 0, 0),
+        'lowerLegR': (55, 0, 0),
+        'spine': (12, 0, 0),
+        'footL': (-25, 0, 0),
+        'footR': (-25, 0, 0),
+      },
+    ),
+    (1.1, {..._arms}),
+  ]),
+  Move('sit', 'Sit down', 1.0, loop: false, [
+    (0, {..._arms}),
+    (
+      1.0,
+      {
+        'lift': (-0.45, 0, 0),
+        'upperLegL': (-90, 0, 0),
+        'upperLegR': (-90, 0, 0),
+        'lowerLegL': (90, 0, 0),
+        'lowerLegR': (90, 0, 0),
+        'upperArmL': (-30, 0, 5),
+        'upperArmR': (-30, 0, -5),
+        'lowerArmL': (-40, 0, 0),
+        'lowerArmR': (-40, 0, 0),
+      },
+    ),
+  ]),
+  Move('clap', 'Clap', 0.5, [
+    (
+      0,
+      {
+        'upperArmL': (-55, 0, 25),
+        'upperArmR': (-55, 0, -25),
+        'lowerArmL': (-40, 0, -30),
+        'lowerArmR': (-40, 0, 30),
+      },
+    ),
+    (
+      0.25,
+      {
+        'upperArmL': (-55, 0, 8),
+        'upperArmR': (-55, 0, -8),
+        'lowerArmL': (-40, 0, -50),
+        'lowerArmR': (-40, 0, 50),
+      },
+    ),
+    (
+      0.5,
+      {
+        'upperArmL': (-55, 0, 25),
+        'upperArmR': (-55, 0, -25),
+        'lowerArmL': (-40, 0, -30),
+        'lowerArmR': (-40, 0, 30),
+      },
+    ),
+  ]),
+  Move('bow', 'Bow', 2.0, loop: false, [
+    (0, {..._arms}),
+    (
+      0.6,
+      {
+        'spine': (35, 0, 0),
+        'chest': (20, 0, 0),
+        'head': (10, 0, 0),
+        'upperArmL': (-10, 0, 4),
+        'upperArmR': (-10, 0, -4),
+      },
+    ),
+    (
+      1.3,
+      {
+        'spine': (35, 0, 0),
+        'chest': (20, 0, 0),
+        'head': (10, 0, 0),
+        'upperArmL': (-10, 0, 4),
+        'upperArmR': (-10, 0, -4),
+      },
+    ),
+    (2.0, {..._arms}),
+  ]),
+  Move('point', 'Point', 1.6, loop: false, [
+    (0, {..._arms}),
+    (
+      0.4,
+      {
+        'upperArmR': (-90, 0, -10),
+        'lowerArmR': (-5, 0, 0),
+        'head': (0, -15, 0),
+        'chest': (0, -10, 0),
+      },
+    ),
+    (
+      1.6,
+      {
+        'upperArmR': (-90, 0, -10),
+        'lowerArmR': (-5, 0, 0),
+        'head': (0, -15, 0),
+        'chest': (0, -10, 0),
+      },
+    ),
+  ]),
+  Move('cheer', 'Cheer', 0.8, [
+    (
+      0,
+      {
+        'upperArmL': (0, 0, 160),
+        'upperArmR': (0, 0, -160),
+        'lift': (0.0, 0, 0),
+        'head': (-10, 0, 0),
+      },
+    ),
+    (
+      0.4,
+      {
+        'upperArmL': (0, 0, 130),
+        'upperArmR': (0, 0, -130),
+        'lowerArmL': (0, 0, 30),
+        'lowerArmR': (0, 0, -30),
+        'lift': (0.06, 0, 0),
+        'head': (-15, 0, 0),
+      },
+    ),
+    (
+      0.8,
+      {
+        'upperArmL': (0, 0, 160),
+        'upperArmR': (0, 0, -160),
+        'lift': (0.0, 0, 0),
+        'head': (-10, 0, 0),
+      },
+    ),
+  ]),
+  Move('kick', 'Kick', 1.0, loop: false, [
+    (0, {..._arms}),
+    (
+      0.3,
+      {
+        'upperLegR': (20, 0, 0),
+        'lowerLegR': (80, 0, 0),
+        'upperArmL': (-30, 0, 20),
+        'upperArmR': (30, 0, -20),
+      },
+    ),
+    (
+      0.45,
+      {
+        'upperLegR': (-85, 0, 0),
+        'lowerLegR': (0, 0, 0),
+        'spine': (-10, 0, 0),
+        'upperArmL': (30, 0, 30),
+        'upperArmR': (-30, 0, -30),
+      },
+    ),
+    (1.0, {..._arms}),
+  ]),
+  Move('lie', 'Fall over', 1.4, loop: false, [
+    (0, {..._arms}),
+    (
+      0.5,
+      {
+        'lift': (-0.3, 0, 0),
+        'hips': (-40, 0, 0),
+        'upperArmL': (0, 0, 60),
+        'upperArmR': (0, 0, -60),
+      },
+    ),
+    (
+      1.0,
+      {
+        'lift': (-0.8, 0, 0),
+        'hips': (-90, 0, 0),
+        'upperArmL': (0, 0, 80),
+        'upperArmR': (0, 0, -80),
+        'head': (10, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'lift': (-0.8, 0, 0),
+        'hips': (-90, 0, 0),
+        'upperArmL': (0, 0, 70),
+        'upperArmR': (0, 0, -70),
+        'head': (5, 0, 0),
+      },
+    ),
+  ]),
+  Move('think', 'Think', 2.4, [
+    (
+      0,
+      {
+        'upperArmR': (-40, 0, -20),
+        'lowerArmR': (-125, 0, 0),
+        'upperArmL': (-20, 0, 25),
+        'lowerArmL': (-80, 0, -30),
+        'head': (8, 0, 6),
+      },
+    ),
+    (
+      1.2,
+      {
+        'upperArmR': (-40, 0, -20),
+        'lowerArmR': (-125, 0, 0),
+        'upperArmL': (-20, 0, 25),
+        'lowerArmL': (-80, 0, -30),
+        'head': (12, 8, -4),
+      },
+    ),
+    (
+      2.4,
+      {
+        'upperArmR': (-40, 0, -20),
+        'lowerArmR': (-125, 0, 0),
+        'upperArmL': (-20, 0, 25),
+        'lowerArmL': (-80, 0, -30),
+        'head': (8, 0, 6),
+      },
+    ),
+  ]),
+  Move('talk', 'Talk', 2.0, [
+    (
+      0,
+      {
+        'upperArmL': (-20, 0, 10),
+        'lowerArmL': (-60, 20, 0),
+        'upperArmR': (-5, 0, -8),
+        'head': (0, 0, 0),
+      },
+    ),
+    (
+      0.5,
+      {
+        'upperArmL': (-5, 0, 8),
+        'upperArmR': (-25, 0, -10),
+        'lowerArmR': (-65, -20, 0),
+        'head': (4, 6, 0),
+      },
+    ),
+    (
+      1.0,
+      {
+        'upperArmL': (-25, 0, 15),
+        'lowerArmL': (-55, 30, 0),
+        'upperArmR': (-10, 0, -8),
+        'head': (-3, -4, 0),
+      },
+    ),
+    (
+      1.5,
+      {
+        'upperArmL': (-5, 0, 8),
+        'upperArmR': (-20, 0, -12),
+        'lowerArmR': (-60, -25, 0),
+        'head': (3, 2, 0),
+      },
+    ),
+    (
+      2.0,
+      {
+        'upperArmL': (-20, 0, 10),
+        'lowerArmL': (-60, 20, 0),
+        'upperArmR': (-5, 0, -8),
+        'head': (0, 0, 0),
+      },
+    ),
+  ]),
+  Move('shrug', 'Shrug', 1.4, loop: false, [
+    (0, {..._arms}),
+    (
+      0.4,
+      {
+        'upperArmL': (-10, 0, 25),
+        'upperArmR': (-10, 0, -25),
+        'lowerArmL': (-80, 60, 0),
+        'lowerArmR': (-80, -60, 0),
+        'head': (0, 0, 12),
+        'chest': (-4, 0, 0),
+      },
+    ),
+    (
+      1.0,
+      {
+        'upperArmL': (-10, 0, 25),
+        'upperArmR': (-10, 0, -25),
+        'lowerArmL': (-80, 60, 0),
+        'lowerArmR': (-80, -60, 0),
+        'head': (0, 0, 12),
+        'chest': (-4, 0, 0),
+      },
+    ),
+    (1.4, {..._arms}),
+  ]),
+  Move('nod', 'Nod yes', 0.8, [
+    (0, {..._arms, 'head': (0, 0, 0)}),
+    (0.2, {..._arms, 'head': (18, 0, 0)}),
+    (0.4, {..._arms, 'head': (0, 0, 0)}),
+    (0.6, {..._arms, 'head': (18, 0, 0)}),
+    (0.8, {..._arms, 'head': (0, 0, 0)}),
+  ]),
+  Move('shake', 'Shake head', 0.8, [
+    (0, {..._arms, 'head': (0, 0, 0)}),
+    (0.2, {..._arms, 'head': (0, 28, 0)}),
+    (0.6, {..._arms, 'head': (0, -28, 0)}),
+    (0.8, {..._arms, 'head': (0, 0, 0)}),
+  ]),
+  Move('punch', 'Punch', 0.7, [
+    (
+      0,
+      {
+        'upperArmL': (-60, 0, 20),
+        'lowerArmL': (-110, 0, 0),
+        'upperArmR': (-60, 0, -20),
+        'lowerArmR': (-110, 0, 0),
+        'spine': (5, 15, 0),
+      },
+    ),
+    (
+      0.17,
+      {
+        'upperArmL': (-90, 0, 5),
+        'lowerArmL': (-5, 0, 0),
+        'upperArmR': (-60, 0, -20),
+        'lowerArmR': (-110, 0, 0),
+        'spine': (5, -20, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmL': (-60, 0, 20),
+        'lowerArmL': (-110, 0, 0),
+        'upperArmR': (-60, 0, -20),
+        'lowerArmR': (-110, 0, 0),
+        'spine': (5, 0, 0),
+      },
+    ),
+    (
+      0.52,
+      {
+        'upperArmL': (-60, 0, 20),
+        'lowerArmL': (-110, 0, 0),
+        'upperArmR': (-90, 0, -5),
+        'lowerArmR': (-5, 0, 0),
+        'spine': (5, 20, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (-60, 0, 20),
+        'lowerArmL': (-110, 0, 0),
+        'upperArmR': (-60, 0, -20),
+        'lowerArmR': (-110, 0, 0),
+        'spine': (5, 15, 0),
+      },
+    ),
+  ]),
+  Move('crouch', 'Crouch', 0.8, loop: false, [
+    (0, {..._arms}),
+    (
+      0.8,
+      {
+        'lift': (-0.38, 0, 0),
+        'upperLegL': (-70, 0, -8),
+        'upperLegR': (-70, 0, 8),
+        'lowerLegL': (120, 0, 0),
+        'lowerLegR': (120, 0, 0),
+        'footL': (-50, 0, 0),
+        'footR': (-50, 0, 0),
+        'spine': (25, 0, 0),
+        'upperArmL': (-40, 0, 10),
+        'upperArmR': (-40, 0, -10),
+        'lowerArmL': (-40, 0, 0),
+        'lowerArmR': (-40, 0, 0),
+      },
+    ),
+  ]),
+  // ---- Music video moves (loops timed for ~86 BPM: one beat 0.7 s) ----
+  Move('rap', 'Rap', 1.4, [
+    (
+      0.0,
+      {
+        'upperArmR': (-55, 0, -12),
+        'lowerArmR': (-70, 0, 10),
+        'upperArmL': (-15, 0, 10),
+        'lowerArmL': (-25, 0, 0),
+        'head': (10, 0, 0),
+        'spine': (6, 6, 0),
+        'lift': (-0.03, 0, 0),
+        'lowerLegL': (10, 0, 0),
+        'lowerLegR': (10, 0, 0),
+        'upperLegL': (-5, 0, 0),
+        'upperLegR': (-5, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmR': (-75, 0, -12),
+        'lowerArmR': (-45, 0, 10),
+        'upperArmL': (-15, 0, 10),
+        'lowerArmL': (-25, 0, 0),
+        'head': (-4, 0, 0),
+        'spine': (2, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmR': (-50, 0, -25),
+        'lowerArmR': (-75, 0, 25),
+        'upperArmL': (-20, 0, 12),
+        'lowerArmL': (-30, 0, 0),
+        'head': (10, 0, 0),
+        'spine': (6, -6, 0),
+        'lift': (-0.03, 0, 0),
+        'lowerLegL': (10, 0, 0),
+        'lowerLegR': (10, 0, 0),
+        'upperLegL': (-5, 0, 0),
+        'upperLegR': (-5, 0, 0),
+      },
+    ),
+    (
+      1.05,
+      {
+        'upperArmR': (-75, 0, -12),
+        'lowerArmR': (-45, 0, 10),
+        'upperArmL': (-15, 0, 10),
+        'lowerArmL': (-25, 0, 0),
+        'head': (-4, 0, 0),
+        'spine': (2, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmR': (-55, 0, -12),
+        'lowerArmR': (-70, 0, 10),
+        'upperArmL': (-15, 0, 10),
+        'lowerArmL': (-25, 0, 0),
+        'head': (10, 0, 0),
+        'spine': (6, 6, 0),
+        'lift': (-0.03, 0, 0),
+        'lowerLegL': (10, 0, 0),
+        'lowerLegR': (10, 0, 0),
+        'upperLegL': (-5, 0, 0),
+        'upperLegR': (-5, 0, 0),
+      },
+    ),
+  ]),
+  Move('rap2', 'Rap (both hands)', 1.4, [
+    (
+      0.0,
+      {
+        'upperArmL': (-80, 0, 20),
+        'lowerArmL': (-20, 0, 0),
+        'upperArmR': (-30, 0, -20),
+        'lowerArmR': (-60, 0, 0),
+        'chest': (8, 15, 0),
+        'head': (8, -10, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmL': (-55, 0, 15),
+        'lowerArmL': (-45, 0, 0),
+        'upperArmR': (-45, 0, -15),
+        'lowerArmR': (-45, 0, 0),
+        'chest': (2, 0, 0),
+        'head': (-4, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (-30, 0, 20),
+        'lowerArmL': (-60, 0, 0),
+        'upperArmR': (-80, 0, -20),
+        'lowerArmR': (-20, 0, 0),
+        'chest': (8, -15, 0),
+        'head': (8, 10, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+    (
+      1.05,
+      {
+        'upperArmL': (-55, 0, 15),
+        'lowerArmL': (-45, 0, 0),
+        'upperArmR': (-45, 0, -15),
+        'lowerArmR': (-45, 0, 0),
+        'chest': (2, 0, 0),
+        'head': (-4, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-80, 0, 20),
+        'lowerArmL': (-20, 0, 0),
+        'upperArmR': (-30, 0, -20),
+        'lowerArmR': (-60, 0, 0),
+        'chest': (8, 15, 0),
+        'head': (8, -10, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+  ]),
+  Move('rapMic', 'Rap with a mic', 1.4, [
+    (
+      0.0,
+      {
+        'upperArmR': (-75, 0, 25),
+        'lowerArmR': (-115, 0, 0),
+        'upperArmL': (-45, 0, 25),
+        'lowerArmL': (-40, 0, 0),
+        'head': (10, 0, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmR': (-75, 0, 25),
+        'lowerArmR': (-115, 0, 0),
+        'upperArmL': (-70, 0, 15),
+        'lowerArmL': (-20, 0, 0),
+        'head': (-3, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmR': (-75, 0, 25),
+        'lowerArmR': (-115, 0, 0),
+        'upperArmL': (-45, 0, 30),
+        'lowerArmL': (-50, 0, 0),
+        'head': (10, 0, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+    (
+      1.05,
+      {
+        'upperArmR': (-75, 0, 25),
+        'lowerArmR': (-115, 0, 0),
+        'upperArmL': (-70, 0, 15),
+        'lowerArmL': (-20, 0, 0),
+        'head': (-3, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmR': (-75, 0, 25),
+        'lowerArmR': (-115, 0, 0),
+        'upperArmL': (-45, 0, 25),
+        'lowerArmL': (-40, 0, 0),
+        'head': (10, 0, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+  ]),
+  Move('bounce', 'Bounce to the beat', 0.7, levelFeet: true, [
+    (
+      0.0,
+      {
+        ..._arms,
+        'head': (12, 0, 0),
+        'lift': (-0.04, 0, 0),
+        'lowerLegL': (14, 0, 0),
+        'lowerLegR': (14, 0, 0),
+        'upperLegL': (-7, 0, 0),
+        'upperLegR': (-7, 0, 0),
+        'spine': (5, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {..._arms, 'head': (-4, 0, 0), 'lift': (0, 0, 0), 'spine': (0, 0, 0)},
+    ),
+    (
+      0.7,
+      {
+        ..._arms,
+        'head': (12, 0, 0),
+        'lift': (-0.04, 0, 0),
+        'lowerLegL': (14, 0, 0),
+        'lowerLegR': (14, 0, 0),
+        'upperLegL': (-7, 0, 0),
+        'upperLegR': (-7, 0, 0),
+        'spine': (5, 0, 0),
+      },
+    ),
+  ]),
+  Move('stance', 'B-boy stance', 2.8, [
+    (
+      0.0,
+      {
+        'upperArmL': (-40, 0, -28),
+        'lowerArmL': (-100, 0, -35),
+        'upperArmR': (-45, 0, 28),
+        'lowerArmR': (-100, 0, 35),
+        'head': (-8, 0, 0),
+        'upperLegL': (0, 0, 8),
+        'upperLegR': (0, 0, -8),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-42, 0, -28),
+        'lowerArmL': (-100, 0, -35),
+        'upperArmR': (-47, 0, 28),
+        'lowerArmR': (-100, 0, 35),
+        'head': (-4, 8, 0),
+        'chest': (-2, 0, 0),
+        'upperLegL': (0, 0, 8),
+        'upperLegR': (0, 0, -8),
+      },
+    ),
+    (
+      2.8,
+      {
+        'upperArmL': (-40, 0, -28),
+        'lowerArmL': (-100, 0, -35),
+        'upperArmR': (-45, 0, 28),
+        'lowerArmR': (-100, 0, 35),
+        'head': (-8, 0, 0),
+        'upperLegL': (0, 0, 8),
+        'upperLegR': (0, 0, -8),
+      },
+    ),
+  ]),
+  Move('scratch', 'DJ scratching', 0.7, [
+    (
+      0.0,
+      {
+        'spine': (18, 0, 0),
+        'head': (12, 0, 0),
+        'upperArmR': (-45, 0, -12),
+        'lowerArmR': (-55, 0, 25),
+        'handR': (0, 0, 0),
+        'upperArmL': (-45, 0, 12),
+        'lowerArmL': (-60, 0, -20),
+        'lift': (-0.02, 0, 0),
+      },
+    ),
+    (
+      0.175,
+      {
+        'spine': (18, -4, 0),
+        'head': (8, 0, 0),
+        'upperArmR': (-38, 0, -20),
+        'lowerArmR': (-50, 0, 35),
+        'upperArmL': (-45, 0, 16),
+        'lowerArmL': (-60, 0, -20),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'spine': (18, 0, 0),
+        'head': (12, 0, 0),
+        'upperArmR': (-45, 0, -12),
+        'lowerArmR': (-55, 0, 25),
+        'upperArmL': (-45, 0, 8),
+        'lowerArmL': (-60, 0, -20),
+        'lift': (-0.02, 0, 0),
+      },
+    ),
+    (
+      0.525,
+      {
+        'spine': (18, 4, 0),
+        'head': (8, 0, 0),
+        'upperArmR': (-50, 0, -6),
+        'lowerArmR': (-60, 0, 15),
+        'upperArmL': (-45, 0, 16),
+        'lowerArmL': (-60, 0, -20),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'spine': (18, 0, 0),
+        'head': (12, 0, 0),
+        'upperArmR': (-45, 0, -12),
+        'lowerArmR': (-55, 0, 25),
+        'upperArmL': (-45, 0, 12),
+        'lowerArmL': (-60, 0, -20),
+        'lift': (-0.02, 0, 0),
+      },
+    ),
+  ]),
+  Move('swordStance', 'Sword stance', 2.8, [
+    (
+      0.0,
+      {
+        'upperArmL': (-115, 0, -18),
+        'lowerArmL': (-35, 0, 0),
+        'upperArmR': (-115, 0, 18),
+        'lowerArmR': (-35, 0, 0),
+        'upperLegL': (-18, 0, 12),
+        'lowerLegL': (22, 0, 0),
+        'upperLegR': (12, 0, -10),
+        'lowerLegR': (12, 0, 0),
+        'lift': (-0.07, 0, 0),
+        'chest': (0, 20, 0),
+        'head': (0, -20, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-118, 0, -18),
+        'lowerArmL': (-35, 0, 0),
+        'upperArmR': (-118, 0, 18),
+        'lowerArmR': (-35, 0, 0),
+        'upperLegL': (-18, 0, 12),
+        'lowerLegL': (22, 0, 0),
+        'upperLegR': (12, 0, -10),
+        'lowerLegR': (12, 0, 0),
+        'lift': (-0.075, 0, 0),
+        'chest': (-2, 20, 0),
+        'head': (0, -20, 0),
+      },
+    ),
+    (
+      2.8,
+      {
+        'upperArmL': (-115, 0, -18),
+        'lowerArmL': (-35, 0, 0),
+        'upperArmR': (-115, 0, 18),
+        'lowerArmR': (-35, 0, 0),
+        'upperLegL': (-18, 0, 12),
+        'lowerLegL': (22, 0, 0),
+        'upperLegR': (12, 0, -10),
+        'lowerLegR': (12, 0, 0),
+        'lift': (-0.07, 0, 0),
+        'chest': (0, 20, 0),
+        'head': (0, -20, 0),
+      },
+    ),
+  ]),
+  Move('swordCut', 'Sword cut', 1.4, loop: false, [
+    (
+      0.0,
+      {
+        'upperArmL': (-115, 0, -18),
+        'lowerArmL': (-35, 0, 0),
+        'upperArmR': (-115, 0, 18),
+        'lowerArmR': (-35, 0, 0),
+        'lift': (-0.05, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmL': (-170, 0, -10),
+        'lowerArmL': (-20, 0, 0),
+        'upperArmR': (-170, 0, 10),
+        'lowerArmR': (-20, 0, 0),
+        'spine': (-8, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.55,
+      {
+        'upperArmL': (-60, 0, -15),
+        'lowerArmL': (-5, 0, 0),
+        'upperArmR': (-60, 0, 15),
+        'lowerArmR': (-5, 0, 0),
+        'spine': (25, 0, 0),
+        'upperLegL': (-40, 0, 0),
+        'lowerLegL': (40, 0, 0),
+        'upperLegR': (20, 0, 0),
+        'lift': (-0.15, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-60, 0, -15),
+        'lowerArmL': (-5, 0, 0),
+        'upperArmR': (-60, 0, 15),
+        'lowerArmR': (-5, 0, 0),
+        'spine': (20, 0, 0),
+        'upperLegL': (-40, 0, 0),
+        'lowerLegL': (40, 0, 0),
+        'upperLegR': (20, 0, 0),
+        'lift': (-0.15, 0, 0),
+      },
+    ),
+  ]),
+  Move('kneel', 'Kneel (seiza)', 1.2, loop: false, [
+    (0.0, {..._arms}),
+    (
+      1.2,
+      {
+        'lift': (-0.55, 0, 0),
+        'upperLegL': (-90, 0, 0),
+        'upperLegR': (-90, 0, 0),
+        'lowerLegL': (160, 0, 0),
+        'lowerLegR': (160, 0, 0),
+        'footL': (-70, 0, 0),
+        'footR': (-70, 0, 0),
+        'upperArmL': (-25, 0, 5),
+        'upperArmR': (-25, 0, -5),
+        'lowerArmL': (-55, 0, 0),
+        'lowerArmR': (-55, 0, 0),
+        'head': (12, 0, 0),
+      },
+    ),
+  ]),
+  // ---- Dances for the music videos (loops of 2 or 4 beats at 86 BPM;
+  // actions can speed them to the song's tempo with Action.rate). ----
+  Move('twoStep', 'Two-step', 1.4, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (-20, 0, 20),
+        'upperArmR': (25, 0, -15),
+        'lowerArmL': (-40, 0, 0),
+        'lowerArmR': (-30, 0, 0),
+        'spine': (0, 0, 6),
+        'upperLegL': (-20, 0, 6),
+        'lowerLegL': (25, 0, 0),
+        'lift': (-0.02, 0, 0),
+        'head': (6, 10, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmL': (0, 0, 15),
+        'upperArmR': (0, 0, -15),
+        'lowerArmL': (-30, 0, 0),
+        'lowerArmR': (-30, 0, 0),
+        'lift': (-0.05, 0, 0),
+        'lowerLegL': (12, 0, 0),
+        'lowerLegR': (12, 0, 0),
+        'head': (12, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (25, 0, 15),
+        'upperArmR': (-20, 0, -20),
+        'lowerArmL': (-30, 0, 0),
+        'lowerArmR': (-40, 0, 0),
+        'spine': (0, 0, -6),
+        'upperLegR': (-20, 0, -6),
+        'lowerLegR': (25, 0, 0),
+        'lift': (-0.02, 0, 0),
+        'head': (6, -10, 0),
+      },
+    ),
+    (
+      1.05,
+      {
+        'upperArmL': (0, 0, 15),
+        'upperArmR': (0, 0, -15),
+        'lowerArmL': (-30, 0, 0),
+        'lowerArmR': (-30, 0, 0),
+        'lift': (-0.05, 0, 0),
+        'lowerLegL': (12, 0, 0),
+        'lowerLegR': (12, 0, 0),
+        'head': (12, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-20, 0, 20),
+        'upperArmR': (25, 0, -15),
+        'lowerArmL': (-40, 0, 0),
+        'lowerArmR': (-30, 0, 0),
+        'spine': (0, 0, 6),
+        'upperLegL': (-20, 0, 6),
+        'lowerLegL': (25, 0, 0),
+        'lift': (-0.02, 0, 0),
+        'head': (6, 10, 0),
+      },
+    ),
+  ]),
+  Move('headbang', 'Head bang', 0.7, [
+    (
+      0,
+      {
+        ..._arms,
+        'head': (45, 0, 0),
+        'spine': (20, 0, 0),
+        'chest': (10, 0, 0),
+        'lift': (-0.04, 0, 0),
+        'lowerLegL': (15, 0, 0),
+        'lowerLegR': (15, 0, 0),
+        'upperLegL': (-8, 0, 0),
+        'upperLegR': (-8, 0, 0),
+      },
+    ),
+    (
+      0.25,
+      {
+        ..._arms,
+        'head': (-20, 0, 0),
+        'spine': (5, 0, 0),
+        'chest': (0, 0, 0),
+        'lift': (0, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        ..._arms,
+        'head': (45, 0, 0),
+        'spine': (20, 0, 0),
+        'chest': (10, 0, 0),
+        'lift': (-0.04, 0, 0),
+        'lowerLegL': (15, 0, 0),
+        'lowerLegR': (15, 0, 0),
+        'upperLegL': (-8, 0, 0),
+        'upperLegR': (-8, 0, 0),
+      },
+    ),
+  ]),
+  Move('robot', 'Robot', 2.8, [
+    (
+      0,
+      {
+        'upperArmL': (-90, 0, 10),
+        'lowerArmL': (0, 0, 0),
+        'upperArmR': (0, 0, -10),
+        'lowerArmR': (-90, 0, 0),
+        'head': (0, 30, 0),
+      },
+    ),
+    (
+      0.6,
+      {
+        'upperArmL': (-90, 0, 10),
+        'lowerArmL': (0, 0, 0),
+        'upperArmR': (0, 0, -10),
+        'lowerArmR': (-90, 0, 0),
+        'head': (0, 30, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (0, 0, 90),
+        'lowerArmL': (0, 0, 90),
+        'upperArmR': (0, 0, -90),
+        'lowerArmR': (0, 0, 0),
+        'head': (0, -30, 0),
+      },
+    ),
+    (
+      1.3,
+      {
+        'upperArmL': (0, 0, 90),
+        'lowerArmL': (0, 0, 90),
+        'upperArmR': (0, 0, -90),
+        'lowerArmR': (0, 0, 0),
+        'head': (0, -30, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (0, 0, 10),
+        'lowerArmL': (-90, 0, 0),
+        'upperArmR': (-90, 0, -10),
+        'lowerArmR': (0, 0, 0),
+        'head': (10, 0, 0),
+        'spine': (0, 20, 0),
+      },
+    ),
+    (
+      2.0,
+      {
+        'upperArmL': (0, 0, 10),
+        'lowerArmL': (-90, 0, 0),
+        'upperArmR': (-90, 0, -10),
+        'lowerArmR': (0, 0, 0),
+        'head': (10, 0, 0),
+        'spine': (0, 20, 0),
+      },
+    ),
+    (
+      2.1,
+      {
+        'upperArmL': (0, 0, 160),
+        'upperArmR': (0, 0, -20),
+        'lowerArmR': (-90, 0, 0),
+        'head': (0, 0, 0),
+        'spine': (0, -20, 0),
+      },
+    ),
+    (
+      2.7,
+      {
+        'upperArmL': (0, 0, 160),
+        'upperArmR': (0, 0, -20),
+        'lowerArmR': (-90, 0, 0),
+        'head': (0, 0, 0),
+        'spine': (0, -20, 0),
+      },
+    ),
+    (
+      2.8,
+      {
+        'upperArmL': (-90, 0, 10),
+        'lowerArmL': (0, 0, 0),
+        'upperArmR': (0, 0, -10),
+        'lowerArmR': (-90, 0, 0),
+        'head': (0, 30, 0),
+      },
+    ),
+  ]),
+  Move('armWave', 'Arm wave', 1.4, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (0, 0, 80),
+        'lowerArmL': (0, 0, 40),
+        'upperArmR': (0, 0, -100),
+        'lowerArmR': (0, 0, -20),
+        'spine': (0, 0, 5),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmL': (0, 0, 95),
+        'lowerArmL': (0, 0, 0),
+        'upperArmR': (0, 0, -85),
+        'lowerArmR': (0, 0, 20),
+        'spine': (0, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (0, 0, 100),
+        'lowerArmL': (0, 0, -20),
+        'upperArmR': (0, 0, -80),
+        'lowerArmR': (0, 0, -40),
+        'spine': (0, 0, -5),
+      },
+    ),
+    (
+      1.05,
+      {
+        'upperArmL': (0, 0, 85),
+        'lowerArmL': (0, 0, 20),
+        'upperArmR': (0, 0, -95),
+        'lowerArmR': (0, 0, 0),
+        'spine': (0, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (0, 0, 80),
+        'lowerArmL': (0, 0, 40),
+        'upperArmR': (0, 0, -100),
+        'lowerArmR': (0, 0, -20),
+        'spine': (0, 0, 5),
+      },
+    ),
+  ]),
+  Move('fistPump', 'Fist pump', 0.7, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (0, 0, 10),
+        'upperArmR': (-40, 0, -30),
+        'lowerArmR': (-120, 0, 0),
+        'head': (8, 0, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+    (
+      0.15,
+      {
+        'upperArmL': (0, 0, 10),
+        'upperArmR': (-10, 0, -165),
+        'lowerArmR': (-10, 0, 0),
+        'head': (-12, 0, 0),
+        'lift': (0.02, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (0, 0, 10),
+        'upperArmR': (-40, 0, -30),
+        'lowerArmR': (-120, 0, 0),
+        'head': (8, 0, 0),
+        'lift': (-0.03, 0, 0),
+      },
+    ),
+  ]),
+  Move('sway', 'Sway', 2.8, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (10, 0, 12),
+        'upperArmR': (-10, 0, -8),
+        'spine': (0, 0, 8),
+        'head': (0, 0, 6),
+        'lift': (-0.01, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-10, 0, 8),
+        'upperArmR': (10, 0, -12),
+        'spine': (0, 0, -8),
+        'head': (0, 0, -6),
+        'lift': (-0.01, 0, 0),
+      },
+    ),
+    (
+      2.8,
+      {
+        'upperArmL': (10, 0, 12),
+        'upperArmR': (-10, 0, -8),
+        'spine': (0, 0, 8),
+        'head': (0, 0, 6),
+        'lift': (-0.01, 0, 0),
+      },
+    ),
+  ]),
+  Move('stomp', 'Stomp', 1.4, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (-30, 0, 25),
+        'lowerArmL': (-60, 0, 0),
+        'upperArmR': (-30, 0, -25),
+        'lowerArmR': (-60, 0, 0),
+        'upperLegL': (-60, 0, 0),
+        'lowerLegL': (70, 0, 0),
+        'spine': (10, 0, 0),
+      },
+    ),
+    (
+      0.3,
+      {
+        'upperArmL': (-10, 0, 30),
+        'lowerArmL': (-40, 0, 0),
+        'upperArmR': (-10, 0, -30),
+        'lowerArmR': (-40, 0, 0),
+        'lift': (-0.05, 0, 0),
+        'lowerLegL': (15, 0, 0),
+        'lowerLegR': (15, 0, 0),
+        'head': (15, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (-30, 0, 25),
+        'lowerArmL': (-60, 0, 0),
+        'upperArmR': (-30, 0, -25),
+        'lowerArmR': (-60, 0, 0),
+        'upperLegR': (-60, 0, 0),
+        'lowerLegR': (70, 0, 0),
+        'spine': (10, 0, 0),
+      },
+    ),
+    (
+      1.0,
+      {
+        'upperArmL': (-10, 0, 30),
+        'lowerArmL': (-40, 0, 0),
+        'upperArmR': (-10, 0, -30),
+        'lowerArmR': (-40, 0, 0),
+        'lift': (-0.05, 0, 0),
+        'lowerLegL': (15, 0, 0),
+        'lowerLegR': (15, 0, 0),
+        'head': (15, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (-30, 0, 25),
+        'lowerArmL': (-60, 0, 0),
+        'upperArmR': (-30, 0, -25),
+        'lowerArmR': (-60, 0, 0),
+        'upperLegL': (-60, 0, 0),
+        'lowerLegL': (70, 0, 0),
+        'spine': (10, 0, 0),
+      },
+    ),
+  ]),
+  Move('shimmy', 'Shimmy', 0.7, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (-40, 0, 40),
+        'lowerArmL': (-70, 0, 0),
+        'upperArmR': (-40, 0, -40),
+        'lowerArmR': (-70, 0, 0),
+        'chest': (0, 18, 0),
+        'lift': (-0.04, 0, 0),
+        'lowerLegL': (18, 0, 0),
+        'lowerLegR': (18, 0, 0),
+      },
+    ),
+    (
+      0.175,
+      {
+        'upperArmL': (-40, 0, 40),
+        'lowerArmL': (-70, 0, 0),
+        'upperArmR': (-40, 0, -40),
+        'lowerArmR': (-70, 0, 0),
+        'chest': (0, -18, 0),
+        'lift': (-0.05, 0, 0),
+      },
+    ),
+    (
+      0.35,
+      {
+        'upperArmL': (-40, 0, 40),
+        'lowerArmL': (-70, 0, 0),
+        'upperArmR': (-40, 0, -40),
+        'lowerArmR': (-70, 0, 0),
+        'chest': (0, 18, 0),
+        'lift': (-0.04, 0, 0),
+      },
+    ),
+    (
+      0.525,
+      {
+        'upperArmL': (-40, 0, 40),
+        'lowerArmL': (-70, 0, 0),
+        'upperArmR': (-40, 0, -40),
+        'lowerArmR': (-70, 0, 0),
+        'chest': (0, -18, 0),
+        'lift': (-0.05, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (-40, 0, 40),
+        'lowerArmL': (-70, 0, 0),
+        'upperArmR': (-40, 0, -40),
+        'lowerArmR': (-70, 0, 0),
+        'chest': (0, 18, 0),
+        'lift': (-0.04, 0, 0),
+        'lowerLegL': (18, 0, 0),
+        'lowerLegR': (18, 0, 0),
+      },
+    ),
+  ]),
+  Move('lean', 'Lean back', 1.4, [
+    (
+      0,
+      {
+        'upperArmL': (20, 0, 20),
+        'upperArmR': (20, 0, -20),
+        'lowerArmL': (-20, 0, 0),
+        'lowerArmR': (-20, 0, 0),
+        'spine': (-14, 0, 0),
+        'head': (10, 0, 0),
+        'lowerLegL': (20, 0, 0),
+        'lowerLegR': (20, 0, 0),
+        'upperLegL': (-12, 0, 0),
+        'upperLegR': (-12, 0, 0),
+        'lift': (-0.05, 0, 0),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (25, 0, 22),
+        'upperArmR': (25, 0, -22),
+        'lowerArmL': (-15, 0, 0),
+        'lowerArmR': (-15, 0, 0),
+        'spine': (-20, 0, 0),
+        'head': (-5, 0, 0),
+        'lowerLegL': (24, 0, 0),
+        'lowerLegR': (24, 0, 0),
+        'upperLegL': (-14, 0, 0),
+        'upperLegR': (-14, 0, 0),
+        'lift': (-0.06, 0, 0),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (20, 0, 20),
+        'upperArmR': (20, 0, -20),
+        'lowerArmL': (-20, 0, 0),
+        'lowerArmR': (-20, 0, 0),
+        'spine': (-14, 0, 0),
+        'head': (10, 0, 0),
+        'lowerLegL': (20, 0, 0),
+        'lowerLegR': (20, 0, 0),
+        'upperLegL': (-12, 0, 0),
+        'upperLegR': (-12, 0, 0),
+        'lift': (-0.05, 0, 0),
+      },
+    ),
+  ]),
+  Move('clapHigh', 'Clap overhead', 1.4, levelFeet: true, [
+    (
+      0,
+      {
+        'upperArmL': (0, 0, 150),
+        'upperArmR': (0, 0, -150),
+        'lowerArmL': (0, 0, 20),
+        'lowerArmR': (0, 0, -20),
+      },
+    ),
+    (
+      0.6,
+      {
+        'upperArmL': (0, 0, 150),
+        'upperArmR': (0, 0, -150),
+        'lowerArmL': (0, 0, 20),
+        'lowerArmR': (0, 0, -20),
+      },
+    ),
+    (
+      0.7,
+      {
+        'upperArmL': (0, 0, 165),
+        'upperArmR': (0, 0, -165),
+        'lowerArmL': (0, 0, 15),
+        'lowerArmR': (0, 0, -15),
+        'head': (-10, 0, 0),
+      },
+    ),
+    (
+      1.3,
+      {
+        'upperArmL': (0, 0, 150),
+        'upperArmR': (0, 0, -150),
+        'lowerArmL': (0, 0, 20),
+        'lowerArmR': (0, 0, -20),
+      },
+    ),
+    (
+      1.4,
+      {
+        'upperArmL': (0, 0, 165),
+        'upperArmR': (0, 0, -165),
+        'lowerArmL': (0, 0, 15),
+        'lowerArmR': (0, 0, -15),
+        'head': (-10, 0, 0),
+      },
+    ),
+  ]),
+];
+
+/// Every human move: the keyframed ones above and the new ones in
+/// moves_more.dart.
+final moves = <Move>[..._baseMoves, ...moreMoves, ...danceMoves];
+
+/// Moves for a skeleton kind.
+List<Move> movesFor(String rig) => rig == 'human' ? moves : const [];
+
+Move? moveById(String id, [String rig = 'human']) {
+  for (final m in movesFor(rig)) {
+    if (m.id == id) return m;
+  }
+  return null;
+}
+
+/// Builds the clip of [m] for [c] (its joints, rest pose and size).
+AnimationClip buildClip(Move m, Character c) {
+  // 'sit' turns into a body tilt, straight front legs and folded back legs
+  // for this animal's proportions.
+  final tilt = c.span > 0
+      ? math.asin(math.min(0.95, c.clearance / c.span)) * 180 / math.pi
+      : 0.0;
+  Pose expand(Pose k) {
+    final s = k['sit']?.$1;
+    if (s == null || s == 0) return k;
+    final out = Map.of(k);
+    void add(String j, double x) {
+      final e = out[j] ?? (0.0, 0.0, 0.0);
+      out[j] = (e.$1 + x * s, e.$2, e.$3);
+    }
+
+    add('hips', -tilt);
+    add('legFL', tilt);
+    add('legFR', tilt);
+    add('legBL', tilt - 80);
+    add('legBR', tilt - 80);
+    add('shinBL', 150);
+    add('shinBR', 150);
+    add('neck', -tilt * 0.7);
+    add('head', tilt * 0.3);
+    return out;
+  }
+
+  Pose level(Pose k) {
+    if (!m.levelFeet) return k;
+    final out = Map.of(k);
+    for (final side in ['L', 'R']) {
+      final sum = (k['upperLeg$side']?.$1 ?? 0) + (k['lowerLeg$side']?.$1 ?? 0);
+      final f = out['foot$side'] ?? (0.0, 0.0, 0.0);
+      out['foot$side'] = (f.$1 - sum, f.$2, f.$3);
+    }
+    return out;
+  }
+
+  final keys = [for (final k in m.keys) (k.$1, level(expand(k.$2)))];
+  const special = {'lift', 'rise', 'sit', 'slide'};
+  final names = <String>{for (final k in keys) ...k.$2.keys}
+    ..removeAll(special);
+  final hips = c.joints['hips']!;
+  final restHips = Vector3(0, c.hipsY, 0);
+  final size = c.hipsY / c.liftRef;
+  final channels = <Channel>[];
+  final times = Float32List.fromList([for (final k in keys) k.$1]);
+  for (final name in names) {
+    final node = c.joints[name];
+    if (node == null) continue;
+    final rest = c.rest[name] ?? (0.0, 0.0, 0.0);
+    final values = Float32List(keys.length * 4);
+    for (var i = 0; i < keys.length; i++) {
+      final e = keys[i].$2[name] ?? (0.0, 0.0, 0.0);
+      final q = euler(rest.$1 + e.$1, rest.$2 + e.$2, rest.$3 + e.$3);
+      values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+    }
+    channels.add(Channel(node, AnimPath.rotation, times, values));
+  }
+  if (keys.any((k) => k.$2.keys.any(special.contains))) {
+    final values = Float32List(keys.length * 3);
+    for (var i = 0; i < keys.length; i++) {
+      final k = keys[i].$2;
+      final lift =
+          (k['lift']?.$1 ?? 0) * size +
+          (k['rise']?.$1 ?? 0) -
+          (k['sit']?.$1 ?? 0) * c.clearance;
+      final slide = k['slide'];
+      values.setAll(i * 3, [
+        restHips.x + (slide?.$1 ?? 0) * size,
+        restHips.y + lift,
+        restHips.z + (slide?.$2 ?? 0) * size,
+      ]);
+    }
+    channels.add(Channel(hips, AnimPath.translation, times, values));
+  }
+  return AnimationClip(m.id, channels, duration: m.duration, loop: m.loop);
+}
+
+/// Every move for [c].
+Map<String, AnimationClip> clipsFor(Character c) => {
+  for (final m in movesFor(c.rig)) m.id: buildClip(m, c),
+};
+
+/// Puts every joint back to its resting pose.
+void restPose(Character c) {
+  for (final name in c.joints.keys) {
+    final node = c.joints[name];
+    if (node == null) continue;
+    final r = c.rest[name];
+    node.rotation = r == null ? Quaternion.identity() : euler(r.$1, r.$2, r.$3);
+  }
+  c.joints['hips']!.position = Vector3(0, c.hipsY, 0);
+}
