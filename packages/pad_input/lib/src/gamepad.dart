@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
+import 'axes.dart';
 import 'buttons.dart';
 import 'linux.dart';
 import 'windows.dart';
@@ -98,6 +99,10 @@ class GamepadInput {
   /// How many controllers are plugged in.
   int connected = 0;
 
+  /// The right stick and triggers of the pad pushed furthest, as of the
+  /// last read ([PadAxes.zero] while the app is not in front).
+  PadAxes axes = PadAxes.zero;
+
   PadKind _reportedKind = PadKind.xbox;
   int _reportedConnected = 0;
 
@@ -142,6 +147,7 @@ class GamepadInput {
       s.close();
     }
     _open = const [];
+    axes = PadAxes.zero;
     _started = false;
   }
 
@@ -158,6 +164,13 @@ class GamepadInput {
       if (touched != null) kind = touched;
     }
     if (rescan) _countConnected();
+    var pushed = PadAxes.zero;
+    for (final s in _open) {
+      if (s is! PadAxesSource) continue;
+      final a = (s as PadAxesSource).axes();
+      if (a != null && a.amount > pushed.amount) pushed = a;
+    }
+    axes = isActive() ? pushed : PadAxes.zero;
     if (kind != _reportedKind || connected != _reportedConnected) {
       _reportedKind = kind;
       _reportedConnected = connected;

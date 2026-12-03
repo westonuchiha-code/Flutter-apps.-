@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import 'axes.dart';
 import 'buttons.dart';
 import 'gamepad.dart';
 
@@ -20,7 +21,7 @@ typedef _CapsDart = int Function(int index, Pointer<Uint8> caps, int size);
 /// (winmm). Both libraries are looked up when [open] is called, and a
 /// missing one is simply not used, so this loads safely on any Windows
 /// (and does nothing when neither is there).
-class WindowsPadSource implements PadSource {
+class WindowsPadSource implements PadSource, PadAxesSource {
   /// XInput's libraries, newest first: Windows 8+ has 1.4, the DirectX
   /// runtime installs 1.3, and 9.1.0 ships with every Windows since Vista.
   static const xinputLibraries = [
@@ -124,9 +125,19 @@ class WindowsPadSource implements PadSource {
     _caps = null;
   }
 
+  PadAxes? _axes;
+
+  void _noteAxes(PadAxes a) {
+    if (!a.idle && a.amount > (_axes?.amount ?? 0)) _axes = a;
+  }
+
+  @override
+  PadAxes? axes() => _axes;
+
   @override
   PadKind? read(bool rescan, Set<PadButton> pressed) {
     final buffer = _buffer;
+    _axes = null;
     if (buffer == null) return null;
     final xbox = _readXInput(buffer, rescan, pressed);
     return _readJoysticks(buffer, rescan, pressed) ?? xbox;
@@ -174,6 +185,14 @@ class WindowsPadSource implements PadSource {
         _xinputStickThreshold,
       );
       if (stick != null) pressed.add(stick);
+      _noteAxes(
+        PadAxes(
+          rx: PadAxes.stick(pad.getInt16(12, Endian.little), 32767),
+          ry: PadAxes.stick(pad.getInt16(14, Endian.little), 32767),
+          lt: PadAxes.trigger(pad.getUint8(6), 255),
+          rt: PadAxes.trigger(pad.getUint8(7), 255),
+        ),
+      );
       if (pressed.length > before) touched = PadKind.xbox;
     }
     return touched;
@@ -207,6 +226,16 @@ class WindowsPadSource implements PadSource {
         x: info.getUint32(8, Endian.little),
         y: info.getUint32(12, Endian.little),
       );
+      // A PlayStation pad's right stick is the Z and R axes (its triggers
+      // are buttons here); other makers' pads vary too much to trust.
+      if (maker == _sony) {
+        _noteAxes(
+          joystickAxes(
+            z: info.getUint32(16, Endian.little),
+            r: info.getUint32(20, Endian.little),
+          ),
+        );
+      }
       if (mine.isEmpty) continue;
       // A PlayStation pad wins even if a wrapper also presents it as an Xbox one.
       touched = maker == _sony ? PadKind.playstation : PadKind.xbox;
@@ -246,6 +275,13 @@ class WindowsPadSource implements PadSource {
     }
     return mine;
   }
+
+  /// A joystick's right stick from its raw Z and R axes (0..65535, up at
+  /// the low end).
+  static PadAxes joystickAxes({required int z, required int r}) => PadAxes(
+    rx: PadAxes.stick(z - _joyCentre, _joyCentre),
+    ry: PadAxes.stick(_joyCentre - r, _joyCentre),
+  );
 
   /// The USB vendor id of joystick [index], or 0 if it can't be read.
   int _makerOf(int index) {

@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import '../pad_core.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
 import 'ride_controller.dart';
@@ -17,14 +18,11 @@ import 'ride_render.dart';
 /// to the shot each page wants (the underside for the graphic, a truck
 /// close up), while drag, pinch, scroll and the shoulder buttons move it
 /// freely.
-class RideCam {
+class RideCam extends OrbitCam {
   double yaw = 0.7, pitch = -0.5, dist = 2.4;
   final at = Vector3.zero();
   double _gYaw = 0.7, _gPitch = -0.5, _gDist = 2.4;
   Vector3 _gAt = Vector3.zero();
-
-  /// Radians a second to keep turning (held shoulder triggers).
-  double spin = 0;
 
   /// The shot asked for.
   String shot = 'full';
@@ -86,8 +84,16 @@ class RideCam {
   }
 
   /// Back to the shot asked for.
+  @override
   void reset() => go(shot);
 
+  @override
+  void nudge(double yaw, double pitch) {
+    _gYaw += yaw;
+    _gPitch = (_gPitch + pitch).clamp(-1.55, 1.55);
+  }
+
+  @override
   void drag(double dx, double dy) {
     _gYaw -= dx * 0.01;
     _gPitch = (_gPitch - dy * 0.006).clamp(-1.55, 1.55);
@@ -105,12 +111,15 @@ class RideCam {
     at.setFrom(_gAt);
   }
 
+  @override
   void zoom(double factor) {
     _gDist = (_gDist / factor).clamp(_length * 0.07 / _k, _length * 1.6 / _k);
   }
 
   void update(double dt) {
     _gYaw += spin * dt;
+    _gPitch = (_gPitch + tilt * dt).clamp(-1.55, 1.55);
+    if (zoomRate != 0) zoom(math.exp(zoomRate * dt));
     final a = 1 - math.exp(-dt * 6);
     yaw += (_gYaw - yaw) * a;
     pitch += (_gPitch - pitch) * a;

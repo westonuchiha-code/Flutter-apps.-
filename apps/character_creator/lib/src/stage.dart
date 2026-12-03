@@ -10,18 +10,16 @@ import 'package:material_ui/material_ui.dart';
 import 'controller.dart';
 import 'moves/moves.dart';
 import 'moves/rig.dart';
+import 'pad_core.dart';
 import 'render.dart';
 import 'theme.dart';
 
 /// The preview's camera: it orbits the character and glides to the shot
 /// each part of the creator wants (eyes close up, feet from low down),
 /// while drag, pinch, scroll and the shoulder buttons move it freely.
-class StageCam {
+class StageCam extends OrbitCam {
   double yaw = 0.38, pitch = -0.06, dist = 4.2, y = 0.85;
   double _gYaw = 0.38, _gPitch = -0.06, _gDist = 4.2, _gY = 0.85;
-
-  /// Radians a second to keep turning (held shoulder triggers).
-  double spin = 0;
 
   /// The shot asked for, and whether it slowly swings round to show the
   /// back (hair).
@@ -31,6 +29,18 @@ class StageCam {
   double _t = 0, _orbitBase = 0;
 
   static const fov = 30.0;
+
+  /// A small preview (the Retroid's): face shots come in closer, so a
+  /// nose or mouth can be told apart.
+  bool _small = false;
+
+  /// Told the preview's size as it is laid out.
+  void view(Size size) {
+    final small = size.shortestSide < 260;
+    if (small == _small) return;
+    _small = small;
+    go(shot, orbit: orbit, keepYaw: true);
+  }
 
   /// How much more the big preview shows round a shot than a thumbnail.
   static const spanScale = 1.2;
@@ -59,12 +69,14 @@ class StageCam {
     final s = _spec;
     if (s == null) return;
     final sh = shotOf(s, f);
-    _gY = sh.y;
-    _gDist = sh.span * spanScale / 2 / _k;
+    final close = _small && f == Framing.face;
+    _gY = close ? sh.y - s.head.height * 0.07 : sh.y;
+    _gDist = sh.span * (close ? 0.7 : 1) * spanScale / 2 / _k;
     _gPitch = sh.pitch;
     if (!keepYaw) {
       // The nearest way round to the shot's turn.
-      var target = sh.yaw;
+      // (Close up in a narrow preview: nearly face on, so it stays in.)
+      var target = close ? 0.1 : sh.yaw;
       while (target - _gYaw > math.pi) {
         target -= 2 * math.pi;
       }
@@ -78,8 +90,17 @@ class StageCam {
   }
 
   /// Back to the shot asked for.
+  @override
   void reset() => go(shot, orbit: orbit);
 
+  @override
+  void nudge(double yaw, double pitch) {
+    orbit = false;
+    _gYaw += yaw;
+    _gPitch = (_gPitch + pitch).clamp(-0.7, 0.4);
+  }
+
+  @override
   void drag(double dx, double dy) {
     orbit = false;
     _gYaw -= dx * 0.01;
@@ -95,6 +116,7 @@ class StageCam {
     y = _gY;
   }
 
+  @override
   void zoom(double factor) {
     final s = _spec;
     final head = s?.head.height ?? 0.26, h = s?.height ?? 1.7;
@@ -107,8 +129,11 @@ class StageCam {
       // Round to the back and home again, slowly.
       _gYaw = _orbitBase + math.sin(_t * 0.55) * 2.0;
     }
+    if (spin != 0 || tilt != 0) orbit = false;
     _gYaw += spin * dt;
     _orbitBase += spin * dt;
+    _gPitch = (_gPitch + tilt * dt).clamp(-0.7, 0.4);
+    if (zoomRate != 0) zoom(math.exp(zoomRate * dt));
     final a = 1 - math.exp(-dt * 6);
     yaw += (_gYaw - yaw) * a;
     pitch += (_gPitch - pitch) * a;
@@ -348,6 +373,8 @@ class CharacterStageState extends State<CharacterStage>
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);
     _last = now;
     _time += dt;
+    final size = context.size;
+    if (size != null) widget.cam.view(size);
     widget.cam.update(dt);
     final c = _char;
     if (c != null) {

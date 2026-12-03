@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 
+import 'axes.dart';
 import 'buttons.dart';
 import 'gamepad.dart';
 
@@ -67,6 +68,11 @@ class PadInput extends ChangeNotifier {
 
   /// The kind of controller plugged in or last touched.
   PadKind get kind => _pad?.kind ?? PadKind.xbox;
+
+  /// The right stick and triggers as amounts, as of the last read (every
+  /// [GamepadInput.tick]); [PadAxes.zero] on Android, where the app reads
+  /// them itself.
+  PadAxes get axes => _pad?.axes ?? PadAxes.zero;
 
   /// A controller is plugged in.
   bool get hasPad => connected > 0;
