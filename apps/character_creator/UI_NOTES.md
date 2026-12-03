@@ -34,3 +34,26 @@ to take from them for the Character Creator:
   controller-only actions; portrait and landscape, and the Retroid
   (~450×390 dp). When a pad is in use, show pad hints; when touch is used,
   hide them.
+
+## More references (owner, 2026-12-03, set 2)
+- **Counted rows** (`15/23` per option, ◀ ▶ arrows): every pad-driven row shows
+  its position and total, and Left/Right steps through it right on the row.
+  Fastest way to browse on a controller. Plain sliders for skin tone and
+  proportions.
+- **Icon tabs at the top, switched with L/R**, plus a scrolling grid of
+  thumbnails that show *your own* character's head with each option, and a
+  scroll bar with arrows.
+- **Two-level face picker**: a grid of whole-face presets above a row of
+  part-type tiles (eye shapes etc.), with a scroll bar. Left side: big category
+  buttons (Presets / Body / Face / Hair) and a camera legend
+  (zoom / rotate / move up-down).
+- **Colour grid + "copy colours across the whole body"**; per-part rows with
+  ◀ ▶ variant pickers and a Reset button each; Random and Reset All at
+  the bottom; rotate arrows by the model.
+- **Simple stat-style list** (NAME / FACE TYPE20 / HAIR TYPE09 / HAIR COLOR
+  R255 G078 B085 / DECIDE) with a help line at the bottom describing the
+  highlighted row. Show RGB numbers as an option for exact colours.
+- **Vertical icon strip of facial features** (head, eyes, nose, ears,
+  mouth) beside the character, with ◀ ▶ per feature and the current
+  feature named at the top; the camera zooms to the face while editing it.
+- Every screen keeps a **button legend** along the bottom.
