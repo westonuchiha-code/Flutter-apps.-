@@ -3569,3 +3569,171 @@ void buildSpikyLongHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     );
   }
 }
+
+/// Shaggy layers under heavy bangs: thick layers to the shoulders, each
+/// one ending in loose points, and a deep heavy fringe over the brows.
+void buildShaggyLayersHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.56, 0.68, 0.8, 0.82, 0.8, 0.68, 0.56, 0.52, 0.5],
+    0.07 * hh,
+    topY: 1.14,
+    shoulder: 0.86,
+    shoulderY: 1.04,
+  );
+  // Two layers: a short one to the jaw, a longer one under it.
+  h.curtain(
+    -4.0,
+    4.0,
+    5,
+    [0.5, 0.1, -0.34],
+    [0.06 * hh, 0.1 * hh, 0.09 * hh],
+    hem: (a) => -0.34 + 0.1 * math.sin(a * 2.6),
+    zig: 0.14,
+    ridge: 0.04,
+  );
+  h.curtain(
+    -4.3,
+    4.3,
+    5,
+    [0.7, 0.44, 0.22],
+    [0.07 * hh, 0.15 * hh, 0.17 * hh],
+    hem: (a) => 0.22 + 0.06 * math.sin(a * 3.1 + 1),
+    zig: 0.12,
+    ridge: 0.05,
+    u: 3,
+  );
+  // The fringe: thick, down to the lashes, its ends ragged.
+  for (final (i, (x, y, w)) in const [
+    (-0.44, 0.52, 0.24),
+    (-0.27, 0.5, 0.24),
+    (-0.09, 0.47, 0.24),
+    (0.09, 0.5, 0.24),
+    (0.27, 0.46, 0.24),
+    (0.44, 0.52, 0.24),
+  ].indexed) {
+    h.leaf(
+      Vector3(x * 0.55, 1.09, 0.2),
+      Vector3(x, y, 0.58 - x.abs() * 0.36),
+      w,
+      rootW: 0.9,
+      bow: 0.07,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+}
+
+/// A messy wavy bob with long side locks: a tousled bob to the jaw, and
+/// one long wavy lock left hanging in front of each shoulder.
+void buildWavyBobLocksHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.56, 0.7, 0.82, 0.86, 0.82, 0.7, 0.56, 0.52, 0.5],
+    0.065 * hh,
+    topY: 1.12,
+    shoulder: 0.86,
+    shoulderY: 1.03,
+  );
+  h.curtain(
+    -3.9,
+    3.9,
+    5,
+    [0.62, 0.4, 0.16],
+    [0.065 * hh, 0.15 * hh, 0.1 * hh],
+    hem: (a) => 0.16 + 0.07 * math.sin(a * 2.9),
+    zig: 0.1,
+    ridge: 0.05,
+    wave: 0.08,
+  );
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    // The side lock: a wavy tail from the temple to the chest.
+    h.tail(
+      [
+        Vector3(side * 0.46, 0.8, 0.14),
+        Vector3(side * 0.58, 0.46, 0.24),
+        Vector3(side * 0.46, 0.12, 0.3),
+        Vector3(side * 0.6, -0.2, 0.3),
+        Vector3(side * 0.5, -0.6, 0.3),
+      ],
+      [0.08, 0.11, 0.1, 0.1, 0.02],
+      sides: 3,
+    );
+    // A stray tuft off the top.
+    h.spike(
+      Vector3(side * 0.2, 1.04, -0.06),
+      Vector3(side * (0.36 + 0.1 * i), 1.17 - 0.03 * i, -0.02 - 0.16 * i),
+      0.09,
+      sides: 3,
+      flat: 0.6,
+      u: 0.2 + 0.4 * i,
+    );
+  }
+  // A tousled fringe, parted off-centre.
+  for (final (i, (rx, x, y, w)) in const [
+    (0.1, -0.42, 0.64, 0.26),
+    (0.1, -0.18, 0.58, 0.28),
+    (0.1, 0.04, 0.7, 0.2),
+    (0.1, 0.26, 0.6, 0.24),
+    (0.1, 0.44, 0.66, 0.2),
+  ].indexed) {
+    h.leaf(
+      Vector3(rx, 1.07, 0.18),
+      Vector3(x, y, 0.56 - x.abs() * 0.34),
+      w,
+      bow: 0.07,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+}
+
+/// A soft side part: a boy's short cut, neat round the ears, the top
+/// combed over from a low parting into a full soft fringe.
+void buildSoftSidePartHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.4, 0.42, 0.5, 0.62, 0.78, 0.86, 0.88, 0.86, 0.78, 0.62, 0.5, 0.42],
+    0.05 * hh,
+    topY: 1.11,
+    shoulder: 0.9,
+    shoulderY: 1.02,
+    topShift: Vector3(0.05 * hh, 0, 0),
+  );
+  // The comb-over: broad soft locks from the parting across the brow.
+  for (final (i, (x, y, z, w)) in const [
+    (-0.44, 0.74, 0.38, 0.2),
+    (-0.14, 0.72, 0.56, 0.32),
+    (0.12, 0.66, 0.56, 0.34),
+    (0.36, 0.6, 0.46, 0.32),
+    (0.52, 0.56, 0.28, 0.26),
+  ].indexed) {
+    h.leaf(
+      Vector3(-0.26, 1.07, 0.16),
+      Vector3(x, y, z),
+      w,
+      rootW: 0.8,
+      bow: 0.08,
+      ridge: 0.06,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+  // Soft ends over each ear and a few at the nape.
+  for (final (k, (bx, by, bz, tx, ty, tz)) in const [
+    (0.46, 0.74, 0.0, 0.56, 0.5, 0.08),
+    (-0.46, 0.74, 0.0, -0.56, 0.52, 0.08),
+    (-0.2, 0.52, -0.42, -0.24, 0.34, -0.5),
+    (0.0, 0.5, -0.46, 0.0, 0.3, -0.54),
+    (0.2, 0.52, -0.42, 0.24, 0.34, -0.5),
+  ].indexed) {
+    h.spike(
+      Vector3(bx, by, bz),
+      Vector3(tx, ty, tz),
+      0.14,
+      sides: 3,
+      flat: 0.5,
+      u: 0.1 + 0.12 * k,
+    );
+  }
+}

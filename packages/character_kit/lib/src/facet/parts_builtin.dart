@@ -1219,6 +1219,84 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'shaggyLayers',
+    label: 'Shaggy layers, heavy bangs',
+    build: buildShaggyLayersHair,
+    hairline: 0.78,
+    fringeShadow: 0.5,
+    sideHair: 0.3,
+    colorways: [
+      Colorway('Burnt orange', {
+        ColorChannel.hair: 0xFFD8501C,
+        ColorChannel.hairLight: 0xFFFFC870,
+      }),
+      Colorway('Blueberry', {
+        ColorChannel.hair: 0xFF3C3CB8,
+        ColorChannel.hairLight: 0xFFA0B4FF,
+      }),
+      Colorway('Pistachio', {
+        ColorChannel.hair: 0xFF8CC85C,
+        ColorChannel.hairLight: 0xFFF0FFC0,
+      }),
+      Colorway('Wine, pink shine', {
+        ColorChannel.hair: 0xFF6C1438,
+        ColorChannel.hairLight: 0xFFFF7CA8,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'wavyBobLocks',
+    label: 'Messy wavy bob, long side locks',
+    build: buildWavyBobLocksHair,
+    hairline: 0.8,
+    fringeShadow: 0.62,
+    sideHair: 0.3,
+    colorways: [
+      Colorway('Peach', {
+        ColorChannel.hair: 0xFFFF9C7C,
+        ColorChannel.hairLight: 0xFFFFE8D0,
+      }),
+      Colorway('Turquoise', {
+        ColorChannel.hair: 0xFF18B0C0,
+        ColorChannel.hairLight: 0xFFC0FFF8,
+      }),
+      Colorway('Grape', {
+        ColorChannel.hair: 0xFF7C2CA8,
+        ColorChannel.hairLight: 0xFFE0A0FF,
+      }),
+      Colorway('Sand, lime shine', {
+        ColorChannel.hair: 0xFFD0B070,
+        ColorChannel.hairLight: 0xFFE8FF8C,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'softSidePart',
+    label: 'Soft side part',
+    build: buildSoftSidePartHair,
+    hairline: 0.84,
+    fringeShadow: 0.68,
+    sideHair: 0.6,
+    colorways: [
+      Colorway('Denim blue', {
+        ColorChannel.hair: 0xFF3C6CB0,
+        ColorChannel.hairLight: 0xFFA8D8FF,
+      }),
+      Colorway('Paprika', {
+        ColorChannel.hair: 0xFFD0381C,
+        ColorChannel.hairLight: 0xFFFFA860,
+      }),
+      Colorway('Fern', {
+        ColorChannel.hair: 0xFF3C9C4C,
+        ColorChannel.hairLight: 0xFFC8F890,
+      }),
+      Colorway('Charcoal, lilac shine', {
+        ColorChannel.hair: 0xFF2C2834,
+        ColorChannel.hairLight: 0xFFB89CFF,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',
