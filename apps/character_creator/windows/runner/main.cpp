@@ -22,7 +22,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // 3.4x). The creator draws hundreds of textured triangles a frame and
   // renders thumbnails off screen; under Impeller its window froze or
   // closed on the owner's PC while switching outfits and textures.
-  project.set_impeller_switch(flutter::DartProject::ImpellerSwitch::Disabled);
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
