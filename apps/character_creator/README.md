@@ -28,6 +28,17 @@ apps, and later for the music video maker.
   the Height slider really makes the character taller or shorter in the
   picture; slider changes don't move the camera. While the Height row has
   the cursor a ruler stands beside the character (`1.56 m · 5'1"`).
+- **Triangle budget in the pickers:** every part that fits the body is
+  offered. One that would go over the budget with the rest of the outfit is
+  greyed out with a plain note ("Too bulky with this jacket", `blockedNote`
+  in `catalog.dart`); left/right step over it, so a row never gets stuck,
+  and A on it in the grid does nothing. Randomise retries until the design
+  can be built (`shuffle`). `test/picker_test.dart` checks the counts, the
+  round trip back to the original piece, and 500 randomise tries per kind.
+  Parts most often over budget with random characters: big hats
+  (`hat_slime`, `hat_squid`, `hat_drinking`, `hat_ufo`, `hat_cooking_pot`,
+  `hat_horns_ram`) and layered necklaces (`neck_fine_five`,
+  `neck_layered_trio`).
 - **Preview:** each page moves the camera where it makes sense (eyes close up,
   the face at 3/4, the hair swinging round to show the back, the torso, the
   legs, the feet from low down). Drag to turn, pinch or scroll to zoom, right

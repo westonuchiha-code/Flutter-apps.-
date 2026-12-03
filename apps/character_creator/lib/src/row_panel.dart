@@ -306,6 +306,12 @@ class PanelNav extends ChangeNotifier {
     switch (r) {
       case ChoiceRow():
         if (i < 0 || i >= r.choices.length) return;
+        if (r.choices[i].note != null) {
+          // (Greyed out: its note says why; the grid stays.)
+          _play(Blip.error);
+          _changed();
+          return;
+        }
         r.choices[i].pick();
         _play(Blip.select);
         if (r.kind != ChoiceKind.many) {
@@ -1381,14 +1387,19 @@ class _ChoiceTile extends StatelessWidget {
         ? Cc.orange
         : Cc.line;
     final small = width < 110;
+    final note = choice.note;
     final label = Text(
-      choice.label,
+      note == null ? choice.label : '${choice.label}\n$note',
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
       style: Cc.label(
         small ? 12 : 14,
-        color: sel ? Cc.ink : Cc.text,
+        color: sel
+            ? Cc.ink
+            : note != null
+            ? Cc.dim
+            : Cc.text,
       ).copyWith(height: 1.05),
     );
     final tile = SizedBox(
@@ -1424,7 +1435,10 @@ class _ChoiceTile extends StatelessWidget {
                     AspectRatio(
                       aspectRatio: 1,
                       child: ClipRect(
-                        child: choice.picture?.call() ?? _nameArt(choice),
+                        child: Opacity(
+                          opacity: note == null ? 1 : 0.35,
+                          child: choice.picture?.call() ?? _nameArt(choice),
+                        ),
                       ),
                     ),
                     Container(
@@ -1463,7 +1477,7 @@ class _ChoiceTile extends StatelessWidget {
         ),
       ),
     );
-    final tip = choice.tip;
+    final tip = note ?? choice.tip;
     return tip == null ? tile : Tooltip(message: tip, child: tile);
   }
 

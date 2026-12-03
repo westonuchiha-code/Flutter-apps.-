@@ -63,6 +63,7 @@ class Choice {
     this.picture,
     this.swatch,
     this.tip,
+    this.blocked,
   });
   final String label;
 
@@ -82,6 +83,13 @@ class Choice {
   /// A colour to show beside its name (a jewel's metal).
   final int? swatch;
   final String? tip;
+
+  /// Why it cannot be chosen with the rest of the design as it is ("Too
+  /// bulky with this jacket"), or null when it can.
+  final String? Function()? blocked;
+
+  /// [blocked]'s note (null: it can be chosen).
+  String? get note => blocked?.call();
 }
 
 /// What choosing does in a [ChoiceRow].
@@ -163,8 +171,18 @@ class ChoiceRow extends PageRow {
     if (!steps) return false;
     final n = choices.length;
     final i = at;
-    final next = i < 0 ? (dir > 0 ? 0 : n - 1) : ((i + dir) % n + n) % n;
-    if (next == i) return false;
+    // (Choices that cannot be worn with the rest are stepped over, so one
+    // never stops the row.)
+    var next = i;
+    for (var k = 1; k <= n; k++) {
+      final j = i < 0 ? (dir > 0 ? k - 1 : n - k) : ((i + dir * k) % n + n) % n;
+      if (j == i) break;
+      if (choices[j].note == null) {
+        next = j;
+        break;
+      }
+    }
+    if (next == i || next < 0) return false;
     choices[next].pick();
     return true;
   }
