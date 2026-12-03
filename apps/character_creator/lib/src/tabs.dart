@@ -703,6 +703,7 @@ List<PageRow> _socks(TabCtx ctx) {
       channelRow(
         ctx,
         ColorChannel.sock,
+        label: 'Colour',
         allowNone: true,
         scope:
             (FacetParts.find(PartSlot.socks, d.socks) as SockPart?)?.paint ==

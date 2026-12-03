@@ -1178,12 +1178,29 @@ class _ValueBox extends StatelessWidget {
     final r = row;
     final size = compact ? 15.0 : 18.0;
     final ink = cursor ? Cc.text : const Color(0xFFD8D6FF);
-    Widget text(String s) => Text(
-      s,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: Cc.head(size, color: ink),
+    // A value too long for one line ("Cropped track jacket" on a
+    // Retroid) goes on two in a smaller size rather than losing its end.
+    Widget text(String s) => LayoutBuilder(
+      builder: (context, box) {
+        final style = Cc.head(size, color: ink);
+        final fits =
+            !box.hasBoundedWidth ||
+            !(TextPainter(
+              text: TextSpan(text: s, style: style),
+              maxLines: 1,
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout(maxWidth: box.maxWidth)).didExceedMaxLines;
+        return Text(
+          s,
+          maxLines: fits ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: fits
+              ? style
+              : Cc.head(size * 0.74, color: ink).copyWith(height: 1.05),
+        );
+      },
     );
     Widget? sub;
     late Widget main;
