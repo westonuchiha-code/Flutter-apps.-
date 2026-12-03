@@ -4,6 +4,12 @@
 /// (apps/character_creator uses these: its subject.dart exports them.)
 library;
 
+import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
+
+/// The option of a slot that means "my own painting" (a deck graphic),
+/// and where a skateboard's is kept in [ItemDesign.art].
+const ownArt = 'own', deckArt = 'deck';
+
 /// A decal or sticker placed on an item: a print ([art]) on a [part] (one
 /// of the ride type's decal surfaces), where ([u], [v], 0..1 across the
 /// surface: u left to right and v nose to tail, seen facing the surface
@@ -76,6 +82,7 @@ class ItemDesign {
     this.colors = const {},
     this.decals = const [],
     this.addOns = const {},
+    this.art = const {},
   });
 
   static const kind = 'ride';
@@ -89,6 +96,11 @@ class ItemDesign {
   final List<ItemDecal> decals;
   final Map<String, List<String>> addOns;
 
+  /// Pictures painted for this ride, by what wears them (a skateboard's
+  /// 'deck': its own graphic). They travel inside the design, so a saved
+  /// ride needs nothing else to look the same anywhere.
+  final Map<String, PaintedArt> art;
+
   ItemDesign copyWith({
     String? type,
     String? name,
@@ -98,6 +110,7 @@ class ItemDesign {
     Map<String, int>? colors,
     List<ItemDecal>? decals,
     Map<String, List<String>>? addOns,
+    Map<String, PaintedArt>? art,
   }) => ItemDesign(
     type: type ?? this.type,
     name: name ?? this.name,
@@ -107,6 +120,7 @@ class ItemDesign {
     colors: colors ?? this.colors,
     decals: decals ?? this.decals,
     addOns: addOns ?? this.addOns,
+    art: art ?? this.art,
   );
 
   Map<String, Object?> toJson() => {
@@ -120,6 +134,8 @@ class ItemDesign {
     'colors': colors,
     if (decals.isNotEmpty) 'decals': [for (final d in decals) d.toJson()],
     if (addOns.isNotEmpty) 'addOns': addOns,
+    if (art.isNotEmpty)
+      'art': {for (final e in art.entries) e.key: e.value.toJson()},
   };
 
   factory ItemDesign.fromJson(Object? j) {
@@ -157,6 +173,11 @@ class ItemDesign {
                 for (final x in e.value as List)
                   if (x is String) x,
               ],
+      },
+      art: {
+        if (j['art'] case final Map m)
+          for (final e in m.entries)
+            if (e.key is String) e.key as String: ?PaintedArt.fromJson(e.value),
       },
     );
   }

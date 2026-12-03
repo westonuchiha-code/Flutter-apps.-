@@ -233,9 +233,11 @@ void main() {
     }
 
     test('every graphic paints the underside in each bold colourway', () {
-      expect(graphic.options.length, 21);
+      // (None, the 20 of ours, and "paint your own".)
+      expect(graphic.options.length, 22);
       final seen = <String>{};
       for (final o in graphic.options.skip(1)) {
+        if (o.id == ownArt) continue;
         expect(o.colorways.length, greaterThanOrEqualTo(3), reason: o.id);
         for (final way in o.colorways) {
           expect(

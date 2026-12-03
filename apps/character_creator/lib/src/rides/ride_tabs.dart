@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import '../paint/paint_deck.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'ride_controller.dart';
@@ -436,6 +437,7 @@ Widget _graphic(RideCtx ctx) {
   return _page([
     const SectionTitle('Deck graphic'),
     _slot(ctx, _part, 'graphic', shot: 'underside'),
+    if (slot.valueIn(d) == ownArt) PaintDeckButton(ctx),
     if (ways.isNotEmpty) ...[
       const SubLabel('Colourways'),
       ColorwayChips(

@@ -9,6 +9,7 @@ export 'src/color.dart';
 export 'src/draw.dart';
 export 'src/export.dart';
 export 'src/paint_art.dart';
+export 'src/painted_art.dart';
 export 'src/palette.dart';
 export 'src/quantize.dart';
 export 'src/sprite.dart';

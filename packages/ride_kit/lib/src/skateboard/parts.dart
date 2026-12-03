@@ -103,6 +103,11 @@ final skateboardType = RideType(
               }),
           ],
         ),
+      const RideOption(
+        ownArt,
+        'Paint your own',
+        note: 'Your own painting, 40 by 128, on the deck\'s colour.',
+      ),
     ], area: 'graphic'),
     const RideSlot(
       RideSlotKind.style,

@@ -297,6 +297,7 @@ abstract final class RideKit {
           if (s.kind == RideSlotKind.addOn && s.addOnsIn(d).isNotEmpty)
             s.id: s.addOnsIn(d).toSet().toList(),
       },
+      art: d.art,
     );
   }
 
@@ -321,7 +322,12 @@ abstract final class RideKit {
           },
         );
       } else {
-        out = s.setIn(out, s.options[r.nextInt(s.options.length)].id);
+        // (Never "paint your own": that is the owner's to pick.)
+        final pool = [
+          for (final o in s.options)
+            if (o.id != ownArt) o,
+        ];
+        out = s.setIn(out, pool[r.nextInt(pool.length)].id);
       }
     }
     final colors = {...out.colors};

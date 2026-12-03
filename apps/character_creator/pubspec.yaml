@@ -45,6 +45,8 @@ dependencies:
     path: ../../packages/ride_kit
   pad_input:
     path: ../../packages/pad_input
+  pixel_kit:
+    path: ../../packages/pixel_kit
   path: ^1.9.1
   chip_synth:
     path: ../../packages/chip_synth

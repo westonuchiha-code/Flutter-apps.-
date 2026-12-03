@@ -14,6 +14,8 @@ import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/pad_core.dart';
+import 'package:character_creator/src/paint/paint_editor.dart';
+import 'package:character_creator/src/paint/paint_page.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/sfx.dart';
@@ -23,6 +25,37 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
+
+/// A deck painted with several of the tools, as a hand would.
+void _demoPainting(PaintEditor e) {
+  void drag(PaintTool t, int c, List<(int, int)> pts, {int size = 1}) {
+    e
+      ..tool = t
+      ..setColor(c)
+      ..size = size
+      ..strokeStart(pts.first.$1, pts.first.$2);
+    for (final (x, y) in pts.skip(1)) {
+      e.strokeMove(x, y);
+    }
+    e.strokeEnd();
+  }
+
+  e.tool = PaintTool.wash;
+  e
+    ..setColor(0xFF2B6CFF)
+    ..tool = PaintTool.wash
+    ..fillAll();
+  e.mirror = true;
+  drag(PaintTool.brush, 0xFFFF4FA3, [(6, 24), (12, 40), (8, 60), (14, 84)]);
+  drag(PaintTool.pencil, 0xFFFFC23A, [(20, 44), (12, 58), (20, 72)], size: 2);
+  e.mirror = false;
+  drag(PaintTool.line, 0xFFF2F0FF, [(8, 100), (32, 100)], size: 2);
+  drag(PaintTool.stamp, 0xFFF7F06A, [(20, 58)]);
+  drag(PaintTool.spray, 0xFF3CE6FF, [(20, 90)]);
+  drag(PaintTool.crayon, 0xFF7BE05A, [(10, 108), (30, 112), (14, 116)]);
+  e.tool = PaintTool.pencil;
+  e.setColor(0xFFFF4FA3);
+}
 
 const out = String.fromEnvironment('OUT', defaultValue: '.');
 const only = String.fromEnvironment('ONLY');
@@ -136,6 +169,16 @@ void main() {
     ('phone_hair', phone, 3, 0),
     ('phone_eyes', phone, 2, 1),
     ('phone_top', phone, 4, 0),
+    // The Paint page on the deck: '_painted' is back on the Graphic page
+    // with the painting used, '_painttools' the tools sheet.
+    ('desk_ride_paint', desk, 2, 0),
+    ('desk_pad_ride_paint', desk, 2, 0),
+    ('desk_ride_painted', desk, 2, 0),
+    ('desk_pad_ride_painttools', desk, 2, 0),
+    ('retroid_ride_paint', retroid, 2, 0),
+    ('retroid_ride_painttools', retroid, 2, 0),
+    ('phone_ride_paint', phone, 2, 0),
+    ('phone_ride_painted', phone, 2, 0),
     ('desk_ride_start', desk, 0, 0),
     ('desk_ride_shape', desk, 1, 0),
     ('desk_ride_material', desk, 1, 1),
@@ -309,6 +352,42 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 12)),
           );
           await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      if (page.startsWith('paint')) {
+        Future<void> wait(int n) async {
+          for (var i = 0; i < n; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 12)),
+            );
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+        }
+
+        final own = find.text('Paint your own').first;
+        await tester.ensureVisible(own);
+        await tester.pump();
+        await tester.tap(own, warnIfMissed: false);
+        await wait(200);
+        final open = find.byKey(const Key('paintDeck'));
+        await tester.ensureVisible(open);
+        await tester.pump();
+        await tester.tap(open);
+        await wait(60);
+        final st = tester.state<PaintPageState>(find.byType(PaintPage));
+        _demoPainting(st.e);
+        if (name.contains('_pad_')) {
+          st.onPad(PadButton.down);
+          st.onPad(PadButton.right);
+        }
+        await wait(400);
+        if (page == 'painttools') {
+          st.e.tool = PaintTool.brush;
+          st.openTools();
+          await wait(40);
+        } else if (page == 'painted') {
+          await tester.tap(find.byKey(const Key('paintUse')));
+          await wait(500);
         }
       }
       final b = tester.renderObject<RenderRepaintBoundary>(
