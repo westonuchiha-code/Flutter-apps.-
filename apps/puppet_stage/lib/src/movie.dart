@@ -167,7 +167,7 @@ class Actor {
     this.mood,
     this.moodAmount = 1,
     List<Action>? actions,
-  }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36),
+  }) : id = id ?? _newActorId(),
        look =
            look ??
            (prop != null
@@ -897,3 +897,17 @@ Pose poseOf(Character c) {
   const k = 180 / math.pi;
   return (x * k, y * k, z * k);
 }
+
+/// A new actor id: the time plus a counter, so two actors made in the same
+/// clock tick (Windows' clock is coarse) never share one.
+String _newActorId() {
+  final now = DateTime.now().microsecondsSinceEpoch;
+  if (now <= _lastActorTime) {
+    _lastActorTime++;
+  } else {
+    _lastActorTime = now;
+  }
+  return _lastActorTime.toRadixString(36);
+}
+
+int _lastActorTime = 0;
