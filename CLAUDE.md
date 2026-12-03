@@ -187,6 +187,9 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,
   Lo-Fi Video Maker...), not outside generators or converters.
 
+- **Art tasks wait for Fable** (owner's call): new art (clothes, faces, hair,
+  accessories, models) is done with Fable when it's available; other models
+  stick to bugs, controller/UI, tests and tooling.
 - **No AI stamps** (owner's rule): no "Co-Authored-By: Claude" / "Claude-Session"
   lines in commits, and no Claude or AI mentions in code, comments, docs or
   generated files unless truly necessary. Remove such stamps when you come
