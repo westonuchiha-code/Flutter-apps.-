@@ -211,9 +211,11 @@ ColourRow colourRow(
   String? id,
   String? help,
   List<int> others = const [],
+  int? noneShows,
 }) => ColourRow(
   label,
   value: value,
+  noneShows: noneShows,
   palette: palette,
   allowNone: allowNone,
   noneLabel: noneLabel,
@@ -237,8 +239,19 @@ ColourRow channelRow(
 }) => colourRow(
   ctx,
   label ?? channelLabel(ch),
-  scope == null ? ctx.d.colors[ch] : ctx.d.colorsIn(scope)[ch],
+  scope == null
+      ? ctx.d.colors[ch]
+      // (Where "its own colour" is a choice, a slot without a colour of
+      // its own shows that, not the colour it takes from the outfit:
+      // otherwise the first press right "chose" what was on already.)
+      : allowNone
+      ? switch (ctx.d.colors[ColorScope.key(scope, ch)]) {
+          0 || null => null,
+          final int c => c,
+        }
+      : ctx.d.colorsIn(scope)[ch],
   palette ?? clothPalette,
+  noneShows: scope == null ? null : ctx.d.colors[ch],
   (c) => scope != null
       ? withScopedColors(ctx.d, scope, {ch: c})
       : c == null
@@ -256,9 +269,13 @@ ChoiceRow? colourwayRow(
   String label = 'Colourway',
   String? none,
   String? scope,
+  bool ownIsFirst = false,
 }) {
   if (part == null || part.colorways.isEmpty) return null;
-  final now = scope == null ? ctx.d.colors : ctx.d.colorsIn(scope);
+  final set = scope == null ? ctx.d.colors : ctx.d.colorsIn(scope);
+  // (A part that looks like its first colourway while nothing is set.)
+  final own = ownIsFirst && !part.channels.any(set.containsKey);
+  final now = own ? {...set, ...part.colorways.first.colors} : set;
   return optRow(
     ctx,
     label,

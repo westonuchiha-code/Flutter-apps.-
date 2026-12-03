@@ -202,10 +202,15 @@ class ColourRow extends PageRow {
     this.noneLabel = 'Auto',
     this.custom = true,
     this.others = const [],
+    this.noneShows,
     super.id,
     super.help,
   });
   final int? value;
+
+  /// The colour on show while the value is "none" (taken from elsewhere),
+  /// if known: left and right step over a cell that would look the same.
+  final int? noneShows;
 
   /// Colours another row offers (the value is one of those: not custom).
   final List<int> others;
@@ -253,9 +258,16 @@ class ColourRow extends PageRow {
     final c = cells;
     if (c.length < 2) return false;
     final i = at;
-    final next = i < 0
+    final looks = value ?? noneShows;
+    var next = i < 0
         ? (dir > 0 ? 0 : c.length - 1)
         : ((i + dir) % c.length + c.length) % c.length;
+    // (A cell that would look just as it does now is stepped over: the
+    // press always shows a change.)
+    for (var k = 0; k < c.length && looks != null; k++) {
+      if ((c[next] ?? noneShows) != looks) break;
+      next = ((next + dir) % c.length + c.length) % c.length;
+    }
     if (next == i) return false;
     onPick(c[next]);
     return true;

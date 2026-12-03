@@ -118,6 +118,74 @@ CharacterDesign copyColoursAcross(CharacterDesign d, FacetPart part) {
   return withColors(d, set);
 }
 
+/// The accessories that look exactly like their first colourway while no
+/// colours of their own are set (their painter starts from it): their
+/// colourway row shows that colourway as chosen, so the first press
+/// right never "changes" to what is already on show. (test/wear_test.dart
+/// checks the list against the painted pages.)
+const ownLooksLikeFirstColourway = {
+  'face_round_wood',
+  'face_flip_shades',
+  'face_spiral_nerd',
+  'face_tiny_oval',
+  'face_chunky_gold_arm',
+  'face_soft_square_fade',
+  'face_hex_tortoise',
+  'face_3d_paper',
+  'face_3d_paper_stripe',
+  'face_3d_paper_stars',
+  'face_3d_rainbow',
+  'face_3d_shutter',
+  'mask_face_pleated',
+  'neck_cuban_chain',
+  'neck_rope_chain',
+  'neck_box_chain',
+  'neck_fine_five',
+  'neck_layered_trio',
+  'neck_big_star',
+  'wrist_slap',
+  'wrist_beads',
+  'wrist_spiked_cuff',
+  'wrist_pyramid_cuff',
+  'wrist_jelly_watch',
+  'wrist_bangles',
+  'wrist_jelly_bands',
+  'wrist_friendship',
+  'bag_bum_colourblock',
+  'bag_mini_backpack_suede',
+  'bag_mini_backpack_patent',
+  'bag_round_studded',
+  'bag_crossbody_pouch',
+  'jewels_cuffs',
+  'jewels_rings',
+  'jewels_beads',
+  'jewels_shells',
+  'ear_bamboo_hoop',
+  'ear_bamboo_triangle',
+  'ear_big_hoop',
+  'ear_huggie',
+  'ear_drop_cassette',
+  'ear_drop_cube',
+  'ear_drop_bolt',
+  'ear_drop_skate',
+  'ear_drop_peace',
+  'ear_critter_stud',
+  'ear_cuff',
+  'ring_mood',
+  'ring_swirl',
+  'ring_eyeball',
+  'ring_smiley',
+  'ring_signet',
+  'ring_chunky',
+  'ring_smiley_eyeball',
+  'belt_studded',
+  'belt_star_buckle',
+  'chain_wallet_double',
+  'chain_wallet_dagger',
+  'strap_leg_heart',
+  'strap_thigh_holster',
+};
+
 /// Whether the face part [p] is a mask (the rest are glasses).
 bool isMask(FacetPart p) => p.id.startsWith('mask_');
 

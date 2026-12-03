@@ -45,6 +45,7 @@ List<PageRow> wearColours(TabCtx ctx, FacetPart? part) {
       ctx,
       part,
       none: hasOwnColours(d, part) ? 'Your mix' : 'Its own',
+      ownIsFirst: ownLooksLikeFirstColourway.contains(part.id),
     ),
     for (final ch in partChannels(part))
       colourRow(

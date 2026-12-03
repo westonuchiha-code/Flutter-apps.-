@@ -1,5 +1,6 @@
 import 'package:character_creator/src/catalog.dart';
 import 'package:character_creator/src/catalog_wear.dart';
+import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -177,5 +178,39 @@ void main() {
         }
       }
     }
+  });
+
+  test('the accessories listed as looking like their first colourway do, '
+      'and no others', () async {
+    final f = ModelFactory(inline: true);
+    int h(Iterable<int> xs) {
+      var a = 0x811C9DC5;
+      for (final x in xs) {
+        a = ((a ^ x) * 0x01000193) & 0xFFFFFFFF;
+      }
+      return a;
+    }
+
+    String pages(FacetModel m) =>
+        '${h(m.bodyPage)} ${m.gearPage == null ? 0 : h(m.gearPage!)}';
+    final same = <String>{};
+    for (final slot in [
+      ...shuffledWear,
+      ...shuffledJewels,
+      PartSlot.back,
+      PartSlot.waist,
+    ]) {
+      for (final p in partsFor(junoDesign, slot)) {
+        if (p.colorways.isEmpty) continue;
+        final worn = wearing(junoDesign, slot, p.id);
+        final own = await f.build(worn, FacetLook.ps1);
+        final first = await f.build(
+          withColorway(worn, p.colorways.first),
+          FacetLook.ps1,
+        );
+        if (pages(own) == pages(first)) same.add(p.id);
+      }
+    }
+    expect(same, ownLooksLikeFirstColourway);
   });
 }
