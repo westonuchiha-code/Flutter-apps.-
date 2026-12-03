@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
@@ -25,7 +26,24 @@ class Action {
     this.angle = 0,
     this.rate = 1,
     Pose? pose,
+    this.mood,
+    this.moodAmount = 1,
+    this.talk,
   }) : pose = pose ?? {};
+
+  /// The face during this action, for Character Creator people: one of
+  /// character_kit's moods by name (null: the actor's own mood).
+  String? mood;
+
+  /// How strong [mood] is (0 .. 1).
+  double moodAmount;
+
+  /// Lip sync: the mouth talks during this action (null: only during the
+  /// Talk move).
+  bool? talk;
+
+  /// Whether the mouth talks during this action.
+  bool get talking => talk ?? (type == ActionType.move && move == 'talk');
 
   /// How fast the move plays (1: as made; the music video director fits
   /// dances to the song's tempo).
@@ -56,6 +74,9 @@ class Action {
     'z': z,
     'angle': angle,
     if (rate != 1) 'rate': rate,
+    if (mood != null) 'mood': mood,
+    if (mood != null && moodAmount != 1) 'moodAmount': moodAmount,
+    if (talk != null) 'talk': talk,
     if (pose.isNotEmpty)
       'pose': {
         for (final e in pose.entries)
@@ -74,6 +95,9 @@ class Action {
     z: ((j['z'] as num?) ?? 0).toDouble(),
     angle: ((j['angle'] as num?) ?? 0).toDouble(),
     rate: ((j['rate'] as num?) ?? 1).toDouble(),
+    mood: j['mood'] is String ? j['mood'] as String : null,
+    moodAmount: ((j['moodAmount'] as num?) ?? 1).toDouble(),
+    talk: j['talk'] is bool ? j['talk'] as bool : null,
     pose: {
       for (final e in ((j['pose'] as Map?) ?? const {}).entries)
         if (e.value is List && (e.value as List).length == 3)
@@ -136,6 +160,12 @@ class Actor {
     this.ownWalk = true,
     this.place = 0,
     this.holds,
+    this.facet,
+    this.ride,
+    this.board,
+    this.boardHeld = false,
+    this.mood,
+    this.moodAmount = 1,
     List<Action>? actions,
   }) : id = id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36),
        look =
@@ -186,8 +216,36 @@ class Actor {
   /// A prop in the right hand (a katana, a microphone…).
   Prop? holds;
 
+  /// A Character Creator person instead of a built-in one: their design
+  /// (character_kit's CharacterDesign JSON), kept in the movie so it opens
+  /// even when the Locker no longer has them.
+  Map<String, Object?>? facet;
+
+  /// A Character Creator ride (ride_kit's ItemDesign JSON) instead of a
+  /// person: placed on the set, rolls along when it moves.
+  Map<String, Object?>? ride;
+
+  /// A ride a person stands on (or carries when [boardHeld]).
+  Map<String, Object?>? board;
+  bool boardHeld;
+
+  /// A Creator person's face when an action doesn't set one: one of
+  /// character_kit's moods by name (null: neutral), at [moodAmount].
+  String? mood;
+  double moodAmount;
+
+  /// Whether it is a person who can stand on a board and hold things.
+  bool get isPerson =>
+      ride == null && prop == null && animal == null && model == null;
+
   /// What it is, for lists.
-  String get what => model?.name ?? prop?.label ?? animal?.label ?? kind.label;
+  String get what =>
+      model?.name ??
+      (facet != null ? 'Character Creator' : null) ??
+      (ride != null ? 'Ride (${ride!['name'] ?? 'Creator'})' : null) ??
+      prop?.label ??
+      animal?.label ??
+      kind.label;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -205,6 +263,12 @@ class Actor {
     'actions': [for (final a in actions) a.toJson()],
     if (place != 0) 'place': place,
     if (holds != null) 'holds': holds!.name,
+    if (facet != null) 'facet': facet,
+    if (ride != null) 'ride': ride,
+    if (board != null) 'board': board,
+    if (board != null && boardHeld) 'boardHeld': true,
+    if (mood != null) 'mood': mood,
+    if (mood != null && moodAmount != 1) 'moodAmount': moodAmount,
     if (model != null) ...{
       'model': model!.toJson(),
       'size': size,
@@ -250,6 +314,12 @@ class Actor {
       ownWalk: j['ownWalk'] != false,
       place: ((j['place'] as num?) ?? 0).toInt(),
       holds: Prop.values.where((p) => p.name == j['holds']).firstOrNull,
+      facet: _jsonMap(j['facet']),
+      ride: _jsonMap(j['ride']),
+      board: _jsonMap(j['board']),
+      boardHeld: j['boardHeld'] == true,
+      mood: j['mood'] is String ? j['mood'] as String : null,
+      moodAmount: ((j['moodAmount'] as num?) ?? 1).toDouble(),
       actions: [
         for (final a in (j['actions'] as List?) ?? const [])
           Action.fromJson(a as Map),
@@ -257,6 +327,11 @@ class Actor {
     );
   }
 }
+
+/// [j] as a JSON object of its own (a deep copy), or null.
+Map<String, Object?>? _jsonMap(Object? j) => j is Map
+    ? (jsonDecode(jsonEncode(j)) as Map).cast<String, Object?>()
+    : null;
 
 /// A person saved to reuse: kind, colours, body and extras (Asset Locker
 /// Presets, kind [templateKind]).
@@ -667,8 +742,33 @@ class ActorState {
     this.previousTime = 0,
     this.blend = 1,
     this.pose,
+    this.mood,
+    this.moodAmount = 1,
+    this.talking = false,
   });
   final double x, z, facing;
+
+  /// The face (Character Creator people): a mood's name (null: neutral),
+  /// its strength, and whether the mouth talks.
+  final String? mood;
+  final double moodAmount;
+  final bool talking;
+
+  /// This state with other moves (the same place, face and blend).
+  ActorState withMove(String move, String? previous) => ActorState(
+    x,
+    z,
+    facing,
+    move,
+    moveTime,
+    previous: previous,
+    previousTime: previousTime,
+    blend: blend,
+    pose: pose,
+    mood: mood,
+    moodAmount: moodAmount,
+    talking: talking,
+  );
   final String move;
   final double moveTime;
   final String? previous;
@@ -681,7 +781,15 @@ const _fade = 0.25;
 ActorState stateAt(Actor a, double t, [List<Step>? steps]) {
   final s = steps ?? plan(a);
   if (s.isEmpty || t < s.first.start) {
-    return ActorState(a.x, a.z, a.facing, 'idle', t);
+    return ActorState(
+      a.x,
+      a.z,
+      a.facing,
+      'idle',
+      t,
+      mood: a.mood,
+      moodAmount: a.moodAmount,
+    );
   }
   for (var i = 0; i < s.length; i++) {
     final st = s[i];
@@ -709,10 +817,24 @@ ActorState stateAt(Actor a, double t, [List<Step>? steps]) {
             : (prev.end - prev.start + local) * prev.action.rate,
         blend: blend,
         pose: st.action.type == ActionType.pose ? st.action.pose : null,
+        mood: st.action.mood ?? a.mood,
+        moodAmount: st.action.mood != null
+            ? st.action.moodAmount
+            : a.moodAmount,
+        // (Talking stops when its action ends.)
+        talking: !over && st.action.talking,
       );
     }
   }
-  return ActorState(a.x, a.z, a.facing, 'idle', t);
+  return ActorState(
+    a.x,
+    a.z,
+    a.facing,
+    'idle',
+    t,
+    mood: a.mood,
+    moodAmount: a.moodAmount,
+  );
 }
 
 /// Poses a built character for [st].

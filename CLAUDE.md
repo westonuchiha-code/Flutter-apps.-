@@ -241,7 +241,8 @@ apps/        # one folder per Flutter application
              #                      to tapped spots, camera shots (with drift), stop-motion posing,
              #                      places (sets + Vista landscapes), film looks, music -> MP4;
              #                      imports rigged models, animals, plants and props, held props,
-             #                      person templates; tool/liquid_logic.dart = a music video;
+             #                      person templates; Character Creator people + rides from the Locker
+             #                      (lib/src/creator.dart: moods, lip sync, boards); tool/liquid_logic.dart = a music video;
              #                      lib/src/mv = music video pipeline (song map, 6 styles,
              #                      director, dark-shot check; "Auto music video…" in the app,
              #                      tool/mv_test.dart sheets (SHEETS=0-8,8-24 = one per range),

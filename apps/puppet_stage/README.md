@@ -113,3 +113,35 @@ placing cameras by hand by coordinates kept putting them inside mountains
 and behind props; sets plus dark looks came out black; contact sheets of
 every shot caught all of that in minutes; cutting on the bar from a
 written script is what made it feel like a music video.
+
+## Character Creator people and rides
+
+Cast → Add → **From the Locker: a Character Creator person or ride…**
+picks a preset the Character Creator saved (kind `character` or `ride`).
+Code: `lib/src/creator.dart`.
+
+- **People** are full facet characters (clothes, hair, painted face),
+  built off the UI thread (`runInBackground`) in the PS1 look, or the
+  clean one with *Clean look*. They share the stage's skeleton, so every
+  move, walk/run, stop-motion pose, held prop, camera shot, film look and
+  the MP4 export work on them. The design JSON is kept in the movie
+  (`facet`), so a movie opens even after the Locker entry is deleted.
+- **Moods**: the Cast tab sets a person's mood (any of character_kit's
+  moods, with a strength); each action can set its own face and switch
+  lip sync on or off (the Talk move talks by default). Eyes blink. Every
+  face a movie uses is painted before a video is made, so each frame has
+  its exact face.
+- **Rides**: a ride can be put on the set by itself (it rolls when it
+  walks/runs), or given to a person (*Board*): *Stand on it* puts their
+  feet over the bolts (walk/run then roll the board, the rider standing
+  sideways; the actor's facing is the board's), *Carry it* hangs it from
+  the left hand. The ride's design is kept in the movie too.
+
+Not yet: faces switch at an action's start (no blend between moods);
+lip sync is a steady talking cycle, not timed to the music or speech;
+Creator people carry their own light (as in the Creator), so a night
+mood doesn't darken them; on a board, no tricks or pushing moves
+(the rider holds a stance while it rolls); Creator people can't be saved
+as Puppet Stage templates (they are in the Locker already); a print
+that uses a Locker picture (`art`) is shown as the design has it.
+tool/creator_shot_test.dart makes desk/Retroid/phone screenshots.

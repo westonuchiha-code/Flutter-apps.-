@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:ride_kit/ride_kit.dart' as rk;
 
 import 'cast.dart';
 import 'movie.dart';
@@ -34,7 +35,32 @@ abstract class Figure {
   /// [apply], standing on ground at [groundY], with the movie's clock at
   /// [now] (records spin, flames flicker).
   void show(ActorState st, {double groundY = 0, double now = 0}) {
-    apply(st);
+    final board = _board;
+    if (board != null && !_boardHeld) {
+      // On a board: walking and running roll it along (the rider stands
+      // still on it, sideways), and the actor's facing is the board's.
+      bool rolls(String? m) => m == 'walk' || m == 'run';
+      apply(
+        rolls(st.move) || rolls(st.previous)
+            ? st.withMove(
+                rolls(st.move) ? 'idle' : st.move,
+                rolls(st.previous) ? 'idle' : st.previous,
+              )
+            : st,
+      );
+      _stance();
+      root.rotation =
+          root.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), -math.pi / 2);
+      root.position.y += _lift * root.scale.y;
+      board.travel(
+        rolls(st.move) && st.pose == null
+            ? st.moveTime *
+                  (st.move == 'run' ? Movie.runSpeed : Movie.walkSpeed)
+            : 0,
+      );
+    } else {
+      apply(st);
+    }
     root.position.y += groundY;
     for (final d in _decks) {
       // 33⅓ rpm.
@@ -71,6 +97,113 @@ abstract class Figure {
     hand.add(grip);
     _held = grip;
     _hand = hand;
+  }
+
+  rk.Ride? _board;
+  bool _boardHeld = false;
+  Node? _boardNode, _boardParent;
+  double _lift = 0;
+
+  /// The leg spread that puts the feet over the board's bolts (degrees
+  /// about Z for the left and right thigh).
+  double _spreadL = 0, _spreadR = 0;
+
+  /// The ride on show (under the feet or in the left hand).
+  rk.Ride? get board => _board;
+
+  /// Stands the figure on [ride] (or puts it in the left hand when
+  /// [held]); null takes it away. Figures without legs ignore it.
+  void setBoard(rk.Ride? ride, {bool held = false}) {
+    if (identical(ride, _board) && held == _boardHeld) return;
+    _boardParent?.children.remove(_boardNode);
+    _boardNode = _boardParent = null;
+    _board = ride;
+    _boardHeld = held;
+    _lift = _spreadL = _spreadR = 0;
+    final c = rig;
+    if (ride == null || c == null) {
+      _board = null;
+      return;
+    }
+    final at = ride.attach;
+    final mid = Vector3(
+      (at.frontFoot.x + at.backFoot.x) / 2,
+      0,
+      (at.frontFoot.z + at.backFoot.z) / 2,
+    );
+    if (held) {
+      final hand = c.joints['handL'];
+      if (hand == null) {
+        _board = null;
+        return;
+      }
+      // Carried by the nose, hanging along the leg: wheels out, grip tape
+      // in.
+      var nose = 0.0;
+      for (final p in ride.model.pieces) {
+        nose = math.max(nose, p.mesh.bounds[3] + p.position.x);
+      }
+      final node =
+          Node(
+            name: 'board',
+            position: Vector3(0.03, -0.05, 0),
+            rotation: Quaternion.axisAngle(Vector3(0, 0, 1), math.pi / 2),
+          )..add(
+            Node(
+              name: 'boardIn',
+              position: Vector3(-(nose - 0.1), -at.standY, 0),
+            )..add(ride.root),
+          );
+      for (final n in _all(node)) {
+        n.depthBias = math.max(n.depthBias, 0.02);
+      }
+      hand.add(node);
+      _boardNode = node;
+      _boardParent = hand;
+      return;
+    }
+    // Feet apart over the bolts: each thigh turns out (or in) so its foot
+    // lands over its truck, and the hips come down by what that costs.
+    final legL = c.joints['upperLegL'], legR = c.joints['upperLegR'];
+    double len(String side) =>
+        (c.joints['lowerLeg$side']?.position.length ?? 0.4) +
+        (c.joints['foot$side']?.position.length ?? 0.4);
+    double spread(Node? leg, double target, double length) => leg == null
+        ? 0
+        : math.asin(
+            ((target - leg.position.x) / length).clamp(-0.7, 0.7).toDouble(),
+          );
+    final lenL = len('L'), lenR = len('R');
+    _spreadL = spread(legL, at.frontFoot.x - mid.x, lenL);
+    _spreadR = spread(legR, at.backFoot.x - mid.x, lenR);
+    _lift =
+        at.standY -
+        math.max(
+          lenL * (1 - math.cos(_spreadL)),
+          lenR * (1 - math.cos(_spreadR)),
+        );
+    final node = Node(name: 'board', position: Vector3(-mid.x, -_lift, -mid.z))
+      ..add(ride.root);
+    root.add(node);
+    _boardNode = node;
+    _boardParent = root;
+  }
+
+  /// Spreads the legs over the board (after the move has posed them).
+  void _stance() {
+    final c = rig;
+    if (c == null) return;
+    for (final (side, a) in [('L', _spreadL), ('R', _spreadR)]) {
+      if (a == 0) continue;
+      final leg = c.joints['upperLeg$side'], foot = c.joints['foot$side'];
+      if (leg != null) {
+        leg.rotation = Quaternion.axisAngle(Vector3(0, 0, 1), a) * leg.rotation;
+      }
+      if (foot != null) {
+        foot.rotation =
+            Quaternion.axisAngle(Vector3(0, 0, 1), -a) * foot.rotation;
+      }
+    }
   }
 
   void _place(ActorState st) => root
