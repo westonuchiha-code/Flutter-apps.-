@@ -75,5 +75,44 @@ void main() {
         }
       }
     });
+
+    test('every mark over the face changes the picture, level by level', () {
+      const marks = <FaceState>[
+        FaceState(hatch: 1),
+        FaceState(hatch: 2),
+        FaceState(bags: 1),
+        FaceState(bags: 2),
+        FaceState(grime: 1),
+        FaceState(grime: 2),
+        FaceState(chew: 1),
+        FaceState(chew: -1),
+        FaceState(shake: 1),
+        FaceState(shake: 2),
+        FaceState(cel: 1),
+        FaceState(cel: 2),
+        FaceState(tears: 2),
+        FaceState(tears: 3),
+      ];
+      for (final s in specs) {
+        final seen = {hash(paintFaceState(s, FaceState.neutral, 1))};
+        for (final m in marks) {
+          expect(m.key.contains(';') || m.tears > 0, isTrue);
+          expect(m.quantised.key, m.key);
+          expect(
+            seen.add(hash(paintFaceState(s, m, 1))),
+            isTrue,
+            reason: m.key,
+          );
+        }
+      }
+      // They blend like every other number.
+      final half = FaceState.neutral.lerp(
+        const FaceState(cel: 2, chew: -1),
+        0.5,
+      );
+      expect(half.cel, 1);
+      expect(half.chew, -0.5);
+      expect(const FaceState(bags: 2).copyWith(grime: 1).bags, 2);
+    });
   });
 }

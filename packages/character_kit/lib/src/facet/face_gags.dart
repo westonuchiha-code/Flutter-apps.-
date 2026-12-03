@@ -91,25 +91,24 @@ void paintEyeSwap(
         c.line,
       );
     case EyeSwap.ring:
-      // A blank eye in two scribbled rings, a little off each other.
-      final rx = ew * 0.5, ry = math.max(eh * 0.48, r * 1.1);
-      p.ellipse(ex, ey, rx + 0.4, ry + 0.4, _white);
-      for (final (ox, oy, k, turn) in [
-        (-0.5, 0.3, 1.0, 0.0),
-        (0.6, -0.4, 0.86, 1.9),
-      ]) {
-        final pts = <(double, double)>[];
-        for (var i = 0; i <= 26; i++) {
-          final a = turn + i * 2 * math.pi / 24;
-          // (Scribbled: the radius wavers and the ends overlap.)
-          final w = 1 + 0.07 * math.sin(i * 1.1 + turn);
-          pts.add((
-            ex + ox + math.cos(a) * rx * k * w,
-            ey + oy + math.sin(a) * ry * k * w,
-          ));
-        }
-        p.path(pts, c.line, width: 0.9);
+      // A blank eye scribbled round and round: one line that never
+      // closes, wandering in and out, its ends flying off.
+      final rx = ew * 0.52, ry = math.max(eh * 0.5, r * 1.15);
+      p.ellipse(ex, ey, rx, ry, _white);
+      final pts = <(double, double)>[];
+      const n = 46;
+      for (var i = 0; i <= n; i++) {
+        final t = i / n;
+        final a = d * (0.9 + t * 2 * math.pi * 2.7);
+        final k =
+            (i == 0 || i == n ? 1.28 : 1.0) *
+            (0.82 + 0.2 * math.sin(t * 17 + 1) + 0.06 * math.sin(t * 41));
+        pts.add((
+          ex + 0.5 * math.sin(t * 9) + math.cos(a) * rx * k,
+          ey + 0.4 * math.cos(t * 7) + math.sin(a) * ry * k,
+        ));
       }
+      p.path(pts, c.line, width: 0.85);
   }
 }
 
@@ -178,7 +177,7 @@ bool paintGagMouth(
         (cx - w * 0.8, my + 4),
       ];
       p.poly(g, _dark);
-      const n = 5;
+      const n = 3;
       final step = w * 1.76 / n;
       for (var i = 0; i < n; i++) {
         final x0 = cx - w * 0.88 + i * step, x1 = x0 + step;
@@ -190,8 +189,8 @@ bool paintGagMouth(
         if (i == n - 1) break;
         // (The lower row fits between the upper.)
         p.poly([
-          (x1 - step * 0.45, my + 4),
-          (x1 + step * 0.45, my + 4),
+          (x1 - step * 0.4, my + 4),
+          (x1 + step * 0.4, my + 4),
           (x1, my + 0.9),
         ], _white);
       }
@@ -221,7 +220,7 @@ bool paintGagMouth(
       }
       p.poly(g, _white);
       final grid = mixColor(_white, c.sockShade, 0.7);
-      for (final k in [-0.6, -0.2, 0.2, 0.6]) {
+      for (final k in [-0.45, 0.0, 0.45]) {
         final x = (cx + k * w).roundToDouble();
         p.shape(x - 0.5, my - 3.2, x + 0.5, my + 4, inG, grid);
       }
@@ -295,4 +294,212 @@ bool paintGagMouth(
       return false;
   }
   return true;
+}
+
+const _tear = 0xFF8FD0FF, _tearLight = 0xFFE4F6FF;
+
+/// Waterfall tears ([FaceState.tears] 3): a sheet of water pouring from
+/// under the eye at ([ex], [ey]) straight down to [chin], splashing out.
+void paintWaterfall(
+  Painter p,
+  double ex,
+  double ey,
+  double ew,
+  double eh,
+  double d,
+  double chin,
+) {
+  final w = ew * 0.36, y0 = ey + eh * 0.3;
+  p.rect(ex - w, y0, ex + w, chin - 1, _tear);
+  // (Streaks of light and a scalloped foot.)
+  for (final k in [-0.5, 0.3]) {
+    final x = (ex + k * w).roundToDouble();
+    p.rect(x, y0 + 1, x + 1, chin - 2, _tearLight);
+  }
+  for (final k in [-1.0, 0.0, 1.0]) {
+    p.ellipse(ex + k * w, chin - 1, w * 0.55, 1.5, _tear);
+  }
+  p.rect(ex - w - 0.6, y0 - 0.6, ex + w + 0.6, y0 + 0.6, _tearLight);
+}
+
+/// The hard shadow of a cel ([FaceState.cel]) on the skin, under the eyes
+/// and brows: 1 across the character's right side of the face, its edge
+/// running down from the brow past the nose to the jaw; 2 over the whole
+/// upper face down to under the eyes.
+void paintCelShadow(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double top,
+  double underEyes,
+  double chin,
+) {
+  if (look.cel < 0.5) return;
+  final c = s.palette;
+  final shade = mixColor(c.skinShade, 0xFF3A2C5C, 0.1);
+  if (look.cel >= 1.5) {
+    final deep = mixColor(c.skinShade, 0xFF30285C, 0.18);
+    // (Ragged along its lower edge, like the fringe that casts it.)
+    final edge = <(double, double)>[(0, top), (64, top)];
+    for (var i = 8; i >= 0; i--) {
+      edge.add((i * 8.0, underEyes + (i.isEven ? 1.2 : -0.6)));
+    }
+    p.poly(edge, deep);
+    return;
+  }
+  p.poly([
+    (0, top),
+    (cx + 5, top),
+    (cx + 1.5, top + (underEyes - top) * 0.55),
+    (cx - 2.5, underEyes + 1),
+    (cx - 1, underEyes + 6),
+    (cx - 7, chin - 6),
+    (cx - 9, chin),
+    (0, chin),
+  ], shade);
+}
+
+/// Drawn over the finished face: cheek hatching, bags under the eyes,
+/// grime, a stuffed cheek, shake lines ([FaceState.hatch] and after).
+/// [half]: the face's half width at the cheeks; [gap]: from the middle
+/// to an eye.
+void paintGagOver(
+  Painter p,
+  FacetSpec s,
+  FaceState look,
+  double cx,
+  double half,
+  double gap,
+  double ey,
+  double ew,
+  double eh,
+  double blushY,
+  double my,
+) {
+  final c = s.palette;
+  const dark = _dark;
+  if (look.hatch >= 0.5) {
+    final ink = mixColor(c.blush, dark, 0.5);
+    for (final d in [-1.0, 1.0]) {
+      final bx = cx + d * (gap + 2.2);
+      if (look.hatch >= 1.5) {
+        // A zigzag of blush across the cheek.
+        p.path(
+          [
+            for (var i = 0; i <= 6; i++)
+              (bx - 4.5 + i * 1.5, blushY + (i.isEven ? 1.3 : -1.3)),
+          ],
+          ink,
+          width: 1,
+        );
+      } else {
+        for (final o in [-3.6, -1.2, 1.2, 3.6]) {
+          p.line(
+            bx + o - 1,
+            blushY + 1.9,
+            bx + o + 1,
+            blushY - 1.9,
+            ink,
+            width: 0.9,
+          );
+        }
+      }
+    }
+  }
+  if (look.bags >= 0.5) {
+    final ink = mixColor(c.skinShade, 0xFF4A3668, 0.55);
+    for (final d in [-1.0, 1.0]) {
+      final ex = cx + d * gap, y = ey + eh * 0.5 + 2.2;
+      if (look.bags >= 1.5) {
+        p.shape(
+          ex - ew * 0.6,
+          y - 0.6,
+          ex + ew * 0.6,
+          y + 3,
+          (x, yy) => yy >= y - 0.6 && _in(x, yy, ex, y - 0.6, ew * 0.56, 3.2),
+          ink,
+          dither: 0.5,
+        );
+      }
+      p.path(
+        [
+          (ex - ew * 0.46, y - 0.6),
+          (ex - ew * 0.2, y + 0.8),
+          (ex + ew * 0.2, y + 0.8),
+          (ex + ew * 0.46, y - 0.6),
+        ],
+        ink,
+        width: 0.9,
+      );
+      p.line(ex - d * ew * 0.1, y + 2.2, ex + d * ew * 0.3, y + 2.2, ink);
+    }
+  }
+  if (look.grime >= 0.5) {
+    // Scuffs: short scratched strokes, a few together.
+    final ink = mixColor(c.skinShade, c.line, 0.45);
+    final spots = [
+      (cx + gap + 3.5, blushY + 2.5),
+      (cx - gap - 1, ey - eh * 1.5),
+      if (look.grime >= 1.5) ...[
+        (cx - gap - 3, blushY + 4),
+        (cx + 3.5, my + 3.5),
+        (cx + gap * 0.3, ey - eh * 1.7),
+      ],
+    ];
+    for (final (i, (x, y)) in spots.indexed) {
+      final lean = i.isEven ? 1.0 : -1.0;
+      for (final (o, len) in [(-1.8, 1.4), (0.0, 2.2), (1.8, 1.6)]) {
+        p.line(
+          x + o - lean * len * 0.5,
+          y + len * 0.6,
+          x + o + lean * len * 0.5,
+          y - len * 0.6,
+          ink,
+          width: 0.8,
+        );
+      }
+    }
+  }
+  if (look.chew.abs() >= 0.5) {
+    // A cheek stuffed full: a round swell beside the mouth, lit on top,
+    // its outline bulging past the cheek.
+    final d = look.chew.sign;
+    final x = cx + d * (gap + 2.8), y = my - 2.8;
+    final light = mixColor(c.skin, _white, 0.4);
+    p.ellipse(x, y, 5.6, 4.8, mixColor(c.skin, c.blush, 0.3));
+    p.ellipse(x - d * 0.8, y - 1.2, 4, 3, c.skin);
+    p.rect(x - 1.4, y - 2.6, x + 0.6, y - 1.6, light);
+    final ink = mixColor(c.skinShade, c.line, 0.55);
+    p.path(
+      [
+        for (var i = 0; i <= 6; i++)
+          () {
+            final a = -1.1 + i * 2.5 / 6;
+            return (x + d * math.cos(a) * 5.8, y + math.sin(a) * 5);
+          }(),
+      ],
+      ink,
+      width: 0.9,
+    );
+  }
+  if (look.shake >= 0.5) {
+    // Trembling: wavering strokes beside the face.
+    final rows = look.shake >= 1.5 ? [-7.0, 0.0, 7.0] : [-4.0, 4.0];
+    for (final d in [-1.0, 1.0]) {
+      for (final (i, o) in rows.indexed) {
+        final x = cx + d * (half - 10.6 - (i.isOdd ? 1.4 : 0)), y = blushY + o;
+        p.path(
+          [
+            (x, y - 2.4),
+            (x + d * 1.1, y - 0.8),
+            (x, y + 0.8),
+            (x + d * 1.1, y + 2.4),
+          ],
+          c.line,
+          width: 1,
+        );
+      }
+    }
+  }
 }

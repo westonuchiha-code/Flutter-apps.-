@@ -175,6 +175,12 @@ class FaceState {
     this.gloom = 0,
     this.shine = 0,
     this.shadow = 0,
+    this.hatch = 0,
+    this.bags = 0,
+    this.grime = 0,
+    this.chew = 0,
+    this.shake = 0,
+    this.cel = 0,
   });
 
   /// The same brows and eyes on both sides.
@@ -197,6 +203,12 @@ class FaceState {
     double gloom = 0,
     double shine = 0,
     double shadow = 0,
+    double hatch = 0,
+    double bags = 0,
+    double grime = 0,
+    double chew = 0,
+    double shake = 0,
+    double cel = 0,
   }) : this(
          browL: brows,
          browR: brows,
@@ -218,6 +230,12 @@ class FaceState {
          gloom: gloom,
          shine: shine,
          shadow: shadow,
+         hatch: hatch,
+         bags: bags,
+         grime: grime,
+         chew: chew,
+         shake: shake,
+         cel: cel,
        );
 
   static const neutral = FaceState();
@@ -245,6 +263,15 @@ class FaceState {
   /// the face. [shadow] (0..1): shade over the eyes.
   final double blush, tears, sweat, anger, gloom, shine, shadow;
 
+  /// More over the face (added later). [tears] 3: waterfalls. [hatch]:
+  /// 1 strokes of hatching on the cheeks, 2 a zigzag of blush. [bags]:
+  /// 1 tired lines under the eyes, 2 dark smudges. [grime]: 1 scuffs of
+  /// dirt, 2 more of them. [chew]: a cheek stuffed full (above 0 the
+  /// character's left, below 0 its right). [shake]: 1 trembling lines
+  /// beside the face, 2 more. [cel]: a hard two-tone shadow, 1 falling
+  /// across one side of the face, 2 over all of the upper face.
+  final double hatch, bags, grime, chew, shake, cel;
+
   FaceState copyWith({
     BrowState? browL,
     BrowState? browR,
@@ -266,6 +293,12 @@ class FaceState {
     double? gloom,
     double? shine,
     double? shadow,
+    double? hatch,
+    double? bags,
+    double? grime,
+    double? chew,
+    double? shake,
+    double? cel,
   }) => FaceState(
     browL: browL ?? this.browL,
     browR: browR ?? this.browR,
@@ -287,6 +320,12 @@ class FaceState {
     gloom: gloom ?? this.gloom,
     shine: shine ?? this.shine,
     shadow: shadow ?? this.shadow,
+    hatch: hatch ?? this.hatch,
+    bags: bags ?? this.bags,
+    grime: grime ?? this.grime,
+    chew: chew ?? this.chew,
+    shake: shake ?? this.shake,
+    cel: cel ?? this.cel,
   );
 
   /// This face with another's mouth (lip sync over any emotion).
@@ -327,6 +366,12 @@ class FaceState {
       gloom: _mix(gloom, o.gloom, k),
       shine: _mix(shine, o.shine, k),
       shadow: _mix(shadow, o.shadow, k),
+      hatch: _mix(hatch, o.hatch, k),
+      bags: _mix(bags, o.bags, k),
+      grime: _mix(grime, o.grime, k),
+      chew: _mix(chew, o.chew, k),
+      shake: _mix(shake, o.shake, k),
+      cel: _mix(cel, o.cel, k),
     );
   }
 
@@ -367,7 +412,16 @@ class FaceState {
   ];
 
   /// What was added after the first faces (see [EyeState._more]).
-  List<double> get _more => [...eyeL._more, ...eyeR._more];
+  List<double> get _more => [
+    ...eyeL._more,
+    ...eyeR._more,
+    hatch,
+    bags,
+    grime,
+    chew,
+    shake,
+    cel,
+  ];
 
   /// Steps per unit the numbers are rounded to before a face is painted
   /// (so nearby faces share one picture).
@@ -434,6 +488,12 @@ class FaceState {
       gloom: q(gloom),
       shine: q(shine),
       shadow: q(shadow),
+      hatch: q(hatch),
+      bags: q(bags),
+      grime: q(grime),
+      chew: q(chew),
+      shake: q(shake),
+      cel: q(cel),
     );
   }
 
@@ -1117,6 +1177,161 @@ enum Mood {
       eyes: EyeState(lidIn: 0.2, lower: 0.35, gloss: 1),
       brows: BrowState(raise: -1.2, tilt: 0.9),
       mouth: MouthShape.shut,
+    ),
+  ),
+  // Faces with marks over them (hatching, cel shadows, grime, tears).
+  spirited(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.14, lower: 0.4, gloss: 1),
+      brows: BrowState(raise: -0.9, tilt: 0.8),
+      mouth: _curve,
+      mouthCurve: 0.6,
+      mouthOpen: 0.3,
+      mouthSkew: 0.3,
+      teeth: 1,
+      hatch: 1,
+    ),
+  ),
+  smugGlow(
+    FaceState.both(
+      eyes: EyeState(happy: 1),
+      brows: BrowState(raise: 0.9, tilt: 0.3),
+      mouth: _curve,
+      mouthCurve: 0.7,
+      mouthWidth: 1.1,
+      hatch: 2,
+    ),
+  ),
+  suspicious(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.34, lidOut: 0.3, lower: 0.3),
+      brows: BrowState(raise: -0.7, tilt: 0.4),
+      gazeX: 1.3,
+      mouth: MouthShape.aside,
+      hatch: 1,
+    ),
+  ),
+  sly(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.38, lidOut: 0.34),
+      brows: BrowState(raise: 0.3, tilt: 0.5),
+      gazeX: -0.8,
+      mouth: _curve,
+      mouthCurve: 0.5,
+      mouthSkew: 0.7,
+      mouthWidth: 1.1,
+      cel: 1,
+    ),
+  ),
+  menace(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.4, lower: 0.3, pupil: 0.7),
+      brows: BrowState(raise: -1.8, tilt: 1.3),
+      mouth: MouthShape.grit,
+      cel: 2,
+    ),
+  ),
+  glower(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.blank, lidIn: 0.3),
+      brows: BrowState(raise: -1.6, tilt: 1.2),
+      mouth: _curve,
+      mouthCurve: -0.5,
+      mouthWidth: 0.8,
+      cel: 2,
+      gloom: 1,
+    ),
+  ),
+  haggard(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.36, lidOut: 0.46, pupil: 0.88),
+      brows: BrowState(raise: -0.2, tilt: -0.6),
+      gazeY: 0.5,
+      mouth: _curve,
+      mouthCurve: -0.3,
+      mouthWidth: 0.7,
+      bags: 2,
+    ),
+  ),
+  grubby(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.42, lidOut: 0.42),
+      brows: BrowState(raise: -0.5, arch: -0.5),
+      mouth: MouthShape.pressed,
+      grime: 2,
+      bags: 1,
+    ),
+  ),
+  munching(
+    FaceState.both(
+      eyes: EyeState(happy: 1),
+      brows: BrowState(raise: 0.8, arch: 0.4),
+      mouth: _curve,
+      mouthCurve: 0.5,
+      mouthWidth: 0.6,
+      blush: 1,
+      chew: 1,
+    ),
+  ),
+  joyTears(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.line),
+      brows: BrowState(raise: 1, tilt: -0.6),
+      mouth: _curve,
+      mouthCurve: 1,
+      mouthOpen: 0.8,
+      teeth: 1,
+      tongue: 1,
+      blush: 1,
+      tears: 3,
+    ),
+  ),
+  bawling(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.cross),
+      brows: BrowState(raise: 0.6, tilt: -1.2),
+      mouth: MouthShape.wail,
+      blush: 1,
+      tears: 3,
+      shake: 1,
+    ),
+  ),
+  jitters(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.blank),
+      brows: BrowState(raise: 2, tilt: -0.9),
+      mouth: MouthShape.wobble,
+      sweat: 2,
+      shake: 2,
+      gloom: 1,
+    ),
+  ),
+  startled(
+    FaceState.both(
+      eyes: EyeState(open: 1.2, pupil: 0.5),
+      brows: BrowState(raise: 2.2, arch: 0.3),
+      mouth: MouthShape.tiny,
+      sweat: 1,
+      shake: 1,
+    ),
+  ),
+  blankStare(
+    FaceState.both(
+      eyes: EyeState(open: 1.16, pupil: 0.7),
+      brows: BrowState(raise: 0.6, arch: -0.4),
+      mouth: MouthShape.pressed,
+    ),
+  ),
+  nervousSmile(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.blank),
+      brows: BrowState(raise: 1.2, tilt: -0.8),
+      mouth: _curve,
+      mouthCurve: 0.5,
+      mouthWidth: 1.1,
+      mouthSkew: 0.2,
+      sweat: 1,
+      bags: 1,
     ),
   );
 

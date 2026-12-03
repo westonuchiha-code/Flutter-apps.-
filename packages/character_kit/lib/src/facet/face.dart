@@ -351,6 +351,15 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     h.eyeH * _page,
   );
 
+  paintCelShadow(
+    p,
+    s,
+    look,
+    cx,
+    hairline,
+    row(h.eyeY - h.eyeH * 0.66),
+    row(0.02),
+  );
   if (look.shadow > 0) {
     // Shade over the eyes, deepest under the fringe.
     final from = row(h.eyeY + h.eyeH * 1.5), to = row(h.eyeY - h.eyeH * 0.75);
@@ -416,7 +425,11 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     }
     paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: false);
     paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
-    if (look.tears >= 0.5) _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
+    if (look.tears >= 2.5) {
+      paintWaterfall(p, ex, ey, ew, eh, d, row(0.07));
+    } else if (look.tears >= 0.5) {
+      _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
+    }
     // Brow: thicker at the nose, lifting (or frowning) to the outside.
     final by = ey - eh * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) - brow.raise;
     final t = h.browThick;
@@ -737,6 +750,19 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   }
   paintMouthOver(p, s, look, cx, my, wide, mouthLine);
   _marks(p, s, look, row);
+  paintGagOver(
+    p,
+    s,
+    look,
+    cx,
+    headOutline(s, 0.6).$1 / h.height * _page,
+    h.eyeGap * _page,
+    ey,
+    ew,
+    eh,
+    blushY,
+    my,
+  );
   // Under the chin and jaw: shade.
   p.rect(0, row(0.02), 64, 64, c.skinShade);
 
