@@ -150,6 +150,12 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   with a changed name and a gag, never the actual logo, and always in the
   `parody` group. Everything else keeps the no-brands, no-logos rule.
 
+- **Be creative with colour** (owner's rule, 2026-12-03): reference photos
+  set shapes and styling, not palettes. When making clothes from a reference,
+  don't just copy its colours (many references are muted beige/olive/navy).
+  Give every garment colourways that are more inventive: unexpected pairings,
+  bold accents, era palettes, plus one faithful colourway at most.
+
 - **Creative work uses only this repo's tools** (owner's rule): music,
   voices, pictures and video are made with our packages and apps (chip_synth,
   fx_kit, pixel_kit, engine3d, video_kit, video_encoder, Puppet Stage, Vista,
