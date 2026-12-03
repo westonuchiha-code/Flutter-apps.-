@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart';
+import 'package:character_kit/src/facet/face.dart' show paintFaceState;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -542,6 +543,224 @@ void main() {
       );
       expect(hat.moversAtRest, isNotNull);
       expect(hat.gearMoversAtRest, isNull);
+    });
+  });
+
+  group('piercings (face styles with one)', () {
+    CharacterDesign face(CharacterDesign d, Map<String, Object?> f) =>
+        d.copyWith(face: FaceDesign.fromJson({...d.face.toJson(), ...f}));
+    final rest = const FaceState().quantised;
+    final kinds = [
+      ('mouthStyle', 'mouthJewel', mouthStyles, plainMouthStyles),
+      ('noseStyle', 'noseJewel', noseStyles, plainNoseStyles),
+      ('browStyle', 'browJewel', browStyles, plainBrowStyles),
+    ];
+
+    test(
+      'are extra entries of the style lists; the plain ones are as before',
+      () {
+        expect(
+          [for (final f in plainMouthStyles) f.id],
+          ['small', 'cat', 'fang', 'flat'],
+        );
+        expect(plainNoseStyles.length, 7);
+        expect(plainBrowStyles.length, 6);
+        expect(mouthStyles.where((f) => f.piercing != null).length, 11);
+        expect(noseStyles.where((f) => f.piercing != null).length, 9);
+        expect(browStyles.where((f) => f.piercing != null).length, 6);
+        expect(mouthPiercing('snakeBites'), 'snakeBites');
+        expect(mouthPiercing('fang+lipRing'), 'lipRing');
+        expect(mouthPiercing('fang'), isNull);
+        expect(nosePiercing('button+septumRing'), 'septumRing');
+        expect(browPiercing('thick+browBarbell'), 'browBarbell');
+        // Any plain style with any piercing of its kind.
+        expect(mouthStyle('cat+labret')!.label, 'Cat mouth, labret stud');
+        expect(mouthStyle('labret+cat'), isNull);
+        expect(mouthStyle('cat+nostrilStud'), isNull);
+        expect(noseStyle('wedge+bridgeBar'), isNotNull);
+        // A random character keeps to the plain styles.
+        for (var seed = 0; seed < 60; seed++) {
+          final f = CharacterDesign.random(seed).face;
+          expect(mouthPiercing(f.mouthStyle), isNull);
+          expect(nosePiercing(f.noseStyle), isNull);
+          expect(browPiercing(f.browStyle), isNull);
+        }
+      },
+    );
+
+    test('each draws its piercing over its plain style, on every face', () {
+      for (final d in facetBaseDesigns) {
+        for (final (key, _, all, _) in kinds) {
+          for (final f in all.where((f) => f.piercing != null)) {
+            final v = face(d, {key: f.id});
+            expect(v.validate(), isEmpty, reason: f.id);
+            final plain = face(d, {key: f.base});
+            for (final scale in [1, 4]) {
+              final a = paintFaceState(v.toSpec(), rest, scale);
+              final b = paintFaceState(plain.toSpec(), rest, scale);
+              var changed = 0;
+              for (var i = 0; i < a.length; i++) {
+                if (a[i] != b[i]) changed++;
+              }
+              // A few texels of jewellery, no more.
+              expect(
+                changed,
+                inInclusiveRange(scale * scale, 70 * scale * scale),
+                reason: '${d.name} ${f.id} x$scale',
+              );
+            }
+          }
+        }
+      }
+      final combo = face(junoDesign, {'mouthStyle': 'small+medusa'});
+      expect(combo.validate(), isEmpty);
+      expect(
+        paintFaceState(combo.toSpec(), rest, 1),
+        isNot(
+          paintFaceState(
+            face(junoDesign, {'mouthStyle': 'small'}).toSpec(),
+            rest,
+            1,
+          ),
+        ),
+      );
+    });
+
+    test('take a material and a colour; a plain style ignores them', () {
+      for (final (key, jewel, all, _) in kinds) {
+        final id = all.firstWhere((f) => f.piercing != null).id;
+        final pictures = <String>{};
+        for (final j in [
+          null,
+          for (final m in JewelMaterial.values) Jewel(m),
+          const Jewel(JewelMaterial.rubber, 0xFFFF7A1E),
+          const Jewel(JewelMaterial.enamel, 0xFFD0202A),
+        ]) {
+          final d = face(keiDesign, {key: id, jewel: j?.toJson()});
+          expect(d.validate(), isEmpty);
+          final back = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+          expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+          pictures.add(paintFaceState(back.toSpec(), rest, 4).join(','));
+        }
+        // (No jewel is surgical steel: the same picture as naming it.)
+        expect(pictures.length, JewelMaterial.values.length + 2, reason: key);
+        expect(
+          paintFaceState(
+            face(keiDesign, {
+              jewel: const Jewel(JewelMaterial.gold).toJson(),
+            }).toSpec(),
+            rest,
+            1,
+          ),
+          paintFaceState(keiDesign.toSpec(), rest, 1),
+        );
+      }
+      expect(
+        const Jewel(JewelMaterial.gold, 0xFF00FF00).color,
+        JewelMaterial.gold.color,
+      );
+      expect(const Jewel(JewelMaterial.rubber, 0xFF00FF00).color, 0xFF00FF00);
+      expect(junoDesign.face.toJson().keys, isNot(contains('mouthJewel')));
+      for (final m in JewelMaterial.values) {
+        final ramp = {
+          for (var i = 0; i <= 5; i++) materialShine(m, m.color, i / 5),
+        };
+        expect(ramp.length, greaterThanOrEqualTo(4), reason: m.name);
+      }
+    });
+
+    test('plastic, rubber, acrylic and enamel are tiles of their own', () {
+      const tiled = [
+        JewelMaterial.plastic,
+        JewelMaterial.rubber,
+        JewelMaterial.acrylic,
+        JewelMaterial.enamel,
+      ];
+      for (final m in JewelMaterial.values) {
+        expect(materialHasTile(m), tiled.contains(m), reason: m.name);
+      }
+      const colors = [0xFFFF7A1E, 0xFF8A3CF0, 0xFF16161A, 0xFFF4F0E4];
+      final looks = <String>{};
+      for (final m in tiled) {
+        for (final c in colors) {
+          final tile = [
+            for (var y = 0; y < 16; y++)
+              for (var x = 0; x < 16; x++) materialTexel(m, c, x, y),
+          ];
+          // It repeats (a tile), is opaque, and takes the colour asked for.
+          expect(materialTexel(m, c, 19, 35), tile[3 * 16 + 3]);
+          expect(tile.every((t) => t >> 24 == 0xFF), isTrue);
+          var r = 0, g = 0, b = 0;
+          for (final t in tile) {
+            r += (t >> 16) & 0xFF;
+            g += (t >> 8) & 0xFF;
+            b += t & 0xFF;
+          }
+          expect(
+            (r / 256 - ((c >> 16) & 0xFF)).abs(),
+            lessThan(40),
+            reason: m.name,
+          );
+          expect(
+            (g / 256 - ((c >> 8) & 0xFF)).abs(),
+            lessThan(40),
+            reason: m.name,
+          );
+          expect((b / 256 - (c & 0xFF)).abs(), lessThan(40), reason: m.name);
+          looks.add('$c ${tile.join(',')}');
+          looks.add(
+            '$c ${[for (var i = 0; i <= 5; i++) materialShine(m, c, i / 5)]}',
+          );
+        }
+      }
+      // No two materials are the same tile or the same shine, in any colour.
+      expect(looks.length, tiled.length * colors.length * 2);
+      // Glossy plastic glints hard, rubber not at all.
+      const pink = 0xFFFF4FA3;
+      expect(
+        materialShine(JewelMaterial.plastic, pink, 1) & 0xFF,
+        greaterThan(0xE0),
+      );
+      expect(
+        materialShine(JewelMaterial.rubber, pink, 1) & 0xFF,
+        lessThan(0xD0),
+      );
+    });
+
+    test('a lip piercing follows the mouth; a brow one rides the brow', () {
+      const gold = Jewel(JewelMaterial.gold);
+      final glint = jewelShine(gold, 1);
+      double height(CharacterDesign d, FaceState st) {
+        final px = paintFaceState(d.toSpec(), st, 4);
+        final size = math.sqrt(px.length).round();
+        var sum = 0.0, n = 0;
+        for (var i = 0; i < px.length; i++) {
+          if (px[i] == glint) {
+            sum += i ~/ size;
+            n++;
+          }
+        }
+        expect(n, greaterThan(0));
+        return sum / n;
+      }
+
+      final lip = face(junoDesign, {
+        'mouthStyle': 'labret',
+        'mouthJewel': gold.toJson(),
+      });
+      // (An open mouth pushes the stud under it down the chin.)
+      expect(
+        height(lip, FaceState.mood(Mood.surprise)),
+        greaterThan(height(lip, rest) + 2),
+      );
+      final brow = face(junoDesign, {
+        'browStyle': 'browBarbell',
+        'browJewel': gold.toJson(),
+      });
+      expect(
+        height(brow, FaceState.mood(Mood.surprise)),
+        lessThan(height(brow, rest) - 1),
+      );
     });
   });
 }

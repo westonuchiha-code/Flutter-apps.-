@@ -30,6 +30,12 @@ export 'src/facet/face_parts.dart'
         faceMark,
         faceMarks,
         maxFaceMarks,
+        browPiercing,
+        mouthPiercing,
+        nosePiercing,
+        plainBrowStyles,
+        plainMouthStyles,
+        plainNoseStyles,
         browStyle,
         browStyles,
         noseStyle,
@@ -81,7 +87,10 @@ export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'
     show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
+export 'src/facet/jewel.dart';
 export 'src/facet/necklace.dart';
+export 'src/facet/wardrobe/materials.dart'
+    show jewelShine, materialHasTile, materialShine, materialTexel;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/face_mask.dart' show faceMaskParts;
 export 'src/facet/wardrobe/glasses.dart' show glassesParts, tortoiseshell;

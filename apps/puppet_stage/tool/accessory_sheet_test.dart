@@ -441,6 +441,332 @@ Future<void> _necklaceSheets(
   }
 }
 
+/// The materials of small things: each one's tile (from the owner's
+/// photo textures, where it has one), its six-step shine, and a ball of
+/// it at PS1 size (16 texels) and clean, in several colours.
+Future<void> _materialSheet(String out) async {
+  const colours = <(String, int?)>[
+    ('its own', null),
+    ('neon orange', 0xFFFF7A1E),
+    ('UV purple', 0xFF8A3FF0),
+    ('ink', 0xFF1B1B20),
+    ('white', 0xFFF4F0E4),
+  ];
+  const cw = 330.0, ch = 150.0;
+  final s = _Sheet(
+    colours.length,
+    JewelMaterial.values.length,
+    cw,
+    ch,
+    'M1 materials: tile (16 texels, x6), shine ramp, a ball at PS1 size '
+    '(16 texels) and clean. Plastic, rubber, acrylic and enamel are tiles '
+    'from the owner\'s photos.',
+  );
+  void px(double x, double y, double w, int c) => s.canvas.drawRect(
+    ui.Rect.fromLTWH(x, y, w + 0.5, w + 0.5),
+    ui.Paint()..color = ui.Color(c),
+  );
+  for (final (row, m) in JewelMaterial.values.indexed) {
+    for (final (col, (name, colour)) in colours.indexed) {
+      if (colour != null && !m.tintable) continue;
+      final c = colour ?? m.color;
+      final x0 = col * cw + 6, y0 = headerH + row * ch + 6;
+      // The tile.
+      for (var y = 0; y < 16; y++) {
+        for (var x = 0; x < 16; x++) {
+          px(x0 + x * 6, y0 + y * 6, 6, materialTexel(m, c, x, y));
+        }
+      }
+      // The ramp.
+      for (var i = 0; i <= 5; i++) {
+        s.canvas.drawRect(
+          ui.Rect.fromLTWH(x0 + 102, y0 + (5 - i) * 16, 14, 16),
+          ui.Paint()..color = ui.Color(materialShine(m, c, i / 5)),
+        );
+      }
+      // A ball: lit from the upper left, its grain from the tile.
+      void ball(double bx, int n, double size) {
+        for (var y = 0; y < n; y++) {
+          for (var x = 0; x < n; x++) {
+            final u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1;
+            final d2 = u * u + v * v;
+            if (d2 > 1) continue;
+            final z = math.sqrt(1 - d2);
+            final lit = (-0.5 * u - 0.55 * v + 0.67 * z).clamp(0.0, 1.0);
+            // (Its highlight: a small spot where the light bounces.)
+            final spot = (-0.42 * u - 0.46 * v + 0.78 * z);
+            final t = spot > 0.985 ? 1.0 : (0.05 + 0.8 * lit).clamp(0.0, 0.85);
+            var colourAt = materialShine(m, c, t);
+            if (materialHasTile(m) && t < 0.86) {
+              final grain = materialTexel(
+                m,
+                colourAt,
+                (x * 16 / n).floor(),
+                (y * 16 / n).floor(),
+              );
+              colourAt = grain;
+            }
+            px(bx + x * size, y0 + y * size, size, colourAt);
+          }
+        }
+      }
+
+      ball(x0 + 124, 16, 6);
+      ball(x0 + 226, 48, 2);
+      _text(s.canvas, '${m.label}, $name', x0, y0 + 100);
+    }
+  }
+  await s.save('$out/M1_tiles.png');
+}
+
+/// The piercings: face styles that come with one (mouth, nose, brow),
+/// through the moods, and in every material.
+Future<void> _piercingSheets(
+  String out,
+  Renderer r,
+  RenderOptions cleanO,
+  RenderOptions ps1Close, {
+  String? only,
+}) async {
+  final prefix = only == null ? 'P1' : 'M1';
+  CharacterDesign face(CharacterDesign d, Map<String, Object?> f) =>
+      d.copyWith(face: FaceDesign.fromJson({...d.face.toJson(), ...f}));
+  Future<void> shot(
+    _Sheet s,
+    int col,
+    int row,
+    CharacterDesign d,
+    String? label, {
+    bool ps1 = false,
+    double turn = 0,
+    Mood? mood,
+    double dist = 0.52,
+  }) async {
+    expect(d.validate(), isEmpty, reason: label);
+    final sp = d.toSpec();
+    final c = await buildFacet(sp, look: ps1 ? FacetLook.ps1 : FacetLook.clean);
+    if (mood != null) await c.setFaceState(FaceState.mood(mood));
+    _aPose(c);
+    _turn(c, turn);
+    s.cell(
+      r,
+      c.root,
+      col,
+      row,
+      Vector3(0, sp.chinY + sp.head.height * (dist > 0.6 ? 0.45 : 0.3), 0),
+      dist,
+      ps1 ? ps1Close : cleanO,
+      label: label,
+    );
+    c.dispose();
+  }
+
+  final kinds = <(String, List<FaceFeature>)>[
+    (
+      'mouthStyle',
+      [
+        for (final f in mouthStyles)
+          if (f.piercing != null) f,
+      ],
+    ),
+    (
+      'noseStyle',
+      [
+        for (final f in noseStyles)
+          if (f.piercing != null) f,
+      ],
+    ),
+    (
+      'browStyle',
+      [
+        for (final f in browStyles)
+          if (f.piercing != null) f,
+      ],
+    ),
+  ];
+  // Every pierced style: clean, 3/4, PS1.
+  if (only == null) {
+    final all = [
+      for (final (key, list) in kinds)
+        for (final f in list) (key, f),
+    ];
+    const perRow = 9;
+    final bands = (all.length / perRow).ceil();
+    final s = _Sheet(
+      perRow,
+      bands * 3,
+      210,
+      210,
+      'P1 face styles with a piercing (surgical steel): clean, 3/4, PS1',
+    );
+    for (final (i, (key, f)) in all.indexed) {
+      final col = i % perRow, row = (i ~/ perRow) * 3;
+      final d = face(junoDesign, {key: f.id});
+      await shot(s, col, row, d, f.label);
+      await shot(s, col, row + 1, d, f.id, turn: -30);
+      await shot(s, col, row + 2, d, 'PS1', ps1: true);
+    }
+    await s.save('$out/P1_styles.png');
+  }
+  // Through the moods.
+  if (only == null) {
+    const moods = <Mood?>[
+      null,
+      Mood.joy,
+      Mood.laughter,
+      Mood.sadness,
+      Mood.anger,
+      Mood.surprise,
+      Mood.fear,
+      Mood.smug,
+    ];
+    final rows = [
+      for (final (key, list) in kinds)
+        for (final f in list)
+          if (f.base == null) (key, f),
+    ];
+    final s = _Sheet(
+      moods.length,
+      rows.length,
+      190,
+      190,
+      'P1 through the moods (clean): at rest, joy, laughter, sadness, '
+      'anger, surprise, fear, smug',
+    );
+    final bases = [junoDesign, keiDesign, boDesign];
+    for (final (row, (key, f)) in rows.indexed) {
+      final d = face(bases[row % 3], {
+        key: f.id,
+        '${key.replaceAll('Style', '')}Jewel': const Jewel(JewelMaterial.gold)
+            .toJson(),
+      });
+      for (final (col, m) in moods.indexed) {
+        await shot(s, col, row, d, col == 0 ? f.label : null, mood: m);
+      }
+    }
+    await s.save('$out/P1_moods.png');
+  }
+  // Every material, and colours.
+  {
+    final jewels = <(String, Jewel)>[
+      for (final m in JewelMaterial.values) (m.label, Jewel(m)),
+      ('Anodised, teal', const Jewel(JewelMaterial.anodized, 0xFF18A8A0)),
+      ('Plastic, lemon', const Jewel(JewelMaterial.plastic, 0xFFF5E050)),
+      ('Rubber, neon orange', const Jewel(JewelMaterial.rubber, 0xFFFF7A1E)),
+      ('Acrylic, UV purple', const Jewel(JewelMaterial.acrylic, 0xFF8A3FF0)),
+      ('Enamel, red', const Jewel(JewelMaterial.enamel, 0xFFD0202A)),
+    ];
+    final s = _Sheet(
+      jewels.length ~/ 2,
+      4,
+      230,
+      230,
+      'P1 materials (snake bites, septum horseshoe, two brow barbells): '
+      'clean over PS1',
+    );
+    for (final (i, (label, j)) in jewels.indexed) {
+      final col = i % (jewels.length ~/ 2),
+          row = (i ~/ (jewels.length ~/ 2)) * 2;
+      final d = face(i.isEven ? junoDesign : keiDesign, {
+        'mouthStyle': 'snakeBites',
+        'noseStyle': 'septumHorseshoe',
+        'browStyle': 'browDouble',
+        'mouthJewel': j.toJson(),
+        'noseJewel': j.toJson(),
+        'browJewel': j.toJson(),
+      });
+      await shot(s, col, row, d, label, dist: 0.5);
+      await shot(s, col, row + 1, d, 'PS1', ps1: true, dist: 0.5);
+    }
+    await s.save('$out/${prefix}_materials.png');
+  }
+  // On the cast, with glasses and earrings, whole heads.
+  if (only == null) {
+    final looks = <(String, CharacterDesign)>[
+      (
+        'Kei: spider bites, bridge bar',
+        face(keiDesign, {
+          'mouthStyle': 'spiderBites',
+          'noseStyle': 'bridgeBar',
+        }),
+      ),
+      (
+        'Bo: labret, nostril stud',
+        face(boDesign, {'mouthStyle': 'labret', 'noseStyle': 'nostrilStud'}),
+      ),
+      (
+        'Juno: fang + lip ring, clicker, brow ring',
+        face(junoDesign, {
+          'mouthStyle': 'fang+lipRing',
+          'noseStyle': 'septumClicker',
+          'browStyle': 'browRing',
+          'mouthJewel': const Jewel(JewelMaterial.blackSteel).toJson(),
+          'noseJewel': const Jewel(JewelMaterial.blackSteel).toJson(),
+          'browJewel': const Jewel(JewelMaterial.blackSteel).toJson(),
+        }),
+      ),
+      (
+        'Kei: cat + angel bites, glasses',
+        face(keiDesign, {
+          'mouthStyle': 'cat+angelBites',
+          'browStyle': 'thick+browBarbell',
+          'mouthJewel': const Jewel(JewelMaterial.gold).toJson(),
+          'browJewel': const Jewel(JewelMaterial.gold).toJson(),
+        }).copyWith(accessories: {PartSlot.face: 'face_hex_tortoise'}),
+      ),
+      (
+        'Juno, deep skin: medusa, nostril hoop',
+        face(
+          junoDesign.copyWith(
+            colors: {
+              ...junoDesign.colors,
+              ColorChannel.skin: 0xFF5E3A24,
+              ColorChannel.skinShade: 0xFF452818,
+            },
+          ),
+          {
+            'mouthStyle': 'medusa',
+            'noseStyle': 'nostrilHoop',
+            'mouthJewel': const Jewel(JewelMaterial.gold).toJson(),
+            'noseJewel': const Jewel(JewelMaterial.gold).toJson(),
+          },
+        ),
+      ),
+      (
+        'Bo: side spikes in neon rubber',
+        face(boDesign, {
+          'mouthStyle': 'sideSpikes',
+          'browStyle': 'browSpikes',
+          'mouthJewel': const Jewel(JewelMaterial.rubber).toJson(),
+          'browJewel': const Jewel(JewelMaterial.rubber).toJson(),
+        }),
+      ),
+    ];
+    final s = _Sheet(
+      looks.length,
+      3,
+      240,
+      240,
+      'P1 on the cast: clean, laughing (clean), PS1',
+    );
+    for (final (col, (label, d)) in looks.indexed) {
+      await shot(s, col, 0, d, label, dist: 0.85);
+      await shot(
+        s,
+        col,
+        1,
+        d,
+        'laughing',
+        dist: 0.85,
+        mood: Mood.laughter,
+        turn: 25,
+      );
+      await shot(s, col, 2, d, 'PS1', dist: 0.85, ps1: true);
+    }
+    await s.save('$out/P1_cast.png');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: '.');
@@ -455,7 +781,7 @@ void main() {
     }
     await l.load();
     Directory(out).createSync(recursive: true);
-    final batch = _batches[name]!;
+    final batch = _batches[name] ?? _batches['A1']!;
     final r = Renderer();
     final cleanO = FacetLook.clean.render.copyWith(fog: false);
     final ps1O = FacetLook.ps1.render.copyWith(lowRes: 220, fog: false);
@@ -474,6 +800,15 @@ void main() {
     }
 
     if (name == 'A3') await _necklaceSheets(out, r, cleanO, ps1Close);
+    if (name == 'M1') {
+      await _materialSheet(out);
+      await _piercingSheets(out, r, cleanO, ps1Close, only: 'materials');
+      return;
+    }
+    if (name == 'P1') {
+      await _piercingSheets(out, r, cleanO, ps1Close);
+      return;
+    }
     // (Earrings: on a Juno whose hair shows her ears.)
     final closeBase = batch.view == 'ear'
         ? junoDesign.copyWith(

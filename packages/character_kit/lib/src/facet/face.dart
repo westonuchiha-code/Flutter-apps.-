@@ -434,6 +434,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         (inX, by + lift + 0.9 * t),
       ], browInk);
     }
+    paintBrowPiercing(p, s, d, ex, by, ew, lift, arch);
   }
 
   // Nose: only a hint, where the model's own nose stands out: shade
@@ -463,6 +464,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
       );
     }
   }
+  paintNosePiercing(p, s, cx, ny);
 
   // Mouth.
   final my = row(h.mouthY);
