@@ -1604,6 +1604,48 @@ void sweatsTests() {
     );
   });
 
+  test('merch hoodies: two tones, a sleeve print, back panels', () {
+    expect(sleevePrintIds, contains('sleeve_juno_kana'));
+    for (final id in sleevePrintIds) {
+      expect(printArtIds, isNot(contains(id)));
+      expect(frontArtOf(keiDesign.copyWith(print: id).toSpec()), isNull);
+    }
+    final o = wardrobeOutfit('hoodie_merch_juno')!;
+    for (final who in [junoDesign, keiDesign, boDesign]) {
+      final d = o.on(who);
+      expect(d.validate(), isEmpty);
+      expect(CharacterDesign.fromJson(d.toJson()).sleevePrint, o.sleevePrint);
+      final spec = d.toSpec();
+      expect(sleeveArtOf(spec), isNotNull);
+      expect(backArtOf(spec)!.id, 'juno_panel_back');
+      final m = FacetModel.build(spec);
+      final plain = FacetModel.build(
+        CharacterDesign.fromJson(d.toJson()..remove('sleevePrint')).toSpec(),
+      );
+      // The sleeve print is on the arm's picture and nowhere else.
+      var arm = 0, other = 0;
+      for (var y = 0; y < 128; y++) {
+        for (var x = 0; x < 128; x++) {
+          if (m.bodyPage[y * 128 + x] == plain.bodyPage[y * 128 + x]) continue;
+          x < 32 && y >= 48 && y < 88 ? arm++ : other++;
+        }
+      }
+      expect(arm, greaterThan(40));
+      expect(other, 0);
+      // Sleeves and hood are the second colour: the sleeve's picture is
+      // not the body's colour.
+      final sleeve = m.bodyPage[(48 + 20) * 128 + 4];
+      final chest = m.bodyPage[20 * 128 + 28];
+      expect(sleeve, isNot(chest));
+    }
+    for (final id in ['hoodie_merch_gao', 'hoodie_merch_gao_grape']) {
+      final d = wardrobeOutfit(id)!.on(boDesign);
+      expect(d.validate(), isEmpty, reason: id);
+      expect(backArtOf(d.toSpec())!.id, 'monster_burst_back');
+      FacetModel.build(d.toSpec());
+    }
+  });
+
   test('all-over prints: a tile over the torso and the sleeves', () {
     expect(allOverIds, containsAll(['bug_swarm_tile', 'ball_game_tile']));
     for (final id in allOverIds) {

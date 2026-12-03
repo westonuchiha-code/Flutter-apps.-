@@ -719,6 +719,19 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - `stencil_butterfly_halo`: the butterfly is bare cloth in a cloud of sprayed pink dots, its wing cells drawn in by hand in a dark line, curled feelers, flicked spots. Outfits `tee_butterfly_stencil` (white), `tee_butterfly_stencil_mint`.
 - `firecracker_kaboom`: a streaky red firecracker at a slant, its fuse spitting orange and yellow sparks, KABOOM in small type inside a ring doodled twice round. Outfits `tee_firecracker` (white), `tee_firecracker_sky` (sky blue with lemon tie-dye).
 
+### Merch hoodies: two-tone, sleeve prints, framed back panels (batch 14, built)
+
+- **`hoodie_two_tone`** (`wardrobe/sweats.dart`): the pullover hoodie with its hood and sleeves in a second colour (the `under` channel), cords in the accent. Colourways forest with cream sleeves (the faithful one), grape with lemon, hot pink with black, tangerine with teal.
+- **Sleeve prints** (`CharacterDesign.sleevePrint`, `Outfit.sleevePrint`; `sleevePrintIds`): a print of kind `sleeve` (12 x 32) painted down the outside of a long sleeve's picture, under the folds. On the hoodies, the raglan sweatshirt and `tee_long_pocket`. No triangles, no page room.
+  - **Limit:** the two arms share one picture, one of them mirrored, so a sleeve print is the same on both arms and its writing is backwards on one of them. Different prints per arm, or writing that reads on both, would need a second sleeve picture, and the page has no room for one.
+- `juno_kana_mark` (`tool/prints/lib/src/designs/tees_p.dart`): a small chest mark, a four-point star and JUNO in katakana and capitals over a rule; the rest of the chest bare.
+- `juno_panel_back`: a black frame of three comic panels (speed lines on teal, dots on yellow, a burst on pink) with Juno drawn across them, and a white title bar with JUNO in capitals and katakana.
+- `monster_burst_back`: a framed box with a burst of orange and yellow rays and our own monster in it (round, violet, horned, one eye, fangs, claws up); its name GAO down the left in katakana, ROAR down the right on its side.
+- `sleeve_juno_kana`: a star mascot at the shoulder, JUNO in katakana one letter above the next, a strip of barcode at the cuff.
+- The katakana (ジュノ, ガオ) are drawn here by hand, six dots tall (`_kana` in `tees_p.dart`).
+- Outfits `hoodie_merch_juno` (black, hot pink hood and sleeves: mark, panel, sleeve print), `hoodie_merch_gao` (forest and cream: the monster), `hoodie_merch_gao_grape` (grape and lemon: mark, monster, sleeve print).
+- Not built from these references: the long tall back panel (ours is the 40 x 24 back print), a mascot on one sleeve only, the outlined (hollow) words.
+
 ### Queue (from the later references; all our own, none built)
 
 - A small chest mark (pocket-sized, with a big back print). (Built: the pocket long-sleeve tee.)
@@ -727,8 +740,7 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - (Built: all six punk and DIY tees.)
 - (Built: the tee finishes, distressed and tie-dye.)
 - Anime and game merch (references 54 to 59; licensed characters there, so the look only: our own cast, words and monsters), after the punk tees:
-  - A two-tone merch hoodie: contrast hood and sleeves, a small chest logo, a big framed back panel of one of our cast (Juno) in front of a manga-panel collage with a title bar and our own katakana title; big vertical katakana and English words down the sleeves, a barcode strip, a mascot on one sleeve. Needs **sleeve prints**: a new print slot on long sleeves.
-  - A monster-in-a-circle back panel: our own creature in a round burst inside a framed box, an outlined word above and below, a katakana title; on a dark green hoodie with cream hood and sleeves.
+  - (Built: the two-tone merch hoodie with sleeve prints, the Juno back panel, the monster in a burst.)
   - Two "ugly Christmas" knit sweaters: knitted-stitch texture, band rows of zigzags and diamonds, a big middle motif (our own dragon-crest monster; a knight with raised arms in a sun halo over a slogan in knit letters, ours, e.g. "PRAISE THE BEAT"). Uses the Fabric Lab's knit texture and the patterned-knits plan above.
   - An oversized white tee look: drop shoulders, a small patch on a chest pocket, black wide trousers, canvas sneakers, a black bucket hat with embroidered kanji-style text (our own), a face mask.
 - For whoever builds outerwear and casual tops (moodboard batch 5, lines 48 to 50; shapes and styling only, our own colours):

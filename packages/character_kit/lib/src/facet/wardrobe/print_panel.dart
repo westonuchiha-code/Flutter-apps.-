@@ -118,7 +118,7 @@ PrintArt? printArt(String? id) {
 /// The print [id] if it is one for a panel (not an all-over tile).
 PrintArt? _panelArt(String? id) {
   final a = printArt(id);
-  return a == null || a.kind == 'tile' ? null : a;
+  return a == null || a.kind == 'tile' || a.kind == 'sleeve' ? null : a;
 }
 
 /// The all-over print [s] wears, if any: a tile (32 x 32 texels of the
@@ -126,6 +126,39 @@ PrintArt? _panelArt(String? id) {
 PrintArt? allOverArtOf(FacetSpec s) {
   final a = printArt(s.allOver);
   return a == null || a.kind != 'tile' ? null : a;
+}
+
+/// The print down the sleeves of [s], if any (kind `sleeve`: 12 x 32).
+PrintArt? sleeveArtOf(FacetSpec s) {
+  final a = printArt(s.sleevePrint);
+  return a == null || a.kind != 'sleeve' ? null : a;
+}
+
+/// Every sleeve print's id.
+List<String> get sleevePrintIds => [
+  for (final e in printData.entries)
+    if (e.value.$2 == 'sleeve') e.key,
+];
+
+/// Paints the sleeve print of [s] (if it wears one) down the outside of
+/// the sleeve's picture (the current region), its top at the row [top],
+/// one texel of it per texel of the picture, on cloth of the colour
+/// [ground]. Under the folds, like every print. The two arms share this
+/// picture, one of them mirrored: the print is drawn to read the right
+/// way round on one sleeve and is backwards on the other (there is no
+/// room on the page for a second sleeve). Returns whether it did.
+bool paintSleevePrint(Painter p, FacetSpec s, double top, int ground) {
+  final art = sleeveArtOf(s);
+  if (art == null) return false;
+  final fine = p.scale > 1;
+  final x0 = (Tex.armFront - 0.25) * p.w - art.w / 2;
+  p.plotEach(x0, top, x0 + art.w, top + art.h, (x, y) {
+    final u = (x - x0) / art.w, v = (y - top) / art.h;
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) return null;
+    final i = art.at(u, v, fine);
+    return i == 255 ? null : art.colorOn(i, ground);
+  });
+  return true;
 }
 
 /// Every all-over tile's id.
@@ -420,7 +453,7 @@ PrintArt _backArt(String name, String number, int fill, int edge) {
 /// Every big print's id (chest prints and crests, then back prints).
 List<String> get printArtIds => [
   for (final e in printData.entries)
-    if (e.value.$2 != 'back' && e.value.$2 != 'tile') e.key,
+    if (!const ['back', 'tile', 'sleeve'].contains(e.value.$2)) e.key,
   for (final e in printData.entries)
     if (e.value.$2 == 'back') e.key,
 ];

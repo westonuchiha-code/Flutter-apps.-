@@ -65,6 +65,10 @@ void main() {
         'red_star_dents',
         'stencil_butterfly_halo',
         'firecracker_kaboom',
+        'juno_kana_mark',
+        'juno_panel_back',
+        'monster_burst_back',
+        'sleeve_juno_kana',
         'parody_cluckle_fudge',
         'parody_starbugs',
         'parody_spotifly',
@@ -89,6 +93,8 @@ void main() {
         // front prints are 32x32, back prints 40x24
         if (d.kind == 'back') {
           expect((d.width, d.height), (40, 24));
+        } else if (d.kind == 'sleeve') {
+          expect((d.width, d.height), (12, 32));
         } else {
           expect((d.width, d.height), (32, 32));
         }
@@ -115,7 +121,12 @@ void main() {
           // every pixel is fully transparent or fully opaque
           expect(px.every((c) => alphaOf(c) == 0 || alphaOf(c) == 255), isTrue);
           final cover = opaque / px.length;
-          expect(cover, greaterThan(.12), reason: 'not empty');
+          // (A chest mark is small on purpose.)
+          expect(
+            cover,
+            greaterThan(d.id.endsWith('_mark') ? .03 : .12),
+            reason: 'not empty',
+          );
           expect(cover, lessThan(.995), reason: 'has a transparent background');
           // the corners are free of ink for the round / cut-out designs
         }

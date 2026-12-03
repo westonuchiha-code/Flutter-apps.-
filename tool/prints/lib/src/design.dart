@@ -51,8 +51,8 @@ class PrintDesign {
   final List<String> bestOn;
   final String notes;
 
-  /// front, back, crest, or tile (32 x 32, repeated all over a top: it
-  /// must join at every edge).
+  /// front, back, crest, tile (32 x 32, repeated all over a top: it
+  /// must join at every edge) or sleeve (12 x 32, down a long sleeve).
   final String kind;
 
   static const cleanScale = 4;

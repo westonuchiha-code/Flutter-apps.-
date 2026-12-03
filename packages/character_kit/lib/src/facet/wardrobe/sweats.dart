@@ -182,6 +182,7 @@ void _sleeve(
   final light = mixColor(color, _white, 0.42);
   p.fill(color);
   _fleece(p, s, 0, h, color, shade);
+  paintSleevePrint(p, s, 4, color);
   paintSideShade(p, af, 0, cuff, shade, inner: true, both: false);
   paintWrapped(p, (o) {
     p.rect(o + outer - 1.5, 5, o + outer + 0.5, h * 0.44, light, opacity: 0.5);
@@ -385,18 +386,23 @@ void _hood(FacetBuilder b, FacetSpec s) {
   );
 }
 
-void _hoodTorso(Painter p, FacetSpec s) {
+void _hoodTorso(Painter p, FacetSpec s) =>
+    _hoodTorsoIn(p, s, s.palette.top, s.palette.topShade);
+
+/// The hoodie's torso, its hood (what shows of it at the neck) in
+/// [hood] and [hoodShade].
+void _hoodTorsoIn(Painter p, FacetSpec s, int hood, int hoodShade) {
   final c = s.palette;
   final (hem, chest) = _body(p, s, c.top, c.topShade);
   final w = p.w;
   const tf = Tex.torsoFront;
   final fx = tf * w;
   final light = mixColor(c.top, _white, 0.42);
-  final deep = mixColor(c.topShade, c.line, 0.45);
+  final deep = mixColor(hoodShade, c.line, 0.45);
   // The neck: the hood's lining shows inside, its edge crosses in front.
   p.rect(0, 0, w, 1.3, deep);
-  p.rect(0, 1.3, w, 3.2, shadeColor(c.top, 0.9));
-  p.rect(0, 3.2, w, 3.8, c.topShade);
+  p.rect(0, 1.3, w, 3.2, shadeColor(hood, 0.9));
+  p.rect(0, 3.2, w, 3.8, hoodShade);
   paintCast(p, 3.8, 2, c.topShade, max: 0.4);
   paintWrapped(p, (o) {
     final x = o + fx;
@@ -409,7 +415,7 @@ void _hoodTorso(Painter p, FacetSpec s) {
       opacity: 0.6,
     );
     for (final d in [-1.0, 1.0]) {
-      p.line(x + d * 5.4, 0.6, x + d * 0.6, 6.8, c.topShade, width: 1.2);
+      p.line(x + d * 5.4, 0.6, x + d * 0.6, 6.8, hoodShade, width: 1.2);
       // (Thin cords: they hang over the top of a chest print.)
       p.ellipse(x + d * 2.6, 5.6, 0.7, 0.7, c.accentShade);
       p.rect(x + d * 2.6 - 0.3, 5.8, x + d * 2.6 + 0.3, chest - 1, c.accent);
@@ -449,18 +455,74 @@ void _hoodTorso(Painter p, FacetSpec s) {
   });
 }
 
-void _hoodArm(Painter p, FacetSpec s) {
+void _hoodArm(Painter p, FacetSpec s) =>
+    _hoodArmIn(p, s, s.palette.top, s.palette.topShade);
+
+/// The hoodie's sleeve (and the hood, cut from its top rows) in [color].
+void _hoodArmIn(Painter p, FacetSpec s, int color, int shade) {
   final c = s.palette;
-  _sleeve(p, s, c.top, c.topShade, c.top, c.topShade);
+  _sleeve(p, s, color, shade, color, shade);
   // (The hood is cut from the sleeve's top rows: plain cloth, shaded
   // toward its foot.)
   p.region(Tex.arm);
   final rows = _hoodRows * p.h;
-  p.rect(0, 0, p.w, rows, c.top);
-  _fleece(p, s, 0, rows, c.top, c.topShade);
-  p.rect(0, rows * 0.7, p.w, rows, c.topShade, opacity: 0.5);
-  p.rect(0, 0, p.w, 0.8, mixColor(c.topShade, c.line, 0.5));
+  p.rect(0, 0, p.w, rows, color);
+  _fleece(p, s, 0, rows, color, shade);
+  p.rect(0, rows * 0.7, p.w, rows, shade, opacity: 0.5);
+  p.rect(0, 0, p.w, 0.8, mixColor(shade, c.line, 0.5));
 }
+
+int _underShade(FacetSpec s) =>
+    mixColor(shadeColor(s.palette.under, 0.8), s.palette.line, 0.12);
+
+void _twoToneTorso(Painter p, FacetSpec s) =>
+    _hoodTorsoIn(p, s, s.palette.under, _underShade(s));
+
+void _twoToneArm(Painter p, FacetSpec s) =>
+    _hoodArmIn(p, s, s.palette.under, _underShade(s));
+
+/// `hoodie_two_tone`: the pullover hoodie with its hood and sleeves in
+/// a second colour (the under channel), like band and anime merch: a
+/// small mark on the chest, a big panel on the back, a print down the
+/// sleeves.
+const hoodieTwoTone = TopPart(
+  id: 'hoodie_two_tone',
+  label: 'Two-tone hoodie',
+  fit: _hoodFit,
+  paintTorso: _twoToneTorso,
+  paintArm: _twoToneArm,
+  buildExtra: _hood,
+  prints: PrintPlacement(
+    frontY: -0.14,
+    frontHalf: 0.5,
+    backY: -0.34,
+    backHalf: 0.66,
+  ),
+  channels: [ColorChannel.top, ColorChannel.under, ColorChannel.accent],
+  defaultFinish: FabricFinish.redraw,
+  colorways: [
+    Colorway('Forest, cream sleeves', {
+      ColorChannel.top: 0xFF1F4A38,
+      ColorChannel.under: 0xFFEFE6CC,
+      ColorChannel.accent: 0xFFEFE6CC,
+    }),
+    Colorway('Grape, lemon sleeves', {
+      ColorChannel.top: 0xFF5A2AC8,
+      ColorChannel.under: 0xFFF2E03A,
+      ColorChannel.accent: 0xFFFF3E9A,
+    }),
+    Colorway('Hot pink, black sleeves', {
+      ColorChannel.top: 0xFFFF3E9A,
+      ColorChannel.under: 0xFF1C1C22,
+      ColorChannel.accent: 0xFF7CFF3A,
+    }),
+    Colorway('Tangerine, teal sleeves', {
+      ColorChannel.top: 0xFFFF8A2A,
+      ColorChannel.under: 0xFF14787A,
+      ColorChannel.accent: 0xFFF4F2EA,
+    }),
+  ],
+);
 
 const hoodiePulloverKangaroo = TopPart(
   id: 'hoodie_pullover_kangaroo',
