@@ -778,6 +778,158 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'undercutSweep',
+    label: 'Undercut, swept to one side',
+    build: buildUndercutSweepHair,
+    hairline: 0.84,
+    fringeShadow: 0.7,
+    sideHair: 0.5,
+    sideCut: 'fade',
+    colorways: [
+      Colorway('Oxblood', {
+        ColorChannel.hair: 0xFFB0283C,
+        ColorChannel.hairLight: 0xFFFF8C7C,
+      }),
+      Colorway('Acid teal', {
+        ColorChannel.hair: 0xFF18B8A8,
+        ColorChannel.hairLight: 0xFFE0FF6C,
+      }),
+      Colorway('Ink, violet shine', {
+        ColorChannel.hair: 0xFF1C1830,
+        ColorChannel.hairLight: 0xFFB06CFF,
+      }),
+      Colorway('Peroxide', {
+        ColorChannel.hair: 0xFFF4EAB8,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'drillTails',
+    label: 'Giant drill twin-tails, ribbons',
+    build: buildDrillTailsHair,
+    paintHair: paintTrimHair,
+    hairline: 0.8,
+    fringeShadow: 0.66,
+    sideHair: 0.46,
+    channels: [ColorChannel.hair, ColorChannel.jewel, ColorChannel.jewel2],
+    colorways: [
+      Colorway('Ash blonde, black ribbons', {
+        ColorChannel.hair: 0xFFD8CC9C,
+        ColorChannel.hairLight: 0xFFFFFFE0,
+        ColorChannel.jewel: 0xFF1C1A22,
+        ColorChannel.jewel2: 0xFF1C1A22,
+      }),
+      Colorway('Candy pink, mint ribbons', {
+        ColorChannel.hair: 0xFFFF7CB4,
+        ColorChannel.hairLight: 0xFFFFE0F0,
+        ColorChannel.jewel: 0xFF4CE8B8,
+        ColorChannel.jewel2: 0xFF4CE8B8,
+      }),
+      Colorway('Midnight blue, gold ribbons', {
+        ColorChannel.hair: 0xFF24348C,
+        ColorChannel.hairLight: 0xFF8CB8FF,
+        ColorChannel.jewel: 0xFFFFC83C,
+        ColorChannel.jewel2: 0xFFFFC83C,
+      }),
+      Colorway('Lilac, odd ribbons', {
+        ColorChannel.hair: 0xFFB89CF0,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+        ColorChannel.jewel: 0xFFFF4C6C,
+        ColorChannel.jewel2: 0xFF2CC8FF,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'spikyPigtails',
+    label: 'Giant spiky pigtails',
+    build: buildSpikyPigtailsHair,
+    paintHair: paintTrimHair,
+    hairline: 0.82,
+    fringeShadow: 0.64,
+    sideHair: 0.46,
+    channels: [ColorChannel.hair, ColorChannel.jewel, ColorChannel.jewel2],
+    colorways: [
+      Colorway('Traffic orange, green ties', {
+        ColorChannel.hair: 0xFFFF7A1C,
+        ColorChannel.hairLight: 0xFFFFE06C,
+        ColorChannel.jewel: 0xFF3CC84C,
+        ColorChannel.jewel2: 0xFF3CC84C,
+      }),
+      Colorway('Electric blue, yellow ties', {
+        ColorChannel.hair: 0xFF2C7CFF,
+        ColorChannel.hairLight: 0xFFB0F0FF,
+        ColorChannel.jewel: 0xFFFFE03C,
+        ColorChannel.jewel2: 0xFFFFE03C,
+      }),
+      Colorway('Slime green, pink ties', {
+        ColorChannel.hair: 0xFF8CE02C,
+        ColorChannel.hairLight: 0xFFF4FFB0,
+        ColorChannel.jewel: 0xFFFF4CA8,
+        ColorChannel.jewel2: 0xFFFF4CA8,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'catMane',
+    label: 'Cat-ear mane',
+    build: buildCatManeHair,
+    hairline: 0.82,
+    fringeShadow: 0.6,
+    sideHair: 0.5,
+    sidePaint: false,
+    colorways: [
+      Colorway('Snow, ice shine', {
+        ColorChannel.hair: 0xFFE8ECF4,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+      Colorway('Tiger', {
+        ColorChannel.hair: 0xFFF08C1C,
+        ColorChannel.hairLight: 0xFFFFE8A0,
+      }),
+      Colorway('Panther, magenta shine', {
+        ColorChannel.hair: 0xFF201C2C,
+        ColorChannel.hairLight: 0xFFFF4CC8,
+      }),
+      Colorway('Seafoam', {
+        ColorChannel.hair: 0xFF5CD8B8,
+        ColorChannel.hairLight: 0xFFE8FFF0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'braidAntenna',
+    label: 'Side braid, antenna strand',
+    build: buildBraidAntennaHair,
+    paintHair: paintTrimHair,
+    hairline: 0.82,
+    fringeShadow: 0.62,
+    sideHair: 0.46,
+    channels: [ColorChannel.hair, ColorChannel.jewel],
+    colorways: [
+      Colorway('Wheat gold, red tie', {
+        ColorChannel.hair: 0xFFE8C04C,
+        ColorChannel.hairLight: 0xFFFFF4B0,
+        ColorChannel.jewel: 0xFFD8283C,
+      }),
+      Colorway('Cobalt, orange tie', {
+        ColorChannel.hair: 0xFF2C4CC8,
+        ColorChannel.hairLight: 0xFF9CD0FF,
+        ColorChannel.jewel: 0xFFFF8C1C,
+      }),
+      Colorway('Rosewood, lime tie', {
+        ColorChannel.hair: 0xFF8C2C4C,
+        ColorChannel.hairLight: 0xFFFF9CB0,
+        ColorChannel.jewel: 0xFFB8F03C,
+      }),
+      Colorway('Silver, violet tie', {
+        ColorChannel.hair: 0xFFC4C8D8,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+        ColorChannel.jewel: 0xFF8C4CFF,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',

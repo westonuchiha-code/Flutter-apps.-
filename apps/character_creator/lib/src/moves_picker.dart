@@ -89,6 +89,14 @@ class StagePlay extends ChangeNotifier {
   }
 
   PortraitPose? get portrait => portraitPoseById(_pose);
+
+  /// True while the Pose page is open: the stage then holds the
+  /// portrait's pose still, so it is seen large before a picture is
+  /// taken.
+  bool posing = false;
+
+  /// The pose the stage holds now (null: it plays [move]).
+  PortraitPose? get held => posing ? portrait : null;
 }
 
 final stagePlay = StagePlay();
@@ -285,10 +293,30 @@ class MovesPage extends StatelessWidget {
 
 /// The pose of the saved thumbnail and the exported picture: a grid of
 /// the character in each.
-class PosePage extends StatelessWidget {
+class PosePage extends StatefulWidget {
   const PosePage({super.key, required this.design, required this.look});
   final CharacterDesign design;
   final FacetLook look;
+
+  @override
+  State<PosePage> createState() => _PosePageState();
+}
+
+class _PosePageState extends State<PosePage> {
+  CharacterDesign get design => widget.design;
+  FacetLook get look => widget.look;
+
+  @override
+  void initState() {
+    super.initState();
+    stagePlay.posing = true;
+  }
+
+  @override
+  void dispose() {
+    stagePlay.posing = false;
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -340,7 +368,8 @@ class PosePage extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'The saved thumbnail and the exported picture (.png) are taken '
-            'in this pose, from where the camera is.',
+            'in this pose, from where the camera is. It is held on the '
+            'stage while this page is open.',
             style: Cc.small(12, color: Cc.dim),
           ),
         ],

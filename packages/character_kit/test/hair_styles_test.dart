@@ -56,6 +56,11 @@ void main() {
     'bigPerm',
     'pageboyBob',
     'sideTail',
+    'undercutSweep',
+    'drillTails',
+    'spikyPigtails',
+    'catMane',
+    'braidAntenna',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 

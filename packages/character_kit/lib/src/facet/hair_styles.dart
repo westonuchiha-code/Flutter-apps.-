@@ -2626,3 +2626,398 @@ void buildSideTailHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     u: 0.02,
   );
 }
+
+extension _Ribbon on _Hair {
+  /// A ribbon tied in a bow at [at] (head heights from the chin's
+  /// centre): [w] across both loops and [h] tall, in trim colour
+  /// [colour], facing [out] (away from the head if not given). [tails]:
+  /// how far its two ends hang (0: none).
+  void ribbon(
+    Vector3 at,
+    double w,
+    double h,
+    int colour, {
+    Vector3? out,
+    double tails = 0,
+  }) {
+    final c = _at(at);
+    final n = (out ?? (c - centre)).normalized();
+    var across = Vector3(0, 1, 0).cross(n);
+    if (across.length < 0.1) across = Vector3(1, 0, 0);
+    across.normalize();
+    final up = n.cross(across)..normalize();
+    final wt = hangs(at.y);
+    final t = trim(colour);
+    void face(List<Vector3> pts) {
+      // (Seen from both sides.)
+      for (final inside in [c - n * hh, c + n * hh]) {
+        b.polyFacing(
+          [for (final p in pts) b.vert(p, wt)],
+          [for (final _ in pts) t],
+          inside,
+        );
+      }
+    }
+
+    final hw = w * hh / 2, hv = h * hh / 2;
+    for (final sgn in [1.0, -1.0]) {
+      // A loop: pinched at the knot, wide at its end, standing a
+      // little proud there.
+      final end = c + across * (sgn * hw) + n * (0.04 * hh);
+      face([
+        c + up * (hv * 0.22),
+        end + up * hv,
+        end - up * (hv * 0.8),
+        c - up * (hv * 0.22),
+      ]);
+      if (tails > 0) {
+        final foot = c + across * (sgn * hw * 0.55) - up * (tails * hh);
+        face([
+          c,
+          foot + across * (sgn * hv * 0.5),
+          foot - across * (sgn * hv * 0.2) - up * (hv * 0.4),
+        ]);
+      }
+    }
+    // The knot (seen from the front only).
+    final k = hv * 0.36, o = c + n * (0.03 * hh);
+    b.polyFacing(
+      [
+        for (final p in [
+          o - across * k + up * k,
+          o + across * k + up * k,
+          o + across * k - up * k,
+          o - across * k - up * k,
+        ])
+          b.vert(p, wt),
+      ],
+      [t, t, t, t],
+      c - n * hh,
+    );
+  }
+}
+
+/// Long hair swept over to one side, the other side shaved: an undercut.
+/// All of it falls from a low parting over the figure's left eye and
+/// cheek to the collarbone.
+void buildUndercutSweepHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  // (The cap stops high on the shaved side, above the ear: below it the
+  // head's own side picture shows the stubble.)
+  h.dome(
+    [0.42, 0.38, 0.38, 0.44, 0.66, 0.8, 0.84, 0.86, 0.84, 0.82, 0.74, 0.56],
+    0.05 * hh,
+    topY: 1.11,
+    shoulder: 0.88,
+    shoulderY: 1.02,
+    topShift: Vector3(0.1 * hh, 0, 0),
+  );
+  // The long side: a curtain from the back round to the left cheek.
+  h.curtain(
+    -0.6,
+    4.3,
+    5,
+    [0.7, 0.2, -0.3],
+    [0.05 * hh, 0.1 * hh, 0.07 * hh],
+    hem: (a) => a < 0.6 ? -0.06 : (a > 3.4 ? -0.22 : -0.36),
+    zig: 0.05,
+    ridge: 0.04,
+    linedFrom: 1,
+  );
+  // The sweep: from the parting across the forehead and down over the
+  // eye.
+  h.leaf(Vector3(-0.3, 1.02, 0.16), Vector3(0.2, 0.62, 0.54), 0.36, u: 0.14);
+  h.leaf(
+    Vector3(-0.28, 1.05, 0.08),
+    Vector3(0.44, 0.34, 0.46),
+    0.42,
+    bow: 0.06,
+    u: 0.26,
+  );
+  h.leaf(
+    Vector3(-0.2, 1.07, -0.02),
+    Vector3(0.6, 0.08, 0.3),
+    0.4,
+    bow: 0.08,
+    u: 0.38,
+  );
+  h.strand(
+    Vector3(0.36, 0.96, 0.06),
+    Vector3(0.58, 0.4, 0.22),
+    Vector3(0.52, -0.26, 0.24),
+    0.16,
+    0.2,
+    0.08,
+    u: 0.5,
+    lined: true,
+  );
+  // The parting's edge, standing up off the shaved side.
+  h.leaf(
+    Vector3(-0.3, 1.0, -0.2),
+    Vector3(-0.36, 0.84, 0.3),
+    0.16,
+    ridge: 0.06,
+    u: 0.62,
+  );
+}
+
+/// Giant drill twin-tails: two enormous ringlets wound like drills,
+/// tied high with ribbon bows and reaching the waist; a parted fringe
+/// and a lock by each cheek.
+void buildDrillTailsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.34, 0.36, 0.44, 0.56, 0.72, 0.8, 0.82, 0.8, 0.72, 0.56, 0.44, 0.36],
+    0.04 * hh,
+    topY: 1.07,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    // (A corkscrew: each turn a fat bulge swung out round the tail's
+    // line, a waist after it; the turns get smaller down to the point.)
+    const turns = [0.3, 0.15, 0.27, 0.13, 0.22, 0.1];
+    h.tail(
+      [
+        Vector3(side * 0.44, 0.98, -0.12),
+        for (final (k, _) in turns.indexed)
+          () {
+            final a = k * math.pi * 0.5 * side;
+            final swing = k.isEven ? 0.1 : 0.03;
+            return Vector3(
+              side * 0.76 + swing * math.cos(a),
+              0.82 - 0.26 * k,
+              -0.08 + swing * math.sin(a),
+            );
+          }(),
+      ],
+      [0.1, ...turns],
+      sides: 4,
+    );
+    h.ribbon(
+      Vector3(side * 0.52, 1.06, -0.04),
+      0.62,
+      0.36,
+      i,
+      out: Vector3(side * 0.3, 0.1, 1),
+      tails: 0.3,
+    );
+  }
+  // A parted fringe, and a lock in front of each ear.
+  h.leaf(Vector3(-0.06, 1.05, 0.2), Vector3(-0.4, 0.62, 0.44), 0.34, u: 0.5);
+  h.leaf(Vector3(0.06, 1.05, 0.2), Vector3(0.4, 0.62, 0.44), 0.34, u: 0.14);
+  h.strands(
+    Vector3(0.38, 0.92, 0.1),
+    Vector3(0.5, 0.52, 0.24),
+    Vector3(0.48, 0.16, 0.24),
+    0.1,
+    0.12,
+    0.04,
+    ridge: 0.03,
+    u: 0.02,
+  );
+}
+
+/// Giant spiky pigtails: two great bursts of spikes tied high on the
+/// head, a jagged fringe.
+void buildSpikyPigtailsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.36, 0.38, 0.46, 0.58, 0.74, 0.82, 0.84, 0.82, 0.74, 0.58, 0.46, 0.38],
+    0.04 * hh,
+    topY: 1.07,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    final root = Vector3(side * 0.46, 1.04, -0.1);
+    // (A fan: spikes from straight up round to drooping, the longest
+    // out sideways; alternate ones lean to the front and the back.)
+    for (final (k, (deg, len, r)) in const [
+      (100.0, 0.5, 0.15),
+      (62.0, 0.72, 0.19),
+      (28.0, 0.86, 0.21),
+      (-6.0, 0.8, 0.2),
+      (-38.0, 0.62, 0.17),
+    ].indexed) {
+      final a = deg * math.pi / 180;
+      h.spike(
+        root + Vector3(side * 0.06, 0.02, 0),
+        root +
+            Vector3(
+              side * math.cos(a) * len,
+              math.sin(a) * len,
+              k.isOdd ? 0.14 : -0.12,
+            ),
+        r,
+        sides: 4,
+        flat: 0.75,
+        u: 0.14 * k + 0.1 * i,
+      );
+    }
+    h.bobble(root, root + Vector3(side * 0.1, 0.03, 0), 0.17, i);
+  }
+  // A jagged fringe.
+  for (final (i, (x, y, w)) in const [
+    (-0.4, 0.6, 0.24),
+    (-0.2, 0.7, 0.24),
+    (0.0, 0.58, 0.26),
+    (0.2, 0.7, 0.24),
+    (0.4, 0.6, 0.24),
+  ].indexed) {
+    h.leaf(
+      Vector3(x * 0.5, 1.05, 0.18),
+      Vector3(x, y, 0.54 - x.abs() * 0.32),
+      w,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+}
+
+/// A cat-ear mane: a big spiky mane with two tufts standing up like a
+/// cat's ears, spikes flaring out by the cheeks and long ragged hair
+/// down the back.
+void buildCatManeHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.6, 0.72, 0.8, 0.82, 0.8, 0.72, 0.6, 0.52, 0.5],
+    0.07 * hh,
+    topY: 1.12,
+    shoulder: 0.88,
+    shoulderY: 1.03,
+  );
+  h.curtain(
+    -3.6,
+    3.6,
+    6,
+    [0.7, 0.14, -0.6],
+    [0.07 * hh, 0.16 * hh, 0.1 * hh],
+    hem: (a) => a.abs() > 2.6 ? -0.2 : -0.66,
+    zig: 0.16,
+    ridge: 0.06,
+    linedFrom: 1,
+  );
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    // The ears: broad at the root, flat from the front.
+    h.spike(
+      Vector3(side * 0.34, 0.96, 0.02),
+      Vector3(side * 0.56, 1.56, 0.04),
+      0.3,
+      sides: 4,
+      flat: 0.45,
+      u: 0.3 + 0.4 * i,
+    );
+    // Spikes out by the cheeks.
+    for (final (k, (bx, by, tx, ty, tz, r)) in const [
+      (0.46, 0.78, 1.0, 0.74, -0.04, 0.17),
+      (0.46, 0.58, 0.96, 0.4, 0.0, 0.18),
+      (0.44, 0.42, 0.8, 0.06, 0.06, 0.16),
+    ].indexed) {
+      h.spike(
+        Vector3(side * bx, by, -0.04),
+        Vector3(side * tx, ty, tz),
+        r,
+        sides: 4,
+        flat: 0.7,
+        u: 0.12 * k + 0.5 * i,
+      );
+    }
+  }
+  // A fringe in three points, the middle one down between the eyes.
+  h.leaf(Vector3(-0.2, 1.06, 0.18), Vector3(-0.34, 0.58, 0.46), 0.3, u: 0.5);
+  h.leaf(Vector3(0.0, 1.08, 0.22), Vector3(0.0, 0.5, 0.56), 0.3, u: 0.14);
+  h.leaf(Vector3(0.2, 1.06, 0.18), Vector3(0.34, 0.58, 0.46), 0.3, u: 0.26);
+}
+
+/// A long side braid with an antenna strand: the hair plaited into one
+/// thick braid over the figure's left shoulder, tied at its end; one
+/// strand stands up from the crown, over a spiky fringe.
+void buildBraidAntennaHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.34, 0.34, 0.4, 0.54, 0.72, 0.8, 0.82, 0.8, 0.72, 0.56, 0.44, 0.36],
+    0.045 * hh,
+    topY: 1.08,
+    shoulder: 0.9,
+    shoulderY: 1.0,
+  );
+  // The braid: from the nape forward over the shoulder, each plait a
+  // bulge.
+  const n = 9;
+  h.tail(
+    [
+      for (var k = 0; k < n; k++)
+        () {
+          final t = k / (n - 1);
+          return Vector3(
+            0.26 + 0.26 * math.sin(t * math.pi * 0.7) - 0.04 * t,
+            0.46 - 1.36 * t,
+            -0.42 + 0.72 * math.min(1, t * 1.9),
+          );
+        }(),
+    ],
+    [
+      for (var k = 0; k < n; k++)
+        (k.isEven ? 0.19 : 0.11) * (1 - 0.3 * k / (n - 1)),
+    ],
+    sides: 4,
+  );
+  // Tied near its end, a tuft below.
+  h.bobble(Vector3(0.4, -0.74, 0.3), Vector3(0.4, -0.84, 0.3), 0.13, 0);
+  h.spike(
+    Vector3(0.4, -0.84, 0.3),
+    Vector3(0.44, -1.12, 0.34),
+    0.12,
+    sides: 3,
+    u: 0.5,
+  );
+  // The antenna: one strand up from the crown, nodding forward.
+  // (Solid, so it reads from every side: a stalk, then the nodding tip.)
+  h.tail(
+    [
+      Vector3(0.02, 1.04, 0.06),
+      Vector3(0.06, 1.3, 0.07),
+      Vector3(0.16, 1.47, 0.12),
+      Vector3(0.3, 1.46, 0.2),
+    ],
+    [0.06, 0.05, 0.045, 0.035],
+    sides: 3,
+  );
+  h.spike(
+    Vector3(0.3, 1.46, 0.2),
+    Vector3(0.46, 1.3, 0.3),
+    0.035,
+    sides: 3,
+    u: 0.38,
+  );
+  // A spiky fringe, and a lock by each cheek.
+  for (final (i, (x, y, w)) in const [
+    (-0.42, 0.56, 0.22),
+    (-0.22, 0.66, 0.24),
+    (-0.02, 0.56, 0.24),
+    (0.2, 0.68, 0.24),
+    (0.42, 0.58, 0.22),
+  ].indexed) {
+    h.leaf(
+      Vector3(x * 0.5, 1.05, 0.18),
+      Vector3(x, y, 0.54 - x.abs() * 0.32),
+      w,
+      u: 0.02 + 0.12 * ((i * 3 + 2) % 8),
+    );
+  }
+  h.strands(
+    Vector3(0.38, 0.92, 0.08),
+    Vector3(0.5, 0.52, 0.22),
+    Vector3(0.47, 0.22, 0.22),
+    0.09,
+    0.1,
+    0.03,
+    ridge: 0.03,
+    u: 0.02,
+  );
+}

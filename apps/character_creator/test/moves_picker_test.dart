@@ -157,8 +157,22 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pose-cheer')));
     await t.pump();
     expect(stagePlay.portrait?.move, 'cheer');
+    // While the page is open the stage holds the pose still.
+    expect(stagePlay.held?.id, 'cheer');
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.takeException(), isNull);
     await t.tap(find.byKey(const ValueKey('pose-stage')));
     await t.pump();
     expect(stagePlay.portrait, isNull);
+    // Leaving the page lets the move go on.
+    stagePlay.pose = 'kick';
+    t.state<CreatorHomeState>(find.byType(CreatorHome)).goSub(0);
+    await t.pump();
+    expect(stagePlay.portrait?.id, 'kick');
+    expect(stagePlay.held, isNull);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.takeException(), isNull);
   });
 }

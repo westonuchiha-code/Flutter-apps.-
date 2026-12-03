@@ -12,7 +12,7 @@ import 'mood_preview.dart';
 import 'moves/moves.dart';
 import 'moves/rig.dart';
 import 'pad_core.dart';
-import 'moves_picker.dart' show PortraitPose;
+import 'moves_picker.dart' show PortraitPose, stagePlay;
 import 'render.dart';
 import 'theme.dart';
 
@@ -358,6 +358,9 @@ class CharacterStageState extends State<CharacterStage>
     anim.play(m.id, fade: fade, from: m.loop ? from % m.duration : 0);
   }
 
+  /// The portrait pose held now (its id), if any.
+  String? _holding;
+
   void _applyFace() {
     final c = _char;
     if (c == null) return;
@@ -380,11 +383,33 @@ class CharacterStageState extends State<CharacterStage>
     widget.cam.update(dt);
     final c = _char;
     if (c != null) {
-      _anim?.update(dt);
+      // (The Pose page holds the portrait's pose still.)
+      final hold = stagePlay.held;
+      final held = hold == null ? null : moveById(hold.move);
+      final rig = _rig;
+      if (hold != null && held != null && rig != null) {
+        final anim = _anim ?? (_anim = Animator({}));
+        if (_holding != hold.id) {
+          _holding = hold.id;
+          anim.clips[held.id] = buildClip(held, rig);
+        }
+        anim
+          ..play(held.id, fade: 0, from: hold.at)
+          ..update(0);
+      } else {
+        if (_holding != null) {
+          _holding = null;
+          _play(fade: 0.25);
+        }
+        _anim?.update(dt);
+      }
       // (A move that ends is played again after a breath: every move
       // loops here.)
       final m = moveById(widget.move);
-      if (m != null && !m.loop && (_anim?.time ?? 0) > m.duration + 0.9) {
+      if (held == null &&
+          m != null &&
+          !m.loop &&
+          (_anim?.time ?? 0) > m.duration + 0.9) {
         _play(fade: 0.25);
       }
       c.animate(_time);
