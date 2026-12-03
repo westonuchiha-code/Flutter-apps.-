@@ -47,6 +47,10 @@ void main() {
     'ponytailXL',
     'steppedBlocks',
     'twinDrills',
+    'spaceBuns',
+    'pigtailsClips',
+    'ringlets',
+    'wildMane',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 

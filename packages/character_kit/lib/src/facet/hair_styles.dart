@@ -1971,21 +1971,25 @@ void buildVictoryRollsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   );
   for (final side in [1.0, -1.0]) {
     // (Each rolled in toward the parting, its coil facing forward.)
+    // The coil is open at the front: a ring of hair, dark inside.
+    final mouth = Vector3(side * 0.25, 1.06, 0.4);
+    final next = Vector3(side * 0.27, 1.13, 0.22);
     h.tail(
       [
-        Vector3(side * 0.2, 0.99, 0.4),
-        Vector3(side * 0.25, 1.12, 0.3),
-        Vector3(side * 0.29, 1.15, 0.06),
-        Vector3(side * 0.25, 1.05, -0.16),
+        mouth,
+        next,
+        Vector3(side * 0.29, 1.13, 0.0),
+        Vector3(side * 0.25, 1.04, -0.2),
       ],
-      [0.06, 0.19, 0.2, 0.1],
+      [0.18, 0.205, 0.17, 0.08],
       sides: 6,
     );
+    h.hollow(mouth, next, 0.18);
   }
   h.curtain(
     -4.0,
     4.0,
-    7,
+    6,
     [0.66, 0.24, -0.12],
     [0.05 * hh, 0.12 * hh, 0.16 * hh],
     hem: (a) => a.abs() > 3.0 ? 0.0 : -0.14,
@@ -2133,4 +2137,298 @@ void buildTwinDrillsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     );
   }
   h.bangs(0.62, count: 4, width: 0.76);
+}
+
+extension _Trims on _Hair {
+  /// The dark inside of a roll of hair open at [mouth] (head heights
+  /// from the chin's centre; [next]: the roll's next point, [r] its
+  /// radius there): a hollow going back into it.
+  void hollow(Vector3 mouth, Vector3 next, double r, {int sides = 6}) {
+    final a = _at(mouth), n = _at(next);
+    final axis = (n - a).normalized();
+    var side = axis.cross(Vector3(1, 0, 0));
+    if (side.length < 0.2) side = axis.cross(Vector3(0, 0, 1));
+    side.normalize();
+    final up = side.cross(axis)..normalize();
+    final ring = [
+      for (var k = 0; k < sides; k++)
+        () {
+          final an = 2 * math.pi * (k + 0.5) / sides;
+          return b.vert(
+            a + side * (math.cos(an) * r * hh) + up * (math.sin(an) * r * hh),
+            _w,
+          );
+        }(),
+    ];
+    final deep = b.vert(a + axis * (r * 1.1 * hh), _w);
+    for (var k = 0; k < sides; k++) {
+      // (The deep shade at the bottom of the picture.)
+      b.polyFacing(
+        [ring[k], ring[(k + 1) % sides], deep],
+        [tx(0.3, 0.86), tx(0.4, 0.86), tx(0.35, 0.9)],
+        a + axis * (3 * hh),
+      );
+    }
+  }
+
+  /// Where the picture keeps the three trim colours (clips, bobbles,
+  /// scrunchies: [paintTrimHair]).
+  (double, double) trim(int colour) => tx(0.008, 0.575 + 0.15 * (colour % 3));
+
+  /// A bobble or scrunchie round a tail of hair from [from] to [to]
+  /// (head heights from the chin's centre), [r] thick, in trim colour
+  /// [colour].
+  void bobble(Vector3 from, Vector3 to, double r, int colour) {
+    final a = _at(from), z = _at(to);
+    final axis = (z - a).normalized();
+    var side = axis.cross(Vector3(1, 0, 0));
+    if (side.length < 0.2) side = axis.cross(Vector3(0, 0, 1));
+    side.normalize();
+    final up = side.cross(axis)..normalize();
+    final wt = hangs(from.y);
+    List<int> ring(Vector3 c, double k) => [
+      for (var i = 0; i < 5; i++)
+        b.vert(
+          c +
+              side * (math.cos(2 * math.pi * i / 5) * r * k * hh) +
+              up * (math.sin(2 * math.pi * i / 5) * r * k * hh),
+          wt,
+        ),
+    ];
+    final mid = (a + z) * 0.5;
+    final rings = [ring(a, 1), ring(z, 1)];
+    final t = trim(colour);
+    for (var j = 0; j < 1; j++) {
+      for (var i = 0; i < 5; i++) {
+        final i1 = (i + 1) % 5;
+        b.polyFacing(
+          [rings[j][i], rings[j][i1], rings[j + 1][i1], rings[j + 1][i]],
+          [t, t, t, t],
+          mid,
+        );
+      }
+    }
+  }
+
+  /// A hair clip lying on the hair at [at] (head heights from the chin's
+  /// centre): a little bar [w] long and [h] across, in trim colour
+  /// [colour], turned [turn] radians.
+  void clip(Vector3 at, double w, double h, int colour, {double turn = 0}) {
+    final p = _at(at);
+    var n = p - centre;
+    n.normalize();
+    var across = Vector3(0, 1, 0).cross(n);
+    if (across.length < 0.1) across = Vector3(1, 0, 0);
+    across.normalize();
+    final up = n.cross(across)..normalize();
+    final u = across * math.cos(turn) + up * math.sin(turn),
+        v = up * math.cos(turn) - across * math.sin(turn);
+    final o = p + n * (0.012 * hh);
+    final t = trim(colour);
+    b.polyFacing(
+      [
+        b.vert(o - u * (w * hh / 2) - v * (h * hh / 2), _w),
+        b.vert(o + u * (w * hh / 2) - v * (h * hh / 2), _w),
+        b.vert(o + u * (w * hh / 2) + v * (h * hh / 2), _w),
+        b.vert(o - u * (w * hh / 2) + v * (h * hh / 2), _w),
+      ],
+      [t, t, t, t],
+      centre,
+    );
+  }
+}
+
+/// Space buns: two buns high on the head with their ends left spiking
+/// out, bobbles round them, a choppy fringe and a long tendril by each
+/// cheek.
+void buildSpaceBunsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.36, 0.38, 0.46, 0.58, 0.74, 0.82, 0.84, 0.82, 0.74, 0.58, 0.46, 0.38],
+    0.035 * hh,
+    topY: 1.06,
+    shoulder: 0.9,
+    shoulderY: 0.98,
+  );
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    h.tail(
+      [
+        Vector3(side * 0.3, 1.0, -0.06),
+        Vector3(side * 0.35, 1.09, -0.07),
+        Vector3(side * 0.41, 1.21, -0.09),
+        Vector3(side * 0.45, 1.29, -0.1),
+      ],
+      [0.1, 0.2, 0.2, 0.09],
+      sides: 6,
+    );
+    h.bobble(
+      Vector3(side * 0.3, 1.0, -0.06),
+      Vector3(side * 0.33, 1.06, -0.07),
+      0.13,
+      i,
+    );
+    // The ends, spiking out of the bun.
+    for (final (j, (dx, dy, dz)) in const [
+      (0.32, 0.12, 0.08),
+      (0.22, 0.2, -0.24),
+    ].indexed) {
+      h.spike(
+        Vector3(side * 0.4, 1.2, -0.1),
+        Vector3(side * (0.4 + dx), 1.2 + dy, -0.1 + dz),
+        0.07,
+        sides: 3,
+        u: 0.2 * j,
+      );
+    }
+  }
+  h.leaf(Vector3(-0.2, 1.03, 0.16), Vector3(-0.38, 0.66, 0.42), 0.26, u: 0.5);
+  h.leaf(Vector3(-0.04, 1.05, 0.2), Vector3(-0.12, 0.66, 0.52), 0.28, u: 0.14);
+  h.leaf(Vector3(0.14, 1.05, 0.2), Vector3(0.16, 0.68, 0.52), 0.28, u: 0.26);
+  h.leaf(Vector3(0.28, 1.02, 0.14), Vector3(0.4, 0.66, 0.4), 0.24, u: 0.38);
+  h.strands(
+    Vector3(0.38, 0.92, 0.08),
+    Vector3(0.52, 0.5, 0.2),
+    Vector3(0.5, 0.02, 0.2),
+    0.09,
+    0.11,
+    0.05,
+    ridge: 0.03,
+    u: 0.02,
+  );
+  h.clip(Vector3(0.3, 0.9, 0.36), 0.16, 0.05, 2, turn: -0.5);
+  h.clip(Vector3(-0.3, 0.9, 0.36), 0.16, 0.05, 2, turn: 0.5);
+}
+
+/// Pigtails with clips: parted in the middle, two bunches tied with
+/// scrunchies behind the ears, the fringe pinned back each side with
+/// a row of bright clips.
+void buildPigtailsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.36, 0.38, 0.46, 0.58, 0.74, 0.82, 0.84, 0.82, 0.74, 0.58, 0.46, 0.38],
+    0.035 * hh,
+    topY: 1.06,
+    shoulder: 0.9,
+    shoulderY: 0.98,
+  );
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    h.tail(
+      [
+        Vector3(side * 0.46, 0.72, -0.2),
+        Vector3(side * 0.64, 0.6, -0.22),
+        Vector3(side * 0.72, 0.3, -0.2),
+        Vector3(side * 0.7, -0.06, -0.16),
+        Vector3(side * 0.64, -0.34, -0.12),
+      ],
+      [0.1, 0.17, 0.19, 0.15, 0.08],
+    );
+    h.bobble(
+      Vector3(side * 0.47, 0.72, -0.2),
+      Vector3(side * 0.56, 0.66, -0.21),
+      0.15,
+      i,
+    );
+    // The fringe, swept to the side and clipped down.
+    h.leaf(
+      Vector3(side * 0.04, 1.05, 0.2),
+      Vector3(side * 0.4, 0.7, 0.42),
+      0.3,
+      u: 0.14 + 0.36 * i,
+    );
+    h.leaf(
+      Vector3(side * 0.2, 1.03, 0.12),
+      Vector3(side * 0.5, 0.6, 0.24),
+      0.26,
+      u: 0.26 + 0.24 * i,
+    );
+    h.clip(Vector3(side * 0.3, 0.86, 0.4), 0.15, 0.045, 2, turn: side * -0.6);
+    h.clip(
+      Vector3(side * 0.37, 0.78, 0.36),
+      0.15,
+      0.045,
+      1 - i,
+      turn: side * -0.6,
+    );
+  }
+}
+
+/// Ringlets: long corkscrew curls hanging all round to the shoulder
+/// blades, a soft fringe.
+void buildRingletsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.58, 0.74, 0.82, 0.84, 0.82, 0.74, 0.58, 0.52, 0.5],
+    0.045 * hh,
+    topY: 1.08,
+    shoulder: 0.9,
+    shoulderY: 0.99,
+  );
+  final o = Vector3(0, s.chinY, 0);
+  for (final (i, a) in const [-3.5, -1.9, -0.2, 1.6, 3.4].indexed) {
+    final end = a.abs() > 3 ? -0.1 : -0.5 + 0.08 * (i % 2);
+    const n = 5;
+    h.tail(
+      [
+        for (var k = 0; k < n; k++)
+          () {
+            final y = 0.62 + (end - 0.62) * k / (n - 1);
+            // (Each turn of the curl swings it to one side.)
+            final p = h.drape(
+              a + (k.isOdd ? 0.1 : -0.1) * (i.isEven ? 1 : -1),
+              y,
+              (0.05 + 0.03 * k) * hh,
+            );
+            return (p - o) / hh;
+          }(),
+      ],
+      [0.09, 0.15, 0.09, 0.15, 0.09],
+      sides: 3,
+    );
+  }
+  h.leaf(Vector3(-0.12, 1.05, 0.18), Vector3(-0.36, 0.64, 0.44), 0.3, u: 0.5);
+  h.leaf(Vector3(0.1, 1.05, 0.18), Vector3(0.34, 0.64, 0.44), 0.3, u: 0.14);
+  h.leaf(Vector3(0.0, 1.06, 0.2), Vector3(0.02, 0.72, 0.53), 0.22, u: 0.26);
+}
+
+/// A wild mane: long hair in ragged layers to the middle of the back,
+/// thrown up in spikes at the crown, a jagged fringe into the eyes.
+void buildWildManeHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.6, 0.74, 0.8, 0.82, 0.8, 0.74, 0.6, 0.52, 0.5],
+    0.05 * hh,
+    topY: 1.08,
+    shoulder: 0.9,
+    shoulderY: 1.0,
+    dark: true,
+  );
+  h.curtain(
+    -4.3,
+    4.3,
+    8,
+    [0.72, 0.1, -0.72],
+    [0.06 * hh, 0.15 * hh, 0.1 * hh],
+    hem: (a) => a.abs() > 3.2 ? -0.06 : (a.abs() > 1.8 ? -0.5 : -0.78),
+    zig: 0.2,
+    ridge: 0.06,
+    wave: 0.16,
+    linedFrom: 1,
+  );
+  h.leaf(Vector3(-0.2, 1.04, 0.14), Vector3(-0.44, 0.5, 0.36), 0.24, u: 0.5);
+  h.leaf(Vector3(-0.04, 1.06, 0.2), Vector3(-0.16, 0.46, 0.52), 0.26, u: 0.14);
+  h.leaf(Vector3(0.12, 1.06, 0.2), Vector3(0.1, 0.56, 0.53), 0.24, u: 0.26);
+  h.leaf(Vector3(0.26, 1.03, 0.14), Vector3(0.42, 0.44, 0.38), 0.26, u: 0.38);
+  h.spike(Vector3(0.06, 1.0, 0.0), Vector3(0.3, 1.36, 0.1), 0.17);
+  h.spike(
+    Vector3(-0.2, 0.98, -0.06),
+    Vector3(-0.54, 1.28, -0.12),
+    0.17,
+    u: 0.4,
+  );
+  h.spike(Vector3(0.1, 0.98, -0.24), Vector3(0.22, 1.32, -0.54), 0.18, u: 0.6);
+  h.spike(Vector3(0.3, 0.92, -0.14), Vector3(0.74, 1.12, -0.26), 0.15, u: 0.2);
 }

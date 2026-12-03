@@ -535,6 +535,121 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'spaceBuns',
+    label: 'Space buns',
+    build: buildSpaceBunsHair,
+    paintHair: paintTrimHair,
+    hairline: 0.82,
+    fringeShadow: 0.66,
+    sideHair: 0.46,
+    channels: [
+      ColorChannel.hair,
+      ColorChannel.jewel,
+      ColorChannel.jewel2,
+      ColorChannel.jewel3,
+    ],
+    colorways: [
+      Colorway('Cyber blue, silver', {
+        ColorChannel.hair: 0xFF3CC8F0,
+        ColorChannel.hairLight: 0xFFE8FFFF,
+        ColorChannel.jewel: 0xFFD8DCE8,
+        ColorChannel.jewel2: 0xFFD8DCE8,
+        ColorChannel.jewel3: 0xFFFF5CA8,
+      }),
+      Colorway('Black, butterfly clips', {
+        ColorChannel.hair: 0xFF2A2226,
+        ColorChannel.jewel: 0xFFFF6EB4,
+        ColorChannel.jewel2: 0xFF8CE02C,
+        ColorChannel.jewel3: 0xFFFFE04A,
+      }),
+      Colorway('Tangerine, lilac', {
+        ColorChannel.hair: 0xFFFF8A2C,
+        ColorChannel.jewel: 0xFFC8A8F0,
+        ColorChannel.jewel2: 0xFFC8A8F0,
+        ColorChannel.jewel3: 0xFF5CE0E0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'pigtailsClips',
+    label: 'Pigtails with clips',
+    build: buildPigtailsHair,
+    paintHair: paintTrimHair,
+    hairline: 0.84,
+    fringeShadow: 0.76,
+    sideHair: 0.46,
+    channels: [
+      ColorChannel.hair,
+      ColorChannel.jewel,
+      ColorChannel.jewel2,
+      ColorChannel.jewel3,
+    ],
+    colorways: [
+      Colorway('Honey, candy clips', {
+        ColorChannel.hair: 0xFFD9A441,
+        ColorChannel.jewel: 0xFFFF6EB4,
+        ColorChannel.jewel2: 0xFF5CE0E0,
+        ColorChannel.jewel3: 0xFFFFE04A,
+      }),
+      Colorway('Grape, lime clips', {
+        ColorChannel.hair: 0xFF7A3CD8,
+        ColorChannel.hairLight: 0xFFFF9CF0,
+        ColorChannel.jewel: 0xFFB8F03C,
+        ColorChannel.jewel2: 0xFFFFFFFF,
+        ColorChannel.jewel3: 0xFFFF7A1C,
+      }),
+      Colorway('Espresso, primary clips', {
+        ColorChannel.hair: 0xFF40281C,
+        ColorChannel.jewel: 0xFFE83030,
+        ColorChannel.jewel2: 0xFF2E6CF0,
+        ColorChannel.jewel3: 0xFFF2D02C,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'ringlets',
+    label: 'Ringlets',
+    build: buildRingletsHair,
+    hairline: 0.82,
+    fringeShadow: 0.66,
+    sideHair: 0.1,
+    sidePaint: false,
+    colorways: [
+      Colorway('Strawberry', {
+        ColorChannel.hair: 0xFFF07A5C,
+        ColorChannel.hairLight: 0xFFFFE0B0,
+      }),
+      Colorway('Electric plum', {
+        ColorChannel.hair: 0xFF8C2CB4,
+        ColorChannel.hairLight: 0xFF5CE8FF,
+      }),
+      Colorway('Jet black', {ColorChannel.hair: 0xFF2A2226}),
+    ],
+  ),
+  const HairPart(
+    id: 'wildMane',
+    label: 'Wild long mane',
+    build: buildWildManeHair,
+    hairline: 0.82,
+    fringeShadow: 0.56,
+    sideHair: 0.1,
+    sidePaint: false,
+    colorways: [
+      Colorway('Storm blue', {
+        ColorChannel.hair: 0xFF2C5CB4,
+        ColorChannel.hairLight: 0xFF9CE8FF,
+      }),
+      Colorway('White lightning', {
+        ColorChannel.hair: 0xFFE8E4F4,
+        ColorChannel.hairLight: 0xFFFF7CE0,
+      }),
+      Colorway('Raven', {
+        ColorChannel.hair: 0xFF1E1A24,
+        ColorChannel.hairLight: 0xFF8C7CF0,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',

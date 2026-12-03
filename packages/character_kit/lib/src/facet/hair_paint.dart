@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'body.dart' show Tex;
+import 'paint.dart' show paintLocksHair;
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -403,6 +404,19 @@ void paintShadowHair(Painter p, FacetSpec s) {
   p.rect(0, h * 0.06, w, h * 0.12, mixColor(shadow, light, 0.5));
   p.rect(w * 0.42, h * 0.07, w * 0.58, h * 0.1, light);
   p.rect(0, h * 0.46, w, h, mixColor(skin, c.skinShade, 0.5));
+}
+
+/// The shared locks, with the three trim colours (clips, bobbles,
+/// scrunchies) in the spare strip down the picture's left edge, below
+/// where a cap of hair reaches.
+void paintTrimHair(Painter p, FacetSpec s) {
+  paintLocksHair(p, s);
+  final c = s.palette;
+  p.region(Tex.hair);
+  final h = p.h;
+  for (final (i, color) in [c.jewel, c.jewel2, c.jewel3].indexed) {
+    p.rect(0, h * (0.5 + 0.15 * i), 1.1, h * (0.65 + 0.15 * i), color);
+  }
 }
 
 /// The hair pictures that are ropes (locs, braids, twists): what hair

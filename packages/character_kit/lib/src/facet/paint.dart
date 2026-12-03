@@ -1456,6 +1456,9 @@ void _side(Painter p, FacetSpec s) {
 
 /// The painting helpers, for parts painted in files of their own.
 const paintBand = _band;
+
+/// The locks every hair style shares, for a picture that adds to them.
+const paintLocksHair = _hair;
 const paintSideShade = _sideShade;
 const paintCast = _cast;
 const paintFold = _fold;
