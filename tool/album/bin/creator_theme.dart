@@ -160,28 +160,26 @@ Float32List theme() {
     );
   }
 
-  // ---- Chip sparkles: little Game Boy arpeggios (the odd, fun bit) ----
-  const arp = [65, 69, 72, 77, 81, 77, 72, 69];
-  for (final b in [3, 7, 11, 15]) {
-    for (var i = 0; i < 8; i++) {
-      final n = arp[i] + (b == 15 ? 2 : 0);
-      m.add(
-        chipNote(mtof(n), beat / 4),
-        at(b, 2 + i ~/ 4, i % 4),
-        0.32,
-        i.isEven ? -0.6 : 0.6,
-      );
-    }
-  }
-  // Single bleeps answering the snare now and then.
-  for (final (b, n) in [(1, 84), (5, 81), (9, 84), (13, 86)]) {
-    m.add(chipNote(mtof(n), beat / 3, level: 0.45), at(b, 3, 2), 0.25, 0.7);
-  }
-
-  // ---- A short DJ cut on the turnaround (bar 7's end): a vibes stab ----
+  // ---- DJ cuts (the odd, fun bit): short scratch phrases on a vibes
+  // chord and the "ahh", where a bar ends (owner's choice over chip
+  // arpeggios) ----
   final stab = vibes([65, 69, 72], 0.4);
-  final cut = lowpass(routine(stab, ['chirp', 'baby'], bpm * 2), 7000);
-  m.add(cut, at(7, 3), 0.4, 0.15);
+  final vox = lowpass(ahh(), 6000);
+  Float32List cuts(Float32List rec, List<String> names) =>
+      lowpass(routine(rec, names, bpm * 2), 7000);
+  m.add(cuts(stab, ['baby', 'chirp', 'baby', 'chirp']), at(3, 2), 0.4, -0.3);
+  m.add(cuts(vox, ['transform', 'chirp', 'tear', 'stab']), at(7, 2), 0.35, 0.2);
+  m.add(cuts(stab, ['chirp', 'baby', 'chirp', 'stab']), at(11, 2), 0.4, 0.3);
+  m.add(
+    cuts(vox, ['scribble', 'chirp', 'flare', 'stab']),
+    at(15, 2),
+    0.35,
+    -0.2,
+  );
+  // Single stabs answering the snare now and then.
+  for (final (b, pan) in [(1, 0.6), (5, -0.6), (9, 0.6), (13, -0.6)]) {
+    m.add(cuts(stab, ['stab']), at(b, 3, 2), 0.35, pan);
+  }
 
   // Drums through the SP-1200, then into the mix.
   for (final ch in [drums.l, drums.r]) {
