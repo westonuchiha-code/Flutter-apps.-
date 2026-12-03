@@ -153,6 +153,15 @@ int _wood(int base, int tx, int ty, {bool bamboo = false}) {
   return c;
 }
 
+/// [c] under a soft light: bright colours take up to [most] of white,
+/// dark ones much less (white on black reads as a grey stripe).
+int _sheen(int c, double most) {
+  final l =
+      (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) /
+      255;
+  return mixColor(c, _white, most * (0.25 + 0.75 * l));
+}
+
 /// The deck's own surface (no grip, no bolts) at a texel.
 int _surface(
   BoardSpec b,
@@ -166,7 +175,7 @@ int _surface(
   final c = b.color('deck');
   // The sheen of a glossy board: a soft band of light along it, off to
   // one side (airbrushed in, not a line).
-  final gloss = dither(x, y, 1.15 - (across + 0.45).abs() / 0.2);
+  final gloss = dither(x, y, 0.75 - (across + 0.45).abs() / 0.16);
   switch (b.deck) {
     case 'maple':
       return _wood(_maple, tx, ty);
@@ -197,7 +206,7 @@ int _surface(
         k = mixColor(k, _white, 0.2);
       }
       if (e < 0.1) k = mixColor(k, _white, 0.22);
-      return gloss && !top ? mixColor(k, _white, 0.22) : k;
+      return gloss && !top ? _sheen(k, 0.22) : k;
     case 'clear':
       if (e < 0.12) return _alpha(mixColor(c, _white, 0.55), 0.8);
       if (gloss) return _alpha(mixColor(c, _white, 0.6), 0.6);
@@ -207,7 +216,7 @@ int _surface(
       );
     default: // painted
       if (e < 0.05) return shadeColor(c, 0.88);
-      return gloss && !top ? mixColor(c, _white, 0.16) : c;
+      return gloss && !top ? _sheen(c, 0.16) : c;
   }
 }
 
@@ -283,6 +292,10 @@ int _deck(
             b.color('art1'),
             b.color('art2'),
             b.color('art3'),
+            clearFrom:
+                (1 - b.shape.trucks.$2) * 128 + 0.075 / b.shape.length * 128,
+            clearTo:
+                (1 - b.shape.trucks.$1) * 128 - 0.075 / b.shape.length * 128,
           ),
           x * 40 / w,
           y * 128 / h,

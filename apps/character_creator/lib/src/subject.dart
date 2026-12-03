@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'catalog.dart' as cat;
 import 'render.dart';
 
+export 'package:ride_kit/ride_kit.dart' show ItemDecal, ItemDesign;
+
 /// Something the creator edits: the character, or later an item it holds
 /// or rides (a skateboard, a bike, a motor scooter). Each has its own
 /// design type [D] (plain data, saved as JSON of its own [kind] in the
@@ -128,142 +130,7 @@ class _CharacterView extends SubjectView {
   void dispose() => c.dispose();
 }
 
-/// What the title bar's switch offers; rides are planned (README.md).
+/// What the title bar's switch offers. A ride's design is ride_kit's
+/// `ItemDesign` (exported here); its [EditSubject] is `RideSubject` in
+/// rides/ride_subject.dart.
 enum SubjectKind { character, rides }
-
-/// A decal or sticker placed on an item: a print ([art]: a `PrintArt` id,
-/// a word print, or a Locker picture's id) on a [part], where ([u], [v],
-/// 0..1 across the part's surface), how big, turned and mirrored.
-class ItemDecal {
-  const ItemDecal({
-    required this.part,
-    required this.art,
-    this.u = 0.5,
-    this.v = 0.5,
-    this.size = 0.3,
-    this.turn = 0,
-    this.mirror = false,
-  });
-  final String part, art;
-  final double u, v, size, turn;
-  final bool mirror;
-
-  Map<String, Object?> toJson() => {
-    'part': part,
-    'art': art,
-    'u': u,
-    'v': v,
-    'size': size,
-    'turn': turn,
-    if (mirror) 'mirror': true,
-  };
-
-  factory ItemDecal.fromJson(Map j) => ItemDecal(
-    part: j['part'] as String? ?? '',
-    art: j['art'] as String? ?? '',
-    u: (j['u'] as num?)?.toDouble() ?? 0.5,
-    v: (j['v'] as num?)?.toDouble() ?? 0.5,
-    size: (j['size'] as num?)?.toDouble() ?? 0.3,
-    turn: (j['turn'] as num?)?.toDouble() ?? 0,
-    mirror: j['mirror'] == true,
-  );
-}
-
-/// An item as the creator will make one (a ride: skateboard, bike, motor
-/// scooter; later more): plain data saved as its own Locker [kind]. The
-/// part kit (planned: packages/ride_kit) registers, per item [type], its
-/// slots, and per slot the parts with their styles, materials, colour
-/// channels, decal surfaces and camera shot.
-///
-/// - [parts]: the part in each slot by id (skateboard: 'shape', 'deck',
-///   'grip', 'trucks', 'wheels', 'bearings', 'risers'; bike: 'frame',
-///   'wheels', 'spokes', 'tyres', 'bars', 'grips', 'seat'; scooter:
-///   'body', 'seat', 'mirrors', 'windscreen', 'tyres').
-/// - [styles]: a style within a part (spokes: 'straight', 'radial';
-///   mirror shape: 'round', 'square', 'teardrop'; paint job: 'twoTone',
-///   'stripes').
-/// - [materials]: what a slot is made of or finished as (deck 'maple'
-///   'bamboo' 'painted'; seat 'vinyl' 'leather' 'sparkle'; trucks
-///   'raw' 'polished' 'painted'; any `FabricFinish` name too).
-/// - [colors]: by channel name, as the character's (frame, frame2,
-///   wheel, spoke, beads, tassel, grip, seat, body, body2, stripe,
-///   mirror, deck, griptape, truck, tyre...).
-/// - [decals]: graphics, decals, pinstripes and stickers, placed.
-/// - [addOns]: optional extras by slot, any number (bike: 'pegs', 'pads',
-///   'basket', 'tassels', 'beads'; scooter: 'topBox', 'rack', 'flag',
-///   'charm', 'stickers'; skateboard: 'risers', 'rails').
-class ItemDesign {
-  const ItemDesign({
-    required this.type,
-    this.name = 'Ride',
-    this.parts = const {},
-    this.styles = const {},
-    this.materials = const {},
-    this.colors = const {},
-    this.decals = const [],
-    this.addOns = const {},
-  });
-
-  static const kind = 'ride';
-  static const version = 1;
-
-  /// 'skateboard', 'bike', 'scooter' (later more).
-  final String type;
-  final String name;
-  final Map<String, String> parts, styles, materials;
-  final Map<String, int> colors;
-  final List<ItemDecal> decals;
-  final Map<String, List<String>> addOns;
-
-  Map<String, Object?> toJson() => {
-    'kind': kind,
-    'version': version,
-    'type': type,
-    'name': name,
-    'parts': parts,
-    if (styles.isNotEmpty) 'styles': styles,
-    if (materials.isNotEmpty) 'materials': materials,
-    'colors': colors,
-    if (decals.isNotEmpty) 'decals': [for (final d in decals) d.toJson()],
-    if (addOns.isNotEmpty) 'addOns': addOns,
-  };
-
-  factory ItemDesign.fromJson(Object? j) {
-    if (j is! Map || j['kind'] != kind) {
-      throw const FormatException('Not a ride');
-    }
-    Map<String, String> strings(Object? m) => {
-      if (m is Map)
-        for (final e in m.entries)
-          if (e.key is String && e.value is String)
-            e.key as String: e.value as String,
-    };
-    return ItemDesign(
-      type: j['type'] as String? ?? 'skateboard',
-      name: j['name'] as String? ?? 'Ride',
-      parts: strings(j['parts']),
-      styles: strings(j['styles']),
-      materials: strings(j['materials']),
-      colors: {
-        if (j['colors'] case final Map m)
-          for (final e in m.entries)
-            if (e.key is String && e.value is num)
-              e.key as String: (e.value as num).toInt(),
-      },
-      decals: [
-        if (j['decals'] case final List l)
-          for (final d in l)
-            if (d is Map) ItemDecal.fromJson(d),
-      ],
-      addOns: {
-        if (j['addOns'] case final Map m)
-          for (final e in m.entries)
-            if (e.key is String && e.value is List)
-              e.key as String: [
-                for (final x in e.value as List)
-                  if (x is String) x,
-              ],
-      },
-    );
-  }
-}

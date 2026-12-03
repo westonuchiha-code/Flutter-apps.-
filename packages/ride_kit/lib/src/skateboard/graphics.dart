@@ -10,8 +10,19 @@ import '../pix.dart';
 
 /// The colours a graphic is drawn in.
 class GraphicInk {
-  const GraphicInk(this.deck, this.a, this.b, this.c);
+  const GraphicInk(
+    this.deck,
+    this.a,
+    this.b,
+    this.c, {
+    this.clearFrom = 14,
+    this.clearTo = 114,
+  });
   final int deck, a, b, c;
+
+  /// The stretch of the deck (y, nose at 0) that nothing bolted on
+  /// hides: between the trucks. Words keep to it.
+  final double clearFrom, clearTo;
 }
 
 /// A graphic's colour at a point, or null where the deck shows.
@@ -320,8 +331,10 @@ int? _galaxy(GraphicInk k, double x, double y, String w) {
 int? _type(GraphicInk k, double x, double y, String word) {
   if (y < 7 || y > 121) return k.c;
   if ((y > 9 && y < 11) || (y > 117 && y < 119)) return k.b;
-  final cell = math.min(4.6, 100 / textCells(word));
-  final from = 64 + textCells(word) * cell / 2;
+  // The word sits between the trucks, squeezed if it has to be.
+  final room = k.clearTo - k.clearFrom - 3;
+  final cell = math.min(4.6, room / textCells(word));
+  final from = (k.clearFrom + k.clearTo) / 2 + textCells(word) * cell / 2;
   bool ink(double ox, double oy) =>
       _word(word, x - ox, y - oy, from: from, cell: cell);
   if (ink(0, 0)) return k.a;

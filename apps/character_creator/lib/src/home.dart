@@ -11,11 +11,19 @@ import 'catalog.dart';
 import 'controller.dart';
 import 'library.dart';
 import 'render.dart';
+import 'rides/ride_controller.dart';
+import 'rides/ride_render.dart';
+import 'rides/ride_stage.dart';
+import 'rides/ride_tabs.dart';
 import 'sfx.dart';
 import 'stage.dart';
+import 'subject.dart';
 import 'tabs.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+// Ride mode's screen (RideHome), which shares this file's private widgets.
+part 'rides/ride_home.dart';
 
 /// How the screen is laid out.
 enum Fit {
@@ -44,11 +52,20 @@ class CreatorHome extends StatefulWidget {
     this.library,
     this.startCategory = 0,
     this.startSub = 0,
+    this.startSubject = SubjectKind.character,
+    this.rideLibrary,
+    this.rideController,
   });
   final CreatorController? controller;
   final Sfx? sfx;
   final CharacterLibrary? library;
   final int startCategory, startSub;
+
+  /// What it opens on: the character, or ride mode (then [startCategory]
+  /// and [startSub] are the ride's).
+  final SubjectKind startSubject;
+  final RideLibrary? rideLibrary;
+  final RideController? rideController;
 
   @override
   State<CreatorHome> createState() => CreatorHomeState();
@@ -61,11 +78,34 @@ class CreatorHomeState extends State<CreatorHome> {
   final cam = StageCam();
   final _stageKey = GlobalKey<CharacterStageState>();
   final _panelScroll = ScrollController();
-  late int cat = widget.startCategory;
+  late final bool _startOnRide = widget.startSubject == SubjectKind.rides;
+  late int cat = _startOnRide ? 0 : widget.startCategory;
   late final List<int> _sub = [
     for (var i = 0; i < categories.length; i++)
-      i == widget.startCategory ? widget.startSub : 0,
+      !_startOnRide && i == widget.startCategory ? widget.startSub : 0,
   ];
+
+  // ---- ride mode (rides/ride_home.dart)
+
+  /// What is being made: the character (this screen) or a ride
+  /// ([RideHome], which keeps its state in [rides]).
+  late SubjectKind subject = widget.startSubject;
+  late final rides = RideSession(
+    library: widget.rideLibrary,
+    controller: widget.rideController,
+    category: _startOnRide ? widget.startCategory : 0,
+    page: _startOnRide ? widget.startSub : 0,
+  );
+
+  void setSubject(SubjectKind k) {
+    if (k == subject) return;
+    ctl.endPreview();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => subject = k);
+    sfx.play(Blip.tab);
+  }
+
+  // ----
   FacetLook look = FacetLook.ps1;
   bool light = false;
   bool _padMode = false;
@@ -360,10 +400,16 @@ class CreatorHomeState extends State<CreatorHome> {
     final bytes = await locker.read(info);
     if (bytes == null) return;
     try {
+      if (isRideBytes(bytes)) {
+        // (A ride: the creator goes over to it.)
+        rides.ctl.load(rideFromBytes(bytes));
+        setSubject(SubjectKind.rides);
+        return;
+      }
       ctl.load(characterFromBytes(bytes));
       sfx.play(Blip.select);
     } on FormatException catch (e) {
-      _snack('Not a character: ${e.message}');
+      _snack('Not a character or a ride: ${e.message}');
     }
   }
 
@@ -422,6 +468,7 @@ class CreatorHomeState extends State<CreatorHome> {
               ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
               ('png', Icons.image_outlined, 'Export picture (.png)'),
               ('random', Icons.casino_outlined, 'Randomise everything'),
+              ('ride', Icons.skateboarding, 'Make a ride'),
               ('settings', Icons.settings_outlined, 'Settings'),
               ('about', Icons.info_outline, 'About'),
             ])
@@ -451,6 +498,8 @@ class CreatorHomeState extends State<CreatorHome> {
         await exportPng();
       case 'random':
         _randomise(Shuffle.all);
+      case 'ride':
+        setSubject(SubjectKind.rides);
       case 'settings':
         await Navigator.of(
           context,
@@ -465,26 +514,39 @@ class CreatorHomeState extends State<CreatorHome> {
   // ------------------------------------------------------------ building
 
   @override
-  Widget build(BuildContext context) => PadListener(
-    onButton: _pad,
-    child: Focus(
-      focusNode: _root,
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: Scaffold(
-        backgroundColor: Cc.ink,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) => switch (fitOf(box.biggest)) {
-              Fit.wide => _wide(box.biggest),
-              Fit.compact => _compact(box.biggest),
-              Fit.tall => _tall(box.biggest),
-            },
+  Widget build(BuildContext context) {
+    if (subject == SubjectKind.rides) {
+      return RideHome(
+        session: rides,
+        sfx: sfx,
+        onCharacter: () => setSubject(SubjectKind.character),
+        onLoadCharacter: (d) {
+          ctl.load(d);
+          setSubject(SubjectKind.character);
+        },
+      );
+    }
+    return PadListener(
+      onButton: _pad,
+      child: Focus(
+        focusNode: _root,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Scaffold(
+          backgroundColor: Cc.ink,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) => switch (fitOf(box.biggest)) {
+                Fit.wide => _wide(box.biggest),
+                Fit.compact => _compact(box.biggest),
+                Fit.tall => _tall(box.biggest),
+              },
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _stage() => CharacterStage(
     key: _stageKey,
@@ -592,21 +654,22 @@ class CreatorHomeState extends State<CreatorHome> {
         if (!compact) ...[
           const _Logo(),
           const SizedBox(width: 18),
-          _SubjectSwitch(
-            onRides: () => _snack(
-              'Rides are on the way: skateboard, bike and motor scooter, '
-              'made here the same way.',
-            ),
-          ),
+          _SubjectSwitch(subject: subject, onPick: setSubject),
           const SizedBox(width: 14),
-        ],
+        ] else
+          _iconButton(
+            Icons.skateboarding,
+            'Make a ride',
+            () => setSubject(SubjectKind.rides),
+          ),
         Flexible(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 340),
             child: _nameField(),
           ),
         ),
-        const Spacer(),
+        // (On a phone the name takes the room there is.)
+        if (!compact) const Spacer(),
         const SizedBox(width: 8),
         _iconButton(Icons.undo, 'Undo (Ctrl+Z)', ctl.canUndo ? ctl.undo : null),
         _iconButton(Icons.redo, 'Redo (Ctrl+Y)', ctl.canRedo ? ctl.redo : null),
@@ -711,6 +774,11 @@ class CreatorHomeState extends State<CreatorHome> {
             ),
           ),
           if (!big && !tall) ...[
+            _iconButton(
+              Icons.skateboarding,
+              'Make a ride',
+              () => setSubject(SubjectKind.rides),
+            ),
             _iconButton(Icons.casino_outlined, 'Randomise', _randomise),
             _iconButton(Icons.menu, 'Menu', _menu),
           ],
@@ -940,37 +1008,41 @@ class _Logo extends StatelessWidget {
   );
 }
 
-/// What is being made: the character, or (soon) a ride.
+/// What is being made: the character, or a ride.
 class _SubjectSwitch extends StatelessWidget {
-  const _SubjectSwitch({required this.onRides});
-  final VoidCallback onRides;
+  const _SubjectSwitch({required this.subject, required this.onPick});
+  final SubjectKind subject;
+  final ValueChanged<SubjectKind> onPick;
 
   @override
   Widget build(BuildContext context) {
-    Widget seg(String label, IconData icon, bool on, VoidCallback? tap) =>
-        InkWell(
-          canRequestFocus: false,
-          onTap: tap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            color: on ? Cc.cyan : Colors.transparent,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: on ? Cc.ink : Cc.dim),
-                const SizedBox(width: 5),
-                Text(label, style: Cc.label(12, color: on ? Cc.ink : Cc.dim)),
-              ],
-            ),
+    Widget seg(String label, IconData icon, SubjectKind k) {
+      final on = k == subject;
+      return InkWell(
+        canRequestFocus: false,
+        onTap: on ? null : () => onPick(k),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          color: on ? Cc.cyan : Colors.transparent,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: on ? Cc.ink : Cc.dim),
+              const SizedBox(width: 5),
+              Text(label, style: Cc.label(12, color: on ? Cc.ink : Cc.dim)),
+            ],
           ),
-        );
+        ),
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(border: Border.all(color: Cc.cyan)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          seg('CHARACTER', Icons.person, true, null),
-          seg('RIDES · SOON', Icons.skateboarding, false, onRides),
+          seg('CHARACTER', Icons.person, SubjectKind.character),
+          seg('RIDE', Icons.skateboarding, SubjectKind.rides),
         ],
       ),
     );

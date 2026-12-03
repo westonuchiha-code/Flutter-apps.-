@@ -46,10 +46,30 @@ apps, and later for the music video maker.
 - `lib/src/subject.dart`: the editor's generic "thing being edited".
 - `tool/shot_test.dart`: screenshots at desktop, Retroid and phone sizes.
 
-## Rides and other items (planned)
+## Rides and other items
 
-The owner wants the same editor for the things a character holds or rides
-(a skateboard, a bike, a motor scooter) for future games. Design:
+**Built: the skateboard.** The title bar's switch (the menu's "Make a ride"
+on small screens) goes to ride mode: the same screen over ride_kit's
+registry. Everything of it is in `lib/src/rides/`:
+
+- `ride_home.dart` (a `part` of home.dart, so it shares the title bar's and
+  panels' widgets): `RideHome` and the `RideSession` that `CreatorHomeState`
+  keeps, so switching modes keeps both designs, their undo, page and camera.
+- `ride_tabs.dart`: categories and pages (Start, Deck, Graphic, Grip, Trucks,
+  Wheels, Extras with add-ons and stickers, Colours). Choices and colours are
+  listed from `RideKit` (a new graphic or sticker in the kit shows up by
+  itself); only which slot goes on which page is laid out by hand, and a ride
+  type without a layout gets a page per slot.
+- `ride_controller.dart` (undo/redo, preview, `RideLibrary` = rides.json,
+  Locker bytes), `ride_render.dart` (models and thumbnails off the UI thread,
+  sticker pictures), `ride_stage.dart` (`RideCam` gliding between the kit's
+  `RideShot`s, the preview), `ride_subject.dart` (`RideSubject`).
+- Saved as an Asset Locker preset with `kind: ride`; "Load" takes a character
+  or a ride and switches mode to suit.
+- Not yet: `.glb` export of a ride, Locker pictures as stickers, a character
+  standing on the ride (`RideAttach` has the feet), bike and motor scooter.
+
+The design it was built to:
 
 - **One editor, several subjects.** `EditSubject<D>` (in
   `lib/src/subject.dart`) is what the screens need from a thing being edited:
@@ -58,7 +78,7 @@ The owner wants the same editor for the things a character holds or rides
   `SubjectView` (root node, named camera shots, idle animation). Its categories
   and pages are `Category`/`SubTab` lists like the character's, typed by the
   design. The title bar's switch picks Character or Rides (later more).
-- **Ride designs** are `ItemDesign` (in `lib/src/subject.dart`, kind `ride`
+- **Ride designs** are `ItemDesign` (ride_kit's, exported by `lib/src/subject.dart`; kind `ride`
   in the Asset Locker): an item `type` (skateboard, bike, scooter) and per
   slot a **part** (shape/model), a **style** within it, a **material or
   finish**, **colours** by channel, placed **decals and stickers**

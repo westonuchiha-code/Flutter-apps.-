@@ -284,6 +284,7 @@ apps/        # one folder per Flutter application
              #                      (built off the UI thread), hover preview, randomise, undo; saved
              #                      to the Asset Locker (kind 'character'), .glb/PNG export; moves
              #                      copied from Puppet Stage (lib/src/moves); tool/shot_test.dart
+             #                      ride mode (lib/src/rides, ride_kit): skateboards, Locker kind 'ride'
 packages/    # shared Dart/Flutter packages
              #   app_shell     - shared app foundation (theme, settings, crash-safe
              #                   storage, error log, about page, export/share,

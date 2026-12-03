@@ -47,7 +47,7 @@ RideModel buildSkateboard(
       tailFoot: onDeck(tailS),
     ),
     shots: {
-      'full': RideShot(Vector3(0, b.deckTopY * 0.6, 0), l * 0.8, -0.5, 0.7),
+      'full': RideShot(Vector3(0, b.deckTopY * 0.6, 0), l * 0.95, -0.5, 0.7),
       'deck top': RideShot(
         Vector3(0, b.deckTopY, 0),
         l * 1.1,
