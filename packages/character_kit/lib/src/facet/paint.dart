@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'body.dart';
+import 'face_parts.dart' show paintSideBeard;
 import 'mesh.dart';
 import 'hair_paint.dart';
 import 'painter.dart';
@@ -1371,6 +1372,7 @@ void _side(Painter p, FacetSpec s) {
     (x, y) => (y - row(0.24)) / (h - row(0.24)),
     max: 0.9,
   );
+  paintSideBeard(p, s, w, row);
   final cut = FacetParts.hairOf(s).sideCut;
   if (cut != null) {
     if (cut == 'fade') {

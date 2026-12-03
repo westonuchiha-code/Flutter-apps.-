@@ -209,6 +209,7 @@ class FacetHead {
     this.lips,
     this.lipColor,
     this.blushStyle,
+    this.beard,
     this.browColor,
     this.marks = const [],
     this.markColor,
@@ -259,6 +260,10 @@ class FacetHead {
   /// paint, eye make-up) with the colour of the painted ones (null: the
   /// accent).
   final String? blushStyle;
+
+  /// Hair on the face (an id of `beardStyles`; null: none), painted in
+  /// the hair's own colour.
+  final String? beard;
   final int? browColor, markColor;
   final List<String> marks;
 }

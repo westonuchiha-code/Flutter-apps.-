@@ -243,6 +243,185 @@ const faceMarks = [
 ];
 const maxFaceMarks = 6;
 
+/// Hair on the face, painted in the hair's colour (its roots', under
+/// dyed hair).
+const beardStyles = [
+  FaceFeature('stubble', 'Stubble'),
+  FaceFeature('moustache', 'Moustache'),
+  FaceFeature('goatee', 'Goatee'),
+  FaceFeature('chinStrap', 'Chin strap'),
+  FaceFeature('fullBeard', 'Full beard'),
+];
+
+/// Whether the point ([dx] texels from the face's middle, row [y]) of a
+/// face whose jaw is [half] texels wide there and whose mouth is on row
+/// [my] ([wide]: its scale) is under the beard [kind]; 2: its shaded
+/// edge.
+int _beardAt(
+  String kind,
+  double dx,
+  double y,
+  double half,
+  double my,
+  double wide,
+) {
+  final ax = dx.abs();
+  if (ax > half) return 0;
+  final t = half <= 0 ? 1.0 : ax / half;
+  // (The lips stay clear.)
+  final lips = ax < 3.4 * wide && y > my - 1.3 && y < my + 2.3;
+  bool tash(double reach, double thick) =>
+      ax < reach * wide &&
+      y > my - 1.2 - thick + ax * 0.22 &&
+      y < my - 0.9 + ax * 0.34;
+  switch (kind) {
+    case 'moustache':
+      if (!tash(6.6, 3.0)) return 0;
+      return y > my - 1.9 + ax * 0.34 ? 2 : 1;
+    case 'goatee':
+      if (lips) return 0;
+      final dy = y - (my + 6.2);
+      final chin = y > my + 2.3 && ax * ax / 30 + dy * dy / 26 < 1;
+      final sides =
+          ax > 3.3 * wide && ax < 5.2 * wide && y > my - 1 && y < my + 5.5;
+      if (!(tash(5.2, 2.2) || chin || sides)) return 0;
+      return chin && (dy > 2.6 || ax > 4.4) ? 2 : 1;
+    case 'chinStrap':
+      // A narrow band down the jaw from the ears and under the chin.
+      final top = my - 2.2 - 12 * math.pow(t, 2.2);
+      if (y < top) return 0;
+      final under = 58.2 + 2.2 * t * t;
+      if (!(half - ax < 3.6 || y > under)) return 0;
+      return half - ax < 1.2 || y > 60.6 ? 2 : 1;
+    case 'fullBeard' || 'stubble':
+      if (lips) return 0;
+      final top = my - 2.2 - 12 * math.pow(t, 2.2);
+      final cheeks = y > top && (y > my + 1.6 || ax > 4.6 * wide || t > 0.5);
+      if (!(cheeks || tash(5.8, 2.4))) return 0;
+      return half - ax < 1.6 || y > 59.5 || (y - top < 1.1 && cheeks) ? 2 : 1;
+  }
+  return 0;
+}
+
+/// Paints [s]'s facial hair on the face page, under the mouth (drawn
+/// after it): [cx] the face's middle, [my] the mouth's row, [wide] its
+/// scale, [half] the face's half width in texels on a row.
+void paintBeard(
+  Painter p,
+  FacetSpec s,
+  double cx,
+  double my,
+  double wide,
+  double Function(double y) half,
+) {
+  final kind = s.head.beard;
+  if (kind == null) return;
+  final c = s.palette;
+  final base = c.hairRoots ?? c.hair;
+  final shade = c.hairRoots == null
+      ? c.hairShade
+      : mixColor(shadeColor(base, 0.78), 0xFF40285A, 0.25);
+  int at(double x, double y) => _beardAt(kind, x - cx, y, half(y), my, wide);
+  if (kind == 'stubble') {
+    // A shadow of bristles: the hair's colour thinned over the skin.
+    final ink = stubbleBeardColor(c);
+    p.shape(0, my - 16, 64, 64, (x, y) => at(x, y) > 0, ink, opacity: 0.4);
+    p.shape(0, my - 16, 64, 64, (x, y) => at(x, y) > 0, ink, dither: 0.5);
+    return;
+  }
+  p.shape(0, my - 18, 64, 64, (x, y) => at(x, y) == 1, base);
+  p.shape(0, my - 18, 64, 64, (x, y) => at(x, y) == 2, shade);
+  if (kind == 'fullBeard') {
+    // Its nap: a few crisp flecks of light on the cheeks and the chin.
+    final light = mixColor(base, c.hairLight, 0.55);
+    for (final (fx, fy) in const [
+      (-9.0, 3.0),
+      (-6.5, 6.5),
+      (-11.0, -1.0),
+      (-2.0, 8.5),
+      (3.0, 9.0),
+      (7.0, 6.0),
+      (9.5, 2.5),
+      (11.5, -1.5),
+    ]) {
+      final x = cx + fx * wide.clamp(0.9, 1.1), y = my + fy;
+      if (at(x, y) == 1 && at(x, y + 1.6) == 1) {
+        p.rect(x - 0.5, y, x + 0.5, y + 1.6, light);
+      }
+    }
+  }
+}
+
+/// The colour of a day's growth on [c]'s chin.
+int stubbleBeardColor(FacetPalette c) => mixColor(
+  mixColor(c.hairRoots ?? c.hairShade, 0xFF2A2630, 0.5),
+  c.skinShade,
+  0.3,
+);
+
+/// Paints the beard on the strip the jaw's sides are coloured from (the
+/// face page's second column, by height; [row]: a height's row), so it
+/// runs on from the face round the jaw.
+void paintJawBeard(Painter p, FacetSpec s, double Function(double y) row) {
+  final c = s.palette;
+  switch (s.head.beard) {
+    case 'fullBeard':
+      p.rect(1.5, row(0.36), 2.8, 64, c.hairRoots ?? c.hair);
+      p.rect(1.5, row(0.12), 2.8, 64, c.hairShade);
+    case 'chinStrap':
+      p.rect(1.5, row(0.22), 2.8, 64, c.hairRoots ?? c.hair);
+      p.rect(1.5, row(0.1), 2.8, 64, c.hairShade);
+    case 'stubble':
+      // (One colour by height here: dots would smear into stripes.)
+      p.rect(1.5, row(0.36), 2.8, 64, stubbleBeardColor(c), opacity: 0.6);
+  }
+}
+
+/// Paints the beard where it comes round onto the side of the head (the
+/// side picture, [w] by [h] texels: the face's edge at its left, a row
+/// for a height by [row]): down the jaw in front of the ear.
+void paintSideBeard(
+  Painter p,
+  FacetSpec s,
+  double w,
+  double Function(double y) row,
+) {
+  final kind = s.head.beard;
+  final c = s.palette;
+  final base = c.hairRoots ?? c.hair;
+  switch (kind) {
+    case 'chinStrap':
+      p.poly([
+        (0, row(0.5)),
+        (w * 0.07, row(0.5)),
+        (w * 0.1, row(0.26)),
+        (0, row(0.1)),
+      ], base);
+    case 'fullBeard':
+      p.poly([
+        (0, row(0.5)),
+        (w * 0.1, row(0.5)),
+        (w * 0.14, row(0.3)),
+        (w * 0.1, row(0.16)),
+        (0, row(0.06)),
+      ], base);
+      p.line(w * 0.1, row(0.5), w * 0.14, row(0.3), c.hairShade, width: 1);
+      p.line(w * 0.14, row(0.3), w * 0.1, row(0.16), c.hairShade, width: 1);
+    case 'stubble':
+      p.poly(
+        [
+          (0, row(0.48)),
+          (w * 0.1, row(0.48)),
+          (w * 0.14, row(0.3)),
+          (w * 0.1, row(0.16)),
+          (0, row(0.06)),
+        ],
+        stubbleBeardColor(c),
+        dither: 0.5,
+      );
+  }
+}
+
 FaceFeature? _named(List<FaceFeature> all, String? id) {
   for (final f in all) {
     if (f.id == id) return f;
@@ -257,6 +436,7 @@ FaceFeature? browStyle(String? id) => _named(browStyles, id);
 FaceFeature? mouthStyle(String? id) => _named(mouthStyles, id);
 FaceFeature? lipStyle(String? id) => _named(lipStyles, id);
 FaceFeature? blushStyle(String? id) => _named(blushStyles, id);
+FaceFeature? beardStyle(String? id) => _named(beardStyles, id);
 FaceFeature? faceMark(String? id) => _named(faceMarks, id);
 
 /// Draws the cheek at ([bx], [y]) blushing in [s]'s own style; false if

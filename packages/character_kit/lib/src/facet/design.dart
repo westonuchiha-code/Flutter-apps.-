@@ -81,6 +81,7 @@ class FaceDesign {
     this.lips,
     this.lipColor,
     this.blushStyle,
+    this.beard,
     this.browColor,
     this.marks = const [],
     this.markColor,
@@ -107,6 +108,9 @@ class FaceDesign {
   /// accent).
   final String? blushStyle;
   final int? browColor, markColor;
+
+  /// Hair on the face (an id of [beardStyles]; null: none).
+  final String? beard;
   final List<String> marks;
 
   final String eyes;
@@ -125,6 +129,7 @@ class FaceDesign {
     lips: h.lips,
     lipColor: h.lipColor,
     blushStyle: h.blushStyle,
+    beard: h.beard,
     browColor: h.browColor,
     marks: h.marks,
     markColor: h.markColor,
@@ -174,6 +179,7 @@ class FaceDesign {
     if (lips != null) 'lips': lips,
     if (lipColor != null) 'lipColor': lipColor,
     if (blushStyle != null) 'blushStyle': blushStyle,
+    if (beard != null) 'beard': beard,
     if (browColor != null) 'browColor': browColor,
     if (marks.isNotEmpty) 'marks': marks,
     if (markColor != null) 'markColor': markColor,
@@ -211,6 +217,7 @@ class FaceDesign {
       lips: j['lips'] is String ? j['lips'] as String : null,
       lipColor: j['lipColor'] is int ? j['lipColor'] as int : null,
       blushStyle: j['blushStyle'] is String ? j['blushStyle'] as String : null,
+      beard: j['beard'] is String ? j['beard'] as String : null,
       browColor: j['browColor'] is int ? j['browColor'] as int : null,
       marks: [
         if (j['marks'] is List)
@@ -612,6 +619,9 @@ class CharacterDesign {
     if (face.blushStyle != null && blushStyle(face.blushStyle) == null) {
       out.add('No blush style "${face.blushStyle}"');
     }
+    if (face.beard != null && beardStyle(face.beard) == null) {
+      out.add('No facial hair "${face.beard}"');
+    }
     for (final m in face.marks) {
       if (faceMark(m) == null) out.add('No face mark "$m"');
     }
@@ -843,6 +853,7 @@ class CharacterDesign {
         lips: face.lips,
         lipColor: face.lipColor,
         blushStyle: face.blushStyle,
+        beard: face.beard,
         browColor: face.browColor,
         marks: face.marks,
         markColor: face.markColor,
@@ -1064,6 +1075,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       lips: h.lips,
       lipColor: h.lipColor,
       blushStyle: h.blushStyle,
+      beard: h.beard,
       browColor: h.browColor,
       marks: h.marks,
       markColor: h.markColor,

@@ -467,6 +467,14 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   // Mouth.
   final my = row(h.mouthY);
   final wide = (h.eyes == EyeStyle.round ? 1.3 : 1.0) * mouthScale(s);
+  paintBeard(
+    p,
+    s,
+    cx,
+    my,
+    wide,
+    (y) => headOutline(s, (_page - y) / _page).$1 / h.height * _page,
+  );
   if (!paintMouthBase(p, s, look, cx, my, wide, mouthLine)) {
     switch (look.mouth) {
       case MouthShape.curve:
@@ -742,6 +750,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   p.tint(0, 0, 1.5, row(0.7), c.hair, (x, y) => 1 - y / row(0.7), max: 0.8);
   // (The third strip is the back of the ears.)
   p.rect(2.8, 0, 4, 64, c.skinShade);
+  paintJawBeard(p, s, row);
   p.rect(0, row(0.03), 4, 64, c.skinShade);
   if (scale == 1) p.to15Bit();
   return p.px;

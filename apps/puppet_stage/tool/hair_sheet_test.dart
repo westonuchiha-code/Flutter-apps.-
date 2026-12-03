@@ -50,6 +50,7 @@ void main() {
     'HAIR',
     defaultValue: 'mane80s,bluntBob,himeCut,heroSpikes',
   );
+  const beards = bool.fromEnvironment('BEARDS');
   const clean = FacetLook.clean, ps1 = FacetLook.ps1;
 
   test('hair sheet', () async {
@@ -131,8 +132,30 @@ void main() {
         ],
       ],
     ];
-    // The skin tones (natural, then the others), in the first style.
     final styled = rows.length;
+    // Facial hair (BEARDS=true): each kind on Kei, Bo and deeper skin.
+    if (beards) {
+      CharacterDesign bearded(CharacterDesign d, String kind) => d.copyWith(
+        face: FaceDesign.fromJson({...d.face.toJson(), 'beard': kind}),
+      );
+      for (final f in beardStyles) {
+        final kei = bearded(keiDesign, f.id), bo = bearded(boDesign, f.id);
+        final dk = bearded(skin(keiDesign, 'buzzCut', deep, black), f.id);
+        final db = bearded(skin(boDesign, 'locsHighTop', brown, black), f.id);
+        final dy = bearded(skin(keiDesign, 'spongeHighTop', deep, honey), f.id);
+        rows.add([
+          (kei, clean, 0, 0, '${f.label}: Kei'),
+          (kei, clean, 40, 0, 'three-quarter'),
+          (kei, ps1, 80, 0, 'side, PS1'),
+          (bo, clean, 0, 0, 'Bo'),
+          (dk, clean, 0, 0, 'deep skin, buzz cut'),
+          (db, ps1, -35, 0, 'brown skin, PS1'),
+          (dy, clean, 60, 0, 'dyed top: beard in its roots'),
+        ]);
+      }
+    }
+    final toned = rows.length;
+    // The skin tones (natural, then the others), in the first style.
     for (var i = 0; i < skinTones.length; i += 7) {
       rows.add([
         for (final t in skinTones.skip(i).take(7))
@@ -161,7 +184,10 @@ void main() {
     final r = Renderer();
     for (final (j, row) in rows.indexed) {
       final y = headerH + j * (cellH + labelH);
-      if (j == styled) {
+      if (beards && j == styled) {
+        _text(canvas, 'Facial hair', 8, y + 90, bold: true, width: sideW - 12);
+      }
+      if (j == toned) {
         _text(canvas, 'Skin tones', 8, y + 90, bold: true, width: sideW - 12);
       }
       if (j < styled && j % 3 == 0) {

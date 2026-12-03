@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
+import 'package:character_kit/src/facet/face.dart' show paintFace;
 import 'package:character_kit/src/facet/layer.dart' show torsoOutlineAt;
 import 'package:engine3d/engine3d.dart' hide Channel;
 import 'package:flutter_test/flutter_test.dart';
@@ -418,6 +419,57 @@ void main() {
       }
       expect(odd, inInclusiveRange(20, 65));
       expect(seen.length, skinTones.length);
+    });
+
+    test('facial hair: painted on the face in the hair\'s colour', () {
+      expect(
+        [for (final f in beardStyles) f.id],
+        ['stubble', 'moustache', 'goatee', 'chinStrap', 'fullBeard'],
+      );
+      CharacterDesign bearded(CharacterDesign d, String? kind) => d.copyWith(
+        face: FaceDesign.fromJson({...d.face.toJson(), 'beard': ?kind}),
+      );
+      Uint32List face(CharacterDesign d) =>
+          paintFace(d.toSpec(), FacetFace.neutral, 1);
+      for (final base in facetBaseDesigns) {
+        final plain = face(bearded(base, null));
+        expect(plain, face(base), reason: base.name);
+        final seen = <Uint32List>[plain];
+        for (final f in beardStyles) {
+          final d = bearded(base, f.id);
+          expect(d.validate(), isEmpty, reason: f.id);
+          expect(
+            CharacterDesign.fromJson(jsonDecode(jsonEncode(d.toJson())))
+                .face
+                .beard,
+            f.id,
+          );
+          final px = face(d);
+          for (final other in seen) {
+            expect(px, isNot(other), reason: '${f.id} on ${base.name}');
+          }
+          seen.add(px);
+          // Nothing of it above the eyes; the mesh is untouched.
+          final eyeRow = ((1 - d.toSpec().head.eyeY) * 64).floor();
+          for (var i = 4; i < eyeRow * 64; i++) {
+            if (i % 64 >= 4) expect(px[i], plain[i], reason: f.id);
+          }
+          expect(
+            FacetModel.build(d.toSpec()).triangleCount,
+            FacetModel.build(base.toSpec()).triangleCount,
+          );
+        }
+      }
+      expect(
+        bearded(keiDesign, 'handlebar').validate(),
+        contains(contains('facial hair')),
+      );
+      // Under a dyed top it grows in the roots' colour.
+      final dyed = bearded(on(keiDesign, 'spongeHighTop'), 'fullBeard');
+      final roots = dyed.copyWith(
+        colors: {...dyed.colors, ColorChannel.hairRoots: 0xFF2A2226},
+      );
+      expect(face(roots), isNot(face(dyed)));
     });
 
     test('two-tone hair: a dyed top over roots of another colour', () {

@@ -21,6 +21,8 @@ export 'src/facet/face_parts.dart'
         skinTones,
         unnaturalSkinColors,
         FaceFeature,
+        beardStyle,
+        beardStyles,
         blushStyle,
         blushStyles,
         faceMark,
