@@ -327,6 +327,11 @@ const sweatCrewneckRaglan = TopPart(
 /// the hood is cut from them.
 const _hoodRows = 0.1;
 
+/// The hood (down), for other tops that have one: its picture is the
+/// top [hoodRows] of the sleeve's, which they paint as plain cloth.
+const buildHoodDown = _hood;
+const hoodRows = _hoodRows;
+
 /// The hood, down: a soft pouch from the neck over the back of the
 /// shoulders.
 void _hood(FacetBuilder b, FacetSpec s) {

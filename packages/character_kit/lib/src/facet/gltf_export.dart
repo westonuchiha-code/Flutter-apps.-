@@ -63,6 +63,8 @@ const facetMaterialOf = {
   'hair': 'hair',
   'hat': 'body',
   'under': 'body',
+  // (Its darkness is in the baked light.)
+  'shade': 'body',
   'acc': 'hair',
   // (Its own page, if anything worn is on it.)
   'gear': 'gear',

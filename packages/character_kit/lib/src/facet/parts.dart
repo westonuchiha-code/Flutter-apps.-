@@ -677,6 +677,7 @@ abstract final class FacetParts {
     final hat = FacetBuilder(Tex.page.toDouble());
     buildTorso(b, s);
     buildOuterShell(b, s);
+    buildHemShade(b, s);
     buildTopExtras(b, b, s);
     for (final side in [1.0, -1.0]) {
       buildArm(b, s, side);
@@ -721,6 +722,7 @@ abstract final class FacetParts {
       PartSlot.top: count((b, _) {
         buildTorso(b, s);
         buildOuterShell(b, s);
+        buildHemShade(b, s);
         buildTopExtras(b, b, s);
         buildArm(b, s, 1);
         buildArm(b, s, -1);

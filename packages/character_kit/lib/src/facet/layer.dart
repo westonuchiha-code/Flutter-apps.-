@@ -200,3 +200,72 @@ TorsoRing? _outlineAt(List<TorsoRing> torso, double y) {
   }
   return best;
 }
+
+/// How dark the shade under a hem is: the cloth's own colour times this
+/// (baked into the facets; a lit character's 'shade' surface takes
+/// [hemShadeColor] instead).
+const hemShadeLight = 0.3;
+
+/// The 'shade' surface's colour when the character is lit by the scene.
+const hemShadeColor = 0xFF3A3A3A;
+
+/// Adds the shade under every hem of [s] that stands off the body: the
+/// top's own (where its torso doubles back down and out, over a narrower
+/// waist or midriff) and an open jacket's shell. Each is a flat plate
+/// across the hem's opening, just above the waistline, facing down and
+/// painted as a dark shade of the hem's cloth: seen from below the hem
+/// there is a shadow where the background showed. Nothing about the
+/// outline changes: the hem still hangs out over the slim waist.
+///
+/// It is one-sided (from level or above it is not drawn) and a piece of
+/// its own ('shade') sorted behind the body and the jacket (`depthBias`),
+/// so it only ever fills what would otherwise be background: where it
+/// crosses the waist, the waist is drawn over it.
+void buildHemShade(FacetBuilder b, FacetSpec s) {
+  List<Vector3> ring(TorsoRing r) => ringPoints(
+    Vector3(0, r.y, r.z),
+    Tex.torsoSides,
+    r.w,
+    r.front,
+    r.back,
+    square: r.square,
+  );
+  // (Facing down: away from a point high above.)
+  Vector3 above(double y) => Vector3(0, y + 1, 0);
+  void plate(List<Vector3> pts, Wt w, (double, double) texel, double y) =>
+      b.polyFacing(
+        [for (final p in pts) b.vert(p, w, shade: hemShadeLight)],
+        [for (final _ in pts) texel],
+        above(y),
+      );
+
+  // The top's own hems: across the hem ring, a fan round its middle (8
+  // small triangles: they sort well against what is round them).
+  final vs = torsoRows(s);
+  for (final i in hemFolds(s.torso, s)) {
+    final hem = s.torso[i + 1];
+    final o = ring(hem), c = Vector3(0, hem.y, hem.z);
+    final w = torsoWeight(s, hem.y);
+    // (The hem's own row of the picture: its cloth, darkened.)
+    final texel = Tex.torso.at(0.25, vs[i + 1]);
+    for (var k = 0; k < o.length; k++) {
+      plate([c, o[k], o[(k + 1) % o.length]], w, texel, hem.y);
+    }
+  }
+  // An open jacket's hem: round the back to its front edges, and from
+  // there in to the front of the top (the front is open): a fan round the
+  // middle (10 triangles). (A longer jacket's hangs over the seat.)
+  if (s.outer.length < 2) return;
+  final hem = s.outer.first;
+  if (hem.y <= s.hipsY) return;
+  final on = _outlineAt(s.torso, hem.y);
+  if (on == null) return;
+  final w = torsoWeight(s, hem.y), texel = Tex.outer.at(0.3, 0.97);
+  final o = ring(hem), t = ring(on);
+  final c = Vector3(0, hem.y, on.z);
+  // Shell from one front edge round the back to the other, then the top.
+  final round = [o[4], o[5], o[6], o[7], o[0], o[1], o[2], o[3], t[3], t[4]];
+  for (var k = 0; k < round.length; k++) {
+    plate([c, round[k], round[(k + 1) % round.length]], w, texel, hem.y);
+  }
+}
