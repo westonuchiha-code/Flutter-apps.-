@@ -19,9 +19,15 @@ final List<Category> wearCategories = [
     SubTab('Hats', Framing.head, _hats, orbit: true),
     SubTab('Glasses', Framing.face, _glasses),
     SubTab('Masks', Framing.face, _masks),
+  ], Shuffle.extras),
+  Category('jewels', 'Jewels', Icons.diamond_outlined, [
     SubTab('Neck', Framing.neck, _neck),
     SubTab('Own chains', Framing.neck, _ownChains),
-  ], Shuffle.extras),
+    SubTab('Ears', Framing.ears, _ears),
+    SubTab('Wrists', Framing.wrist, _wrists),
+    SubTab('Rings', Framing.hands, _rings),
+    SubTab('Hair', Framing.head, _hairJewels, orbit: true),
+  ], Shuffle.jewels),
 ];
 
 // ------------------------------------------------------------ helpers
@@ -196,7 +202,58 @@ Widget _neck(TabCtx ctx) => slotPage(
 
 Widget _ownChains(TabCtx ctx) => NecklaceStack(ctx);
 
+Widget _ears(TabCtx ctx) => slotPage(
+  ctx,
+  PartSlot.ears,
+  title: 'Earrings',
+  framing: Framing.ears,
+  note: 'Long hair can cover the ears.',
+);
+
+Widget _wrists(TabCtx ctx) =>
+    slotPage(ctx, PartSlot.wrists, title: 'Wrists', framing: Framing.wrist);
+
+Widget _rings(TabCtx ctx) =>
+    slotPage(ctx, PartSlot.hands, title: 'Rings', framing: Framing.hands);
+
+Widget _hairJewels(TabCtx ctx) => slotPage(
+  ctx,
+  PartSlot.locks,
+  title: 'Hair jewels',
+  framing: Framing.head,
+  note: takesHairJewels(ctx.d)
+      ? 'Worn on the locs and braids of this hair.'
+      : 'These show on locs and braids: pick one of those under Hair.',
+);
+
 // ------------------------------------------------------------ necklaces
+
+/// A choice from a short list: chips where there is room, a counted
+/// ◀ ▶ row on a small screen (quicker on a controller).
+List<Widget> _pick<T>(
+  BuildContext context,
+  String label,
+  List<(T, String)> options,
+  T selected,
+  ValueChanged<T> onSelect,
+) {
+  if (!compactUi(context)) {
+    return [
+      SubLabel(label),
+      ChoiceChips<T>(options: options, selected: selected, onSelect: onSelect),
+    ];
+  }
+  final i = options.indexWhere((o) => o.$1 == selected);
+  return [
+    StepperRow(
+      label: label,
+      value: i < 0 ? '—' : options[i].$2,
+      position: '${i < 0 ? '–' : i + 1}/${options.length}',
+      onStep: (dir) =>
+          onSelect(options[((i < 0 ? 0 : i + dir)) % options.length].$1),
+    ),
+  ];
+}
 
 /// The character's own necklaces: up to [Necklace.most], each with its
 /// chain, length, thickness, metal and pendant.
@@ -288,17 +345,19 @@ class _NecklaceStackState extends State<NecklaceStack> {
           ),
         ),
       if (n != null) ...[
-        const SubLabel('Chain'),
-        ChoiceChips<NecklaceChain>(
-          options: [for (final c in NecklaceChain.values) (c, c.label)],
-          selected: n.chain,
-          onSelect: (c) => _change(n.copyWith(chain: c)),
+        ..._pick<NecklaceChain>(
+          context,
+          'Chain',
+          [for (final c in NecklaceChain.values) (c, c.label)],
+          n.chain,
+          (c) => _change(n.copyWith(chain: c)),
         ),
-        const SubLabel('Length'),
-        ChoiceChips<NecklaceLength>(
-          options: [for (final l in NecklaceLength.values) (l, l.label)],
-          selected: n.length,
-          onSelect: (l) => _change(n.copyWith(length: l)),
+        ..._pick<NecklaceLength>(
+          context,
+          'Length',
+          [for (final l in NecklaceLength.values) (l, l.label)],
+          n.length,
+          (l) => _change(n.copyWith(length: l)),
         ),
         SliderRow(
           label: 'Thickness',
@@ -309,20 +368,22 @@ class _NecklaceStackState extends State<NecklaceStack> {
           onChanged: (v) =>
               _change(n.copyWith(thickness: v), group: 'necklace.thick'),
         ),
-        const SubLabel('Metal'),
-        ChoiceChips<NecklaceMetal>(
-          options: [for (final m in NecklaceMetal.values) (m, m.label)],
-          selected: n.metal,
-          onSelect: (m) => _change(n.copyWith(metal: m)),
+        ..._pick<NecklaceMetal>(
+          context,
+          'Metal',
+          [for (final m in NecklaceMetal.values) (m, m.label)],
+          n.metal,
+          (m) => _change(n.copyWith(metal: m)),
         ),
-        const SubLabel('Pendant'),
-        ChoiceChips<String?>(
-          options: [
+        ..._pick<String?>(
+          context,
+          'Pendant',
+          [
             (null, 'None'),
             for (final p in necklacePendants.values) (p.id, p.label),
           ],
-          selected: n.pendant,
-          onSelect: (p) => _change(
+          n.pendant,
+          (p) => _change(
             Necklace(
               chain: n.chain,
               thickness: n.thickness,

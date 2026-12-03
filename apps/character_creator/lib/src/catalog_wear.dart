@@ -158,7 +158,20 @@ String necklaceName(Necklace n) {
 }
 
 /// The slots the "randomise" of the Extras category changes.
-const shuffledWear = [PartSlot.head, PartSlot.face, PartSlot.neck];
+const shuffledWear = [PartSlot.head, PartSlot.face];
+
+/// The slots the "randomise" of the Jewels category changes.
+const shuffledJewels = [
+  PartSlot.neck,
+  PartSlot.ears,
+  PartSlot.wrists,
+  PartSlot.hands,
+  PartSlot.locks,
+];
+
+/// Whether the hair [d] wears shows hair jewellery (locs and braids do).
+bool takesHairJewels(CharacterDesign d) =>
+    FacetParts.hair(d.hair)?.channels.contains(ColorChannel.jewel) ?? false;
 
 /// [d] with other things worn in [slots] (the same for the same [seed]):
 /// each slot is empty about half the time, and a part comes in one of
@@ -174,7 +187,8 @@ CharacterDesign shuffleWear(
     final parts = slot == PartSlot.neck
         ? neckSets(d)
         : FacetParts.fitting(slot, d.body);
-    if (parts.isEmpty || rnd.nextInt(5) < 2) {
+    final skip = slot == PartSlot.locks && !takesHairJewels(d);
+    if (parts.isEmpty || skip || rnd.nextInt(5) < 2) {
       out = wearing(out, slot, null);
       continue;
     }

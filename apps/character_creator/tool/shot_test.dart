@@ -79,6 +79,7 @@ void main() {
   const phone = (Size(1080, 2340), 2.77);
   const land = (Size(2340, 1080), 2.77);
   final extras = categories.indexWhere((c) => c.id == 'extras');
+  final jewels = categories.indexWhere((c) => c.id == 'jewels');
   // What each Extras shot puts on first (so its colours show).
   const taps = {
     'hats': 'Bucket hat',
@@ -86,6 +87,10 @@ void main() {
     'masks': 'Pleated face mask',
     'neck': 'Dog tags',
     'own': '+ Add a necklace',
+    'ears': 'Big hoops',
+    'wrists': 'Slap bracelet',
+    'rings': 'Mood ring',
+    'hairjewels': 'Beads on the ends',
   };
   for (final (name, screen, cat, sub) in [
     ('desk_start', desk, 0, 0),
@@ -145,14 +150,18 @@ void main() {
       ('retroid', retroid),
       ('phone', phone),
     ])
-      for (final (page, i) in [
-        ('hats', 0),
-        ('glasses', 1),
-        ('masks', 2),
-        ('neck', 3),
-        ('own', 4),
+      for (final (page, c, i) in [
+        ('hats', extras, 0),
+        ('glasses', extras, 1),
+        ('masks', extras, 2),
+        ('neck', jewels, 0),
+        ('own', jewels, 1),
+        ('ears', jewels, 2),
+        ('wrists', jewels, 3),
+        ('rings', jewels, 4),
+        ('hairjewels', jewels, 5),
       ])
-        ('${size}_$page', screen, extras, i),
+        ('${size}_$page', screen, c, i),
   ]) {
     if (only.isNotEmpty && !only.split(',').contains(name)) continue;
     testWidgets(name, (tester) async {
@@ -220,7 +229,7 @@ void main() {
         }
       }
       final tap = taps[name.split('_').last];
-      if (tap != null && cat == extras) {
+      if (tap != null && cat >= extras) {
         final tile = find.text(tap);
         if (tile.evaluate().isNotEmpty) {
           await tester.ensureVisible(tile.first);
