@@ -3,6 +3,8 @@ library;
 
 import '../design.dart';
 import '../registry.dart';
+import '../stickers.dart';
+import 'graphics.dart';
 import 'shapes.dart';
 
 /// Bold colours offered first on any channel.
@@ -42,7 +44,16 @@ bool _woodDeck(ItemDesign d) => const {
   'painted',
 }.contains(_material(d, 'deck'));
 bool _tinted(ItemDesign d) =>
+    _hasGraphic(d) ||
     !const {'maple', 'bamboo', 'walnut'}.contains(_material(d, 'deck'));
+bool _hasGraphic(ItemDesign d) => (d.parts['graphic'] ?? 'none') != 'none';
+bool _typeGraphic(ItemDesign d) => d.parts['graphic'] == 'type';
+bool _has(ItemDesign d, String slot, String addOn) =>
+    d.addOns[slot]?.contains(addOn) ?? false;
+bool _hasRails(ItemDesign d) => _has(d, 'deck', 'rails');
+bool _hasGuards(ItemDesign d) =>
+    _has(d, 'deck', 'skid') || _has(d, 'deck', 'noseGuard');
+bool _hasCopers(ItemDesign d) => _has(d, 'trucks', 'copers');
 bool _laminate(ItemDesign d) => _material(d, 'deck') == 'laminate';
 bool _dyed(ItemDesign d) =>
     _woodDeck(d) && (d.styles['edge'] ?? 'natural') != 'natural';
@@ -63,6 +74,7 @@ final skateboardType = RideType(
   label: 'Skateboard',
   areas: const [
     RideArea('deck', 'Deck', 'underside'),
+    RideArea('graphic', 'Graphic', 'underside'),
     RideArea('grip', 'Grip', 'deck top'),
     RideArea('trucks', 'Trucks', 'trucks'),
     RideArea('wheels', 'Wheels', 'wheels'),
@@ -72,7 +84,62 @@ final skateboardType = RideType(
     RideSurface('deckTop', 'Deck top', 'deck top'),
     RideSurface('deckBottom', 'Deck underside', 'underside'),
   ],
+  stickers: [for (final s in rideStickers) (s.id, s.label)],
   slots: [
+    RideSlot(RideSlotKind.part, 'graphic', 'Graphic', [
+      const RideOption('none', 'None'),
+      for (final g in deckGraphics)
+        RideOption(
+          g.id,
+          g.label,
+          note: g.note,
+          colorways: [
+            for (final (name, k) in g.ways)
+              RideColorway(name, {
+                'deck': k.deck,
+                'art1': k.a,
+                'art2': k.b,
+                'art3': k.c,
+              }),
+          ],
+        ),
+    ], area: 'graphic'),
+    const RideSlot(
+      RideSlotKind.style,
+      'graphicTop',
+      'Graphic on top too',
+      [
+        RideOption('off', 'Underside only'),
+        RideOption('on', 'Top too', note: 'Shows where there is no grip.'),
+      ],
+      area: 'graphic',
+      when: _hasGraphic,
+    ),
+    RideSlot(
+      RideSlotKind.style,
+      'word',
+      'Word',
+      [for (final w in graphicWords) RideOption(w, w)],
+      area: 'graphic',
+      when: _typeGraphic,
+    ),
+    const RideSlot(RideSlotKind.style, 'wear', 'Wear', [
+      RideOption('new', 'New'),
+      RideOption('scuffed', 'Scuffed'),
+      RideOption(
+        'thrashed',
+        'Thrashed',
+        note: 'Scratched graphic, chipped ends, worn grip.',
+      ),
+    ], area: 'deck'),
+    const RideSlot(RideSlotKind.addOn, 'deck', 'Deck extras', [
+      RideOption('rails', 'Rails', era: '80s'),
+      RideOption('skid', 'Tail skid plate', era: '80s'),
+      RideOption('noseGuard', 'Nose guard', era: '80s'),
+    ], area: 'deck'),
+    const RideSlot(RideSlotKind.addOn, 'trucks', 'Truck extras', [
+      RideOption('copers', 'Copers', era: '80s', note: 'Sleeves to grind on.'),
+    ], area: 'trucks'),
     RideSlot(RideSlotKind.part, 'shape', 'Deck shape', [
       for (final s in deckShapes)
         RideOption(s.id, s.label, era: s.era, note: s.note),
@@ -191,6 +258,54 @@ final skateboardType = RideType(
       when: _laminate,
     ),
     RideChannel(
+      'art1',
+      'Graphic colour 1',
+      0xFFFF3B6B,
+      _bold,
+      area: 'graphic',
+      when: _hasGraphic,
+    ),
+    RideChannel(
+      'art2',
+      'Graphic colour 2',
+      0xFFFFD21F,
+      _bold,
+      area: 'graphic',
+      when: _hasGraphic,
+    ),
+    RideChannel(
+      'art3',
+      'Graphic colour 3',
+      0xFF19B5C8,
+      _bold,
+      area: 'graphic',
+      when: _hasGraphic,
+    ),
+    RideChannel(
+      'rail',
+      'Rails',
+      0xFFFF3B6B,
+      _bold,
+      area: 'deck',
+      when: _hasRails,
+    ),
+    RideChannel(
+      'guard',
+      'Skid plate and nose guard',
+      0xFFFFD21F,
+      _bold,
+      area: 'deck',
+      when: _hasGuards,
+    ),
+    RideChannel(
+      'coper',
+      'Copers',
+      0xFFB6F032,
+      _bold,
+      area: 'trucks',
+      when: _hasCopers,
+    ),
+    RideChannel(
       'ply',
       'Dyed plies',
       0xFFFF3B6B,
@@ -271,18 +386,39 @@ ItemDesign _board(
   required String wheels,
   String size = 'medium',
   String compound = 'hard',
+  String graphic = 'none',
+  String graphicTop = 'off',
+  String word = 'ZORBO',
+  String wear = 'new',
+  List<String> deckExtras = const [],
+  bool copers = false,
+  List<ItemDecal> decals = const [],
   Map<String, int> colors = const {},
 }) => ItemDesign(
   type: 'skateboard',
   name: name,
+  decals: decals,
+  addOns: {
+    if (deckExtras.isNotEmpty) 'deck': deckExtras,
+    if (copers) 'trucks': ['copers'],
+  },
   parts: {
+    'graphic': graphic,
     'shape': shape,
     'grip': grip,
     'trucks': trucks,
     'risers': risers,
     'wheels': wheels,
   },
-  styles: {'edge': edge, 'bolts': bolts, 'trucks': width, 'wheels': size},
+  styles: {
+    'graphicTop': graphicTop,
+    'word': word,
+    'wear': wear,
+    'edge': edge,
+    'bolts': bolts,
+    'trucks': width,
+    'wheels': size,
+  },
   materials: {'deck': deck, 'trucks': finish, 'wheels': compound},
   colors: colors,
 );
@@ -299,7 +435,29 @@ final skateboardPresets = <ItemDesign>[
     bolts: 'marked',
     finish: 'polished',
     wheels: 'street',
+    graphic: 'kawaii',
+    decals: [
+      ItemDecal(
+        part: 'deckBottom',
+        art: 'star',
+        u: 0.3,
+        v: 0.9,
+        size: 0.34,
+        turn: 0.4,
+      ),
+      ItemDecal(
+        part: 'deckTop',
+        art: 'word:GLOMP',
+        u: 0.5,
+        v: 0.5,
+        size: 1.5,
+        turn: -1.5708,
+      ),
+    ],
     colors: {
+      'art1': 0xFFF4EFE2,
+      'art2': 0xFFFF3B6B,
+      'art3': 0xFFFFD21F,
       'deck': 0xFFFF7ACB,
       'ply': 0xFF19B5C8,
       'griptape': 0xFF17171B,
@@ -320,6 +478,7 @@ final skateboardPresets = <ItemDesign>[
     width: 'narrow',
     wheels: 'rollerSkate',
     compound: 'clay',
+    wear: 'scuffed',
     colors: {
       'deck': 0xFF19B5C8,
       'griptape': 0xFFFF3B6B,
@@ -396,7 +555,16 @@ final skateboardPresets = <ItemDesign>[
     finish: 'anodized',
     risers: 'thick',
     wheels: 'conical',
+    graphic: 'skull',
+    deckExtras: ['rails', 'skid', 'noseGuard'],
+    copers: true,
     colors: {
+      'art1': 0xFFFFD21F,
+      'art2': 0xFFFF7ACB,
+      'art3': 0xFF19B5C8,
+      'rail': 0xFFFF7ACB,
+      'guard': 0xFFE8F216,
+      'coper': 0xFFFF7A1A,
       'deck': 0xFF2447D6,
       'ply': 0xFFFFD21F,
       'griptape': 0xFFFF7A1A,
@@ -419,7 +587,14 @@ final skateboardPresets = <ItemDesign>[
     risers: 'thin',
     wheels: 'conical',
     size: 'large',
+    graphic: 'flames',
+    wear: 'thrashed',
+    deckExtras: ['rails'],
     colors: {
+      'art1': 0xFFE2261C,
+      'art2': 0xFFFF7A1A,
+      'art3': 0xFFFFD21F,
+      'rail': 0xFF5FF2C0,
       'ply': 0xFFE2261C,
       'griptape': 0xFF17171B,
       'griptape2': 0xFF1FCB8B,
@@ -441,7 +616,11 @@ final skateboardPresets = <ItemDesign>[
     finish: 'anodized',
     wheels: 'longboard',
     compound: 'translucent',
+    graphic: 'sakura',
     colors: {
+      'art1': 0xFFFF7ACB,
+      'art2': 0xFFE2261C,
+      'art3': 0xFF0E5A6A,
       'griptape': 0xFF0E8F9A,
       'truck': 0xFFE2261C,
       'bushing': 0xFFFFD21F,
@@ -481,7 +660,11 @@ final skateboardPresets = <ItemDesign>[
     wheels: 'cruiser',
     size: 'large',
     compound: 'soft',
+    graphic: 'floral',
     colors: {
+      'art1': 0xFFFF3B6B,
+      'art2': 0xFFFFD21F,
+      'art3': 0xFF2447D6,
       'deck': 0xFF1FCB8B,
       'ply': 0xFFFF7A1A,
       'griptape': 0xFF2447D6,
@@ -490,6 +673,83 @@ final skateboardPresets = <ItemDesign>[
       'wheel': 0xFFFF5A4F,
       'core': 0xFFFFD21F,
       'bearing': 0xFF2E2E34,
+    },
+  ),
+  _board(
+    'Zorbo Loud',
+    shape: 'popsicle',
+    deck: 'painted',
+    graphic: 'type',
+    graphicTop: 'on',
+    grip: 'bars',
+    finish: 'gold',
+    wheels: 'street',
+    wear: 'scuffed',
+    colors: {
+      'deck': 0xFFFFD21F,
+      'art1': 0xFFFF3B6B,
+      'art2': 0xFF17171B,
+      'art3': 0xFF2447D6,
+      'griptape': 0xFF2447D6,
+      'bushing': 0xFFFF3B6B,
+      'wheel': 0xFFFF3B6B,
+      'core': 0xFFFFD21F,
+      'bearing': 0xFF2447D6,
+    },
+  ),
+  _board(
+    'Hypno Wing',
+    shape: 'wingtail',
+    deck: 'painted',
+    edge: 'solid',
+    graphic: 'spiral',
+    grip: 'stripe',
+    finish: 'painted',
+    risers: 'thin',
+    wheels: 'conical',
+    deckExtras: ['rails', 'noseGuard', 'skid'],
+    copers: true,
+    colors: {
+      'deck': 0xFF19B5C8,
+      'art1': 0xFFFF5A4F,
+      'art2': 0xFFB6F032,
+      'art3': 0xFF2447D6,
+      'ply': 0xFFFF5A4F,
+      'griptape': 0xFF2447D6,
+      'truck': 0xFFF4EFE2,
+      'bushing': 0xFFB6F032,
+      'riser': 0xFFFF5A4F,
+      'rail': 0xFFB6F032,
+      'guard': 0xFFFF5A4F,
+      'coper': 0xFF2447D6,
+      'wheel': 0xFFFF5A4F,
+      'core': 0xFFB6F032,
+      'bearing': 0xFF2447D6,
+    },
+  ),
+  _board(
+    'Nebula Coffin',
+    shape: 'coffin',
+    deck: 'painted',
+    edge: 'dyed',
+    graphic: 'galaxy',
+    grip: 'splitLong',
+    finish: 'anodized',
+    wheels: 'cruiser',
+    compound: 'translucent',
+    colors: {
+      'deck': 0xFFFF7A1A,
+      'art1': 0xFFFF3BB0,
+      'art2': 0xFF19B5C8,
+      'art3': 0xFF1A1440,
+      'ply': 0xFFFF3BB0,
+      'griptape': 0xFF1A1440,
+      'griptape2': 0xFF19B5C8,
+      'truck': 0xFF19B5C8,
+      'bushing': 0xFFFF7A1A,
+      'wheel': 0xFFFF3BB0,
+      'core': 0xFFF4EFE2,
+      'bearing': 0xFF19B5C8,
     },
   ),
 ];

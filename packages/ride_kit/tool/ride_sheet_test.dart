@@ -5,10 +5,13 @@
 //                         from above and from below
 //   close_<look>.png      their trucks and wheels close up
 //   decks.png, grips.png, trucks.png, wheels.png   every option of each
+//   graphics_<n>_<look>.png  every graphic in each colourway, underside
+//   wear.png, addons.png, decals.png, type.png
 //
 //   flutter test tool/ride_sheet_test.dart --dart-define=OUT=/some/dir
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart' show FacetLook;
@@ -93,6 +96,19 @@ List<(String, RideShot)> _views(Ride r, double aspect) {
     ('side', RideShot(Vector3(0, y * 0.6, 0), span, -0.03, 0)),
     ('from above', RideShot(Vector3(0, y * 0.6, 0), span, -0.5, 0.6)),
     ('from below', RideShot(Vector3(0, y * 0.6, 0), span, 0.42, 0.6)),
+    (
+      'truck side',
+      RideShot(r.shot('trucks').target + Vector3(0, 0.02, 0), 0.2, -0.03, 0.12),
+    ),
+    (
+      'truck end',
+      RideShot(
+        r.shot('trucks').target + Vector3(0, 0.02, 0),
+        0.3,
+        0.12,
+        math.pi / 2 - 0.25,
+      ),
+    ),
   ];
 }
 
@@ -161,7 +177,7 @@ void main() {
         );
         for (final (row, d) in boards.indexed) {
           final r = await make(d, ps1);
-          for (final (col, (name, shot)) in _views(r, 2).indexed) {
+          for (final (col, (name, shot)) in _views(r, 2).take(5).indexed) {
             s.cell(
               r,
               col,
@@ -233,6 +249,266 @@ void main() {
       await s.save('$out/$file');
     }
 
+    // Every graphic in every colourway, undersides side by side.
+    final plain = RideKit.repair(
+      const ItemDesign(
+        type: 'skateboard',
+        parts: {'shape': 'popsicle', 'wheels': 'street'},
+        materials: {'deck': 'painted', 'trucks': 'polished'},
+        colors: {'wheel': 0xFFF5F0DE, 'core': 0xFF17171B},
+      ),
+    );
+    final graphics = skateboardType
+        .slot(RideSlotKind.part, 'graphic')!
+        .options
+        .where((o) => o.colorways.isNotEmpty)
+        .toList();
+    for (final ps1 in [false, true]) {
+      for (var from = 0; from < graphics.length; from += 6) {
+        final set = graphics.skip(from).take(6).toList();
+        final s = _Sheet(
+          3,
+          set.length,
+          560,
+          180,
+          'Graphics ${from + 1}-${from + set.length}, each colourway '
+          '(${ps1 ? 'PS1' : 'clean'})',
+        );
+        for (final (row, g) in set.indexed) {
+          for (final (col, way) in g.colorways.indexed) {
+            final r = await make(
+              way.applyTo(_with(plain, RideSlotKind.part, 'graphic', g.id)),
+              ps1,
+            );
+            s.cell(
+              r,
+              col,
+              row,
+              _views(r, 560 / 180)[1].$2,
+              ps1: ps1,
+              label: '${g.label}: ${way.label}',
+            );
+            r.dispose();
+          }
+        }
+        await s.save(
+          '$out/graphics_${from ~/ 6 + 1}_${ps1 ? 'ps1' : 'clean'}.png',
+        );
+      }
+    }
+
+    // The words of the big type graphic, and it on other shapes/decks.
+    {
+      final words = skateboardType.slot(RideSlotKind.style, 'word')!.options;
+      final s = _Sheet(3, 4, 560, 180, 'Big type: our words (clean, PS1)');
+      final type = skateboardType
+          .slot(RideSlotKind.part, 'graphic')!
+          .option('type')!;
+      for (final (i, w) in words.indexed) {
+        for (final ps1 in [false, true]) {
+          final r = await make(
+            type.colorways[i % 3].applyTo(
+              _with(
+                _with(plain, RideSlotKind.part, 'graphic', 'type'),
+                RideSlotKind.style,
+                'word',
+                w.id,
+              ),
+            ),
+            ps1,
+          );
+          s.cell(
+            r,
+            i % 3,
+            i ~/ 3 * 2 + (ps1 ? 1 : 0),
+            _views(r, 560 / 180)[1].$2,
+            ps1: ps1,
+            label: ps1 ? 'PS1' : w.label,
+          );
+          r.dispose();
+        }
+      }
+      await s.save('$out/type.png');
+    }
+
+    // Wear: three boards, new to thrashed, underside and top.
+    {
+      final boards = [
+        skateboardPresets[0],
+        skateboardPresets[10],
+        skateboardPresets[3],
+        skateboardPresets[1],
+      ];
+      final wears = skateboardType.slot(RideSlotKind.style, 'wear')!;
+      final s = _Sheet(
+        6,
+        boards.length * 2,
+        400,
+        150,
+        'Wear: new, scuffed, thrashed (underside then top; clean over PS1)',
+      );
+      for (final (row, d) in boards.indexed) {
+        for (final (i, w) in wears.options.indexed) {
+          for (final ps1 in [false, true]) {
+            final r = await make(wears.setIn(d, w.id), ps1);
+            final v = _views(r, 400 / 150);
+            s.cell(
+              r,
+              i,
+              row * 2 + (ps1 ? 1 : 0),
+              v[1].$2,
+              ps1: ps1,
+              label: ps1 ? 'PS1' : '${d.name}: ${w.label}',
+            );
+            s.cell(r, 3 + i, row * 2 + (ps1 ? 1 : 0), v[0].$2, ps1: ps1);
+            r.dispose();
+          }
+        }
+      }
+      await s.save('$out/wear.png');
+    }
+
+    // Add-ons on the two boards that have them all, and decals.
+    {
+      final boards = [skateboardPresets[5], skateboardPresets[11]];
+      final s = _Sheet(
+        4,
+        4,
+        480,
+        300,
+        'Add-ons: rails, skid plate, nose '
+        'guard, copers (clean over PS1)',
+      );
+      for (final (i, d) in boards.indexed) {
+        for (final ps1 in [false, true]) {
+          final r = await make(d, ps1);
+          final v = _views(r, 480 / 300);
+          final row = i * 2 + (ps1 ? 1 : 0);
+          s.cell(
+            r,
+            0,
+            row,
+            v[1].$2,
+            ps1: ps1,
+            label:
+                '${d.name}  '
+                '${r.model.triangleCount} tris${ps1 ? '  PS1' : ''}',
+          );
+          s.cell(r, 1, row, v[4].$2, ps1: ps1);
+          s.cell(r, 2, row, r.shot('trucks'), ps1: ps1);
+          final l = deckShape(d.parts['shape']!).length;
+          s.cell(
+            r,
+            3,
+            row,
+            RideShot(
+              Vector3(l * 0.36, r.attach.standY * 0.8, 0),
+              l * 0.36,
+              0.5,
+              math.pi / 2 - 0.7,
+            ),
+            ps1: ps1,
+          );
+          r.dispose();
+        }
+      }
+      await s.save('$out/addons.png');
+    }
+    {
+      // Every sticker of ours, a word label, a character print and a
+      // picture handed in, on the underside; then turned and mirrored.
+      final picture = RidePicture(
+        4,
+        4,
+        Uint32List.fromList([
+          for (var i = 0; i < 16; i++)
+            (i ~/ 4 + i % 4).isEven ? 0xFFFF3B6B : 0xFF19B5C8,
+        ]),
+      );
+      final ids = [for (final (id, _) in skateboardType.stickers) id];
+      final base = plain.copyWith(
+        colors: {...plain.colors, 'deck': 0xFF2447D6},
+      );
+      final designs = [
+        base.copyWith(
+          decals: [
+            for (final (i, id) in ids.indexed)
+              ItemDecal(
+                part: 'deckBottom',
+                art: id,
+                u: i.isEven ? 0.3 : 0.7,
+                v: 0.12 + (i ~/ 2) * 0.15,
+                size: 0.42,
+              ),
+          ],
+        ),
+        base.copyWith(
+          decals: const [
+            ItemDecal(
+              part: 'deckBottom',
+              art: 'word:KWAZI',
+              v: 0.16,
+              size: 0.9,
+            ),
+            ItemDecal(
+              part: 'deckBottom',
+              art: 'word:SNERK!',
+              v: 0.5,
+              size: 1.6,
+              turn: math.pi / 2,
+            ),
+            ItemDecal(
+              part: 'deckBottom',
+              art: 'mine',
+              u: 0.3,
+              v: 0.8,
+              size: 0.4,
+            ),
+            ItemDecal(
+              part: 'deckBottom',
+              art: 'bolt',
+              u: 0.72,
+              v: 0.8,
+              size: 0.5,
+              turn: 0.5,
+              mirror: true,
+            ),
+            ItemDecal(
+              part: 'deckBottom',
+              art: 'eye',
+              u: 0.5,
+              v: 0.31,
+              size: 0.5,
+            ),
+            ItemDecal(part: 'deckTop', art: 'heart', u: 0.5, v: 0.5, size: 0.6),
+            ItemDecal(part: 'deckTop', art: 'word:FLUMP', v: 0.12, size: 0.8),
+          ],
+        ),
+      ];
+      final s = _Sheet(
+        2,
+        4,
+        700,
+        220,
+        'Decals and stickers (clean over PS1; '
+        'second column: the top)',
+      );
+      for (final (i, d) in designs.indexed) {
+        for (final ps1 in [false, true]) {
+          final r = await buildRide(
+            d,
+            look: ps1 ? FacetLook.ps1 : FacetLook.clean,
+            pictures: {'mine': picture},
+          );
+          final v = _views(r, 700 / 220);
+          s.cell(r, 0, i * 2 + (ps1 ? 1 : 0), v[1].$2, ps1: ps1);
+          s.cell(r, 1, i * 2 + (ps1 ? 1 : 0), v[0].$2, ps1: ps1);
+          r.dispose();
+        }
+      }
+      await s.save('$out/decals.png');
+    }
+
     final pop = skateboardPresets.first;
     await options(
       'decks.png',
@@ -271,10 +547,12 @@ void main() {
     await options(
       'truck_kinds.png',
       'Truck kinds, clean over PS1',
-      skateboardPresets[5],
+      plain.copyWith(
+        colors: {...plain.colors, 'deck': 0xFF2447D6, 'bushing': 0xFFFF7A1A},
+      ),
       RideSlotKind.part,
       'trucks',
-      ['trucks', 'side'],
+      ['trucks', 'truck side', 'truck end'],
       cw: 420,
     );
     await options(
@@ -293,5 +571,5 @@ void main() {
       'wheels',
       ['wheels'],
     );
-  });
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }

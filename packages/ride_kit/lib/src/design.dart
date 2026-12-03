@@ -7,7 +7,9 @@ library;
 
 /// A decal or sticker placed on an item: a print ([art]) on a [part] (one
 /// of the ride type's decal surfaces), where ([u], [v], 0..1 across the
-/// surface), how big, turned and mirrored.
+/// surface: u left to right and v nose to tail, seen facing the surface
+/// with the nose up), how big ([size]: its longer side as a share of the
+/// surface's width), turned ([turn]: radians clockwise) and mirrored.
 class ItemDecal {
   const ItemDecal({
     required this.part,

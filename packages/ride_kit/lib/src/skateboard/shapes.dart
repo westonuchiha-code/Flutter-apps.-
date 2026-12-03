@@ -15,7 +15,6 @@ class DeckShape {
     this.tailNotch = 0,
     this.tailKick = (0, 0),
     this.noseKick = (1, 0),
-    this.concave = 0,
     this.note = '',
   });
   final String id, label, era, note;
@@ -37,9 +36,6 @@ class DeckShape {
   /// Where each kick starts (s) and how high its tip rises (metres).
   final (double, double) tailKick, noseKick;
 
-  /// How far the rails rise above the centre line.
-  final double concave;
-
   /// Half the width at [s], as a share of half of [width].
   double halfWidthAt(double s) {
     if (s <= outline.first.$1) return outline.first.$2;
@@ -51,22 +47,33 @@ class DeckShape {
     return outline.last.$2;
   }
 
-  /// How far the deck is lifted at [s] by its kicks.
+  /// How far the deck is lifted at [s] by its kicks. A kick bends in
+  /// two steps: gently over its first [kickBend], then at its full
+  /// slope.
   double lift(double s) {
     final (ts, tr) = tailKick;
     final (ns, nr) = noseKick;
-    if (s < ts && ts > 0) return tr * (ts - s) / ts;
-    if (s > ns && ns < 1) return nr * (s - ns) / (1 - ns);
+    if (s < ts && ts > 0) return _kick((ts - s) / ts, tr);
+    if (s > ns && ns < 1) return _kick((s - ns) / (1 - ns), nr);
     return 0;
   }
 
-  /// The outline with a station where each kick starts and where the
-  /// tail's notch ends (so the bends and the V are where they should be).
+  static const kickBend = 0.32;
+  static double _kick(double d, double rise) => d < kickBend
+      ? rise * 0.13 * d / kickBend
+      : rise * (0.13 + 0.87 * (d - kickBend) / (1 - kickBend));
+
+  /// The outline with a station where each kick starts and where it
+  /// steepens, and where the tail's notch ends (so the bends and the V
+  /// are where they should be).
   List<(double, double)> get stations {
     final at = <double>{
       for (final (s, _) in outline) s,
-      if (tailKick.$2 != 0) tailKick.$1,
-      if (noseKick.$2 != 0) noseKick.$1,
+      if (tailKick.$2 != 0) ...[tailKick.$1, tailKick.$1 * (1 - kickBend)],
+      if (noseKick.$2 != 0) ...[
+        noseKick.$1,
+        noseKick.$1 + (1 - noseKick.$1) * kickBend,
+      ],
       if (tailNotch > 0) tailNotch,
     }.toList()..sort();
     final out = <(double, double)>[];
@@ -196,7 +203,6 @@ const deckShapes = <DeckShape>[
     trucks: (0.3, 0.8),
     tailKick: (0.2, 0.042),
     noseKick: (0.88, 0.012),
-    concave: 0.004,
   ),
   DeckShape(
     'hammerhead',
@@ -221,7 +227,6 @@ const deckShapes = <DeckShape>[
     trucks: (0.3, 0.74),
     tailKick: (0.2, 0.044),
     noseKick: (0.88, 0.014),
-    concave: 0.004,
   ),
   DeckShape(
     'wingtail',
@@ -243,7 +248,6 @@ const deckShapes = <DeckShape>[
     ],
     trucks: (0.3, 0.8),
     tailKick: (0.19, 0.042),
-    concave: 0.004,
   ),
   DeckShape(
     'coffin',
@@ -283,7 +287,6 @@ const deckShapes = <DeckShape>[
     trucks: (0.27, 0.73),
     tailKick: (0.17, 0.046),
     noseKick: (0.83, 0.05),
-    concave: 0.005,
   ),
   DeckShape(
     'longboard',

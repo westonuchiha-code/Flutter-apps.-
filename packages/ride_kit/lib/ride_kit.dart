@@ -17,6 +17,10 @@ export 'src/model.dart'
         buildRideModel,
         instantiateRide;
 export 'src/registry.dart';
+export 'src/skateboard/graphics.dart'
+    show DeckGraphic, GraphicInk, deckGraphic, deckGraphics, graphicWords;
 export 'src/skateboard/parts.dart' show skateboardPresets, skateboardType;
+export 'src/stickers.dart'
+    show DrawnSticker, RidePicture, StickerArt, rideStickers, wordSticker;
 export 'src/skateboard/shapes.dart';
 export 'src/skateboard/spec.dart';

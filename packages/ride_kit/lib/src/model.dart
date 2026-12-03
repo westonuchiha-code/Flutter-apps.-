@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import 'design.dart';
 import 'facets.dart';
 import 'skateboard/build.dart';
+import 'stickers.dart';
 
 /// One piece of a ride: a mesh with the baked light in its colours.
 class RidePiece {
@@ -102,10 +103,15 @@ class RideModel {
 
 /// Builds [d]'s model (pure: run it with `runInBackground`). A design
 /// that does not validate is built as `RideKit.repair` would make it.
-RideModel buildRideModel(ItemDesign d, [FacetLook look = FacetLook.ps1]) =>
-    switch (d.type) {
-      _ => buildSkateboard(d, look),
-    };
+/// [pictures]: the art of decals that show pictures of the owner's
+/// (Asset Locker pictures), by [ItemDecal.art].
+RideModel buildRideModel(
+  ItemDesign d, [
+  FacetLook look = FacetLook.ps1,
+  Map<String, RidePicture> pictures = const {},
+]) => switch (d.type) {
+  _ => buildSkateboard(d, look, pictures),
+};
 
 /// A ride in a scene.
 class Ride {
@@ -174,7 +180,8 @@ Future<Ride> buildRide(
   ItemDesign d, {
   FacetLook look = FacetLook.ps1,
   bool lit = false,
-}) => instantiateRide(buildRideModel(d, look), lit: lit);
+  Map<String, RidePicture> pictures = const {},
+}) => instantiateRide(buildRideModel(d, look, pictures), lit: lit);
 
 /// [page] (ARGB) with its colours multiplied by their alpha, as
 /// `imageFromArgb` wants them.

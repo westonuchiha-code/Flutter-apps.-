@@ -14,12 +14,33 @@ enum RideSlotKind { part, style, material, addOn }
 
 /// One choice in a slot.
 class RideOption {
-  const RideOption(this.id, this.label, {this.era = '', this.note = ''});
+  const RideOption(
+    this.id,
+    this.label, {
+    this.era = '',
+    this.note = '',
+    this.colorways = const [],
+  });
   final String id, label;
+
+  /// Ready-made colours that suit it (a deck graphic's colourways): the
+  /// creator can offer them, and [RideKit.shuffle] picks from them.
+  final List<RideColorway> colorways;
 
   /// The years it belongs to ('70s', '80s', '90s+'), if any.
   final String era;
   final String note;
+}
+
+/// A named set of colours by channel id.
+class RideColorway {
+  const RideColorway(this.label, this.colors);
+  final String label;
+  final Map<String, int> colors;
+
+  /// [d] in these colours.
+  ItemDesign applyTo(ItemDesign d) =>
+      d.copyWith(colors: {...d.colors, ...colors});
 }
 
 /// A slot: one thing to choose ([RideSlotKind.addOn]: any number of).
@@ -50,6 +71,13 @@ class RideSlot {
   String get start => options.first.id;
 
   bool has(String id) => options.any((o) => o.id == id);
+
+  RideOption? option(String id) {
+    for (final o in options) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
 
   /// The choice [d] makes here (its [start] if it makes none or one that
   /// does not exist). Not for add-ons: see [addOnsIn].
@@ -134,6 +162,7 @@ class RideType {
     required this.shots,
     required this.start,
     required this.presets,
+    this.stickers = const [],
   });
   final String id, label;
   final List<RideArea> areas;
@@ -147,6 +176,11 @@ class RideType {
   /// What a new one starts as, and ready-made ones.
   final ItemDesign start;
   final List<ItemDesign> presets;
+
+  /// The kit's own sticker pictures, (id, label): what [ItemDecal.art]
+  /// can be besides a word label, a character print's id or a picture
+  /// handed to the builder.
+  final List<(String, String)> stickers;
 
   RideSlot? slot(RideSlotKind kind, String id) {
     for (final s in slots) {
@@ -295,6 +329,14 @@ abstract final class RideKit {
       if (area != null && c.area != area) continue;
       colors[c.id] = c.swatches[r.nextInt(c.swatches.length)];
     }
-    return repair(out.copyWith(colors: colors));
+    out = out.copyWith(colors: colors);
+    // What was picked may bring its own colours (a graphic's colourway).
+    for (final s in t.slots) {
+      if (area != null && s.area != area) continue;
+      if (s.kind == RideSlotKind.addOn) continue;
+      final ways = s.option(s.valueIn(out))?.colorways ?? const [];
+      if (ways.isNotEmpty) out = ways[r.nextInt(ways.length)].applyTo(out);
+    }
+    return repair(out);
   }
 }

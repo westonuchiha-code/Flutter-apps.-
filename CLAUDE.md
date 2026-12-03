@@ -327,7 +327,7 @@ packages/    # shared Dart/Flutter packages
              #                   Wardrobe (hang, folds, hems; one surface, no layers: no depth buffer),
              #                   'character' JSON; approval sheets: apps/puppet_stage/tool/character_sheet_test.dart
              #                   (FACES=true adds faces_<category>.png)
-             #   ride_kit      - PS1-style rides for the Character Creator (skateboard first): RideKit registry of slots/colours per type, validate/repair/shuffle, buildRideModel(ItemDesign) off-thread + instantiateRide; sheets: packages/ride_kit/tool/ride_sheet_test.dart
+             #   ride_kit      - PS1-style rides for the Character Creator (skateboard first): RideKit registry of slots/colours/colourways per type, validate/repair/shuffle, buildRideModel(ItemDesign) off-thread + instantiateRide; deck graphics, wear, decals/stickers, add-ons; sheets: packages/ride_kit/tool/ride_sheet_test.dart
              #   save_kit      - pure-Dart save manager core (port of the PC's): every console's card
              #                   format read+write, card scan, CardOps actions, CardStore safety
              #                   (emulator closed, unchanged, backed up, read back), favorites, slots

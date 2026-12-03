@@ -3,6 +3,7 @@ library;
 
 import '../design.dart';
 import '../registry.dart';
+import 'graphics.dart';
 import 'parts.dart';
 import 'shapes.dart';
 
@@ -22,6 +23,19 @@ class BoardSpec {
       wheel = _v(d, RideSlotKind.part, 'wheels'),
       wheelSize = _v(d, RideSlotKind.style, 'wheels'),
       compound = _v(d, RideSlotKind.material, 'wheels'),
+      graphic = deckGraphic(_v(d, RideSlotKind.part, 'graphic')),
+      graphicTop = _v(d, RideSlotKind.style, 'graphicTop') == 'on',
+      word = _v(d, RideSlotKind.style, 'word'),
+      wear = const [
+        'new',
+        'scuffed',
+        'thrashed',
+      ].indexOf(_v(d, RideSlotKind.style, 'wear')),
+      extras = {
+        for (final s in skateboardType.slots)
+          if (s.kind == RideSlotKind.addOn) ...s.addOnsIn(d),
+      },
+      decals = d.decals,
       colors = {for (final c in skateboardType.channels) c.id: c.valueIn(d)};
 
   static String _v(ItemDesign d, RideSlotKind kind, String id) =>
@@ -31,6 +45,19 @@ class BoardSpec {
   final String deck, edge, grip, truck, truckWidth, truckFinish, risers;
   final String wheel, wheelSize, compound;
   final bool marked;
+
+  /// The deck's graphic (null: none), whether the top has it too, and
+  /// the word of the big type one.
+  final DeckGraphic? graphic;
+  final bool graphicTop;
+  final String word;
+
+  /// 0 new, 1 scuffed, 2 thrashed.
+  final int wear;
+
+  /// The add-ons it has ('rails', 'skid', 'noseGuard', 'copers').
+  final Set<String> extras;
+  final List<ItemDecal> decals;
   final Map<String, int> colors;
 
   int color(String channel) => colors[channel]!;
@@ -70,8 +97,8 @@ class BoardSpec {
 
   /// Axle centre to the truck's top.
   double get truckHeight => switch (truck) {
-    'vintage' => 0.046,
-    'longboard' => 0.056,
+    'vintage' => 0.05,
+    'longboard' => 0.06,
     _ => 0.05,
   };
 

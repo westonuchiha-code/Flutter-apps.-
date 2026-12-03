@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
@@ -114,7 +115,7 @@ void main() {
             final m = buildRideModel(s.setIn(base, o.id));
             expect(
               m.triangleCount,
-              inInclusiveRange(200, 400),
+              inInclusiveRange(180, 400),
               reason: '${s.id} ${o.id}',
             );
             expect(m.pieces.where((p) => p.wheel).length, 4);
@@ -212,6 +213,196 @@ void main() {
       expect(cam.position.x, greaterThan(ride.attach.frontFoot.x));
       Renderer(); // (drawing it is the sheet tool's job)
       ride.dispose();
+    });
+  });
+
+  group('graphics, wear, decals, add-ons', () {
+    final graphic = type.slot(RideSlotKind.part, 'graphic')!;
+    final plain = RideKit.repair(
+      const ItemDesign(
+        type: 'skateboard',
+        parts: {'shape': 'popsicle'},
+        materials: {'deck': 'painted'},
+      ),
+    );
+    List<int> bottom(ItemDesign d) {
+      final m = buildRideModel(d);
+      return [
+        for (var y = 0; y < 128; y++) ...m.page.sublist(y * 128, y * 128 + 40),
+      ];
+    }
+
+    test('every graphic paints the underside in each bold colourway', () {
+      expect(graphic.options.length, 13);
+      final seen = <String>{};
+      for (final o in graphic.options.skip(1)) {
+        expect(o.colorways.length, greaterThanOrEqualTo(3), reason: o.id);
+        for (final way in o.colorways) {
+          expect(
+            way.colors.keys,
+            containsAll(['deck', 'art1', 'art2', 'art3']),
+          );
+          final d = way.applyTo(graphic.setIn(plain, o.id));
+          expect(RideKit.validate(d), isEmpty);
+          final px = bottom(d);
+          expect(px, isNot(bottom(way.applyTo(plain))), reason: o.id);
+          // Its own colours are really used.
+          final used = px.toSet();
+          expect(used.length, greaterThan(1), reason: '${o.id} ${way.label}');
+          expect(
+            seen.add(px.join(',')),
+            isTrue,
+            reason: '${o.id} ${way.label}',
+          );
+        }
+      }
+    });
+
+    test('the graphic goes on top only when asked', () {
+      final d = graphic.setIn(
+        type.slot(RideSlotKind.part, 'grip')!.setIn(plain, 'none'),
+        'spiral',
+      );
+      final on = type.slot(RideSlotKind.style, 'graphicTop')!.setIn(d, 'on');
+      List<int> top(ItemDesign d) {
+        final m = buildRideModel(d);
+        return [
+          for (var y = 0; y < 128; y++)
+            ...m.page.sublist(y * 128 + 40, y * 128 + 80),
+        ];
+      }
+
+      expect(top(on), isNot(top(d)));
+      expect(top(d), top(plain.copyWith(parts: d.parts..remove('graphic'))));
+    });
+
+    test('big type says one of our own words', () {
+      final words = type.slot(RideSlotKind.style, 'word')!;
+      expect(words.options.map((o) => o.id), graphicWords);
+      final d = graphic.setIn(plain, 'type');
+      final pages = {
+        for (final w in graphicWords) bottom(words.setIn(d, w)).join(','),
+      };
+      expect(pages.length, graphicWords.length);
+    });
+
+    test('wear shows more the harder it has been ridden', () {
+      final wear = type.slot(RideSlotKind.style, 'wear')!;
+      final d = graphic.setIn(plain, 'flames');
+      final fresh = bottom(wear.setIn(d, 'new'));
+      int changed(String level) {
+        final worn = bottom(wear.setIn(d, level));
+        var n = 0;
+        for (var i = 0; i < worn.length; i++) {
+          if (worn[i] != fresh[i]) n++;
+        }
+        return n;
+      }
+
+      expect(changed('scuffed'), greaterThan(40));
+      expect(changed('thrashed'), greaterThan(changed('scuffed') * 2));
+      // Still mostly the graphic.
+      expect(changed('thrashed'), lessThan(fresh.length * 0.6));
+    });
+
+    test('decals: our stickers, word labels, prints and pictures', () {
+      expect(type.stickers.length, greaterThanOrEqualTo(10));
+      final base = bottom(plain);
+      for (final art in [
+        for (final (id, _) in type.stickers) id,
+        '${wordSticker}SNERK',
+      ]) {
+        final d = plain.copyWith(
+          decals: [ItemDecal(part: 'deckBottom', art: art, size: 0.5)],
+        );
+        expect(RideKit.validate(d), isEmpty);
+        expect(bottom(d), isNot(base), reason: art);
+      }
+      // Art nobody has is left off; a picture handed in is used.
+      final mine = plain.copyWith(
+        decals: const [ItemDecal(part: 'deckBottom', art: 'locker-123')],
+      );
+      expect(bottom(mine), base);
+      final m = buildRideModel(mine, FacetLook.ps1, {
+        'locker-123': RidePicture(
+          2,
+          2,
+          Uint32List.fromList([0xFF00FF00, 0xFF00FF00, 0xFF00FF00, 0]),
+        ),
+      });
+      expect(
+        m.page.sublist(0, 128 * 128).where((c) => c == 0xFF00FF00),
+        isNotEmpty,
+      );
+      // Where it is put: u across, v nose to tail; turned and mirrored.
+      ItemDesign at(
+        double u,
+        double v, {
+        double turn = 0,
+        bool mirror = false,
+      }) => plain.copyWith(
+        decals: [
+          ItemDecal(
+            part: 'deckBottom',
+            art: 'bolt',
+            u: u,
+            v: v,
+            size: 0.4,
+            turn: turn,
+            mirror: mirror,
+          ),
+        ],
+      );
+      final pages = {
+        bottom(at(0.3, 0.3)).join(','),
+        bottom(at(0.7, 0.3)).join(','),
+        bottom(at(0.3, 0.6)).join(','),
+        bottom(at(0.3, 0.3, turn: 1)).join(','),
+        bottom(at(0.3, 0.3, mirror: true)).join(','),
+      };
+      expect(pages.length, 5);
+    });
+
+    test('every shape with every add-on stays under 400 triangles', () {
+      for (final shape in deckShapes) {
+        for (final trucks in ['modern', 'vintage', 'longboard']) {
+          final d = RideKit.repair(
+            ItemDesign(
+              type: 'skateboard',
+              parts: {'shape': shape.id, 'risers': 'thick', 'trucks': trucks},
+              addOns: const {
+                'deck': ['rails', 'skid', 'noseGuard'],
+                'trucks': ['copers'],
+              },
+            ),
+          );
+          expect(RideKit.validate(d), isEmpty);
+          final m = buildRideModel(d);
+          expect(m.triangleCount, lessThanOrEqualTo(400), reason: shape.id);
+          expect(
+            m.pieces.map((p) => p.name),
+            containsAll(['deckExtras', 'noseGuard', 'copers']),
+          );
+          final bare = buildRideModel(d.copyWith(addOns: const {}));
+          expect(m.triangleCount - bare.triangleCount, greaterThan(40));
+        }
+      }
+    });
+
+    test('add-ons switch on and off, and shuffles bring colourways', () {
+      final extras = type.slot(RideSlotKind.addOn, 'deck')!;
+      var d = extras.setIn(plain, 'rails');
+      expect(extras.addOnsIn(d), ['rails']);
+      d = extras.setIn(d, 'skid');
+      expect(extras.addOnsIn(d), ['rails', 'skid']);
+      expect(extras.addOnsIn(extras.setIn(d, 'rails')), ['skid']);
+      for (var seed = 0; seed < 40; seed++) {
+        final s = RideKit.shuffle(plain, 'graphic', seed);
+        final ways = graphic.option(s.parts['graphic']!)!.colorways;
+        if (ways.isEmpty) continue;
+        expect(ways.any((w) => w.colors['art1'] == s.colors['art1']), isTrue);
+        expect(s.parts['shape'], plain.parts['shape']);
+      }
     });
   });
 }
