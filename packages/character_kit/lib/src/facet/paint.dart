@@ -64,6 +64,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
   }
   if (s.head.sidePaint) _side(p, s);
   paintPrints(p, top);
+  FacetParts.bottomOf(s)?.paintOver?.call(p, legs);
   if (scale == 1) p.to15Bit();
   return p.px;
 }
@@ -765,31 +766,24 @@ void _arm(Painter p, FacetSpec s) {
   p.rect(0, h - 1.2, w, h, c.line);
 }
 
-void _leg(Painter p, FacetSpec s) {
-  final own = FacetParts.bottomOf(s)?.paintLeg;
-  if (own != null) return own(p, s);
+/// Bare legs, painted round: shade on the inside and the back, light
+/// down the front of the thigh and shin, a blushing knee with the cap's
+/// edge under it, the calf's swell and the hollow behind the knee.
+void _legSkin(
+  Painter p,
+  FacetSpec s,
+  double from,
+  double to, {
+  double? kneeRow,
+}) {
   final c = s.palette;
-  p.region(Tex.leg);
   final w = p.w, h = p.h;
   const lf = Tex.legFront;
-  final fx = lf * w, outer = (lf - 0.25) * w, back = (lf + 0.5) * w;
+  final fx = lf * w, back = (lf + 0.5) * w;
   final skinLight = mixColor(c.skin, _white, 0.4);
   final skinDeep = mixColor(c.skinShade, c.line, 0.22);
-  final bottomLight = shadeColor(c.bottom, 1.22);
-  final bottomDeep = mixColor(c.bottomShade, c.line, 0.45);
-  // The hem is where two rings share a place along the leg.
-  var hemT = 2.0;
-  for (var i = 1; i < s.leg.length; i++) {
-    if ((s.leg[i].t - s.leg[i - 1].t).abs() < 0.03 && hemT == 2.0) {
-      hemT = s.leg[i].t;
-    }
-  }
-  final hem = hemT / 2 * h;
-  // Bare legs, painted round: shade on the inside and the back, light
-  // down the front of the thigh and shin, a blushing knee with the cap's
-  // edge under it, the calf's swell and the hollow behind the knee.
-  void skin(double from, double to) {
-    final knee = h * 0.5;
+  {
+    final knee = kneeRow ?? h * 0.5;
     p.rect(0, from, w, h, c.skin);
     _sideShade(p, lf, from, h, c.skinShade, inner: true, both: false);
     _band(p, lf + 0.36, from, h, skinDeep, half: 0.02, soft: 0.07, max: 0.5);
@@ -851,6 +845,28 @@ void _leg(Painter p, FacetSpec s) {
       }
     });
   }
+}
+
+void _leg(Painter p, FacetSpec s) {
+  final own = FacetParts.bottomOf(s)?.paintLeg;
+  if (own != null) return own(p, s);
+  final c = s.palette;
+  p.region(Tex.leg);
+  final w = p.w, h = p.h;
+  const lf = Tex.legFront;
+  final fx = lf * w, outer = (lf - 0.25) * w, back = (lf + 0.5) * w;
+  final skinDeep = mixColor(c.skinShade, c.line, 0.22);
+  final bottomLight = shadeColor(c.bottom, 1.22);
+  final bottomDeep = mixColor(c.bottomShade, c.line, 0.45);
+  // The hem is where two rings share a place along the leg.
+  var hemT = 2.0;
+  for (var i = 1; i < s.leg.length; i++) {
+    if ((s.leg[i].t - s.leg[i - 1].t).abs() < 0.03 && hemT == 2.0) {
+      hemT = s.leg[i].t;
+    }
+  }
+  final hem = hemT / 2 * h;
+  void skin(double from, double to) => _legSkin(p, s, from, to);
 
   switch (s.legs) {
     case LegStyle.shortsAndSlouchSocks:
@@ -1468,6 +1484,11 @@ const paintCast = _cast;
 const paintFold = _fold;
 const paintStitch = _stitch;
 const paintWrapped = _wrapped;
+
+/// Bare leg skin on the leg picture (the current region must be
+/// [Tex.leg]) from the row [from] down to [to]; [kneeRow] is the knee's row
+/// (half way down if not given).
+const paintLegSkin = _legSkin;
 
 /// The seat of what [s] wears below, on the torso picture from the row
 /// [from] down (the current region must be [Tex.torso]): the bottom's own

@@ -49,7 +49,8 @@ class FacetModel {
   /// 'body' (torso, limbs, hands, shoes), 'head', 'hair', 'hat' if worn,
   /// 'gear' (accessories on the gear page: glasses),
   /// 'outer' (the shell of a jacket worn open over the top) and 'under'
-  /// (what shows of the top under it), 'shade' (the dark underside of a
+  /// (what shows of the top under it), 'skirt' (what a bottom builds
+  /// besides its legs: `BottomPart.buildExtra`), 'shade' (the dark underside of a
   /// hem that stands off the body: [buildHemShade]), 'acc' (accessories
   /// other than hats),
   /// and 'skull' (the head's sides and back) if they have their own paint.
@@ -122,6 +123,8 @@ class FacetModel {
       buildShoe(body, spec, side);
       FacetParts.sockOf(spec)?.build?.call(body, spec, side);
     }
+    final skirt = FacetBuilder(Tex.page.toDouble());
+    FacetParts.bottomOf(spec)?.buildExtra?.call(skirt, shade, spec);
     final head = FacetBuilder(Tex.facePage.toDouble());
     final skull = FacetBuilder(Tex.page.toDouble());
     buildHead(head, spec, skull);
@@ -142,6 +145,7 @@ class FacetModel {
         if (acc.triangleCount > 0) 'acc': acc.build(),
         if (gear.triangleCount > 0) 'gear': gear.build(),
         if (under.triangleCount > 0) 'under': under.build(),
+        if (skirt.triangleCount > 0) 'skirt': skirt.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
         if (shade.triangleCount > 0) 'shade': shade.build(),
       },
@@ -455,6 +459,7 @@ Future<FacetCharacter> instantiateFacet(
     'hair': Surface(texture: page, lit: lit, doubleSided: true, name: 'hair'),
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
     'under': Surface(texture: page, lit: lit, name: 'under'),
+    'skirt': Surface(texture: page, lit: lit, name: 'skirt'),
     'acc': Surface(texture: page, lit: lit, doubleSided: true, name: 'acc'),
     'gear': Surface(texture: gear, lit: lit, doubleSided: true, name: 'gear'),
     // (An open jacket shows its inside too.)
@@ -480,6 +485,9 @@ Future<FacetCharacter> instantiateFacet(
     // (What an open jacket covers of the top always loses to the jacket
     // and its sleeves; the jacket itself sorts with the body.)
     'under': -0.03,
+    // (A skirt sorts with the legs inside it, a little ahead of the seat
+    // it covers: that lies within a few centimetres of it.)
+    'skirt': 0.025,
     'outer': 0.0,
     // (The shade under a hem fills only what would be background: it
     // loses to the body, the top under a jacket and the jacket.)

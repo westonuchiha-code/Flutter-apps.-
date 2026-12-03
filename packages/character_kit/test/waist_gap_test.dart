@@ -356,6 +356,17 @@ void main() {
             base.body,
           ).any((p) => p.id == 'jeans_baggy_wide'))
             'jeans_baggy_wide',
+          // (A skirt, overalls and leggings: the new bottoms' seats.)
+          for (final b in [
+            'skirt_pleated_mini',
+            'overalls_denim_baggy',
+            'leggings_plain',
+          ])
+            if (FacetParts.fitting(
+              PartSlot.bottom,
+              base.body,
+            ).any((p) => p.id == b))
+              b,
         ];
         final designs = <CharacterDesign>[
           for (final b in bottoms) ...[

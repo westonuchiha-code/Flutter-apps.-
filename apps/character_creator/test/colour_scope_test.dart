@@ -132,7 +132,12 @@ void main() {
                   slot == PartSlot.socks && (part as SockPart).paint == null
                   ? PartSlot.bottom
                   : slot;
-              final outside = hit.where((r) => regions[r]!.$2 != own);
+              // (Overalls paint their bib over the torso: still the bottom.)
+              final bib =
+                  slot == PartSlot.bottom && part.id.startsWith('overalls');
+              final outside = hit.where(
+                (r) => regions[r]!.$2 != own && !(bib && r == 'torso'),
+              );
               if (outside.isNotEmpty) leaks.add('$where -> $outside');
               var used = hit.any((r) => regions[r]!.$2 == own);
               if (!used && slot == PartSlot.top && row is ColourRow) {
@@ -144,7 +149,10 @@ void main() {
                   withScopedColors(printed, ColorScope.top, {ch: 0xFF13A86B}),
                 ).contains('torso');
               }
-              if (!used) idle.add(where);
+              // (A bottom's metal is its waist button and rivets: under a
+              // full-length top they're hidden, shown with crop tops.)
+              final hiddenMetal = what.contains('metal');
+              if (!used && !hiddenMetal) idle.add(where);
               checked++;
             }
           }
