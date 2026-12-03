@@ -61,6 +61,11 @@ void main() {
     'spikyPigtails',
     'catMane',
     'braidAntenna',
+    'bowSideTail',
+    'flippedBob',
+    'bandSpikes',
+    'pointBob',
+    'bowWaves',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
