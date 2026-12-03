@@ -209,7 +209,7 @@ void _torso(Painter p, FacetSpec s) {
         (side - 3.4, hem),
         (side + 3.4, hem),
         (side, hem - 4.2),
-      ], c.bottom);
+      ], s.inScope(ColorScope.bottom).palette.bottom);
       p.line(side - 3.4, hem, side, hem - 4.2, deep, width: 0.7);
       p.line(side + 3.4, hem, side, hem - 4.2, deep, width: 0.7);
     }

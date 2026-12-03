@@ -1,0 +1,1338 @@
+Ivy (from Juno): 1337 presses
+   1 Up     nav  @ Start › Origins › Name
+   2 Down   nav  @ Start › Origins › Name
+   3 Right  change px=14049/13527/19826/21975  @ Start › Origins › Origin  name: "Juno" -> "Kei"; body: "slim" -> "lean"; face.eyes: "tall" -> "sharp"; face.eyeY: 0.39 -> 0.41; face.eyeGap: 0.2 -> 0.195; face.eyeW: 0.215 -> 0.23; face.eyeH: 0.24 -> 0.21; face.browTilt: 0.0 -> 0.45; face.browThick: 1.0 -> 1.25; face.mouthY: 0.17 -> 0.165; face.nose: 0.75 -> 1.05; face.noseW: 0.8 -> 1.0; face.lashes: true -> false; face.ears: false -> true; face.width: 1.0 -> 0.98; face.jaw: 1.0 -> 1.02; face.chin: 1.0 -> 1.2; hair: "bob" -> "spikes"; top: "cropJacket" -> "layeredTee"; bottom: "shortsAndSlouchSocks" -> "baggyPants"; shoes: "platform" -> "skate"; colors.skin: #F6CDA8 -> #EEBE98; colors.skinShade: #DE9A80 -> #C88A6C; colors.hair: #3A5BE0 -> #E2384C; colors.hairShade: #202F96 -> #8A1A3A; colors.hairLight: #86B4FF -> #FF9C8A; colors.eye: #F09A1E -> #24B4AC; colors.top: #F6EEDC -> #F2C234; colors.topShade: #CBBBA6 -> #C08C1E; colors.accent: #F46A2C -> #2C3A6A; colors.accentShade: #BC421E -> #1C264A; colors.under: #2A2A3A -> #F0EEE6; colors.bottom: #343C5C -> #565C6E; colors.bottomShade: #20263E -> #3A3E4C; colors.shoe: #F6F4EE -> #D63C30; colors.shoeShade: #C6C8D6 -> #982420; colors.sole: #F46A2C -> #F2EFE6; colors.blush: #F08A8A -> #EC9482
+   4 Down   nav  @ Start › Origins › Origin
+   5 Down   nav  @ Start › Origins › Randomise everything
+   6 X      change px=14083/13748/21524/20434  @ Start › Origins › Randomise everything  proportions.height: 1.0 -> 1.0312601455641797; proportions.head: 1.0 -> 0.9741529904091101; proportions.legs: 1.0 -> 1.053619176821715; proportions.shoulders: 1.0 -> 0.9535174357303307; proportions.build: 1.0 -> 0.9910382891353787; face.eyes: "sharp" -> "narrow90s"; face.eyeW: 0.23 -> 0.22543443776787353; face.eyeH: 0.21 -> 0.21387265006081818; face.browThick: 1.25 -> 1.1844656482123623; face.nose: 1.05 -> 1.085301404130144; face.highlight: null -> "crescent"; face.noseStyle: null -> "button"; face.blushStyle: null -> "band"; face.marks: null -> ["plaster"]; hair: "spikes" -> "wavyBobLocks"; top: "layeredTee" -> "top_crop_tank"; bottom: "baggyPants" -> "leggings_striped"; shoes: "skate" -> "shoe_skate_mid"; socks: "plain" -> "socks_crew_white"; colors.skin: #EEBE98 -> #FBE0C8; colors.skinShade: #C88A6C -> null; colors.hair: #E2384C -> #DF4FE6; colors.hairShade: #8A1A3A -> null; colors.hairLight: #FF9C8A -> null; colors.eye: #24B4AC -> #E619A9; colors.top: #F2C234 -> #F4F2EC; colors.topShade: #C08C1E -> null; colors.accent: #2C3A6A -> #624FE6; colors.accentShade: #1C264A -> null; colors.bottom: #565C6E -> #306B40; colors.bottomShade: #3A3E4C -> null; colors.shoe: #D63C30 -> #E6236A; colors.shoeShade: #982420 -> null; colors.sole: #F2EFE6 -> #D2E620; colors.blush: #EC9482 -> null; colors.line: #2A2030 -> null; colors.sock: #F2F0E8 -> null; colors.sockShade: #C4C6D2 -> null  (shuffle this page)
+   7 Start  nav  @ Start › Origins › Randomise everything
+   8 Down   nav  @ Start › Origins › (menu/keyboard)
+   9 A      change px=14083/13748/19283/20594  @ Start › Origins › (menu/keyboard)  proportions.height: 1.0312601455641797 -> 1.0; proportions.head: 0.9741529904091101 -> 1.0; proportions.legs: 1.053619176821715 -> 1.0; proportions.shoulders: 0.9535174357303307 -> 1.0; proportions.build: 0.9910382891353787 -> 1.0; face.eyes: "narrow90s" -> "sharp"; face.eyeW: 0.22543443776787353 -> 0.23; face.eyeH: 0.21387265006081818 -> 0.21; face.browThick: 1.1844656482123623 -> 1.25; face.nose: 1.085301404130144 -> 1.05; face.highlight: "crescent" -> null; face.noseStyle: "button" -> null; face.blushStyle: "band" -> null; face.marks: ["plaster"] -> null; hair: "wavyBobLocks" -> "spikes"; top: "top_crop_tank" -> "layeredTee"; bottom: "leggings_striped" -> "baggyPants"; shoes: "shoe_skate_mid" -> "skate"; socks: "socks_crew_white" -> "plain"; colors.skin: #FBE0C8 -> #EEBE98; colors.hair: #DF4FE6 -> #E2384C; colors.eye: #E619A9 -> #24B4AC; colors.top: #F4F2EC -> #F2C234; colors.accent: #624FE6 -> #2C3A6A; colors.bottom: #306B40 -> #565C6E; colors.shoe: #E6236A -> #D63C30; colors.sole: #D2E620 -> #F2EFE6; colors.skinShade: null -> #C88A6C; colors.hairShade: null -> #8A1A3A; colors.hairLight: null -> #FF9C8A; colors.topShade: null -> #C08C1E; colors.accentShade: null -> #1C264A; colors.bottomShade: null -> #3A3E4C; colors.shoeShade: null -> #982420; colors.blush: null -> #EC9482; colors.line: null -> #2A2030; colors.sock: null -> #F2F0E8; colors.sockShade: null -> #C4C6D2  (menu: Undo (undo after a shuffle: same))
+  10 Start  nav  @ Start › Origins › Randomise everything
+  11 Down   nav  @ Start › Origins › (menu/keyboard)
+  12 Down   nav  @ Start › Origins › (menu/keyboard)
+  13 A      change px=14083/13748/21524/20434  @ Start › Origins › (menu/keyboard)  proportions.height: 1.0 -> 1.0312601455641797; proportions.head: 1.0 -> 0.9741529904091101; proportions.legs: 1.0 -> 1.053619176821715; proportions.shoulders: 1.0 -> 0.9535174357303307; proportions.build: 1.0 -> 0.9910382891353787; face.eyes: "sharp" -> "narrow90s"; face.eyeW: 0.23 -> 0.22543443776787353; face.eyeH: 0.21 -> 0.21387265006081818; face.browThick: 1.25 -> 1.1844656482123623; face.nose: 1.05 -> 1.085301404130144; face.highlight: null -> "crescent"; face.noseStyle: null -> "button"; face.blushStyle: null -> "band"; face.marks: null -> ["plaster"]; hair: "spikes" -> "wavyBobLocks"; top: "layeredTee" -> "top_crop_tank"; bottom: "baggyPants" -> "leggings_striped"; shoes: "skate" -> "shoe_skate_mid"; socks: "plain" -> "socks_crew_white"; colors.skin: #EEBE98 -> #FBE0C8; colors.skinShade: #C88A6C -> null; colors.hair: #E2384C -> #DF4FE6; colors.hairShade: #8A1A3A -> null; colors.hairLight: #FF9C8A -> null; colors.eye: #24B4AC -> #E619A9; colors.top: #F2C234 -> #F4F2EC; colors.topShade: #C08C1E -> null; colors.accent: #2C3A6A -> #624FE6; colors.accentShade: #1C264A -> null; colors.bottom: #565C6E -> #306B40; colors.bottomShade: #3A3E4C -> null; colors.shoe: #D63C30 -> #E6236A; colors.shoeShade: #982420 -> null; colors.sole: #F2EFE6 -> #D2E620; colors.blush: #EC9482 -> null; colors.line: #2A2030 -> null; colors.sock: #F2F0E8 -> null; colors.sockShade: #C4C6D2 -> null  (menu: Redo (redo of the shuffle: same))
+  14 RT     nav  @ Start › Origins › Randomise everything
+  15 RT     nav  @ Body › Type › Body
+  16 RT     nav  @ Face › Faces › Whole face
+  17 RT     nav  @ Hair › Style › Hair
+  18 RT     nav  @ Clothes › Top › Top
+  19 Up     nav  @ Outfits › Looks › Look
+  20 A      preview px=11207/10954/2084/10410  @ Outfits › Looks › Look  preview top: "top_crop_tank" -> "tee_boxy_oversized"; bottom: "leggings_striped" -> "jeans_baggy_wide"; shoes: "shoe_skate_mid" -> "shoe_sneaker_white_chunky"; colors.top: #F4F2EC -> #F1E6CF; colors.accent: #624FE6 -> #F46A2C; colors.under: #F0EEE6 -> #1F2B5A; colors.bottom: #306B40 -> #7C9CC2; colors.shoe: #E6236A -> #F4F4F0; colors.sole: #D2E620 -> #E9E5DA; print: null -> "ringedPlanet"
+  21 RB     preview px=4004/4036/2179/11328  @ Outfits › Looks › Look [grid: Planet tee, baggy jeans]  preview colors.top: #F1E6CF -> #7A5C93; colors.accent: #F46A2C -> #624FE6; colors.under: #1F2B5A -> #F0EEE6; print: "ringedPlanet" -> "slackr_logo"; backPrint: null -> "slackr_skate_back"
+  22 RB     preview px=5382/5669/2204/11495  @ Outfits › Looks › Look [grid: SLACKR logo tee (skate fall on the back), washed purple]  preview top: "tee_boxy_oversized" -> "sweat_crewneck_raglan"; colors.top: #7A5C93 -> #F3E08A; colors.accent: #624FE6 -> #F3E08A; print: "slackr_logo" -> "rainforest_tree"; backPrint: "slackr_skate_back" -> null
+  23 RB     preview px=11818/12483/2204/11495  @ Outfits › Looks › Look [grid: SAVE THE JUNGLE sweatshirt, pastel yellow]  preview top: "sweat_crewneck_raglan" -> "tee_boxy_oversized"; colors.top: #F3E08A -> #F1E6CF; colors.accent: #F3E08A -> #624FE6; colors.bottom: #7C9CC2 -> #26262E; print: "rainforest_tree" -> "bubble_word"; backPrint: null -> "city_corner_back"
+  24 RB     preview px=10445/10912/2179/11324  @ Outfits › Looks › Look [grid: ZOOT tee with the city corner on the back, cream]  preview colors.top: #F1E6CF -> #F4F2EA; colors.bottom: #26262E -> #2C3C70; print: "bubble_word" -> "globe_trees"; backPrint: "city_corner_back" -> null
+  25 RB     preview px=11647/12405/2179/11457  @ Outfits › Looks › Look [grid: GO GREEN globe tee, white]  preview top: "tee_boxy_oversized" -> "tee_long_pocket"; colors.top: #F4F2EA -> #4A4A4E; colors.bottom: #2C3C70 -> #26262E; print: "globe_trees" -> null
+  26 RB     preview px=5209/5591/2179/11457  @ Outfits › Looks › Look [grid: Pocket long-sleeve tee, washed charcoal]  preview top: "tee_long_pocket" -> "tee_boxy_oversized"; colors.top: #4A4A4E -> #5A2AC8; print: null -> "skull_paint_drip"; treatment: null -> "distressed"
+  27 RB     preview px=3990/4233/2179/11324  @ Outfits › Looks › Look [grid: Distressed ultraviolet tee with the paint-drip skull]  preview colors.top: #5A2AC8 -> #23232C; print: "skull_paint_drip" -> "skeleton_punk_burst"; treatment: "distressed" -> null
+  28 RB     preview px=10175/11074/2179/10362  @ Outfits › Looks › Look [grid: Skeleton punk tee, black]  preview colors.top: #23232C -> #F4F2EA; colors.bottom: #26262E -> #7C9CC2; print: "skeleton_punk_burst" -> "firecracker_kaboom"
+  29 RB     preview px=5392/5679/2204/11499  @ Outfits › Looks › Look [grid: Hand-painted firecracker tee, white]  preview top: "tee_boxy_oversized" -> "knit_crewneck_chunky"; colors.top: #F4F2EA -> #2440D0; colors.accent: #624FE6 -> #F2E03A; colors.under: #F0EEE6 -> #FF3E9A; print: "firecracker_kaboom" -> "knit_knight_beat"
+  30 Right  preview px=11697/12388/2203/11231  @ Outfits › Looks › Look [grid: PRAISE THE BEAT knit, cobalt, lemon and hot pink]  preview colors.top: #2440D0 -> #8FE8C4; colors.accent: #F2E03A -> #5A2AC8; colors.under: #FF3E9A -> #FF8A2A; colors.bottom: #7C9CC2 -> #26262E; print: "knit_knight_beat" -> "knit_dragon_crest"
+  31 A      change px=12617/12521/2204/11391  @ Outfits › Looks › Look [grid: Dragon crest knit, mint, grape and tangerine]  top: "top_crop_tank" -> "knit_crewneck_chunky"; bottom: "leggings_striped" -> "jeans_baggy_wide"; shoes: "shoe_skate_mid" -> "shoe_sneaker_white_chunky"; colors.top: #F4F2EC -> #8FE8C4; colors.accent: #624FE6 -> #5A2AC8; colors.under: #F0EEE6 -> #FF8A2A; colors.bottom: #306B40 -> #26262E; colors.shoe: #E6236A -> #F4F4F0; colors.sole: #D2E620 -> #E9E5DA; print: null -> "knit_dragon_crest"
+  32 Down   nav  @ Outfits › Looks › Look
+  33 LT     nav  @ Outfits › Looks › Look
+  34 LT     nav  @ Clothes › Top › Top
+  35 LT     nav  @ Hair › Style › Hair
+  36 LT     nav  @ Face › Faces › Whole face
+  37 Up     nav  @ Body › Type › Body
+  38 A      nav  @ Body › Type › Body
+  39 Down   preview px=15082/13247/18885/20165  @ Body › Type › Body [grid: Tall and lean]  preview body: "lean" -> "kid"
+  40 A      change px=15082/13247/18885/20165  @ Body › Type › Body [grid: Chunky kid]  body: "lean" -> "kid"
+  41 Left   change px=15082/13247/21610/22371  @ Body › Type › Body  body: "kid" -> "lean"  (back to "Tall and lean")
+  42 Down   nav  @ Body › Type › Body
+  43 A      nav  @ Body › Type › Skin tone
+  44 Down   preview px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #FBE0C8]  preview colors.skin: #FBE0C8 -> #B67850
+  45 Right  preview px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #B67850]  preview colors.skin: #B67850 -> #8A5438
+  46 Right  preview px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #8A5438]  preview colors.skin: #8A5438 -> #6E4530
+  47 A      change px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #6E4530]  colors.skin: #FBE0C8 -> #6E4530
+  48 A      nav  @ Body › Type › Skin tone
+  49 Up     preview px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #6E4530]  preview colors.skin: #6E4530 -> #EEBE98
+  50 A      change px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #EEBE98]  colors.skin: #6E4530 -> #EEBE98
+  51 A      nav  @ Body › Type › Skin tone
+  52 Down   preview px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #EEBE98]  preview colors.skin: #EEBE98 -> #6E4530
+  53 A      change px=1049/467/5694/3261  @ Body › Type › Skin tone [grid: #6E4530]  colors.skin: #EEBE98 -> #6E4530  (back to #6E4530)
+  54 Down   nav  @ Body › Type › Skin tone
+  55 A      nav  @ Body › Type › Fantasy skin
+  56 Down   preview px=1074/467/5980/3484  @ Body › Type › Fantasy skin [grid: Custom]  preview colors.skin: #6E4530 -> #C8B4EC
+  57 Right  preview px=1074/467/5980/3484  @ Body › Type › Fantasy skin [grid: #C8B4EC]  preview colors.skin: #C8B4EC -> #9CCDF4
+  58 A      change px=1074/467/5980/3484  @ Body › Type › Fantasy skin [grid: #9CCDF4]  colors.skin: #6E4530 -> #9CCDF4
+  59 Down   nav  @ Body › Type › Fantasy skin
+  60 RB     nav  @ Body › Type › Fantasy skin
+  61 Up     nav  @ Body › Shape › Height
+  62 Right  change px=7887/6148/15527/14230  @ Body › Shape › Height  proportions.height: 1.0312601455641797 -> 1.0462601455641796
+  63 Right  change px=7772/5963/15401/14251  @ Body › Shape › Height  proportions.height: 1.0462601455641796 -> 1.0612601455641795
+  64 Right  change px=8178/6580/15349/14240  @ Body › Shape › Height  proportions.height: 1.0612601455641795 -> 1.0762601455641794
+  65 Right  change px=8213/6831/15189/14173  @ Body › Shape › Height  proportions.height: 1.0762601455641794 -> 1.0912601455641793
+  66 Right  change px=8275/6254/15091/14145  @ Body › Shape › Height  proportions.height: 1.0912601455641793 -> 1.1062601455641792
+  67 Right  change px=8588/6735/15041/14141  @ Body › Shape › Height  proportions.height: 1.1062601455641792 -> 1.121260145564179
+  68 Down   nav  @ Body › Shape › Height
+  69 Right  change px=758/578/4564/2051  @ Body › Shape › Head  proportions.head: 0.9741529904091101 -> 0.9891529904091101
+  70 Right  change px=908/668/4370/2173  @ Body › Shape › Head  proportions.head: 0.9891529904091101 -> 1.00415299040911
+  71 Right  change px=652/652/4345/2302  @ Body › Shape › Head  proportions.head: 1.00415299040911 -> 1.01915299040911
+  72 Right  change px=666/604/4272/2053  @ Body › Shape › Head  proportions.head: 1.01915299040911 -> 1.0341529904091098
+  73 Right  change px=1021/853/4226/2172  @ Body › Shape › Head  proportions.head: 1.0341529904091098 -> 1.0491529904091097
+  74 Right  change px=912/554/4171/2047  @ Body › Shape › Head  proportions.head: 1.0491529904091097 -> 1.0641529904091096
+  75 Down   nav  @ Body › Shape › Head
+  76 Right  change px=7616/6057/11063/13076  @ Body › Shape › Legs  proportions.legs: 1.053619176821715 -> 1.0686191768217148
+  77 Right  change px=7744/6274/11061/13049  @ Body › Shape › Legs  proportions.legs: 1.0686191768217148 -> 1.0836191768217147
+  78 Right  change px=7209/6049/11060/13025  @ Body › Shape › Legs  proportions.legs: 1.0836191768217147 -> 1.0986191768217146
+  79 Right  change px=7649/6246/11058/13042  @ Body › Shape › Legs  proportions.legs: 1.0986191768217146 -> 1.1136191768217145
+  80 Right  change px=7073/5747/11054/13040  @ Body › Shape › Legs  proportions.legs: 1.1136191768217145 -> 1.1286191768217144
+  81 Right  change px=7715/6040/11054/13049  @ Body › Shape › Legs  proportions.legs: 1.1286191768217144 -> 1.1436191768217143
+  82 Down   nav  @ Body › Shape › Legs
+  83 Right  change px=1615/1397/170/1770  @ Body › Shape › Shoulders  proportions.shoulders: 0.9535174357303307 -> 0.9685174357303307
+  84 Right  change px=1339/1392/134/1684  @ Body › Shape › Shoulders  proportions.shoulders: 0.9685174357303307 -> 0.9835174357303307
+  85 Right  change px=1405/1175/168/1865  @ Body › Shape › Shoulders  proportions.shoulders: 0.9835174357303307 -> 0.9985174357303307
+  86 Right  change px=1022/743/154/1512  @ Body › Shape › Shoulders  proportions.shoulders: 0.9985174357303307 -> 1.0135174357303307
+  87 Right  change px=2084/1732/146/1792  @ Body › Shape › Shoulders  proportions.shoulders: 1.0135174357303307 -> 1.0285174357303306
+  88 Right  change px=1390/1255/145/1645  @ Body › Shape › Shoulders  proportions.shoulders: 1.0285174357303306 -> 1.0435174357303305
+  89 Down   nav  @ Body › Shape › Shoulders
+  90 Right  change px=1995/1375/159/2030  @ Body › Shape › Build  proportions.build: 0.9910382891353787 -> 1.0060382891353787
+  91 Right  change px=1554/1159/104/1794  @ Body › Shape › Build  proportions.build: 1.0060382891353787 -> 1.0210382891353786
+  92 Right  change px=631/711/172/1623  @ Body › Shape › Build  proportions.build: 1.0210382891353786 -> 1.0360382891353785
+  93 Right  change px=2241/1380/64/1596  @ Body › Shape › Build  proportions.build: 1.0360382891353785 -> 1.0510382891353784
+  94 Right  change px=1651/1708/89/2182  @ Body › Shape › Build  proportions.build: 1.0510382891353784 -> 1.0660382891353783
+  95 Right  change px=990/729/126/1736  @ Body › Shape › Build  proportions.build: 1.0660382891353783 -> 1.0810382891353782
+  96 Down   nav  @ Body › Shape › Build
+  97 Down   nav  @ Body › Shape › As measured
+  98 X      change px=20199/17284/18940/21059  @ Body › Shape › As measured  body: "lean" -> "slim"; proportions.height: 1.121260145564179 -> 1.0442272708297347; proportions.head: 1.0641529904091096 -> 1.0321227646027906; proportions.legs: 1.1436191768217143 -> 0.9523603932227566; proportions.shoulders: 1.0435174357303305 -> 1.0322355364946294; proportions.build: 1.0810382891353782 -> 0.9441994467239558; colors.skin: #9CCDF4 -> #8A5438  (shuffle this page)
+  99 Start  nav  @ Body › Shape › As measured
+ 100 Down   nav  @ Body › Shape › (menu/keyboard)
+ 101 A      change px=20199/17284/22473/22337  @ Body › Shape › (menu/keyboard)  body: "slim" -> "lean"; proportions.height: 1.0442272708297347 -> 1.121260145564179; proportions.head: 1.0321227646027906 -> 1.0641529904091096; proportions.legs: 0.9523603932227566 -> 1.1436191768217143; proportions.shoulders: 1.0322355364946294 -> 1.0435174357303305; proportions.build: 0.9441994467239558 -> 1.0810382891353782; colors.skin: #8A5438 -> #9CCDF4  (menu: Undo (undo after a shuffle: same))
+ 102 Start  nav  @ Body › Shape › As measured
+ 103 Down   nav  @ Body › Shape › (menu/keyboard)
+ 104 Down   nav  @ Body › Shape › (menu/keyboard)
+ 105 A      change px=20199/17284/18940/21059  @ Body › Shape › (menu/keyboard)  body: "lean" -> "slim"; proportions.height: 1.121260145564179 -> 1.0442272708297347; proportions.head: 1.0641529904091096 -> 1.0321227646027906; proportions.legs: 1.1436191768217143 -> 0.9523603932227566; proportions.shoulders: 1.0435174357303305 -> 1.0322355364946294; proportions.build: 1.0810382891353782 -> 0.9441994467239558; colors.skin: #9CCDF4 -> #8A5438  (menu: Redo (redo of the shuffle: same))
+ 106 RB     nav  @ Body › Shape › As measured
+ 107 Up     nav  @ Body › Skin › Skin tone
+ 108 A      nav  @ Body › Skin › Skin tone
+ 109 Up     preview px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #8A5438]  preview colors.skin: #8A5438 -> #F6CDA8
+ 110 A      change px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #F6CDA8]  colors.skin: #8A5438 -> #F6CDA8
+ 111 A      nav  @ Body › Skin › Skin tone
+ 112 Down   preview px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #F6CDA8]  preview colors.skin: #F6CDA8 -> #8A5438
+ 113 Left   preview px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #8A5438]  preview colors.skin: #8A5438 -> #B67850
+ 114 Left   preview px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #B67850]  preview colors.skin: #B67850 -> #D49A6C
+ 115 A      change px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #D49A6C]  colors.skin: #F6CDA8 -> #D49A6C
+ 116 A      nav  @ Body › Skin › Skin tone
+ 117 Up     nav  @ Body › Skin › Skin tone [grid: #D49A6C]
+ 118 Right  preview px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: Custom]  preview colors.skin: #D49A6C -> #FBE0C8
+ 119 Right  preview px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #FBE0C8]  preview colors.skin: #FBE0C8 -> #F6CDA8
+ 120 A      change px=1060/483/5854/3421  @ Body › Skin › Skin tone [grid: #F6CDA8]  colors.skin: #D49A6C -> #F6CDA8  (back to #F6CDA8)
+ 121 Down   nav  @ Body › Skin › Skin tone
+ 122 A      nav  @ Body › Skin › Fantasy skin
+ 123 A      nav  @ Body › Skin › Fantasy skin [grid: Custom]
+ 124 Left   preview px=1045/150/5756/3345  @ Body › Skin › Fantasy skin [mixer #F6CDA8]  preview colors.skin: #F6CDA8 -> #F6C0A8
+ 125 Left   preview px=1053/280/5854/3392  @ Body › Skin › Fantasy skin [mixer #F6C0A8]  preview colors.skin: #F6C0A8 -> #F6B3A8
+ 126 Left   preview px=1042/32/5736/3312  @ Body › Skin › Fantasy skin [mixer #F6B3A8]  preview colors.skin: #F6B3A8 -> #F6A8A8
+ 127 Left   nav  @ Body › Skin › Fantasy skin [mixer #F6A8A8]
+ 128 Left   nav  @ Body › Skin › Fantasy skin [mixer #F6A8A8]
+ 129 Left   nav  @ Body › Skin › Fantasy skin [mixer #F6A8A8]
+ 130 Down   nav  @ Body › Skin › Fantasy skin [mixer #F6A8A8]
+ 131 Right  preview px=1046/337/5826/3377  @ Body › Skin › Fantasy skin [mixer #F6A8A8]  preview colors.skin: #F6A8A8 -> #F69C9C
+ 132 Right  preview px=1049/397/5834/3374  @ Body › Skin › Fantasy skin [mixer #F69C9C]  preview colors.skin: #F69C9C -> #F68F8F
+ 133 Right  preview px=1047/62/5801/3290  @ Body › Skin › Fantasy skin [mixer #F68F8F]  preview colors.skin: #F68F8F -> #F68383
+ 134 Right  preview px=1050/308/5827/3396  @ Body › Skin › Fantasy skin [mixer #F68383]  preview colors.skin: #F68383 -> #F67777
+ 135 Right  preview px=1059/274/5854/3420  @ Body › Skin › Fantasy skin [mixer #F67777]  preview colors.skin: #F67777 -> #F66A6A
+ 136 Right  preview px=1048/229/5854/3391  @ Body › Skin › Fantasy skin [mixer #F66A6A]  preview colors.skin: #F66A6A -> #F65E5E
+ 137 Right  preview px=1039/139/5757/3331  @ Body › Skin › Fantasy skin [mixer #F65E5E]  preview colors.skin: #F65E5E -> #F65252
+ 138 Right  preview px=1058/440/5854/3421  @ Body › Skin › Fantasy skin [mixer #F65252]  preview colors.skin: #F65252 -> #F64646
+ 139 Right  preview px=1058/386/5854/3399  @ Body › Skin › Fantasy skin [mixer #F64646]  preview colors.skin: #F64646 -> #F63939
+ 140 Right  preview px=1042/205/5827/3391  @ Body › Skin › Fantasy skin [mixer #F63939]  preview colors.skin: #F63939 -> #F62D2D
+ 141 Down   nav  @ Body › Skin › Fantasy skin [mixer #F62D2D]
+ 142 Left   preview px=1045/103/5834/3366  @ Body › Skin › Fantasy skin [mixer #F62D2D]  preview colors.skin: #F62D2D -> #E92B2B
+ 143 Down   nav  @ Body › Skin › Fantasy skin [mixer #E92B2B]
+ 144 A      change px=1060/483/5854/3421  @ Body › Skin › Fantasy skin [mixer #E92B2B]  colors.skin: #F6CDA8 -> #E92B2B
+ 145 Down   nav  @ Body › Skin › Fantasy skin
+ 146 A      nav  @ Body › Skin › Blush
+ 147 Right  preview px=44/0/286/327  @ Body › Skin › Blush [grid: From the skin]  preview colors.blush: null -> #FF8C9C
+ 148 A      change px=44/0/286/327  @ Body › Skin › Blush [grid: #FF8C9C]  colors.blush: null -> #FF8C9C
+ 149 Down   nav  @ Body › Skin › Blush
+ 150 RT     nav  @ Body › Skin › Blush
+ 151 Up     nav  @ Face › Faces › Whole face
+ 152 A      preview px=319/249/2408/758  @ Face › Faces › Whole face  preview face.eyes: "narrow90s" -> "tall"; face.eyeY: 0.41 -> 0.4; face.eyeGap: 0.195 -> 0.2; face.eyeW: 0.22543443776787353 -> 0.2; face.eyeH: 0.21387265006081818 -> 0.22; face.browTilt: 0.45 -> 0.0; face.browThick: 1.1844656482123623 -> 1.0; face.mouthY: 0.165 -> 0.17; face.nose: 1.085301404130144 -> 1.0; face.lashes: false -> true; face.width: 0.98 -> 1.0; face.jaw: 1.02 -> 1.0; face.chin: 1.2 -> 1.0
+ 153 RB     preview px=239/0/2146/802  @ Face › Faces › Whole face [grid: Plain]  preview face.eyes: "tall" -> "heavyLid"; face.eyeH: 0.22 -> 0.13; face.browStyle: null -> "straight"; face.browY: null -> 0.03; face.mouthSize: null -> 0.8
+ 154 Down   preview px=159/0/1263/288  @ Face › Faces › Whole face [grid: Sleepy]  preview face.eyes: "heavyLid" -> "catEye"; face.eyeGap: 0.2 -> 0.165; face.eyeW: 0.2 -> 0.14; face.eyeH: 0.13 -> 0.15; face.nose: 1.0 -> 0.6; face.browStyle: "straight" -> null; face.browY: 0.03 -> null; face.mouthSize: 0.8 -> 0.7; face.browSize: null -> 0.8
+ 155 Right  preview px=161/0/1715/696  @ Face › Faces › Whole face [grid: Small]  preview face.eyes: "catEye" -> "tall"; face.eyeGap: 0.165 -> 0.2; face.eyeW: 0.14 -> 0.2; face.eyeH: 0.15 -> 0.2; face.nose: 0.6 -> 1.0; face.browSize: 0.8 -> null; face.mouthSize: 0.7 -> 1.45; face.mouthStyle: null -> "cat"
+ 156 A      change px=296/249/2301/630  @ Face › Faces › Whole face [grid: Big grin]  face.eyes: "narrow90s" -> "tall"; face.eyeY: 0.41 -> 0.4; face.eyeGap: 0.195 -> 0.2; face.eyeW: 0.22543443776787353 -> 0.2; face.eyeH: 0.21387265006081818 -> 0.2; face.browTilt: 0.45 -> 0.0; face.browThick: 1.1844656482123623 -> 1.0; face.mouthY: 0.165 -> 0.17; face.nose: 1.085301404130144 -> 1.0; face.lashes: false -> true; face.width: 0.98 -> 1.0; face.jaw: 1.02 -> 1.0; face.chin: 1.2 -> 1.0; face.mouthStyle: null -> "cat"; face.mouthSize: null -> 1.45
+ 157 Down   nav  @ Face › Faces › Whole face
+ 158 A      nav  @ Face › Faces › Eyes
+ 159 Down   preview px=155/0/1168/244  @ Face › Faces › Eyes [grid: Tall, bright]  preview face.eyes: "tall" -> "round"
+ 160 Right  preview px=166/0/1181/325  @ Face › Faces › Eyes [grid: Round]  preview face.eyes: "round" -> "glossy80s"
+ 161 A      change px=126/0/873/266  @ Face › Faces › Eyes [grid: Big and glossy (80s)]  face.eyes: "tall" -> "glossy80s"
+ 162 Down   nav  @ Face › Faces › Eyes
+ 163 A      nav  @ Face › Faces › Brows
+ 164 Right  preview px=18/0/133/0  @ Face › Faces › Brows [grid: Eyes' own]  preview face.browStyle: null -> "thinArch"
+ 165 A      change px=18/0/133/0  @ Face › Faces › Brows [grid: Thin, arched]  face.browStyle: null -> "thinArch"
+ 166 Down   nav  @ Face › Faces › Brows
+ 167 A      nav  @ Face › Faces › Nose
+ 168 Down   preview px=5/0/82/82  @ Face › Faces › Nose [grid: Button]  preview face.noseStyle: "button" -> "bridge"
+ 169 Down   preview px=8/0/95/105  @ Face › Faces › Nose [grid: Long bridge line]  preview face.noseStyle: "bridge" -> "septumHorseshoe"
+ 170 Right  preview px=4/0/36/53  @ Face › Faces › Nose [grid: Septum horseshoe]  preview face.noseStyle: "septumHorseshoe" -> "septumRing"
+ 171 A      change px=6/0/61/84  @ Face › Faces › Nose [grid: Septum ring]  face.noseStyle: "button" -> "septumRing"
+ 172 Down   nav  @ Face › Faces › Nose
+ 173 A      nav  @ Face › Faces › Mouth
+ 174 RB     preview px=17/0/124/149  @ Face › Faces › Mouth [grid: Cat mouth]  preview face.mouthStyle: "cat" -> "spiderBites"
+ 175 A      change px=17/0/124/149  @ Face › Faces › Mouth [grid: Spider bites]  face.mouthStyle: "cat" -> "spiderBites"
+ 176 Left   change px=13/0/90/106  @ Face › Faces › Mouth  face.mouthStyle: "spiderBites" -> "sideSpikes"  (back to "Cat mouth")
+ 177 Left   change px=16/0/124/147  @ Face › Faces › Mouth  face.mouthStyle: "sideSpikes" -> "labret"  (back to "Cat mouth")
+ 178 Left   change px=18/0/98/115  @ Face › Faces › Mouth  face.mouthStyle: "labret" -> "snakeBites"  (back to "Cat mouth")
+ 179 Left   change px=24/0/117/139  @ Face › Faces › Mouth  face.mouthStyle: "snakeBites" -> "flat"  (back to "Cat mouth")
+ 180 Left   change px=2/0/47/63  @ Face › Faces › Mouth  face.mouthStyle: "flat" -> "fang"  (back to "Cat mouth")
+ 181 Left   change px=4/0/72/91  @ Face › Faces › Mouth  face.mouthStyle: "fang" -> "cat"  (back to "Cat mouth")
+ 182 Down   nav  @ Face › Faces › Mouth
+ 183 Left   change px=2/0/16/18  @ Face › Faces › Lips  face.lips: null -> "tint"
+ 184 Down   nav  @ Face › Faces › Lips
+ 185 A      nav  @ Face › Faces › Beard
+ 186 Down   preview px=28/0/168/208  @ Face › Faces › Beard [grid: None]  preview face.beard: null -> "moustache"
+ 187 A      change px=28/0/168/208  @ Face › Faces › Beard [grid: Moustache]  face.beard: null -> "moustache"
+ 188 Down   nav  @ Face › Faces › Beard
+ 189 RB     nav  @ Face › Faces › Beard
+ 190 Up     nav  @ Face › Eyes › Eye shape
+ 191 A      nav  @ Face › Eyes › Eye shape
+ 192 Down   preview px=182/0/1575/430  @ Face › Eyes › Eye shape [grid: Big and glossy (80s)]  preview face.eyes: "glossy80s" -> "chibiDot"
+ 193 Left   preview px=163/0/1294/217  @ Face › Eyes › Eye shape [grid: Chibi dots]  preview face.eyes: "chibiDot" -> "narrow90s"
+ 194 A      change px=162/0/1419/347  @ Face › Eyes › Eye shape [grid: Sharp and narrow (90s)]  face.eyes: "glossy80s" -> "narrow90s"
+ 195 Down   nav  @ Face › Eyes › Eye shape
+ 196 Right  change px=6/0/43/0  @ Face › Eyes › Highlights  face.highlight: "crescent" -> "none"
+ 197 Right  change px=1/0/22/0  @ Face › Eyes › Highlights  face.highlight: "none" -> null
+ 198 Down   nav  @ Face › Eyes › Highlights
+ 199 A      nav  @ Face › Eyes › Under the eyes
+ 200 Right  preview px=2/0/66/76  @ Face › Eyes › Under the eyes [grid: Nothing]  preview face.under: null -> "hatch"
+ 201 A      change px=2/0/66/76  @ Face › Eyes › Under the eyes [grid: Hatch lines]  face.under: null -> "hatch"
+ 202 Down   nav  @ Face › Eyes › Under the eyes
+ 203 A      change px=8/0/32/0  @ Face › Eyes › Lashes  face.lashes: true -> false
+ 204 Down   nav  @ Face › Eyes › Lashes
+ 205 A      nav  @ Face › Eyes › Iris colour
+ 206 Right  preview px=37/0/300/11  @ Face › Eyes › Iris colour [grid: Custom]  preview colors.eye: #E619A9 -> #F09A1E
+ 207 Right  preview px=37/0/300/11  @ Face › Eyes › Iris colour [grid: #F09A1E]  preview colors.eye: #F09A1E -> #24B4AC
+ 208 Right  preview px=37/0/300/11  @ Face › Eyes › Iris colour [grid: #24B4AC]  preview colors.eye: #24B4AC -> #3CA86C
+ 209 A      change px=37/0/300/11  @ Face › Eyes › Iris colour [grid: #3CA86C]  colors.eye: #E619A9 -> #3CA86C
+ 210 Down   nav  @ Face › Eyes › Iris colour
+ 211 Right  change px=44/0/389/133  @ Face › Eyes › Up/down  face.eyeY: 0.4 -> 0.405
+ 212 Right  change px=36/0/373/151  @ Face › Eyes › Up/down  face.eyeY: 0.405 -> 0.41000000000000003
+ 213 Right  change px=72/0/452/190  @ Face › Eyes › Up/down  face.eyeY: 0.41000000000000003 -> 0.41500000000000004
+ 214 Right  change px=37/0/380/113  @ Face › Eyes › Up/down  face.eyeY: 0.41500000000000004 -> 0.42000000000000004
+ 215 Right  change px=46/0/391/135  @ Face › Eyes › Up/down  face.eyeY: 0.42000000000000004 -> 0.42500000000000004
+ 216 Right  change px=44/0/473/178  @ Face › Eyes › Up/down  face.eyeY: 0.42500000000000004 -> 0.43000000000000005
+ 217 Down   nav  @ Face › Eyes › Up/down
+ 218 Right  change px=11/0/111/21  @ Face › Eyes › Spacing  face.eyeGap: 0.2 -> 0.20275
+ 219 Right  change px=13/0/134/30  @ Face › Eyes › Spacing  face.eyeGap: 0.20275 -> 0.20550000000000002
+ 220 Right  change px=20/0/147/33  @ Face › Eyes › Spacing  face.eyeGap: 0.20550000000000002 -> 0.20825000000000002
+ 221 Right  change px=16/0/116/24  @ Face › Eyes › Spacing  face.eyeGap: 0.20825000000000002 -> 0.21100000000000002
+ 222 Right  change px=11/0/158/38  @ Face › Eyes › Spacing  face.eyeGap: 0.21100000000000002 -> 0.21375000000000002
+ 223 Right  change px=17/0/109/29  @ Face › Eyes › Spacing  face.eyeGap: 0.21375000000000002 -> 0.21650000000000003
+ 224 Down   nav  @ Face › Eyes › Spacing
+ 225 Right  change px=17/0/151/15  @ Face › Eyes › Rotate  face.eyeTilt: null -> 0.05
+ 226 Right  change px=4/0/95/41  @ Face › Eyes › Rotate  face.eyeTilt: 0.05 -> 0.1
+ 227 Right  change px=10/0/42/18  @ Face › Eyes › Rotate  face.eyeTilt: 0.1 -> 0.15000000000000002
+ 228 Right  change px=1/0/46/26  @ Face › Eyes › Rotate  face.eyeTilt: 0.15000000000000002 -> 0.2
+ 229 Right  change px=8/0/34/20  @ Face › Eyes › Rotate  face.eyeTilt: 0.2 -> 0.25
+ 230 Right  change px=7/0/57/18  @ Face › Eyes › Rotate  face.eyeTilt: 0.25 -> 0.3
+ 231 Down   nav  @ Face › Eyes › Rotate
+ 232 Right  change px=14/0/270/154  @ Face › Eyes › Size  face.eyeW: 0.2 -> 0.20350000000000001; face.eyeH: 0.2 -> 0.20350000000000001
+ 233 Right  change px=19/0/128/51  @ Face › Eyes › Size  face.eyeW: 0.20350000000000001 -> 0.20700000000000002; face.eyeH: 0.20350000000000001 -> 0.20700000000000002
+ 234 Right  change px=14/0/121/62  @ Face › Eyes › Size  face.eyeW: 0.20700000000000002 -> 0.21050000000000002; face.eyeH: 0.20700000000000002 -> 0.21050000000000002
+ 235 Right  change px=25/0/159/98  @ Face › Eyes › Size  face.eyeW: 0.21050000000000002 -> 0.21400000000000002; face.eyeH: 0.21050000000000002 -> 0.21400000000000002
+ 236 Right  change px=15/0/184/61  @ Face › Eyes › Size  face.eyeW: 0.21400000000000002 -> 0.21750000000000003; face.eyeH: 0.21400000000000002 -> 0.21750000000000003
+ 237 Right  change px=21/0/202/85  @ Face › Eyes › Size  face.eyeW: 0.21750000000000003 -> 0.22100000000000003; face.eyeH: 0.21750000000000003 -> 0.22100000000000003
+ 238 Down   nav  @ Face › Eyes › Size
+ 239 Right  change px=11/0/105/27  @ Face › Eyes › Height  face.eyeH: 0.22100000000000003 -> 0.22500000000000003
+ 240 Right  change px=37/0/241/176  @ Face › Eyes › Height  face.eyeH: 0.22500000000000003 -> 0.22900000000000004
+ 241 Right  change px=19/0/89/36  @ Face › Eyes › Height  face.eyeH: 0.22900000000000004 -> 0.23300000000000004
+ 242 Right  change px=11/0/123/45  @ Face › Eyes › Height  face.eyeH: 0.23300000000000004 -> 0.23700000000000004
+ 243 Right  change px=23/0/158/84  @ Face › Eyes › Height  face.eyeH: 0.23700000000000004 -> 0.24100000000000005
+ 244 Right  change px=8/0/77/39  @ Face › Eyes › Height  face.eyeH: 0.24100000000000005 -> 0.24500000000000005
+ 245 Down   nav  @ Face › Eyes › Height
+ 246 Down   nav  @ Face › Eyes › Reset eyes
+ 247 RB     nav  @ Face › Eyes › Reset eyes
+ 248 Up     nav  @ Face › Brows › Brow style
+ 249 A      nav  @ Face › Brows › Brow style
+ 250 Down   preview px=18/0/104/0  @ Face › Brows › Brow style [grid: Thin, arched]  preview face.browStyle: "thinArch" -> "dashes"
+ 251 Down   preview px=12/0/186/0  @ Face › Brows › Brow style [grid: Short floating dashes]  preview face.browStyle: "dashes" -> "bushy"
+ 252 Left   preview px=22/0/90/0  @ Face › Brows › Brow style [grid: Bushy]  preview face.browStyle: "bushy" -> "straight"
+ 253 A      change px=18/0/108/0  @ Face › Brows › Brow style [grid: Straight]  face.browStyle: "thinArch" -> "straight"
+ 254 Down   nav  @ Face › Brows › Brow style
+ 255 A      nav  @ Face › Brows › Piercing
+ 256 Down   preview px=6/0/78/0  @ Face › Brows › Piercing [grid: None]  preview face.browStyle: "straight" -> "browRing"
+ 257 Down   preview px=9/0/104/0  @ Face › Brows › Piercing [grid: Brow ring]  preview face.browStyle: "browRing" -> "browSpikes"
+ 258 Right  preview px=14/0/92/0  @ Face › Brows › Piercing [grid: Brow spikes]  preview face.browStyle: "browSpikes" -> "thick+browBarbell"
+ 259 A      change px=11/0/62/0  @ Face › Brows › Piercing [grid: Thick brows, barbell]  face.browStyle: "straight" -> "thick+browBarbell"
+ 260 Down   nav  @ Face › Brows › Piercing
+ 261 A      preview px=0/0/0/0  @ Face › Brows › Jewel  preview face.browJewel: null -> {"material":"steel"}  (ok: no visible change: opening the grid shows the cell under the cursor, which looks the same as what is worn (preview face.browJewel: null -> {"material":"steel"}))
+ 262 RB     preview px=3/0/42/0  @ Face › Brows › Jewel [grid: Surgical steel]  preview face.browJewel.material: "steel" -> "rubber"; face.browJewel.color: null -> #C0C4CC
+ 263 A      change px=3/0/42/0  @ Face › Brows › Jewel [grid: Matte rubber]  face.browJewel: null -> {"material":"rubber","color":4290823372}
+ 264 Down   nav  @ Face › Brows › Jewel
+ 265 A      nav  @ Face › Brows › Jewel colour
+ 266 Right  preview px=3/0/42/0  @ Face › Brows › Jewel colour [grid: Custom]  preview face.browJewel.color: #C0C4CC -> #FF7A1A
+ 267 A      change px=3/0/42/0  @ Face › Brows › Jewel colour [grid: #FF7A1A]  face.browJewel.color: #C0C4CC -> #FF7A1A
+ 268 Down   nav  @ Face › Brows › Jewel colour
+ 269 A      nav  @ Face › Brows › Brow colour
+ 270 Right  preview px=24/0/157/0  @ Face › Brows › Brow colour [grid: Hair colour]  preview face.browColor: null -> #2A2226
+ 271 Right  preview px=24/0/157/0  @ Face › Brows › Brow colour [grid: #2A2226]  preview face.browColor: #2A2226 -> #40281C
+ 272 A      change px=24/0/157/0  @ Face › Brows › Brow colour [grid: #40281C]  face.browColor: null -> #40281C
+ 273 Down   nav  @ Face › Brows › Brow colour
+ 274 Right  change px=8/0/37/0  @ Face › Brows › Up/down  face.browY: null -> 0.0025
+ 275 Right  change px=3/0/20/0  @ Face › Brows › Up/down  face.browY: 0.0025 -> 0.005
+ 276 Right  change px=7/0/30/0  @ Face › Brows › Up/down  face.browY: 0.005 -> 0.0075
+ 277 Right  change px=11/0/59/0  @ Face › Brows › Up/down  face.browY: 0.0075 -> 0.01
+ 278 Right  change px=10/0/37/0  @ Face › Brows › Up/down  face.browY: 0.01 -> 0.0125
+ 279 Right  change px=2/0/24/0  @ Face › Brows › Up/down  face.browY: 0.0125 -> 0.015000000000000001
+ 280 Down   nav  @ Face › Brows › Up/down
+ 281 Right  change px=1/0/22/0  @ Face › Brows › Spacing  face.browGap: null -> 0.0017500000000000003
+ 282 Right  change px=2/0/22/0  @ Face › Brows › Spacing  face.browGap: 0.0017500000000000003 -> 0.0035000000000000005
+ 283 Right  change px=0/0/20/0  @ Face › Brows › Spacing  face.browGap: 0.0035000000000000005 -> 0.005250000000000001
+ 284 Right  change px=0/0/22/0  @ Face › Brows › Spacing  face.browGap: 0.005250000000000001 -> 0.007000000000000001
+ 285 Right  change px=1/0/20/0  @ Face › Brows › Spacing  face.browGap: 0.007000000000000001 -> 0.00875
+ 286 Right  change px=2/0/6/0  @ Face › Brows › Spacing  face.browGap: 0.00875 -> 0.0105
+ 287 Down   nav  @ Face › Brows › Spacing
+ 288 Right  change px=2/0/9/0  @ Face › Brows › Rotate  face.browTilt: 0.0 -> 0.05
+ 289 Right  change px=4/0/40/0  @ Face › Brows › Rotate  face.browTilt: 0.05 -> 0.1
+ 290 Right  change px=0/0/22/0  @ Face › Brows › Rotate  face.browTilt: 0.1 -> 0.15000000000000002
+ 291 Right  change px=2/0/36/0  @ Face › Brows › Rotate  face.browTilt: 0.15000000000000002 -> 0.2
+ 292 Right  change px=7/0/40/0  @ Face › Brows › Rotate  face.browTilt: 0.2 -> 0.25
+ 293 Right  change px=3/0/29/0  @ Face › Brows › Rotate  face.browTilt: 0.25 -> 0.3
+ 294 Down   nav  @ Face › Brows › Rotate
+ 295 Right  change px=3/0/26/0  @ Face › Brows › Size  face.browSize: null -> 1.0175
+ 296 Right  change px=3/0/12/0  @ Face › Brows › Size  face.browSize: 1.0175 -> 1.0350000000000001
+ 297 Right  change px=1/0/28/0  @ Face › Brows › Size  face.browSize: 1.0350000000000001 -> 1.0525000000000002
+ 298 Right  change px=0/0/4/0  @ Face › Brows › Size  face.browSize: 1.0525000000000002 -> 1.0700000000000003
+ 299 Right  change px=3/0/26/0  @ Face › Brows › Size  face.browSize: 1.0700000000000003 -> 1.0875000000000004
+ 300 Right  change px=2/0/8/0  @ Face › Brows › Size  face.browSize: 1.0875000000000004 -> 1.1050000000000004
+ 301 Down   nav  @ Face › Brows › Size
+ 302 Right  change px=0/0/6/0  @ Face › Brows › Thickness  face.browThick: 1.0 -> 1.0375
+ 303 Right  change px=0/0/4/0  @ Face › Brows › Thickness  face.browThick: 1.0375 -> 1.0750000000000002
+ 304 Right  change px=0/0/1/0  @ Face › Brows › Thickness  face.browThick: 1.0750000000000002 -> 1.1125000000000003  ((close up: ears 2))
+ 305 Right  change px=0/0/7/0  @ Face › Brows › Thickness  face.browThick: 1.1125000000000003 -> 1.1500000000000004
+ 306 Right  change px=1/0/1/0  @ Face › Brows › Thickness  face.browThick: 1.1500000000000004 -> 1.1875000000000004  ((close up: ears 2))
+ 307 Right  change px=4/0/4/0  @ Face › Brows › Thickness  face.browThick: 1.1875000000000004 -> 1.2250000000000005
+ 308 Down   nav  @ Face › Brows › Thickness
+ 309 Down   nav  @ Face › Brows › Reset brows
+ 310 X      change px=308/0/2398/943  @ Face › Brows › Reset brows  face.eyes: "narrow90s" -> "chibiDot"; face.eyeY: 0.43000000000000005 -> 0.39; face.eyeGap: 0.21650000000000003 -> 0.2; face.eyeW: 0.22100000000000003 -> 0.21646263495531706; face.eyeH: 0.24500000000000005 -> 0.24895798088317278; face.browTilt: 0.3 -> 0.0; face.browThick: 1.2250000000000005 -> 0.8630395064992435; face.nose: 1.0 -> 0.780069769481791; face.noseW: 1.0 -> 0.8; face.freckles: false -> true; face.lashes: false -> true; face.under: "hatch" -> null; face.noseStyle: "septumRing" -> null; face.browStyle: "thick+browBarbell" -> null; face.mouthStyle: "cat" -> null; face.browJewel: {"material":"rubber","color":4294933018} -> null; face.lips: "tint" -> null; face.blushStyle: "band" -> null; face.browColor: #40281C -> null; face.marks: ["plaster"] -> ["moleEye"]; face.eyeTilt: 0.3 -> null; face.browY: 0.015000000000000001 -> null; face.browGap: 0.0105 -> null; face.browSize: 1.1050000000000004 -> null; face.mouthSize: 1.45 -> null; colors.eye: #3CA86C -> #D333E6  (shuffle this page)
+ 311 Start  nav  @ Face › Brows › Reset brows
+ 312 Down   nav  @ Face › Brows › (menu/keyboard)
+ 313 A      change px=308/0/2398/943  @ Face › Brows › (menu/keyboard)  face.eyes: "chibiDot" -> "narrow90s"; face.eyeY: 0.39 -> 0.43000000000000005; face.eyeGap: 0.2 -> 0.21650000000000003; face.eyeW: 0.21646263495531706 -> 0.22100000000000003; face.eyeH: 0.24895798088317278 -> 0.24500000000000005; face.browTilt: 0.0 -> 0.3; face.browThick: 0.8630395064992435 -> 1.2250000000000005; face.nose: 0.780069769481791 -> 1.0; face.noseW: 0.8 -> 1.0; face.freckles: true -> false; face.lashes: true -> false; face.marks: ["moleEye"] -> ["plaster"]; face.under: null -> "hatch"; face.noseStyle: null -> "septumRing"; face.browStyle: null -> "thick+browBarbell"; face.mouthStyle: null -> "cat"; face.browJewel: null -> {"material":"rubber","color":4294933018}; face.lips: null -> "tint"; face.blushStyle: null -> "band"; face.browColor: null -> #40281C; face.eyeTilt: null -> 0.3; face.browY: null -> 0.015000000000000001; face.browGap: null -> 0.0105; face.browSize: null -> 1.1050000000000004; face.mouthSize: null -> 1.45; colors.eye: #D333E6 -> #3CA86C  (menu: Undo (undo after a shuffle: same))
+ 314 Start  nav  @ Face › Brows › Reset brows
+ 315 Down   nav  @ Face › Brows › (menu/keyboard)
+ 316 Down   nav  @ Face › Brows › (menu/keyboard)
+ 317 A      change px=308/0/2398/943  @ Face › Brows › (menu/keyboard)  face.eyes: "narrow90s" -> "chibiDot"; face.eyeY: 0.43000000000000005 -> 0.39; face.eyeGap: 0.21650000000000003 -> 0.2; face.eyeW: 0.22100000000000003 -> 0.21646263495531706; face.eyeH: 0.24500000000000005 -> 0.24895798088317278; face.browTilt: 0.3 -> 0.0; face.browThick: 1.2250000000000005 -> 0.8630395064992435; face.nose: 1.0 -> 0.780069769481791; face.noseW: 1.0 -> 0.8; face.freckles: false -> true; face.lashes: false -> true; face.under: "hatch" -> null; face.noseStyle: "septumRing" -> null; face.browStyle: "thick+browBarbell" -> null; face.mouthStyle: "cat" -> null; face.browJewel: {"material":"rubber","color":4294933018} -> null; face.lips: "tint" -> null; face.blushStyle: "band" -> null; face.browColor: #40281C -> null; face.marks: ["plaster"] -> ["moleEye"]; face.eyeTilt: 0.3 -> null; face.browY: 0.015000000000000001 -> null; face.browGap: 0.0105 -> null; face.browSize: 1.1050000000000004 -> null; face.mouthSize: 1.45 -> null; colors.eye: #3CA86C -> #D333E6  (menu: Redo (redo of the shuffle: same))
+ 318 RB     nav  @ Face › Brows › Reset brows
+ 319 Up     nav  @ Face › Nose › Nose
+ 320 A      nav  @ Face › Nose › Nose
+ 321 Down   preview px=0/0/0/0  @ Face › Nose › Nose [grid: Eyes' own]  preview face.noseStyle: null -> "tick"  ** BROKEN: no visible change [broken/ivy_0321.png]
+ 322 Right  preview px=3/0/16/15  @ Face › Nose › Nose [grid: Tick]  preview face.noseStyle: "tick" -> "wedge"
+ 323 A      change px=3/0/16/15  @ Face › Nose › Nose [grid: Shadow wedge]  face.noseStyle: null -> "wedge"
+ 324 A      nav  @ Face › Nose › Nose
+ 325 Up     preview px=3/0/16/15  @ Face › Nose › Nose [grid: Shadow wedge]  preview face.noseStyle: "wedge" -> "none"
+ 326 Left   preview px=0/0/0/0  @ Face › Nose › Nose [grid: None]  preview face.noseStyle: "none" -> null  ** BROKEN: no visible change [broken/ivy_0326.png]
+ 327 A      change px=3/0/16/15  @ Face › Nose › Nose [grid: Eyes' own]  face.noseStyle: "wedge" -> null  (back to "Eyes' own")
+ 328 Down   nav  @ Face › Nose › Nose
+ 329 A      nav  @ Face › Nose › Piercing
+ 330 RB     preview px=0/0/13/12  @ Face › Nose › Piercing [grid: None]  preview face.noseStyle: null -> "nostrilStar"
+ 331 A      change px=0/0/13/12  @ Face › Nose › Piercing [grid: Nostril star wire]  face.noseStyle: null -> "nostrilStar"
+ 332 A      nav  @ Face › Nose › Piercing
+ 333 LB     preview px=0/0/13/12  @ Face › Nose › Piercing [grid: Nostril star wire]  preview face.noseStyle: "nostrilStar" -> null
+ 334 A      change px=0/0/13/12  @ Face › Nose › Piercing [grid: None]  face.noseStyle: "nostrilStar" -> null  (back to "None")
+ 335 Down   nav  @ Face › Nose › Piercing
+ 336 Right  change px=6/0/13/11  @ Face › Nose › Up/down  face.noseY: null -> 0.21375025376411563
+ 337 Right  change px=0/0/7/4  @ Face › Nose › Up/down  face.noseY: 0.21375025376411563 -> 0.21675025376411564
+ 338 Right  change px=0/0/3/8  @ Face › Nose › Up/down  face.noseY: 0.21675025376411564 -> 0.21975025376411564
+ 339 Right  change px=4/0/4/9  @ Face › Nose › Up/down  face.noseY: 0.21975025376411564 -> 0.22275025376411564
+ 340 Right  change px=0/0/2/7  @ Face › Nose › Up/down  face.noseY: 0.22275025376411564 -> 0.22575025376411564
+ 341 Right  change px=2/0/9/8  @ Face › Nose › Up/down  face.noseY: 0.22575025376411564 -> 0.22875025376411565
+ 342 Down   nav  @ Face › Nose › Up/down
+ 343 Right  change px=4/0/4/2  @ Face › Nose › Size  face.nose: 0.780069769481791 -> 0.810069769481791
+ 344 Right  change px=0/0/2/3  @ Face › Nose › Size  face.nose: 0.810069769481791 -> 0.840069769481791
+ 345 Right  change px=0/0/4/6  @ Face › Nose › Size  face.nose: 0.840069769481791 -> 0.870069769481791
+ 346 Right  change px=0/0/4/8  @ Face › Nose › Size  face.nose: 0.870069769481791 -> 0.9000697694817911
+ 347 Right  change px=0/0/4/11  @ Face › Nose › Size  face.nose: 0.9000697694817911 -> 0.9300697694817911
+ 348 Right  change px=0/0/1/10  @ Face › Nose › Size  face.nose: 0.9300697694817911 -> 0.9600697694817911
+ 349 Down   nav  @ Face › Nose › Size
+ 350 Right  change px=0/0/6/2  @ Face › Nose › Width  face.noseW: 0.8 -> 0.8375
+ 351 Right  change px=0/0/6/4  @ Face › Nose › Width  face.noseW: 0.8375 -> 0.875
+ 352 Right  change px=0/0/1/1  @ Face › Nose › Width  face.noseW: 0.875 -> 0.9125  ((close up: ears 2))
+ 353 Right  change px=0/0/0/0  @ Face › Nose › Width  face.noseW: 0.9125 -> 0.95  (ok: no visible change: a step finer than a texel; the row's next presses show)
+ 354 Right  change px=6/0/1/5  @ Face › Nose › Width  face.noseW: 0.95 -> 0.9874999999999999
+ 355 Right  change px=0/0/4/2  @ Face › Nose › Width  face.noseW: 0.9874999999999999 -> 1.025
+ 356 Down   nav  @ Face › Nose › Width
+ 357 Down   nav  @ Face › Nose › Reset nose
+ 358 RB     nav  @ Face › Nose › Reset nose
+ 359 Up     nav  @ Face › Mouth › Mouth
+ 360 Right  change px=16/0/131/147  @ Face › Mouth › Mouth  face.mouthStyle: null -> "small"
+ 361 Down   nav  @ Face › Mouth › Mouth
+ 362 Right  change px=4/0/27/32  @ Face › Mouth › Lips  face.lips: null -> "gloss"
+ 363 Down   nav  @ Face › Mouth › Lips
+ 364 A      nav  @ Face › Mouth › Lip colour
+ 365 Right  preview px=2/0/12/17  @ Face › Mouth › Lip colour [grid: Rose (default)]  preview face.lipColor: null -> #D8607A
+ 366 A      change px=2/0/12/17  @ Face › Mouth › Lip colour [grid: #D8607A]  face.lipColor: null -> #D8607A
+ 367 Down   nav  @ Face › Mouth › Lip colour
+ 368 A      nav  @ Face › Mouth › Piercing
+ 369 Down   preview px=18/0/140/161  @ Face › Mouth › Piercing [grid: None]  preview face.mouthStyle: "small" -> "labret"
+ 370 Down   preview px=10/0/32/38  @ Face › Mouth › Piercing [grid: Labret stud]  preview face.mouthStyle: "labret" -> "spiderBites"
+ 371 A      change px=20/0/148/169  @ Face › Mouth › Piercing [grid: Spider bites]  face.mouthStyle: "small" -> "spiderBites"
+ 372 Down   nav  @ Face › Mouth › Piercing
+ 373 Left   change px=2/0/16/19  @ Face › Mouth › Jewel  face.mouthJewel: null -> {"material":"enamel","color":4290823372}
+ 374 Left   change px=2/0/16/19  @ Face › Mouth › Jewel  face.mouthJewel.material: "enamel" -> "acrylic"
+ 375 Left   change px=2/0/16/19  @ Face › Mouth › Jewel  face.mouthJewel.material: "acrylic" -> "rubber"
+ 376 Left   change px=2/0/12/13  @ Face › Mouth › Jewel  face.mouthJewel.material: "rubber" -> "plastic"
+ 377 A      nav  @ Face › Mouth › Jewel
+ 378 Up     preview px=2/0/16/19  @ Face › Mouth › Jewel [grid: Glossy plastic]  preview face.mouthJewel.material: "plastic" -> "blackSteel"; face.mouthJewel.color: #C0C4CC -> null
+ 379 Up     preview px=2/0/16/19  @ Face › Mouth › Jewel [grid: Black steel]  preview face.mouthJewel.material: "blackSteel" -> "gold"
+ 380 Left   preview px=2/0/16/19  @ Face › Mouth › Jewel [grid: Gold]  preview face.mouthJewel.material: "gold" -> "steel"
+ 381 A      change px=2/0/16/19  @ Face › Mouth › Jewel [grid: Surgical steel]  face.mouthJewel.material: "plastic" -> "steel"; face.mouthJewel.color: #C0C4CC -> null  (back: looks the same (face.mouthJewel: null -> {"material":"steel"}))
+ 382 Down   nav  @ Face › Mouth › Jewel
+ 383 Right  change px=8/0/58/69  @ Face › Mouth › Up/down  face.mouthY: 0.17 -> 0.17350000000000002
+ 384 Right  change px=12/0/83/93  @ Face › Mouth › Up/down  face.mouthY: 0.17350000000000002 -> 0.17700000000000002
+ 385 Right  change px=8/0/90/103  @ Face › Mouth › Up/down  face.mouthY: 0.17700000000000002 -> 0.18050000000000002
+ 386 Right  change px=8/0/64/75  @ Face › Mouth › Up/down  face.mouthY: 0.18050000000000002 -> 0.18400000000000002
+ 387 Right  change px=8/0/70/85  @ Face › Mouth › Up/down  face.mouthY: 0.18400000000000002 -> 0.18750000000000003
+ 388 Right  change px=14/0/97/120  @ Face › Mouth › Up/down  face.mouthY: 0.18750000000000003 -> 0.19100000000000003
+ 389 Down   nav  @ Face › Mouth › Up/down
+ 390 Right  change px=5/0/29/38  @ Face › Mouth › Size  face.mouthSize: null -> 1.0225
+ 391 Right  change px=0/0/6/8  @ Face › Mouth › Size  face.mouthSize: 1.0225 -> 1.045
+ 392 Right  change px=0/0/14/15  @ Face › Mouth › Size  face.mouthSize: 1.045 -> 1.0675
+ 393 Right  change px=4/0/19/23  @ Face › Mouth › Size  face.mouthSize: 1.0675 -> 1.0899999999999999
+ 394 Right  change px=0/0/8/10  @ Face › Mouth › Size  face.mouthSize: 1.0899999999999999 -> 1.1124999999999998
+ 395 Right  change px=0/0/4/4  @ Face › Mouth › Size  face.mouthSize: 1.1124999999999998 -> 1.1349999999999998
+ 396 Down   nav  @ Face › Mouth › Size
+ 397 Down   nav  @ Face › Mouth › Reset mouth
+ 398 RB     nav  @ Face › Mouth › Reset mouth
+ 399 Up     nav  @ Face › Beard › Beard
+ 400 A      nav  @ Face › Beard › Beard
+ 401 Right  preview px=72/0/474/558  @ Face › Beard › Beard [grid: Moustache]  preview face.beard: "moustache" -> "goatee"
+ 402 A      change px=72/0/474/558  @ Face › Beard › Beard [grid: Goatee]  face.beard: "moustache" -> "goatee"
+ 403 Down   nav  @ Face › Beard › Beard
+ 404 A      nav  @ Face › Beard › Beard colour
+ 405 Left   nav  @ Face › Beard › Beard colour [grid: Hair colour]
+ 406 A      nav  @ Face › Beard › Beard colour [grid: Custom]
+ 407 Left   preview px=62/0/423/499  @ Face › Beard › Beard colour [mixer #FF7A1A]  preview face.beardColor: null -> #FF541A
+ 408 Left   preview px=62/0/423/499  @ Face › Beard › Beard colour [mixer #FF541A]  preview face.beardColor: #FF541A -> #FF2E1A
+ 409 Left   preview px=62/0/423/499  @ Face › Beard › Beard colour [mixer #FF2E1A]  preview face.beardColor: #FF2E1A -> #FF1A1A
+ 410 Left   nav  @ Face › Beard › Beard colour [mixer #FF1A1A]
+ 411 Left   nav  @ Face › Beard › Beard colour [mixer #FF1A1A]
+ 412 Left   nav  @ Face › Beard › Beard colour [mixer #FF1A1A]
+ 413 Down   nav  @ Face › Beard › Beard colour [mixer #FF1A1A]
+ 414 Right  preview px=62/0/423/499  @ Face › Beard › Beard colour [mixer #FF1A1A]  preview face.beardColor: #FF1A1A -> #FF0D0D
+ 415 Down   nav  @ Face › Beard › Beard colour [mixer #FF0D0D]
+ 416 Left   preview px=62/0/423/499  @ Face › Beard › Beard colour [mixer #FF0D0D]  preview face.beardColor: #FF0D0D -> #F20D0D
+ 417 Left   preview px=62/0/423/499  @ Face › Beard › Beard colour [mixer #F20D0D]  preview face.beardColor: #F20D0D -> #E50C0C
+ 418 Down   nav  @ Face › Beard › Beard colour [mixer #E50C0C]
+ 419 A      change px=62/0/423/499  @ Face › Beard › Beard colour [mixer #E50C0C]  face.beardColor: null -> #E50C0C
+ 420 Down   nav  @ Face › Beard › Beard colour
+ 421 RB     nav  @ Face › Beard › Beard colour
+ 422 Up     nav  @ Face › Marks › Freckles
+ 423 A      change px=6/0/70/79  @ Face › Marks › Freckles  face.freckles: true -> false
+ 424 Down   nav  @ Face › Marks › Freckles
+ 425 A      nav  @ Face › Marks › Blush
+ 426 Right  preview px=20/0/133/141  @ Face › Marks › Blush [grid: Soft ovals]  preview face.blushStyle: null -> "none"
+ 427 A      change px=20/0/133/141  @ Face › Marks › Blush [grid: No blush]  face.blushStyle: null -> "none"
+ 428 Down   nav  @ Face › Marks › Blush
+ 429 A      nav  @ Face › Marks › Blush colour
+ 430 Down   preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #FF8C9C]  preview colors.blush: #FF8C9C -> #FFA0B4  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 431 Down   preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #FFA0B4]  preview colors.blush: #FFA0B4 -> #C8A8F0  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 432 A      change px=0/0/0/0  @ Face › Marks › Blush colour [grid: #C8A8F0]  colors.blush: #FF8C9C -> #C8A8F0  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 433 A      nav  @ Face › Marks › Blush colour
+ 434 Up     preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #C8A8F0]  preview colors.blush: #C8A8F0 -> #FFA0B4  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 435 Left   preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #FFA0B4]  preview colors.blush: #FFA0B4 -> #D8607A  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 436 Left   preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #D8607A]  preview colors.blush: #D8607A -> #E8705A  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 437 A      change px=0/0/0/0  @ Face › Marks › Blush colour [grid: #E8705A]  colors.blush: #C8A8F0 -> #E8705A  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 438 A      nav  @ Face › Marks › Blush colour
+ 439 Down   preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #E8705A]  preview colors.blush: #E8705A -> #7CE0B8  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 440 Right  preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #7CE0B8]  preview colors.blush: #7CE0B8 -> #7CC8FF  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 441 Right  preview px=0/0/0/0  @ Face › Marks › Blush colour [grid: #7CC8FF]  preview colors.blush: #7CC8FF -> #C8A8F0  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 442 A      change px=0/0/0/0  @ Face › Marks › Blush colour [grid: #C8A8F0]  colors.blush: #E8705A -> #C8A8F0  (back to #C8A8F0)  (ok: no visible change: drawn under this face's lips, lipColor, mouthStyle, mouthJewel, mouthY, mouthSize, beard, marks, blushStyle, noseY (6 texels show; 45 on the same face without them))
+ 443 Down   nav  @ Face › Marks › Blush colour
+ 444 A      preview px=1/0/4/4  @ Face › Marks › Marks and paint  preview face.marks: ["moleEye"] -> null
+ 445 Down   preview px=1/0/6/7  @ Face › Marks › Marks and paint [grid: Mole under the eye]  preview face.marks: null -> ["moleEye","moleCheek"]
+ 446 Right  preview px=22/0/118/123  @ Face › Marks › Marks and paint [grid: Mole on the cheek]  preview face.marks: ["moleEye","moleCheek"] -> ["moleEye","stripes"]
+ 447 A      change px=22/0/116/120  @ Face › Marks › Marks and paint [grid: Face paint: cheek stripes]  face.marks: ["moleEye"] -> ["moleEye","stripes"]
+ 448 Up     preview px=0/0/0/0  @ Face › Marks › Marks and paint [grid: Face paint: cheek stripes]  preview face.marks: ["moleEye","stripes"] -> ["moleEye","stripes","moleLip"]  ** BROKEN: no visible change [broken/ivy_0448.png]
+ 449 Up     preview px=4/0/50/48  @ Face › Marks › Marks and paint [grid: Mole by the mouth]  preview face.marks: ["moleEye","stripes","moleLip"] -> ["moleEye","stripes","frecklesHeavy"]
+ 450 A      change px=4/0/50/48  @ Face › Marks › Marks and paint [grid: Freckles all over the cheeks]  face.marks: ["moleEye","stripes"] -> ["moleEye","stripes","frecklesHeavy"]
+ 451 B      nav  @ Face › Marks › Marks and paint [grid: Freckles all over the cheeks]
+ 452 Down   nav  @ Face › Marks › Marks and paint
+ 453 A      nav  @ Face › Marks › Paint colour
+ 454 Down   preview px=22/0/116/120  @ Face › Marks › Paint colour [grid: Accent colour]  preview face.markColor: null -> #8CE02C
+ 455 Down   preview px=22/0/116/120  @ Face › Marks › Paint colour [grid: #8CE02C]  preview face.markColor: #8CE02C -> #1F2B8A
+ 456 A      change px=22/0/116/120  @ Face › Marks › Paint colour [grid: #1F2B8A]  face.markColor: null -> #1F2B8A
+ 457 A      nav  @ Face › Marks › Paint colour
+ 458 RB     preview px=22/0/116/120  @ Face › Marks › Paint colour [grid: #1F2B8A]  preview face.markColor: #1F2B8A -> #6E6E78
+ 459 Down   preview px=22/0/116/120  @ Face › Marks › Paint colour [grid: #6E6E78]  preview face.markColor: #6E6E78 -> #D9A441
+ 460 A      change px=22/0/116/120  @ Face › Marks › Paint colour [grid: #D9A441]  face.markColor: #1F2B8A -> #D9A441
+ 461 A      nav  @ Face › Marks › Paint colour
+ 462 LB     preview px=22/0/116/120  @ Face › Marks › Paint colour [grid: #D9A441]  preview face.markColor: #D9A441 -> #8C1430
+ 463 Up     preview px=22/0/116/120  @ Face › Marks › Paint colour [grid: #8C1430]  preview face.markColor: #8C1430 -> #1F2B8A
+ 464 A      change px=22/0/116/120  @ Face › Marks › Paint colour [grid: #1F2B8A]  face.markColor: #D9A441 -> #1F2B8A  (back to #1F2B8A)
+ 465 Down   nav  @ Face › Marks › Paint colour
+ 466 RB     nav  @ Face › Marks › Paint colour
+ 467 Up     nav  @ Face › Shape › Width
+ 468 Right  change px=128/60/424/112  @ Face › Shape › Width  face.width: 1.0 -> 1.0075
+ 469 Right  change px=21/95/405/160  @ Face › Shape › Width  face.width: 1.0075 -> 1.0150000000000001
+ 470 Right  change px=44/31/515/93  @ Face › Shape › Width  face.width: 1.0150000000000001 -> 1.0225000000000002
+ 471 Right  change px=101/49/376/97  @ Face › Shape › Width  face.width: 1.0225000000000002 -> 1.0300000000000002
+ 472 Right  change px=105/182/407/212  @ Face › Shape › Width  face.width: 1.0300000000000002 -> 1.0375000000000003
+ 473 Right  change px=134/123/484/157  @ Face › Shape › Width  face.width: 1.0375000000000003 -> 1.0450000000000004
+ 474 Down   nav  @ Face › Shape › Width
+ 475 Right  change px=0/0/29/21  @ Face › Shape › Jaw  face.jaw: 1.0 -> 1.0125
+ 476 Right  change px=12/0/48/80  @ Face › Shape › Jaw  face.jaw: 1.0125 -> 1.025
+ 477 Right  change px=0/16/38/37  @ Face › Shape › Jaw  face.jaw: 1.025 -> 1.0374999999999999
+ 478 Right  change px=0/0/52/79  @ Face › Shape › Jaw  face.jaw: 1.0374999999999999 -> 1.0499999999999998
+ 479 Right  change px=74/0/253/285  @ Face › Shape › Jaw  face.jaw: 1.0499999999999998 -> 1.0624999999999998
+ 480 Right  change px=2/0/26/58  @ Face › Shape › Jaw  face.jaw: 1.0624999999999998 -> 1.0749999999999997
+ 481 Down   nav  @ Face › Shape › Jaw
+ 482 Right  change px=0/0/16/40  @ Face › Shape › Chin  face.chin: 1.0 -> 1.04
+ 483 Right  change px=0/0/2/3  @ Face › Shape › Chin  face.chin: 1.04 -> 1.08
+ 484 Right  change px=6/6/3/20  @ Face › Shape › Chin  face.chin: 1.08 -> 1.12
+ 485 Right  change px=0/0/30/21  @ Face › Shape › Chin  face.chin: 1.12 -> 1.1600000000000001
+ 486 Right  change px=4/0/3/2  @ Face › Shape › Chin  face.chin: 1.1600000000000001 -> 1.2000000000000002
+ 487 Right  change px=0/0/2/19  @ Face › Shape › Chin  face.chin: 1.2000000000000002 -> 1.2400000000000002
+ 488 Down   nav  @ Face › Shape › Chin
+ 489 Down   nav  @ Face › Shape › Reset shape
+ 490 A      change px=0/0/0/0  @ Face › Shape › Ears showing  face.ears: true -> false  ((close up: backTorso 7))
+ 491 Down   nav  @ Face › Shape › Ears showing
+ 492 RB     nav  @ Face › Shape › Ears showing
+ 493 Up     nav  @ Face › Mood › Mood
+ 494 Right  preview px=194/0/1310/565  @ Face › Mood › Mood  mood: null|1.0|null -> Mood.joy|1.0|null
+ 495 Right  preview px=107/0/597/305  @ Face › Mood › Mood  mood: Mood.joy|1.0|null -> Mood.contentment|1.0|null
+ 496 Right  preview px=124/0/811/554  @ Face › Mood › Mood  mood: Mood.contentment|1.0|null -> Mood.amusement|1.0|null
+ 497 Right  preview px=154/0/1043/700  @ Face › Mood › Mood  mood: Mood.amusement|1.0|null -> Mood.laughter|1.0|null
+ 498 Right  preview px=217/0/1684/889  @ Face › Mood › Mood  mood: Mood.laughter|1.0|null -> Mood.love|1.0|null
+ 499 Right  preview px=117/0/805/362  @ Face › Mood › Mood  mood: Mood.love|1.0|null -> Mood.adoration|1.0|null
+ 500 Right  preview px=200/0/1652/801  @ Face › Mood › Mood  mood: Mood.adoration|1.0|null -> Mood.pride|1.0|null
+ 501 Right  preview px=60/0/462/215  @ Face › Mood › Mood  mood: Mood.pride|1.0|null -> Mood.relief|1.0|null
+ 502 Down   nav  @ Face › Mood › Mood
+ 503 Down   nav  @ Face › Mood › Strength
+ 504 A      noop  @ Face › Mood › Talk (lip sync)  (ok: the press changed nothing: Talk and Blink animate the face over time: a still picture cannot show them)
+ 505 Down   nav  @ Face › Mood › Talk (lip sync)
+ 506 A      noop  @ Face › Mood › Blink  (ok: the press changed nothing: Talk and Blink animate the face over time: a still picture cannot show them)
+ 507 Down   nav  @ Face › Mood › Blink
+ 508 A      nav  @ Face › Mood › Mouth shape
+ 509 Down   nav  @ Face › Mood › Mouth shape [grid: The mood's]
+ 510 Down   nav  @ Face › Mood › Mouth shape [grid: E]
+ 511 A      preview px=165/0/1385/494  @ Face › Mood › Mouth shape [grid: Talk]  mood: Mood.relief|1.0|null -> null|1.0|FacetFace.talk
+ 512 Down   nav  @ Face › Mood › Mouth shape
+ 513 X      change px=657/659/4896/2193  @ Face › Mood › Mouth shape  face.eyes: "chibiDot" -> "innocent"; face.eyeY: 0.39 -> 0.41; face.eyeGap: 0.2 -> 0.195; face.eyeW: 0.21646263495531706 -> 0.2234275070033541; face.eyeH: 0.24895798088317278 -> 0.210829296460992; face.browTilt: 0.0 -> 0.45; face.browThick: 0.8630395064992435 -> 1.1654158128996197; face.mouthY: 0.19100000000000003 -> 0.165; face.nose: 0.9600697694817911 -> 1.0171534853134645; face.noseW: 1.025 -> 1.0; face.noseY: 0.22875025376411565 -> null; face.width: 1.0450000000000004 -> 0.98; face.jaw: 1.0749999999999997 -> 1.02; face.chin: 1.2400000000000002 -> 1.2; face.mouthStyle: "spiderBites" -> null; face.mouthJewel: {"material":"steel"} -> null; face.lips: "gloss" -> "tint"; face.lipColor: #D8607A -> null; face.blushStyle: "none" -> null; face.beardColor: #E50C0C -> null; face.marks: ["moleEye","stripes","frecklesHeavy"] -> ["star"]; face.markColor: #1F2B8A -> null; face.mouthSize: 1.1349999999999998 -> null; face.under: null -> "hatch"; colors.eye: #D333E6 -> #E65691  (shuffle this page)
+ 514 Start  nav  @ Face › Mood › Mouth shape
+ 515 Down   nav  @ Face › Mood › (menu/keyboard)
+ 516 A      change px=657/659/4896/2193  @ Face › Mood › (menu/keyboard)  face.eyes: "innocent" -> "chibiDot"; face.eyeY: 0.41 -> 0.39; face.eyeGap: 0.195 -> 0.2; face.eyeW: 0.2234275070033541 -> 0.21646263495531706; face.eyeH: 0.210829296460992 -> 0.24895798088317278; face.browTilt: 0.45 -> 0.0; face.browThick: 1.1654158128996197 -> 0.8630395064992435; face.mouthY: 0.165 -> 0.19100000000000003; face.nose: 1.0171534853134645 -> 0.9600697694817911; face.noseW: 1.0 -> 1.025; face.width: 0.98 -> 1.0450000000000004; face.jaw: 1.02 -> 1.0749999999999997; face.chin: 1.2 -> 1.2400000000000002; face.under: "hatch" -> null; face.lips: "tint" -> "gloss"; face.marks: ["star"] -> ["moleEye","stripes","frecklesHeavy"]; face.noseY: null -> 0.22875025376411565; face.mouthStyle: null -> "spiderBites"; face.mouthJewel: null -> {"material":"steel"}; face.lipColor: null -> #D8607A; face.blushStyle: null -> "none"; face.beardColor: null -> #E50C0C; face.markColor: null -> #1F2B8A; face.mouthSize: null -> 1.1349999999999998; colors.eye: #E65691 -> #D333E6  (menu: Undo (undo after a shuffle: same))
+ 517 Start  nav  @ Face › Mood › Mouth shape
+ 518 Down   nav  @ Face › Mood › (menu/keyboard)
+ 519 Down   nav  @ Face › Mood › (menu/keyboard)
+ 520 A      change px=657/659/4896/2193  @ Face › Mood › (menu/keyboard)  face.eyes: "chibiDot" -> "innocent"; face.eyeY: 0.39 -> 0.41; face.eyeGap: 0.2 -> 0.195; face.eyeW: 0.21646263495531706 -> 0.2234275070033541; face.eyeH: 0.24895798088317278 -> 0.210829296460992; face.browTilt: 0.0 -> 0.45; face.browThick: 0.8630395064992435 -> 1.1654158128996197; face.mouthY: 0.19100000000000003 -> 0.165; face.nose: 0.9600697694817911 -> 1.0171534853134645; face.noseW: 1.025 -> 1.0; face.noseY: 0.22875025376411565 -> null; face.width: 1.0450000000000004 -> 0.98; face.jaw: 1.0749999999999997 -> 1.02; face.chin: 1.2400000000000002 -> 1.2; face.mouthStyle: "spiderBites" -> null; face.mouthJewel: {"material":"steel"} -> null; face.lips: "gloss" -> "tint"; face.lipColor: #D8607A -> null; face.blushStyle: "none" -> null; face.beardColor: #E50C0C -> null; face.marks: ["moleEye","stripes","frecklesHeavy"] -> ["star"]; face.markColor: #1F2B8A -> null; face.mouthSize: 1.1349999999999998 -> null; face.under: null -> "hatch"; colors.eye: #D333E6 -> #E65691  (menu: Redo (redo of the shuffle: same))
+ 521 RT     nav  @ Face › Mood › Mouth shape
+ 522 Up     nav  @ Hair › Style › Hair
+ 523 Right  change px=1490/1438/9998/4289  @ Hair › Style › Hair  face.ears: false -> true; hair: "wavyBobLocks" -> "softSidePart"
+ 524 Right  change px=1053/1823/7565/1179  @ Hair › Style › Hair  face.ears: true -> false; hair: "softSidePart" -> "bob"
+ 525 Right  change px=1112/1912/6768/1159  @ Hair › Style › Hair  face.ears: false -> true; hair: "bob" -> "spikes"
+ 526 Right  change px=1138/1597/7843/134  @ Hair › Style › Hair  hair: "spikes" -> "bucketHat"
+ 527 Right  change px=3658/5074/13698/5175  @ Hair › Style › Hair  face.ears: true -> false; hair: "bucketHat" -> "mane80s"
+ 528 Right  change px=3707/4873/14324/5460  @ Hair › Style › Hair  hair: "mane80s" -> "bluntBob"
+ 529 Right  change px=853/2550/6305/3710  @ Hair › Style › Hair  hair: "bluntBob" -> "himeCut"
+ 530 Right  change px=1915/3917/10703/3516  @ Hair › Style › Hair  face.ears: false -> true; hair: "himeCut" -> "heroSpikes"
+ 531 Down   nav  @ Hair › Style › Hair
+ 532 A      nav  @ Hair › Style › Hair colour
+ 533 RB     preview px=1221/1849/6524/461  @ Hair › Style › Hair colour [grid: Custom]  preview colors.hair: #DF4FE6 -> #FF7A1C
+ 534 Down   preview px=1221/1849/6524/461  @ Hair › Style › Hair colour [grid: #FF7A1C]  preview colors.hair: #FF7A1C -> #C8A8F0
+ 535 Down   preview px=1221/1849/6524/461  @ Hair › Style › Hair colour [grid: #C8A8F0]  preview colors.hair: #C8A8F0 -> #FF5A3C; colors.hairLight: null -> #FFD84A
+ 536 Right  preview px=1221/1849/6524/461  @ Hair › Style › Hair colour [grid: #FF5A3C]  preview colors.hair: #FF5A3C -> #7CE8B4; colors.hairLight: #FFD84A -> null; colors.hairRoots: null -> #5A2460
+ 537 Right  preview px=1221/1849/6524/461  @ Hair › Style › Hair colour [grid: #7CE8B4]  preview colors.hair: #7CE8B4 -> #1C2038; colors.hairRoots: #5A2460 -> null; colors.hairLight: null -> #7CD8FF
+ 538 A      change px=1221/1849/6524/461  @ Hair › Style › Hair colour [grid: #1C2038]  colors.hair: #DF4FE6 -> #1C2038; colors.hairLight: null -> #7CD8FF
+ 539 Down   nav  @ Hair › Style › Hair colour
+ 540 RB     nav  @ Hair › Style › Hair colour
+ 541 Up     nav  @ Hair › Colour › Colourway
+ 542 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #1C2038 -> #7CE8B4; colors.hairLight: #7CD8FF -> null; colors.hairRoots: null -> #5A2460
+ 543 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #7CE8B4 -> #FF5A3C; colors.hairRoots: #5A2460 -> null; colors.hairLight: null -> #FFD84A
+ 544 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #FF5A3C -> #FF5C8A; colors.hairLight: #FFD84A -> null; colors.hairRoots: null -> #1E2450
+ 545 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #FF5C8A -> #F4E6B0; colors.hairRoots: #1E2450 -> #40281C
+ 546 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #F4E6B0 -> #F2E82C; colors.hairRoots: #40281C -> #2A2226
+ 547 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #F2E82C -> #C8A8F0; colors.hairRoots: #2A2226 -> null
+ 548 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #C8A8F0 -> #24C8C0; colors.hairLight: null -> #D8FFF0
+ 549 Left   change px=1221/1849/6524/461  @ Hair › Colour › Colourway  colors.hair: #24C8C0 -> #8C1430; colors.hairLight: #D8FFF0 -> null
+ 550 Down   nav  @ Hair › Colour › Colourway
+ 551 Right  change px=1141/1648/6262/461  @ Hair › Colour › Hue  colors.hair: #8C1430 -> #8C141C
+ 552 Right  change px=552/581/2802/384  @ Hair › Colour › Hue  colors.hair: #8C141C -> #8C1414
+ 553 Right  change px=1198/1713/6410/461  @ Hair › Colour › Hue  colors.hair: #8C1414 -> #8C2814
+ 554 Right  change px=1172/884/6012/429  @ Hair › Colour › Hue  colors.hair: #8C2814 -> #8C3C14
+ 555 Right  change px=1186/1735/6200/461  @ Hair › Colour › Hue  colors.hair: #8C3C14 -> #8C5014
+ 556 Right  change px=1202/1602/6444/461  @ Hair › Colour › Hue  colors.hair: #8C5014 -> #8C6414
+ 557 Down   nav  @ Hair › Colour › Hue
+ 558 Right  change px=1091/876/5866/461  @ Hair › Colour › Colour  colors.hair: #8C6414 -> #8C620D
+ 559 Right  change px=454/79/2309/384  @ Hair › Colour › Colour  colors.hair: #8C620D -> #8C6006
+ 560 Right  change px=909/231/4187/429  @ Hair › Colour › Colour  colors.hair: #8C6006 -> #8C5E00
+ 561 Down   nav  @ Hair › Colour › Colour
+ 562 Right  change px=1176/729/5911/429  @ Hair › Colour › Light  colors.hair: #8C5E00 -> #986600
+ 563 Right  change px=1155/397/5856/429  @ Hair › Colour › Light  colors.hair: #986600 -> #A46E00
+ 564 Right  change px=603/294/3258/384  @ Hair › Colour › Light  colors.hair: #A46E00 -> #B07600
+ 565 Right  change px=1053/351/5206/429  @ Hair › Colour › Light  colors.hair: #B07600 -> #BC7E00
+ 566 Right  change px=1140/1003/6083/429  @ Hair › Colour › Light  colors.hair: #BC7E00 -> #C88600
+ 567 Right  change px=1105/316/5186/429  @ Hair › Colour › Light  colors.hair: #C88600 -> #D48E00
+ 568 Down   nav  @ Hair › Colour › Light
+ 569 A      nav  @ Hair › Colour › Hair light
+ 570 Right  preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: None]  preview colors.hairLight: null -> #FFFFFF
+ 571 Right  preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: #FFFFFF]  preview colors.hairLight: #FFFFFF -> #F2FF8A
+ 572 A      change px=191/298/817/0  @ Hair › Colour › Hair light [grid: #F2FF8A]  colors.hairLight: null -> #F2FF8A
+ 573 A      nav  @ Hair › Colour › Hair light
+ 574 Down   preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: #F2FF8A]  preview colors.hairLight: #F2FF8A -> #FFD84A
+ 575 Left   preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: #FFD84A]  preview colors.hairLight: #FFD84A -> #7CD8FF
+ 576 Left   preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: #7CD8FF]  preview colors.hairLight: #7CD8FF -> #D8FFF0
+ 577 Left   preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: #D8FFF0]  preview colors.hairLight: #D8FFF0 -> #FF9CF0
+ 578 A      change px=191/298/817/0  @ Hair › Colour › Hair light [grid: #FF9CF0]  colors.hairLight: #F2FF8A -> #FF9CF0
+ 579 A      nav  @ Hair › Colour › Hair light
+ 580 Up     nav  @ Hair › Colour › Hair light [grid: #FF9CF0]
+ 581 Right  preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: Custom]  preview colors.hairLight: #FF9CF0 -> null
+ 582 Right  preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: None]  preview colors.hairLight: null -> #FFFFFF
+ 583 Right  preview px=191/298/817/0  @ Hair › Colour › Hair light [grid: #FFFFFF]  preview colors.hairLight: #FFFFFF -> #F2FF8A
+ 584 A      change px=191/298/817/0  @ Hair › Colour › Hair light [grid: #F2FF8A]  colors.hairLight: #FF9CF0 -> #F2FF8A  (back to #F2FF8A)
+ 585 Down   nav  @ Hair › Colour › Hair light
+ 586 A      nav  @ Hair › Colour › Roots
+ 587 Right  preview px=37/0/348/429  @ Hair › Colour › Roots [grid: No roots]  preview colors.hairRoots: null -> #2A2226
+ 588 Right  preview px=37/0/348/429  @ Hair › Colour › Roots [grid: #2A2226]  preview colors.hairRoots: #2A2226 -> #40281C
+ 589 A      change px=37/0/348/429  @ Hair › Colour › Roots [grid: #40281C]  colors.hairRoots: null -> #40281C
+ 590 A      nav  @ Hair › Colour › Roots
+ 591 Down   preview px=37/0/348/429  @ Hair › Colour › Roots [grid: #40281C]  preview colors.hairRoots: #40281C -> #D9A441
+ 592 Down   preview px=37/0/348/429  @ Hair › Colour › Roots [grid: #D9A441]  preview colors.hairRoots: #D9A441 -> #B4B8C4
+ 593 A      change px=37/0/348/429  @ Hair › Colour › Roots [grid: #B4B8C4]  colors.hairRoots: #40281C -> #B4B8C4
+ 594 A      nav  @ Hair › Colour › Roots
+ 595 Up     preview px=37/0/348/429  @ Hair › Colour › Roots [grid: #B4B8C4]  preview colors.hairRoots: #B4B8C4 -> #9C3E24
+ 596 Up     preview px=37/0/348/429  @ Hair › Colour › Roots [grid: #9C3E24]  preview colors.hairRoots: #9C3E24 -> null
+ 597 Right  preview px=37/0/348/429  @ Hair › Colour › Roots [grid: No roots]  preview colors.hairRoots: null -> #2A2226
+ 598 Right  preview px=37/0/348/429  @ Hair › Colour › Roots [grid: #2A2226]  preview colors.hairRoots: #2A2226 -> #40281C
+ 599 A      change px=37/0/348/429  @ Hair › Colour › Roots [grid: #40281C]  colors.hairRoots: #B4B8C4 -> #40281C  (back to #40281C)
+ 600 Down   nav  @ Hair › Colour › Roots
+ 601 RT     nav  @ Hair › Colour › Roots
+ 602 Up     nav  @ Clothes › Top › Top
+ 603 Right  change px=3836/3556/1005/12353  @ Clothes › Top › Top  top: "knit_crewneck_chunky" -> "shirt_shooting_warmup"
+ 604 Right  change px=3770/3140/1000/12225  @ Clothes › Top › Top  top: "shirt_shooting_warmup" -> "shirt_chambray_button"
+ 605 Right  change px=3720/3409/1033/11832  @ Clothes › Top › Top  top: "shirt_chambray_button" -> "top_crop_tee"; print: "knit_dragon_crest" -> null
+ 606 Down   nav  @ Clothes › Top › Top
+ 607 Left   change px=1283/1283/928/9389  @ Clothes › Top › Colourway  colors.top:top: null -> #F4F2EC; colors.top:topShade: null -> 0; colors.top:accent: null -> #22222A; colors.top:accentShade: null -> 0
+ 608 Left   change px=1283/1283/928/9389  @ Clothes › Top › Colourway  colors.top:top: #F4F2EC -> #20203A; colors.top:accent: #22222A -> #FF3E9A
+ 609 Down   nav  @ Clothes › Top › Colourway
+ 610 A      nav  @ Clothes › Top › Main
+ 611 Right  preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: Custom]  preview colors.top:top: #20203A -> #FF7A1A
+ 612 Right  preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #FF7A1A]  preview colors.top:top: #FF7A1A -> #FFC23A
+ 613 Right  preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #FFC23A]  preview colors.top:top: #FFC23A -> #F2E82C
+ 614 A      change px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #F2E82C]  colors.top:top: #20203A -> #F2E82C
+ 615 A      nav  @ Clothes › Top › Main
+ 616 Down   preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #F2E82C]  preview colors.top:top: #F2E82C -> #2E6CF0
+ 617 Left   preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #2E6CF0]  preview colors.top:top: #2E6CF0 -> #3CE6FF
+ 618 Left   preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #3CE6FF]  preview colors.top:top: #3CE6FF -> #24C8A0
+ 619 A      change px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #24C8A0]  colors.top:top: #F2E82C -> #24C8A0
+ 620 A      nav  @ Clothes › Top › Main
+ 621 Up     preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #24C8A0]  preview colors.top:top: #24C8A0 -> #FF7A1A
+ 622 Right  preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #FF7A1A]  preview colors.top:top: #FF7A1A -> #FFC23A
+ 623 Right  preview px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #FFC23A]  preview colors.top:top: #FFC23A -> #F2E82C
+ 624 A      change px=1224/1224/928/9111  @ Clothes › Top › Main [grid: #F2E82C]  colors.top:top: #24C8A0 -> #F2E82C  (back to #F2E82C)
+ 625 Down   nav  @ Clothes › Top › Main
+ 626 A      nav  @ Clothes › Top › Accent
+ 627 RB     preview px=59/59/0/278  @ Clothes › Top › Accent [grid: Custom]  preview colors.top:accent: #FF3E9A -> #8C1430
+ 628 Right  preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #8C1430]  preview colors.top:accent: #8C1430 -> #1F8F8F
+ 629 A      change px=59/59/0/278  @ Clothes › Top › Accent [grid: #1F8F8F]  colors.top:accent: #FF3E9A -> #1F8F8F
+ 630 A      nav  @ Clothes › Top › Accent
+ 631 Down   preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #1F8F8F]  preview colors.top:accent: #1F8F8F -> #F1E6CF
+ 632 Down   preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #F1E6CF]  preview colors.top:accent: #F1E6CF -> #2A2A34
+ 633 Right  preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #2A2A34]  preview colors.top:accent: #2A2A34 -> #14141C
+ 634 A      change px=59/59/0/278  @ Clothes › Top › Accent [grid: #14141C]  colors.top:accent: #1F8F8F -> #14141C
+ 635 A      nav  @ Clothes › Top › Accent
+ 636 Up     preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #14141C]  preview colors.top:accent: #14141C -> #F4F4F0
+ 637 Up     preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #F4F4F0]  preview colors.top:accent: #F4F4F0 -> #5A7A2C
+ 638 Left   preview px=59/59/0/278  @ Clothes › Top › Accent [grid: #5A7A2C]  preview colors.top:accent: #5A7A2C -> #1F8F8F
+ 639 A      change px=59/59/0/278  @ Clothes › Top › Accent [grid: #1F8F8F]  colors.top:accent: #14141C -> #1F8F8F  (back to #1F8F8F)
+ 640 Down   nav  @ Clothes › Top › Accent
+ 641 Left   change px=788/516/139/5574  @ Clothes › Top › Finish  finishes: null -> {"top":"photo"}
+ 642 Down   nav  @ Clothes › Top › Finish
+ 643 X      change px=8246/8253/1433/12480  @ Clothes › Top › Finish  top: "top_crop_tee" -> "jacket_crop_track"; bottom: "jeans_baggy_wide" -> "overalls_denim_baggy"; colors.top: #8FE8C4 -> #F4F2EC; colors.accent: #5A2AC8 -> #4CE61A; colors.under: #FF8A2A -> #F6EEDC; colors.bottom: #26262E -> #396A6B; colors.shoe: #F4F4F0 -> #CD52E6; colors.sole: #E9E5DA -> #E6AE4E; colors.top:top: #F2E82C -> null; colors.top:topShade: 0 -> null; colors.top:accent: #1F8F8F -> null; colors.top:accentShade: 0 -> null  (shuffle this page)
+ 644 Start  nav  @ Clothes › Top › Second
+ 645 Down   nav  @ Clothes › Top › (menu/keyboard)
+ 646 A      change px=8246/8253/1433/12480  @ Clothes › Top › (menu/keyboard)  top: "jacket_crop_track" -> "top_crop_tee"; bottom: "overalls_denim_baggy" -> "jeans_baggy_wide"; colors.top: #F4F2EC -> #8FE8C4; colors.accent: #4CE61A -> #5A2AC8; colors.under: #F6EEDC -> #FF8A2A; colors.bottom: #396A6B -> #26262E; colors.shoe: #CD52E6 -> #F4F4F0; colors.sole: #E6AE4E -> #E9E5DA; colors.top:top: null -> #F2E82C; colors.top:topShade: null -> 0; colors.top:accent: null -> #1F8F8F; colors.top:accentShade: null -> 0  (menu: Undo (undo after a shuffle: same))
+ 647 Start  nav  @ Clothes › Top › Finish
+ 648 Down   nav  @ Clothes › Top › (menu/keyboard)
+ 649 Down   nav  @ Clothes › Top › (menu/keyboard)
+ 650 A      change px=8246/8253/1433/12480  @ Clothes › Top › (menu/keyboard)  top: "top_crop_tee" -> "jacket_crop_track"; bottom: "jeans_baggy_wide" -> "overalls_denim_baggy"; colors.top: #8FE8C4 -> #F4F2EC; colors.accent: #5A2AC8 -> #4CE61A; colors.under: #FF8A2A -> #F6EEDC; colors.bottom: #26262E -> #396A6B; colors.shoe: #F4F4F0 -> #CD52E6; colors.sole: #E9E5DA -> #E6AE4E; colors.top:top: #F2E82C -> null; colors.top:topShade: 0 -> null; colors.top:accent: #1F8F8F -> null; colors.top:accentShade: 0 -> null  (menu: Redo (redo of the shuffle: same))
+ 651 RB     nav  @ Clothes › Top › Second
+ 652 Up     nav  @ Clothes › Jacket › Jacket
+ 653 Right  change px=2273/1874/1079/6759  @ Clothes › Jacket › Jacket  outer: null -> "jacket_track_stripe"; outerOpen: null -> true
+ 654 Right  change px=3219/3416/1628/11300  @ Clothes › Jacket › Jacket  outer: "jacket_track_stripe" -> "jacket_windbreaker_colourblock"
+ 655 Right  change px=3489/3630/1613/11691  @ Clothes › Jacket › Jacket  outer: "jacket_windbreaker_colourblock" -> "jacket_crop_denim"
+ 656 Right  change px=1532/1293/655/7341  @ Clothes › Jacket › Jacket  outer: "jacket_crop_denim" -> "jacket_crop_bomber"
+ 657 Down   nav  @ Clothes › Jacket › Jacket
+ 658 A      change px=707/482/855/4516  @ Clothes › Jacket › Worn open  outerOpen: true -> false
+ 659 Down   nav  @ Clothes › Jacket › Worn open
+ 660 Right  change px=2738/2758/1419/13036  @ Clothes › Jacket › Colourway  colors.outer: null -> #B89AE8; colors.trim: null -> #8AF0C8
+ 661 Down   nav  @ Clothes › Jacket › Colourway
+ 662 A      nav  @ Clothes › Jacket › Jacket
+ 663 A      nav  @ Clothes › Jacket › Jacket [grid: Custom]
+ 664 Right  preview px=2268/1662/917/9602  @ Clothes › Jacket › Jacket [mixer #B89AE8]  preview colors.outer: #B89AE8 -> #C59AE8
+ 665 Right  preview px=2240/1621/798/9485  @ Clothes › Jacket › Jacket [mixer #C59AE8]  preview colors.outer: #C59AE8 -> #D29AE8
+ 666 Right  preview px=2218/390/917/9623  @ Clothes › Jacket › Jacket [mixer #D29AE8]  preview colors.outer: #D29AE8 -> #DF9AE8
+ 667 Right  preview px=2311/1557/897/9830  @ Clothes › Jacket › Jacket [mixer #DF9AE8]  preview colors.outer: #DF9AE8 -> #E89AE4
+ 668 Right  preview px=2258/1944/817/9845  @ Clothes › Jacket › Jacket [mixer #E89AE4]  preview colors.outer: #E89AE4 -> #E89AD7
+ 669 Right  preview px=2111/486/800/9558  @ Clothes › Jacket › Jacket [mixer #E89AD7]  preview colors.outer: #E89AD7 -> #E89ACA
+ 670 Right  preview px=2271/1653/915/9671  @ Clothes › Jacket › Jacket [mixer #E89ACA]  preview colors.outer: #E89ACA -> #E89ABD
+ 671 Down   nav  @ Clothes › Jacket › Jacket [mixer #E89ABD]
+ 672 Right  preview px=2240/1559/800/9520  @ Clothes › Jacket › Jacket [mixer #E89ABD]  preview colors.outer: #E89ABD -> #E88EB7
+ 673 Right  preview px=2111/268/817/9601  @ Clothes › Jacket › Jacket [mixer #E88EB7]  preview colors.outer: #E88EB7 -> #E883B0
+ 674 Right  preview px=2286/1945/936/9755  @ Clothes › Jacket › Jacket [mixer #E883B0]  preview colors.outer: #E883B0 -> #E877AA
+ 675 Right  preview px=2247/217/917/9764  @ Clothes › Jacket › Jacket [mixer #E877AA]  preview colors.outer: #E877AA -> #E86CA3
+ 676 Right  preview px=2262/1347/857/9492  @ Clothes › Jacket › Jacket [mixer #E86CA3]  preview colors.outer: #E86CA3 -> #E8609D
+ 677 Right  preview px=2170/977/808/9710  @ Clothes › Jacket › Jacket [mixer #E8609D]  preview colors.outer: #E8609D -> #E85497
+ 678 Right  preview px=2221/367/819/9481  @ Clothes › Jacket › Jacket [mixer #E85497]  preview colors.outer: #E85497 -> #E84990
+ 679 Right  preview px=2248/1684/856/9525  @ Clothes › Jacket › Jacket [mixer #E84990]  preview colors.outer: #E84990 -> #E83D8A
+ 680 Right  preview px=2117/399/798/9418  @ Clothes › Jacket › Jacket [mixer #E83D8A]  preview colors.outer: #E83D8A -> #E83283
+ 681 Right  preview px=2025/1462/613/8920  @ Clothes › Jacket › Jacket [mixer #E83283]  preview colors.outer: #E83283 -> #E8267D
+ 682 Down   nav  @ Clothes › Jacket › Jacket [mixer #E8267D]
+ 683 Down   nav  @ Clothes › Jacket › Jacket [mixer #E8267D]
+ 684 A      change px=2328/2648/959/10113  @ Clothes › Jacket › Jacket [mixer #E8267D]  colors.outer: #B89AE8 -> #E8267D
+ 685 Down   nav  @ Clothes › Jacket › Jacket
+ 686 A      nav  @ Clothes › Jacket › Trim
+ 687 Down   preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: Custom]  preview colors.trim: #8AF0C8 -> #F2E82C
+ 688 Down   preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #F2E82C]  preview colors.trim: #F2E82C -> #2E6CF0
+ 689 Right  preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #2E6CF0]  preview colors.trim: #2E6CF0 -> #1F2B8A
+ 690 Right  preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #1F2B8A]  preview colors.trim: #1F2B8A -> #7A3CD8
+ 691 Right  preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #7A3CD8]  preview colors.trim: #7A3CD8 -> #FF4FA3
+ 692 A      change px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #FF4FA3]  colors.trim: #8AF0C8 -> #FF4FA3
+ 693 A      nav  @ Clothes › Jacket › Trim
+ 694 Left   preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #FF4FA3]  preview colors.trim: #FF4FA3 -> #7A3CD8
+ 695 Left   preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #7A3CD8]  preview colors.trim: #7A3CD8 -> #1F2B8A
+ 696 Left   preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #1F2B8A]  preview colors.trim: #1F2B8A -> #2E6CF0
+ 697 A      change px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #2E6CF0]  colors.trim: #FF4FA3 -> #2E6CF0
+ 698 A      nav  @ Clothes › Jacket › Trim
+ 699 Right  preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #2E6CF0]  preview colors.trim: #2E6CF0 -> #1F2B8A
+ 700 Right  preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #1F2B8A]  preview colors.trim: #1F2B8A -> #7A3CD8
+ 701 Right  preview px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #7A3CD8]  preview colors.trim: #7A3CD8 -> #FF4FA3
+ 702 A      change px=410/110/460/2923  @ Clothes › Jacket › Trim [grid: #FF4FA3]  colors.trim: #2E6CF0 -> #FF4FA3  (back to #FF4FA3)
+ 703 Down   nav  @ Clothes › Jacket › Trim
+ 704 Down   nav  @ Clothes › Jacket › Reset colours
+ 705 A      change px=5118/5020/0/0  @ Clothes › Jacket › Use these on the whole outfit  colors.bottom: #396A6B -> #E8267D; colors.shoe: #CD52E6 -> #E8267D; colors.sole: #E6AE4E -> #FF4FA3; colors.bottomTrim: null -> #FF4FA3; colors.sock: null -> #E8267D
+ 706 Down   nav  @ Clothes › Jacket › Use these on the whole outfit
+ 707 X      change px=8478/8506/1463/13334  @ Clothes › Jacket › Use these on the whole outfit  top: "jacket_crop_track" -> "knit_crewneck_chunky"; bottom: "overalls_denim_baggy" -> "overalls_denim_strap_down"; shoes: "shoe_sneaker_white_chunky" -> "shoe_runner_chunky_2k"; socks: "socks_crew_white" -> "plain"; colors.top: #F4F2EC -> #A237E6; colors.accent: #4CE61A -> #44B9E6; colors.under: #F6EEDC -> #54396B; colors.bottom: #E8267D -> #6B5F35; colors.shoe: #E8267D -> #F0EEE6; colors.sole: #FF4FA3 -> #4F2FE6; outer: "jacket_crop_bomber" -> null; outerOpen: false -> null  (shuffle this page)
+ 708 Start  nav  @ Clothes › Jacket › Jacket
+ 709 Down   nav  @ Clothes › Jacket › (menu/keyboard)
+ 710 A      change px=8478/8506/1463/13334  @ Clothes › Jacket › (menu/keyboard)  top: "knit_crewneck_chunky" -> "jacket_crop_track"; bottom: "overalls_denim_strap_down" -> "overalls_denim_baggy"; shoes: "shoe_runner_chunky_2k" -> "shoe_sneaker_white_chunky"; socks: "plain" -> "socks_crew_white"; colors.top: #A237E6 -> #F4F2EC; colors.accent: #44B9E6 -> #4CE61A; colors.under: #54396B -> #F6EEDC; colors.bottom: #6B5F35 -> #E8267D; colors.shoe: #F0EEE6 -> #E8267D; colors.sole: #4F2FE6 -> #FF4FA3; outer: null -> "jacket_crop_bomber"; outerOpen: null -> false  (menu: Undo (undo after a shuffle: same))
+ 711 Start  nav  @ Clothes › Jacket › Use these on the whole outfit
+ 712 Down   nav  @ Clothes › Jacket › (menu/keyboard)
+ 713 Down   nav  @ Clothes › Jacket › (menu/keyboard)
+ 714 A      change px=8478/8506/1463/13334  @ Clothes › Jacket › (menu/keyboard)  top: "jacket_crop_track" -> "knit_crewneck_chunky"; bottom: "overalls_denim_baggy" -> "overalls_denim_strap_down"; shoes: "shoe_sneaker_white_chunky" -> "shoe_runner_chunky_2k"; socks: "socks_crew_white" -> "plain"; colors.top: #F4F2EC -> #A237E6; colors.accent: #4CE61A -> #44B9E6; colors.under: #F6EEDC -> #54396B; colors.bottom: #E8267D -> #6B5F35; colors.shoe: #E8267D -> #F0EEE6; colors.sole: #FF4FA3 -> #4F2FE6; outer: "jacket_crop_bomber" -> null; outerOpen: false -> null  (menu: Redo (redo of the shuffle: same))
+ 715 RB     nav  @ Clothes › Jacket › Jacket
+ 716 Up     nav  @ Clothes › Bottoms › Bottoms
+ 717 A      nav  @ Clothes › Bottoms › Bottoms
+ 718 Up     preview px=3965/3126/69/3157  @ Clothes › Bottoms › Bottoms [grid: Overalls, one strap down]  preview bottom: "overalls_denim_strap_down" -> "pants_capri"
+ 719 Right  preview px=4054/3317/223/3706  @ Clothes › Bottoms › Bottoms [grid: Capri pants]  preview bottom: "pants_capri" -> "overalls_denim_baggy"
+ 720 A      change px=222/207/154/950  @ Clothes › Bottoms › Bottoms [grid: Baggy overalls]  bottom: "overalls_denim_strap_down" -> "overalls_denim_baggy"
+ 721 A      nav  @ Clothes › Bottoms › Bottoms
+ 722 Down   preview px=4139/3293/223/3706  @ Clothes › Bottoms › Bottoms [grid: Baggy overalls]  preview bottom: "overalls_denim_baggy" -> "shorts_skater_baggy"
+ 723 Left   preview px=4050/3102/69/3157  @ Clothes › Bottoms › Bottoms [grid: Skater shorts]  preview bottom: "shorts_skater_baggy" -> "overalls_denim_strap_down"
+ 724 A      change px=222/207/154/950  @ Clothes › Bottoms › Bottoms [grid: Overalls, one strap down]  bottom: "overalls_denim_baggy" -> "overalls_denim_strap_down"  (back to "Overalls, one strap down")
+ 725 Down   nav  @ Clothes › Bottoms › Bottoms
+ 726 Left   change px=4928/4657/69/2987  @ Clothes › Bottoms › Colourway  colors.bottom:bottom: null -> #4F78B5; colors.bottom:bottomShade: null -> 0; colors.bottom:bottomTrim: null -> #E0B060; colors.bottom:bottomMetal: null -> #C89A4A
+ 727 Left   change px=4928/4657/69/2987  @ Clothes › Bottoms › Colourway  colors.bottom:bottom: #4F78B5 -> #E9DDC0; colors.bottom:bottomTrim: #E0B060 -> #1E3AC8; colors.bottom:bottomMetal: #C89A4A -> #8A8E98
+ 728 Down   nav  @ Clothes › Bottoms › Colourway
+ 729 A      nav  @ Clothes › Bottoms › Main
+ 730 RB     preview px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: Custom]  preview colors.bottom:bottom: #E9DDC0 -> #8C1430
+ 731 Right  preview px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #8C1430]  preview colors.bottom:bottom: #8C1430 -> #1F8F8F
+ 732 A      change px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #1F8F8F]  colors.bottom:bottom: #E9DDC0 -> #1F8F8F
+ 733 A      nav  @ Clothes › Bottoms › Main
+ 734 Up     preview px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #1F8F8F]  preview colors.bottom:bottom: #1F8F8F -> #7A3CD8
+ 735 Right  preview px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #7A3CD8]  preview colors.bottom:bottom: #7A3CD8 -> #FF4FA3
+ 736 A      change px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #FF4FA3]  colors.bottom:bottom: #1F8F8F -> #FF4FA3
+ 737 A      nav  @ Clothes › Bottoms › Main
+ 738 Down   preview px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #FF4FA3]  preview colors.bottom:bottom: #FF4FA3 -> #5A7A2C
+ 739 Left   preview px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #5A7A2C]  preview colors.bottom:bottom: #5A7A2C -> #1F8F8F
+ 740 A      change px=4732/4635/69/2383  @ Clothes › Bottoms › Main [grid: #1F8F8F]  colors.bottom:bottom: #FF4FA3 -> #1F8F8F  (back to #1F8F8F)
+ 741 Down   nav  @ Clothes › Bottoms › Main
+ 742 A      nav  @ Clothes › Bottoms › Bottom trim
+ 743 A      nav  @ Clothes › Bottoms › Bottom trim [grid: Custom]
+ 744 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #1E3AC8]  preview colors.bottom:bottomTrim: #1E3AC8 -> #1E1EC8
+ 745 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #1E1EC8]  preview colors.bottom:bottomTrim: #1E1EC8 -> #3B1EC8
+ 746 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #3B1EC8]  preview colors.bottom:bottomTrim: #3B1EC8 -> #571EC8
+ 747 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #571EC8]  preview colors.bottom:bottomTrim: #571EC8 -> #731EC8
+ 748 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #731EC8]  preview colors.bottom:bottomTrim: #731EC8 -> #901EC8
+ 749 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #901EC8]  preview colors.bottom:bottomTrim: #901EC8 -> #AC1EC8
+ 750 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #AC1EC8]  preview colors.bottom:bottomTrim: #AC1EC8 -> #C81EC8
+ 751 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #C81EC8]  preview colors.bottom:bottomTrim: #C81EC8 -> #C81EAB
+ 752 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #C81EAB]  preview colors.bottom:bottomTrim: #C81EAB -> #C81E8F
+ 753 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #C81E8F]  preview colors.bottom:bottomTrim: #C81E8F -> #C81E73
+ 754 Down   nav  @ Clothes › Bottoms › Bottom trim [mixer #C81E73]
+ 755 Right  preview px=125/0/0/166  @ Clothes › Bottoms › Bottom trim [mixer #C81E73]  preview colors.bottom:bottomTrim: #C81E73 -> #C8146E
+ 756 Right  preview px=102/5/0/166  @ Clothes › Bottoms › Bottom trim [mixer #C8146E]  preview colors.bottom:bottomTrim: #C8146E -> #C80A69
+ 757 Down   nav  @ Clothes › Bottoms › Bottom trim [mixer #C80A69]
+ 758 Right  preview px=105/2/0/166  @ Clothes › Bottoms › Bottom trim [mixer #C80A69]  preview colors.bottom:bottomTrim: #C80A69 -> #D50B6F
+ 759 Right  preview px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #D50B6F]  preview colors.bottom:bottomTrim: #D50B6F -> #E20B76
+ 760 Down   nav  @ Clothes › Bottoms › Bottom trim [mixer #E20B76]
+ 761 A      change px=141/22/0/166  @ Clothes › Bottoms › Bottom trim [mixer #E20B76]  colors.bottom:bottomTrim: #1E3AC8 -> #E20B76
+ 762 Down   nav  @ Clothes › Bottoms › Bottom trim
+ 763 A      nav  @ Clothes › Bottoms › Bottom metal
+ 764 A      nav  @ Clothes › Bottoms › Bottom metal [grid: Custom]
+ 765 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #8A8E98]  preview colors.bottom:bottomMetal: #8A8E98 -> #8A8C98  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 766 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #8A8C98]  preview colors.bottom:bottomMetal: #8A8C98 -> #8B8A98  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 767 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #8B8A98]  preview colors.bottom:bottomMetal: #8B8A98 -> #8D8A98  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 768 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #8D8A98]  preview colors.bottom:bottomMetal: #8D8A98 -> #8F8A98  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 769 Right  preview px=38/0/0/314  @ Clothes › Bottoms › Bottom metal [mixer #8F8A98]  preview colors.bottom:bottomMetal: #8F8A98 -> #928A98
+ 770 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #928A98]  preview colors.bottom:bottomMetal: #928A98 -> #948A98  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 771 Right  preview px=19/0/0/124  @ Clothes › Bottoms › Bottom metal [mixer #948A98]  preview colors.bottom:bottomMetal: #948A98 -> #968A98
+ 772 Right  preview px=38/0/0/314  @ Clothes › Bottoms › Bottom metal [mixer #968A98]  preview colors.bottom:bottomMetal: #968A98 -> #988A97
+ 773 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #988A97]  preview colors.bottom:bottomMetal: #988A97 -> #988A95  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 774 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #988A95]  preview colors.bottom:bottomMetal: #988A95 -> #988A93  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 775 Right  preview px=0/0/0/0  @ Clothes › Bottoms › Bottom metal [mixer #988A93]  preview colors.bottom:bottomMetal: #988A93 -> #988A90  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 776 Down   nav  @ Clothes › Bottoms › Bottom metal [mixer #988A90]
+ 777 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #988A90]  preview colors.bottom:bottomMetal: #988A90 -> #98828C
+ 778 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #98828C]  preview colors.bottom:bottomMetal: #98828C -> #987B88
+ 779 Right  preview px=38/0/0/314  @ Clothes › Bottoms › Bottom metal [mixer #987B88]  preview colors.bottom:bottomMetal: #987B88 -> #987384
+ 780 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #987384]  preview colors.bottom:bottomMetal: #987384 -> #986C80
+ 781 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #986C80]  preview colors.bottom:bottomMetal: #986C80 -> #98647C
+ 782 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #98647C]  preview colors.bottom:bottomMetal: #98647C -> #985C77
+ 783 Right  preview px=38/0/0/314  @ Clothes › Bottoms › Bottom metal [mixer #985C77]  preview colors.bottom:bottomMetal: #985C77 -> #985573
+ 784 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #985573]  preview colors.bottom:bottomMetal: #985573 -> #984D6F
+ 785 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #984D6F]  preview colors.bottom:bottomMetal: #984D6F -> #98466B
+ 786 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #98466B]  preview colors.bottom:bottomMetal: #98466B -> #983E67
+ 787 Down   nav  @ Clothes › Bottoms › Bottom metal [mixer #983E67]
+ 788 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #983E67]  preview colors.bottom:bottomMetal: #983E67 -> #A5436F
+ 789 Right  preview px=38/0/0/314  @ Clothes › Bottoms › Bottom metal [mixer #A5436F]  preview colors.bottom:bottomMetal: #A5436F -> #B24878
+ 790 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #B24878]  preview colors.bottom:bottomMetal: #B24878 -> #BE4E81
+ 791 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #BE4E81]  preview colors.bottom:bottomMetal: #BE4E81 -> #CB5389
+ 792 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #CB5389]  preview colors.bottom:bottomMetal: #CB5389 -> #D85892
+ 793 Right  preview px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #D85892]  preview colors.bottom:bottomMetal: #D85892 -> #E55D9A
+ 794 Down   nav  @ Clothes › Bottoms › Bottom metal [mixer #E55D9A]
+ 795 A      change px=57/0/0/438  @ Clothes › Bottoms › Bottom metal [mixer #E55D9A]  colors.bottom:bottomMetal: #8A8E98 -> #E55D9A
+ 796 Down   nav  @ Clothes › Bottoms › Bottom metal
+ 797 Right  change px=2267/1190/0/317  @ Clothes › Bottoms › Finish  finishes.bottom: null -> "painted"
+ 798 Down   nav  @ Clothes › Bottoms › Finish
+ 799 RB     nav  @ Clothes › Bottoms › Finish
+ 800 Up     nav  @ Clothes › Shoes › Shoes
+ 801 A      nav  @ Clothes › Shoes › Shoes
+ 802 LB     preview px=1177/671/0/0  @ Clothes › Shoes › Shoes [grid: Chunky runners]  preview shoes: "shoe_runner_chunky_2k" -> "shoe_work_boot_timber"
+ 803 A      change px=1177/671/0/0  @ Clothes › Shoes › Shoes [grid: Work boots]  shoes: "shoe_runner_chunky_2k" -> "shoe_work_boot_timber"
+ 804 Down   nav  @ Clothes › Shoes › Shoes
+ 805 Left   change px=911/732/0/0  @ Clothes › Shoes › Colourway  colors.shoes:shoe: null -> #7A4A2A; colors.shoes:shoeShade: null -> 0; colors.shoes:sole: null -> #3A2C24
+ 806 Left   change px=911/732/0/0  @ Clothes › Shoes › Colourway  colors.shoes:shoe: #7A4A2A -> #2C2C32; colors.shoes:sole: #3A2C24 -> #4A4A52
+ 807 Down   nav  @ Clothes › Shoes › Colourway
+ 808 Right  change px=662/458/0/0  @ Clothes › Shoes › Main  colors.shoes:shoe: #2C2C32 -> #FF7A1A
+ 809 Down   nav  @ Clothes › Shoes › Main
+ 810 A      nav  @ Clothes › Shoes › Sole
+ 811 A      nav  @ Clothes › Shoes › Sole [grid: Custom]
+ 812 Right  preview px=39/72/0/0  @ Clothes › Shoes › Sole [mixer #4A4A52]  preview colors.shoes:sole: #4A4A52 -> #4B4A52
+ 813 Right  preview px=96/7/0/0  @ Clothes › Shoes › Sole [mixer #4B4A52]  preview colors.shoes:sole: #4B4A52 -> #4D4A52
+ 814 Right  preview px=0/12/0/0  @ Clothes › Shoes › Sole [mixer #4D4A52]  preview colors.shoes:sole: #4D4A52 -> #4E4A52
+ 815 Right  preview px=0/0/0/0  @ Clothes › Shoes › Sole [mixer #4E4A52]  preview colors.shoes:sole: #4E4A52 -> #4F4A52  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 816 Right  preview px=109/0/0/0  @ Clothes › Shoes › Sole [mixer #4F4A52]  preview colors.shoes:sole: #4F4A52 -> #514A52
+ 817 Right  preview px=0/0/0/0  @ Clothes › Shoes › Sole [mixer #514A52]  preview colors.shoes:sole: #514A52 -> #524A52  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 818 Right  preview px=0/0/0/0  @ Clothes › Shoes › Sole [mixer #524A52]  preview colors.shoes:sole: #524A52 -> #524A51  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 819 Right  preview px=109/0/0/0  @ Clothes › Shoes › Sole [mixer #524A51]  preview colors.shoes:sole: #524A51 -> #524A4F
+ 820 Right  preview px=0/0/0/0  @ Clothes › Shoes › Sole [mixer #524A4F]  preview colors.shoes:sole: #524A4F -> #524A4E  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 821 Down   nav  @ Clothes › Shoes › Sole [mixer #524A4E]
+ 822 Right  preview px=83/16/0/0  @ Clothes › Shoes › Sole [mixer #524A4E]  preview colors.shoes:sole: #524A4E -> #52464C
+ 823 Right  preview px=135/79/0/0  @ Clothes › Shoes › Sole [mixer #52464C]  preview colors.shoes:sole: #52464C -> #52424A
+ 824 Right  preview px=208/2/0/0  @ Clothes › Shoes › Sole [mixer #52424A]  preview colors.shoes:sole: #52424A -> #523E48
+ 825 Right  preview px=0/0/0/0  @ Clothes › Shoes › Sole [mixer #523E48]  preview colors.shoes:sole: #523E48 -> #523A46  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 826 Right  preview px=137/11/0/0  @ Clothes › Shoes › Sole [mixer #523A46]  preview colors.shoes:sole: #523A46 -> #523644
+ 827 Right  preview px=109/78/0/0  @ Clothes › Shoes › Sole [mixer #523644]  preview colors.shoes:sole: #523644 -> #523142
+ 828 Right  preview px=208/7/0/0  @ Clothes › Shoes › Sole [mixer #523142]  preview colors.shoes:sole: #523142 -> #522D40
+ 829 Right  preview px=78/16/0/0  @ Clothes › Shoes › Sole [mixer #522D40]  preview colors.shoes:sole: #522D40 -> #52293E
+ 830 Right  preview px=109/12/0/0  @ Clothes › Shoes › Sole [mixer #52293E]  preview colors.shoes:sole: #52293E -> #52253C
+ 831 Right  preview px=135/5/0/0  @ Clothes › Shoes › Sole [mixer #52253C]  preview colors.shoes:sole: #52253C -> #52213A
+ 832 Down   nav  @ Clothes › Shoes › Sole [mixer #52213A]
+ 833 Right  preview px=321/17/0/0  @ Clothes › Shoes › Sole [mixer #52213A]  preview colors.shoes:sole: #52213A -> #5F2642
+ 834 Right  preview px=249/274/0/0  @ Clothes › Shoes › Sole [mixer #5F2642]  preview colors.shoes:sole: #5F2642 -> #6C2B4B
+ 835 Right  preview px=325/35/0/0  @ Clothes › Shoes › Sole [mixer #6C2B4B]  preview colors.shoes:sole: #6C2B4B -> #783054
+ 836 Right  preview px=247/85/0/0  @ Clothes › Shoes › Sole [mixer #783054]  preview colors.shoes:sole: #783054 -> #85365D
+ 837 Right  preview px=332/125/0/0  @ Clothes › Shoes › Sole [mixer #85365D]  preview colors.shoes:sole: #85365D -> #923B66
+ 838 Right  preview px=327/164/0/0  @ Clothes › Shoes › Sole [mixer #923B66]  preview colors.shoes:sole: #923B66 -> #9F406F
+ 839 Right  preview px=327/24/0/0  @ Clothes › Shoes › Sole [mixer #9F406F]  preview colors.shoes:sole: #9F406F -> #AB4578
+ 840 Right  preview px=291/113/0/0  @ Clothes › Shoes › Sole [mixer #AB4578]  preview colors.shoes:sole: #AB4578 -> #B84A81
+ 841 Right  preview px=332/203/0/0  @ Clothes › Shoes › Sole [mixer #B84A81]  preview colors.shoes:sole: #B84A81 -> #C54F8A
+ 842 Right  preview px=247/7/0/0  @ Clothes › Shoes › Sole [mixer #C54F8A]  preview colors.shoes:sole: #C54F8A -> #D25493
+ 843 Down   nav  @ Clothes › Shoes › Sole [mixer #D25493]
+ 844 A      change px=336/352/0/0  @ Clothes › Shoes › Sole [mixer #D25493]  colors.shoes:sole: #4A4A52 -> #D25493
+ 845 Down   nav  @ Clothes › Shoes › Sole
+ 846 Left   change px=237/32/0/0  @ Clothes › Shoes › Finish  finishes.shoes: null -> "photo"
+ 847 Right  change px=237/32/0/0  @ Clothes › Shoes › Finish  finishes.shoes: "photo" -> null  (back to "Redraw")
+ 848 Down   nav  @ Clothes › Shoes › Finish
+ 849 X      change px=8555/8418/1055/12658  @ Clothes › Shoes › Finish  top: "knit_crewneck_chunky" -> "top_crop_tee"; bottom: "overalls_denim_strap_down" -> "shortsAndSlouchSocks"; shoes: "shoe_work_boot_timber" -> "shoe_runner_chunky_2k"; socks: "plain" -> "socks_crew_white"; colors.top: #A237E6 -> #5DE63A; colors.accent: #44B9E6 -> #327AE6; colors.under: #54396B -> #412D6B; colors.bottom: #6B5F35 -> #6B4B39; colors.shoe: #F0EEE6 -> #F4F2EC; colors.sole: #4F2FE6 -> #3869E6; colors.bottom:bottom: #1F8F8F -> null; colors.bottom:bottomShade: 0 -> null; colors.shoes:shoe: #FF7A1A -> null; colors.shoes:shoeShade: 0 -> null; colors.shoes:sole: #D25493 -> null  (shuffle this page)
+ 850 Start  nav  @ Clothes › Shoes › Heel
+ 851 Down   nav  @ Clothes › Shoes › (menu/keyboard)
+ 852 A      change px=8555/8418/1055/12658  @ Clothes › Shoes › (menu/keyboard)  top: "top_crop_tee" -> "knit_crewneck_chunky"; bottom: "shortsAndSlouchSocks" -> "overalls_denim_strap_down"; shoes: "shoe_runner_chunky_2k" -> "shoe_work_boot_timber"; socks: "socks_crew_white" -> "plain"; colors.top: #5DE63A -> #A237E6; colors.accent: #327AE6 -> #44B9E6; colors.under: #412D6B -> #54396B; colors.bottom: #6B4B39 -> #6B5F35; colors.shoe: #F4F2EC -> #F0EEE6; colors.sole: #3869E6 -> #4F2FE6; colors.bottom:bottom: null -> #1F8F8F; colors.bottom:bottomShade: null -> 0; colors.shoes:shoe: null -> #FF7A1A; colors.shoes:shoeShade: null -> 0; colors.shoes:sole: null -> #D25493  (menu: Undo (undo after a shuffle: same))
+ 853 Start  nav  @ Clothes › Shoes › Finish
+ 854 Down   nav  @ Clothes › Shoes › (menu/keyboard)
+ 855 Down   nav  @ Clothes › Shoes › (menu/keyboard)
+ 856 A      change px=8555/8418/1055/12658  @ Clothes › Shoes › (menu/keyboard)  top: "knit_crewneck_chunky" -> "top_crop_tee"; bottom: "overalls_denim_strap_down" -> "shortsAndSlouchSocks"; shoes: "shoe_work_boot_timber" -> "shoe_runner_chunky_2k"; socks: "plain" -> "socks_crew_white"; colors.top: #A237E6 -> #5DE63A; colors.accent: #44B9E6 -> #327AE6; colors.under: #54396B -> #412D6B; colors.bottom: #6B5F35 -> #6B4B39; colors.shoe: #F0EEE6 -> #F4F2EC; colors.sole: #4F2FE6 -> #3869E6; colors.bottom:bottom: #1F8F8F -> null; colors.bottom:bottomShade: 0 -> null; colors.shoes:shoe: #FF7A1A -> null; colors.shoes:shoeShade: 0 -> null; colors.shoes:sole: #D25493 -> null  (menu: Redo (redo of the shuffle: same))
+ 857 RB     nav  @ Clothes › Shoes › Heel
+ 858 Up     nav  @ Clothes › Socks › Socks
+ 859 Right  change px=362/419/0/0  @ Clothes › Socks › Socks  socks: "socks_crew_white" -> "plain"
+ 860 Down   nav  @ Clothes › Socks › Socks
+ 861 A      preview px=18/135/0/0  @ Clothes › Socks › Colour  preview colors.bottom:sock: null -> 0; colors.bottom:sockShade: null -> 0
+ 862 RB     preview px=18/135/0/0  @ Clothes › Socks › Colour [grid: Auto]  preview colors.bottom:sock: 0 -> #8C1430
+ 863 Right  preview px=18/135/0/0  @ Clothes › Socks › Colour [grid: #8C1430]  preview colors.bottom:sock: #8C1430 -> #1F8F8F
+ 864 A      change px=18/135/0/0  @ Clothes › Socks › Colour [grid: #1F8F8F]  colors.bottom:sock: null -> #1F8F8F; colors.bottom:sockShade: null -> 0
+ 865 A      nav  @ Clothes › Socks › Colour
+ 866 Up     preview px=18/122/0/0  @ Clothes › Socks › Colour [grid: #1F8F8F]  preview colors.bottom:sock: #1F8F8F -> #7A3CD8
+ 867 Right  preview px=18/135/0/0  @ Clothes › Socks › Colour [grid: #7A3CD8]  preview colors.bottom:sock: #7A3CD8 -> #FF4FA3
+ 868 A      change px=18/135/0/0  @ Clothes › Socks › Colour [grid: #FF4FA3]  colors.bottom:sock: #1F8F8F -> #FF4FA3
+ 869 A      nav  @ Clothes › Socks › Colour
+ 870 Down   preview px=18/135/0/0  @ Clothes › Socks › Colour [grid: #FF4FA3]  preview colors.bottom:sock: #FF4FA3 -> #5A7A2C
+ 871 Left   preview px=18/122/0/0  @ Clothes › Socks › Colour [grid: #5A7A2C]  preview colors.bottom:sock: #5A7A2C -> #1F8F8F
+ 872 A      change px=18/135/0/0  @ Clothes › Socks › Colour [grid: #1F8F8F]  colors.bottom:sock: #FF4FA3 -> #1F8F8F  (back to #1F8F8F)
+ 873 Down   nav  @ Clothes › Socks › Colour
+ 874 RT     nav  @ Clothes › Socks › Colour
+ 875 RT     nav  @ Outfits › Looks › Look
+ 876 Up     nav  @ Extras › Hats › Hat
+ 877 A      nav  @ Extras › Hats › Hat
+ 878 RB     preview px=1189/1431/6012/4  @ Extras › Hats › Hat [grid: No hat]  preview accessories.head: null -> "hat_beanie_cuff"
+ 879 RB     preview px=843/1060/5031/4  @ Extras › Hats › Hat [grid: Cuffed beanie]  preview accessories.head: "hat_beanie_cuff" -> "hat_fedora_band"
+ 880 RB     preview px=715/1131/4040/4  @ Extras › Hats › Hat [grid: Fedora]  preview accessories.head: "hat_fedora_band" -> "hat_bandana_tied"
+ 881 RB     preview px=903/1136/6168/150  @ Extras › Hats › Hat [grid: Tied bandana]  preview accessories.head: "hat_bandana_tied" -> "hat_rice_cone"
+ 882 Right  preview px=1328/1533/5859/150  @ Extras › Hats › Hat [grid: Conical straw hat]  preview accessories.head: "hat_rice_cone" -> "hat_bow_big"
+ 883 A      change px=223/330/77/0  @ Extras › Hats › Hat [grid: Big bow]  accessories.head: null -> "hat_bow_big"
+ 884 A      nav  @ Extras › Hats › Hat
+ 885 LB     preview px=1398/1637/6083/4  @ Extras › Hats › Hat [grid: Big bow]  preview accessories.head: "hat_bow_big" -> "hat_beanie_cat_ears"
+ 886 LB     preview px=1139/1423/5506/4  @ Extras › Hats › Hat [grid: Cat-ear beanie]  preview accessories.head: "hat_beanie_cat_ears" -> "hat_wizard"
+ 887 LB     preview px=956/1221/4658/3  @ Extras › Hats › Hat [grid: Wizard's hat]  preview accessories.head: "hat_wizard" -> "hat_propeller_beanie"
+ 888 LB     preview px=677/792/4223/3  @ Extras › Hats › Hat [grid: Propeller beanie]  preview accessories.head: "hat_propeller_beanie" -> "hat_bucket_soft"
+ 889 Left   preview px=1203/1398/6064/0  @ Extras › Hats › Hat [grid: Bucket hat]  preview accessories.head: "hat_bucket_soft" -> null
+ 890 A      change px=223/330/77/0  @ Extras › Hats › Hat [grid: No hat]  accessories.head: "hat_bow_big" -> null  (back to "No hat")
+ 891 Down   nav  @ Extras › Hats › Hat
+ 892 RB     nav  @ Extras › Hats › Hat
+ 893 Up     nav  @ Extras › Glasses › Glasses
+ 894 Left   change px=408/7/3580/496  @ Extras › Glasses › Glasses  accessories.face: null -> "face_3d_shutter"
+ 895 Left   change px=346/7/2427/388  @ Extras › Glasses › Glasses  accessories.face: "face_3d_shutter" -> "face_3d_rainbow"
+ 896 Left   change px=300/0/2822/340  @ Extras › Glasses › Glasses  accessories.face: "face_3d_rainbow" -> "face_3d_paper_stars"
+ 897 Left   change px=215/0/1993/340  @ Extras › Glasses › Glasses  accessories.face: "face_3d_paper_stars" -> "face_3d_paper_stripe"
+ 898 Left   change px=215/0/1993/340  @ Extras › Glasses › Glasses  accessories.face: "face_3d_paper_stripe" -> "face_3d_paper"
+ 899 Left   change px=370/0/3365/630  @ Extras › Glasses › Glasses  accessories.face: "face_3d_paper" -> "face_hex_tortoise"
+ 900 Down   nav  @ Extras › Glasses › Glasses
+ 901 Right  change px=150/0/1297/373  @ Extras › Glasses › Colourway  colors.frame: null -> #17171B; colors.frame2: null -> #2A2A30; colors.frameMetal: null -> #D8A83A
+ 902 Down   nav  @ Extras › Glasses › Colourway
+ 903 Right  change px=109/0/982/222  @ Extras › Glasses › Frame  colors.frame: #17171B -> #FF7A1A
+ 904 Down   nav  @ Extras › Glasses › Frame
+ 905 A      nav  @ Extras › Glasses › Frame 2
+ 906 RB     preview px=65/0/577/263  @ Extras › Glasses › Frame 2 [grid: Custom]  preview colors.frame2: #2A2A30 -> #E8304A
+ 907 Down   preview px=65/0/577/263  @ Extras › Glasses › Frame 2 [grid: #E8304A]  preview colors.frame2: #E8304A -> #C8A8F0
+ 908 A      change px=65/0/577/263  @ Extras › Glasses › Frame 2 [grid: #C8A8F0]  colors.frame2: #2A2A30 -> #C8A8F0
+ 909 Down   nav  @ Extras › Glasses › Frame 2
+ 910 A      nav  @ Extras › Glasses › Frame metal
+ 911 A      nav  @ Extras › Glasses › Frame metal [grid: Custom]
+ 912 Left   preview px=10/0/23/0  @ Extras › Glasses › Frame metal [mixer #D8A83A]  preview colors.frameMetal: #D8A83A -> #D88E3A
+ 913 Left   preview px=10/0/23/0  @ Extras › Glasses › Frame metal [mixer #D88E3A]  preview colors.frameMetal: #D88E3A -> #D8733A
+ 914 Left   preview px=9/0/21/0  @ Extras › Glasses › Frame metal [mixer #D8733A]  preview colors.frameMetal: #D8733A -> #D8593A
+ 915 Left   preview px=9/0/21/0  @ Extras › Glasses › Frame metal [mixer #D8593A]  preview colors.frameMetal: #D8593A -> #D83F3A
+ 916 Left   preview px=0/0/0/0  @ Extras › Glasses › Frame metal [mixer #D83F3A]  preview colors.frameMetal: #D83F3A -> #D83A3A  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+ 917 Left   nav  @ Extras › Glasses › Frame metal [mixer #D83A3A]
+ 918 Left   nav  @ Extras › Glasses › Frame metal [mixer #D83A3A]
+ 919 Down   nav  @ Extras › Glasses › Frame metal [mixer #D83A3A]
+ 920 Right  preview px=0/0/6/0  @ Extras › Glasses › Frame metal [mixer #D83A3A]  preview colors.frameMetal: #D83A3A -> #D82F2F
+ 921 Right  preview px=0/0/0/0  @ Extras › Glasses › Frame metal [mixer #D82F2F]  preview colors.frameMetal: #D82F2F -> #D82424  ** BROKEN: no visible change [broken/ivy_0921.png]
+ 922 Right  preview px=9/0/21/0  @ Extras › Glasses › Frame metal [mixer #D82424]  preview colors.frameMetal: #D82424 -> #D81A1A
+ 923 Right  preview px=0/0/6/0  @ Extras › Glasses › Frame metal [mixer #D81A1A]  preview colors.frameMetal: #D81A1A -> #D80F0F
+ 924 Down   nav  @ Extras › Glasses › Frame metal [mixer #D80F0F]
+ 925 Right  preview px=9/0/21/0  @ Extras › Glasses › Frame metal [mixer #D80F0F]  preview colors.frameMetal: #D80F0F -> #E51010
+ 926 Down   nav  @ Extras › Glasses › Frame metal [mixer #E51010]
+ 927 A      change px=10/0/23/0  @ Extras › Glasses › Frame metal [mixer #E51010]  colors.frameMetal: #D8A83A -> #E51010
+ 928 Down   nav  @ Extras › Glasses › Frame metal
+ 929 Down   nav  @ Extras › Glasses › Reset colours
+ 930 Down   nav  @ Extras › Glasses › Use these on the whole outfit
+ 931 RB     nav  @ Extras › Glasses › Use these on the whole outfit
+ 932 Up     nav  @ Extras › Masks › Mask
+ 933 Right  change px=538/39/4002/3701  @ Extras › Masks › Mask  accessories.face: "face_hex_tortoise" -> "mask_face_pleated"
+ 934 Down   nav  @ Extras › Masks › Mask
+ 935 Right  change px=420/39/2875/3630  @ Extras › Masks › Colourway  colors.frame: #FF7A1A -> #F2F4F6; colors.frame2: #C8A8F0 -> #C9D2DC
+ 936 Down   nav  @ Extras › Masks › Colourway
+ 937 A      nav  @ Extras › Masks › Cloth
+ 938 RB     preview px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: Custom]  preview colors.frame: #F2F4F6 -> #E8304A
+ 939 Right  preview px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #E8304A]  preview colors.frame: #E8304A -> #8C1430
+ 940 Right  preview px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #8C1430]  preview colors.frame: #8C1430 -> #1F8F8F
+ 941 Right  preview px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #1F8F8F]  preview colors.frame: #1F8F8F -> #5A7A2C
+ 942 A      change px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #5A7A2C]  colors.frame: #F2F4F6 -> #5A7A2C
+ 943 A      nav  @ Extras › Masks › Cloth
+ 944 LB     preview px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #5A7A2C]  preview colors.frame: #5A7A2C -> #FFC23A
+ 945 A      change px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #FFC23A]  colors.frame: #5A7A2C -> #FFC23A
+ 946 A      nav  @ Extras › Masks › Cloth
+ 947 RB     preview px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #FFC23A]  preview colors.frame: #FFC23A -> #5A7A2C
+ 948 A      change px=289/11/1965/2482  @ Extras › Masks › Cloth [grid: #5A7A2C]  colors.frame: #FFC23A -> #5A7A2C  (back to #5A7A2C)
+ 949 Down   nav  @ Extras › Masks › Cloth
+ 950 Right  change px=131/28/910/1148  @ Extras › Masks › Binding  colors.frame2: #C9D2DC -> #FF7A1A
+ 951 Down   nav  @ Extras › Masks › Binding
+ 952 Down   nav  @ Extras › Masks › Reset colours
+ 953 Down   nav  @ Extras › Masks › Use these on the whole outfit
+ 954 RT     nav  @ Extras › Masks › Use these on the whole outfit
+ 955 Up     nav  @ Jewels › Neck › Necklace
+ 956 A      nav  @ Jewels › Neck › Necklace
+ 957 RB     preview px=42/20/69/330  @ Jewels › Neck › Necklace [grid: None]  preview accessories.neck: null -> "neck_box_chain"
+ 958 RB     preview px=143/22/98/1070  @ Jewels › Neck › Necklace [grid: Box chain]  preview accessories.neck: "neck_box_chain" -> "neck_kanji_ai"
+ 959 Down   preview px=16/0/0/120  @ Jewels › Neck › Necklace [grid: Kanji pendant: love]  preview accessories.neck: "neck_kanji_ai" -> "neck_kanji_chikara"
+ 960 Down   preview px=25/0/0/111  @ Jewels › Neck › Necklace [grid: Kanji pendant: strength]  preview accessories.neck: "neck_kanji_chikara" -> "neck_kanji_samurai"
+ 961 Right  preview px=301/60/81/1729  @ Jewels › Neck › Necklace [grid: Kanji pendant: samurai]  preview accessories.neck: "neck_kanji_samurai" -> "neck_big_star"
+ 962 A      change px=202/60/67/1000  @ Jewels › Neck › Necklace [grid: Big star chain]  accessories.neck: null -> "neck_big_star"
+ 963 Down   nav  @ Jewels › Neck › Necklace
+ 964 Left   change px=202/60/67/1000  @ Jewels › Neck › Colourway  colors.metal: null -> #C06A3C; colors.necklace: null -> #18A8A0
+ 965 Down   nav  @ Jewels › Neck › Colourway
+ 966 Right  change px=194/60/67/1000  @ Jewels › Neck › Metal  colors.metal: #C06A3C -> #5A5658
+ 967 Down   nav  @ Jewels › Neck › Metal
+ 968 Right  change px=8/0/0/0  @ Jewels › Neck › Necklace  colors.necklace: #18A8A0 -> #FF7A1A
+ 969 Down   nav  @ Jewels › Neck › Necklace
+ 970 Down   nav  @ Jewels › Neck › Reset colours
+ 971 A      change px=3146/2919/2830/10872  @ Jewels › Neck › Use these on the whole outfit  colors.top: #5DE63A -> #FF7A1A; colors.bottom: #6B4B39 -> #FF7A1A; colors.shoe: #F4F2EC -> #FF7A1A; colors.sock: #E8267D -> #FF7A1A; colors.bottom:sock: #1F8F8F -> null; colors.bottom:sockShade: 0 -> null; colors.frame: #5A7A2C -> #FF7A1A
+ 972 Down   nav  @ Jewels › Neck › Use these on the whole outfit
+ 973 RB     nav  @ Jewels › Neck › Use these on the whole outfit
+ 974 Up     nav  @ Jewels › Own chains › + Add a necklace
+ 975 A      change px=232/60/133/1296  @ Jewels › Own chains › + Add a necklace  accessories.neck: "neck_big_star" -> null; necklaces: null -> [{"chain":"cable","thickness":0.3,"le...
+ 976 Down   nav  @ Jewels › Own chains › + Add a necklace
+ 977 Left   change px=30/20/43/179  @ Jewels › Own chains › Chain  necklaces: [{"chain":"cable","thickness":0.3,"le... -> [{"chain":"ball","thickness":0.3,"len...
+ 978 Left   change px=28/21/51/245  @ Jewels › Own chains › Chain  necklaces: [{"chain":"ball","thickness":0.3,"len... -> [{"chain":"rope","thickness":0.3,"len...
+ 979 Left   change px=23/14/56/261  @ Jewels › Own chains › Chain  necklaces: [{"chain":"rope","thickness":0.3,"len... -> [{"chain":"cuban","thickness":0.3,"le...
+ 980 Left   change px=62/44/93/463  @ Jewels › Own chains › Chain  necklaces: [{"chain":"cuban","thickness":0.3,"le... -> [{"chain":"strap","thickness":0.3,"le...
+ 981 Left   change px=17/6/31/120  @ Jewels › Own chains › Chain  necklaces: [{"chain":"strap","thickness":0.3,"le... -> [{"chain":"spiked","thickness":0.3,"l...
+ 982 Down   nav  @ Jewels › Own chains › Chain
+ 983 Right  change px=160/19/160/1271  @ Jewels › Own chains › Length  necklaces: [{"chain":"spiked","thickness":0.3,"l... -> [{"chain":"spiked","thickness":0.3,"l...
+ 984 Down   nav  @ Jewels › Own chains › Length
+ 985 Right  change px=69/0/12/533  @ Jewels › Own chains › Thickness  necklaces: [{"chain":"spiked","thickness":0.3,"l... -> [{"chain":"spiked","thickness":0.35,"...
+ 986 Right  change px=15/0/5/128  @ Jewels › Own chains › Thickness  necklaces: [{"chain":"spiked","thickness":0.35,"... -> [{"chain":"spiked","thickness":0.3999...
+ 987 Right  change px=47/10/9/161  @ Jewels › Own chains › Thickness  necklaces: [{"chain":"spiked","thickness":0.3999... -> [{"chain":"spiked","thickness":0.4499...
+ 988 Right  change px=49/0/20/231  @ Jewels › Own chains › Thickness  necklaces: [{"chain":"spiked","thickness":0.4499... -> [{"chain":"spiked","thickness":0.4999...
+ 989 Right  change px=34/12/0/158  @ Jewels › Own chains › Thickness  necklaces: [{"chain":"spiked","thickness":0.4999... -> [{"chain":"spiked","thickness":0.5499...
+ 990 Right  change px=38/0/32/205  @ Jewels › Own chains › Thickness  necklaces: [{"chain":"spiked","thickness":0.5499... -> [{"chain":"spiked","thickness":0.6,"l...
+ 991 Down   nav  @ Jewels › Own chains › Thickness
+ 992 A      nav  @ Jewels › Own chains › Metal
+ 993 RB     nav  @ Jewels › Own chains › Metal [grid: Gold]
+ 994 Down   nav  @ Jewels › Own chains › Metal [grid: Oil slick]
+ 995 Right  nav  @ Jewels › Own chains › Metal [grid: Pearl]
+ 996 A      change px=58/10/17/295  @ Jewels › Own chains › Metal [grid: Hot pink anodised]  necklaces: [{"chain":"spiked","thickness":0.6,"l... -> [{"chain":"spiked","thickness":0.6,"l...
+ 997 Down   nav  @ Jewels › Own chains › Metal
+ 998 A      nav  @ Jewels › Own chains › Pendant
+ 999 RB     nav  @ Jewels › Own chains › Pendant [grid: None]
+1000 RB     nav  @ Jewels › Own chains › Pendant [grid: Kanji: dragon]
+1001 A      change px=136/0/1/893  @ Jewels › Own chains › Pendant [grid: Pacifier]  necklaces: [{"chain":"spiked","thickness":0.6,"l... -> [{"chain":"spiked","thickness":0.6,"l...
+1002 Down   nav  @ Jewels › Own chains › Pendant
+1003 A      nav  @ Jewels › Own chains › Strap colour
+1004 Down   nav  @ Jewels › Own chains › Strap colour [grid: Custom]
+1005 Right  nav  @ Jewels › Own chains › Strap colour [grid: #8CE02C]
+1006 A      change px=159/37/74/1370  @ Jewels › Own chains › Strap colour [grid: #24C8A0]  necklaces: [{"chain":"spiked","thickness":0.6,"l... -> [{"chain":"spiked","thickness":0.6,"l...
+1007 Down   nav  @ Jewels › Own chains › Strap colour
+1008 Down   nav  @ Jewels › Own chains › Take this one off
+1009 RB     nav  @ Jewels › Own chains › Take this one off
+1010 Up     nav  @ Jewels › Ears › Earrings
+1011 Left   change px=13/7/51/0  @ Jewels › Ears › Earrings  accessories.ears: null -> "ear_cuff"
+1012 A      nav  @ Jewels › Ears › Earrings
+1013 LB     preview px=33/38/186/196  @ Jewels › Ears › Earrings [grid: Ear cuffs]  preview accessories.ears: "ear_cuff" -> "ear_drop_cassette"
+1014 Up     preview px=43/51/293/368  @ Jewels › Ears › Earrings [grid: Cassette earrings]  preview accessories.ears: "ear_drop_cassette" -> "ear_big_hoop"
+1015 Up     preview px=38/34/252/325  @ Jewels › Ears › Earrings [grid: Big hoops]  preview accessories.ears: "ear_big_hoop" -> "ear_bamboo_hoop"
+1016 Left   preview px=24/21/127/182  @ Jewels › Ears › Earrings [grid: Bamboo hoops]  preview accessories.ears: "ear_bamboo_hoop" -> null
+1017 A      change px=13/7/51/0  @ Jewels › Ears › Earrings [grid: None]  accessories.ears: "ear_cuff" -> null  (back to "None")
+1018 Down   nav  @ Jewels › Ears › Earrings
+1019 RB     nav  @ Jewels › Ears › Earrings
+1020 Up     nav  @ Jewels › Wrists › Wrists
+1021 A      nav  @ Jewels › Wrists › Wrists
+1022 RB     preview px=34/38/0/0  @ Jewels › Wrists › Wrists [grid: None]  preview accessories.wrists: null -> "wrist_bangles"
+1023 A      change px=34/38/0/0  @ Jewels › Wrists › Wrists [grid: Bangles]  accessories.wrists: null -> "wrist_bangles"
+1024 Down   nav  @ Jewels › Wrists › Wrists
+1025 A      preview px=0/0/0/0  @ Jewels › Wrists › Colourway  preview colors.wrist: null -> #17171B; colors.wrist2: null -> #E02A2A; colors.wristMetal: null -> #D8A83A  (ok: no visible change: opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.wrist: null -> #17171B; colors.wrist2: null -> #E02A2A; colors.wristMetal: null -> #D8A83A))
+1026 Down   preview px=30/33/0/0  @ Jewels › Wrists › Colourway [grid: Ink enamel, red candy, gold]  preview colors.wrist: #17171B -> #F5E050; colors.wrist2: #E02A2A -> #8A3FF0; colors.wristMetal: #D8A83A -> #C06A3C
+1027 Right  preview px=30/33/0/0  @ Jewels › Wrists › Colourway [grid: Lemon, UV, copper]  preview colors.wrist: #F5E050 -> #F4F0E4; colors.wrist2: #8A3FF0 -> #48B0E8; colors.wristMetal: #C06A3C -> #E0A08C
+1028 A      change px=30/33/0/0  @ Jewels › Wrists › Colourway [grid: White, sky, rose gold]  colors.wrist: null -> #F4F0E4; colors.wrist2: null -> #48B0E8; colors.wristMetal: null -> #E0A08C
+1029 Down   nav  @ Jewels › Wrists › Colourway
+1030 A      nav  @ Jewels › Wrists › Band
+1031 RB     preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: Custom]  preview colors.wrist: #F4F0E4 -> #E8304A
+1032 Down   preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #E8304A]  preview colors.wrist: #E8304A -> #C8A8F0
+1033 Down   preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #C8A8F0]  preview colors.wrist: #C8A8F0 -> #B4B8C4
+1034 Right  preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #B4B8C4]  preview colors.wrist: #B4B8C4 -> #6E6E78
+1035 Right  preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #6E6E78]  preview colors.wrist: #6E6E78 -> #2A2A34
+1036 A      change px=11/10/0/0  @ Jewels › Wrists › Band [grid: #2A2A34]  colors.wrist: #F4F0E4 -> #2A2A34
+1037 A      nav  @ Jewels › Wrists › Band
+1038 LB     preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #2A2A34]  preview colors.wrist: #2A2A34 -> #7A3CD8
+1039 Up     preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #7A3CD8]  preview colors.wrist: #7A3CD8 -> #24C8A0
+1040 Left   preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #24C8A0]  preview colors.wrist: #24C8A0 -> #8CE02C
+1041 A      change px=11/10/0/0  @ Jewels › Wrists › Band [grid: #8CE02C]  colors.wrist: #2A2A34 -> #8CE02C
+1042 A      nav  @ Jewels › Wrists › Band
+1043 RB     preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #8CE02C]  preview colors.wrist: #8CE02C -> #FFB0C8
+1044 Down   preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #FFB0C8]  preview colors.wrist: #FFB0C8 -> #6E6E78
+1045 Right  preview px=11/10/0/0  @ Jewels › Wrists › Band [grid: #6E6E78]  preview colors.wrist: #6E6E78 -> #2A2A34
+1046 A      change px=11/10/0/0  @ Jewels › Wrists › Band [grid: #2A2A34]  colors.wrist: #8CE02C -> #2A2A34  (back to #2A2A34)
+1047 Down   nav  @ Jewels › Wrists › Band
+1048 A      nav  @ Jewels › Wrists › Band 2
+1049 A      nav  @ Jewels › Wrists › Band 2 [grid: Custom]
+1050 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #48B0E8]  preview colors.wrist2: #48B0E8 -> #4895E8
+1051 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #4895E8]  preview colors.wrist2: #4895E8 -> #487BE8
+1052 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #487BE8]  preview colors.wrist2: #487BE8 -> #4860E8
+1053 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #4860E8]  preview colors.wrist2: #4860E8 -> #4B48E8
+1054 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #4B48E8]  preview colors.wrist2: #4B48E8 -> #6548E8
+1055 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #6548E8]  preview colors.wrist2: #6548E8 -> #8048E8
+1056 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #8048E8]  preview colors.wrist2: #8048E8 -> #9B48E8
+1057 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #9B48E8]  preview colors.wrist2: #9B48E8 -> #B548E8
+1058 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #B548E8]  preview colors.wrist2: #B548E8 -> #D048E8
+1059 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #D048E8]  preview colors.wrist2: #D048E8 -> #E848E5
+1060 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #E848E5]  preview colors.wrist2: #E848E5 -> #E848CB
+1061 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #E848CB]  preview colors.wrist2: #E848CB -> #E848B0
+1062 Down   nav  @ Jewels › Wrists › Band 2 [mixer #E848B0]
+1063 Right  preview px=8/5/0/0  @ Jewels › Wrists › Band 2 [mixer #E848B0]  preview colors.wrist2: #E848B0 -> #E83CAC
+1064 Right  preview px=8/2/0/0  @ Jewels › Wrists › Band 2 [mixer #E83CAC]  preview colors.wrist2: #E83CAC -> #E831A8
+1065 Right  preview px=7/4/0/0  @ Jewels › Wrists › Band 2 [mixer #E831A8]  preview colors.wrist2: #E831A8 -> #E825A4
+1066 Right  preview px=8/5/0/0  @ Jewels › Wrists › Band 2 [mixer #E825A4]  preview colors.wrist2: #E825A4 -> #E81AA0
+1067 Right  preview px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #E81AA0]  preview colors.wrist2: #E81AA0 -> #E80E9C
+1068 Down   nav  @ Jewels › Wrists › Band 2 [mixer #E80E9C]
+1069 Down   nav  @ Jewels › Wrists › Band 2 [mixer #E80E9C]
+1070 A      change px=8/6/0/0  @ Jewels › Wrists › Band 2 [mixer #E80E9C]  colors.wrist2: #48B0E8 -> #E80E9C
+1071 Down   nav  @ Jewels › Wrists › Band 2
+1072 A      nav  @ Jewels › Wrists › Band metal
+1073 Down   preview px=11/17/0/0  @ Jewels › Wrists › Band metal [grid: Custom]  preview colors.wristMetal: #E0A08C -> #F2E82C
+1074 Down   preview px=11/17/0/0  @ Jewels › Wrists › Band metal [grid: #F2E82C]  preview colors.wristMetal: #F2E82C -> #2E6CF0
+1075 A      change px=11/17/0/0  @ Jewels › Wrists › Band metal [grid: #2E6CF0]  colors.wristMetal: #E0A08C -> #2E6CF0
+1076 Down   nav  @ Jewels › Wrists › Band metal
+1077 Down   nav  @ Jewels › Wrists › Reset colours
+1078 Down   nav  @ Jewels › Wrists › Use these on the whole outfit
+1079 RB     nav  @ Jewels › Wrists › Use these on the whole outfit
+1080 Up     nav  @ Jewels › Rings › Rings
+1081 A      nav  @ Jewels › Rings › Rings
+1082 Down   preview px=14/5/0/0  @ Jewels › Rings › Rings [grid: None]  preview accessories.hands: null -> "ring_swirl"
+1083 Down   preview px=19/10/0/0  @ Jewels › Rings › Rings [grid: Two-drop swirl ring]  preview accessories.hands: "ring_swirl" -> "ring_smiley"
+1084 A      change px=5/5/0/0  @ Jewels › Rings › Rings [grid: Smiley ring]  accessories.hands: null -> "ring_smiley"
+1085 Down   nav  @ Jewels › Rings › Rings
+1086 A      preview px=0/0/0/0  @ Jewels › Rings › Colourway  preview colors.ring: null -> #FF4FA0; colors.ring2: null -> #17171B; colors.ringMetal: null -> #C0C4CC  (ok: no visible change: opening the grid shows the cell under the cursor, which looks the same as what is worn (preview colors.ring: null -> #FF4FA0; colors.ring2: null -> #17171B; colors.ringMetal: null -> #C0C4CC))
+1087 Right  preview px=5/4/0/0  @ Jewels › Rings › Colourway [grid: Hot pink, silver]  preview colors.ring: #FF4FA0 -> #F5E050; colors.ringMetal: #C0C4CC -> #D8A83A
+1088 A      change px=5/4/0/0  @ Jewels › Rings › Colourway [grid: Lemon, gold]  colors.ring: null -> #F5E050; colors.ring2: null -> #17171B; colors.ringMetal: null -> #D8A83A
+1089 A      nav  @ Jewels › Rings › Colourway
+1090 Left   preview px=5/4/0/0  @ Jewels › Rings › Colourway [grid: Lemon, gold]  preview colors.ring: #F5E050 -> #FF4FA0; colors.ringMetal: #D8A83A -> #C0C4CC
+1091 A      change px=5/4/0/0  @ Jewels › Rings › Colourway [grid: Hot pink, silver]  colors.ring: #F5E050 -> #FF4FA0; colors.ringMetal: #D8A83A -> #C0C4CC  (back: looks the same (colors.ring: null -> #FF4FA0; colors.ring2: null -> #17171B; colors.ringMetal: null -> #C0C4CC))
+1092 Down   nav  @ Jewels › Rings › Colourway
+1093 A      nav  @ Jewels › Rings › Ring
+1094 RB     preview px=0/1/0/0  @ Jewels › Rings › Ring [grid: Custom]  preview colors.ring: #FF4FA0 -> #E8304A  ((close up: hands 611, wrist 230))
+1095 Right  preview px=0/1/0/0  @ Jewels › Rings › Ring [grid: #E8304A]  preview colors.ring: #E8304A -> #8C1430  ((close up: hands 611, wrist 230))
+1096 Right  preview px=0/1/0/0  @ Jewels › Rings › Ring [grid: #8C1430]  preview colors.ring: #8C1430 -> #1F8F8F  ((close up: hands 611, wrist 230))
+1097 A      change px=0/1/0/0  @ Jewels › Rings › Ring [grid: #1F8F8F]  colors.ring: #FF4FA0 -> #1F8F8F  ((close up: hands 611, wrist 230))
+1098 Down   nav  @ Jewels › Rings › Ring
+1099 A      nav  @ Jewels › Rings › Ring 2
+1100 RB     preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: Custom]  preview colors.ring2: #17171B -> #E8304A  ((close up: hands 178, wrist 65))
+1101 Down   preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #E8304A]  preview colors.ring2: #E8304A -> #C8A8F0  ((close up: hands 178, wrist 65))
+1102 Right  preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #C8A8F0]  preview colors.ring2: #C8A8F0 -> #FFB0C8  ((close up: hands 178, wrist 65))
+1103 Right  preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #FFB0C8]  preview colors.ring2: #FFB0C8 -> #F1E6CF  ((close up: hands 178, wrist 65))
+1104 A      change px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #F1E6CF]  colors.ring2: #17171B -> #F1E6CF  ((close up: hands 178, wrist 65))
+1105 A      nav  @ Jewels › Rings › Ring 2
+1106 Up     preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #F1E6CF]  preview colors.ring2: #F1E6CF -> #1F8F8F  ((close up: hands 178, wrist 65))
+1107 Left   preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #1F8F8F]  preview colors.ring2: #1F8F8F -> #8C1430  ((close up: hands 178, wrist 65))
+1108 Left   preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #8C1430]  preview colors.ring2: #8C1430 -> #E8304A  ((close up: hands 178, wrist 65))
+1109 A      change px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #E8304A]  colors.ring2: #F1E6CF -> #E8304A  ((close up: hands 178, wrist 65))
+1110 A      nav  @ Jewels › Rings › Ring 2
+1111 Down   preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #E8304A]  preview colors.ring2: #E8304A -> #C8A8F0  ((close up: hands 178, wrist 65))
+1112 Right  preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #C8A8F0]  preview colors.ring2: #C8A8F0 -> #FFB0C8  ((close up: hands 178, wrist 65))
+1113 Right  preview px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #FFB0C8]  preview colors.ring2: #FFB0C8 -> #F1E6CF  ((close up: hands 178, wrist 65))
+1114 A      change px=0/1/0/0  @ Jewels › Rings › Ring 2 [grid: #F1E6CF]  colors.ring2: #E8304A -> #F1E6CF  (back to #F1E6CF (close up: hands 178, wrist 65))
+1115 Down   nav  @ Jewels › Rings › Ring 2
+1116 A      nav  @ Jewels › Rings › Ring metal
+1117 A      nav  @ Jewels › Rings › Ring metal [grid: Custom]
+1118 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #C0C4CC]  preview colors.ringMetal: #C0C4CC -> #C0C2CC
+1119 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #C0C2CC]  preview colors.ringMetal: #C0C2CC -> #C0C0CC  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1120 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #C0C0CC]  preview colors.ringMetal: #C0C0CC -> #C2C0CC  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1121 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #C2C0CC]  preview colors.ringMetal: #C2C0CC -> #C4C0CC  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1122 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #C4C0CC]  preview colors.ringMetal: #C4C0CC -> #C6C0CC  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1123 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #C6C0CC]  preview colors.ringMetal: #C6C0CC -> #C8C0CC
+1124 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #C8C0CC]  preview colors.ringMetal: #C8C0CC -> #CAC0CC  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1125 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #CAC0CC]  preview colors.ringMetal: #CAC0CC -> #CCC0CC  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1126 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #CCC0CC]  preview colors.ringMetal: #CCC0CC -> #CCC0CA  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1127 Right  preview px=0/0/0/0  @ Jewels › Rings › Ring metal [mixer #CCC0CA]  preview colors.ringMetal: #CCC0CA -> #CCC0C8  (ok: no visible change: one press of the mixer, finer than the PS1 look's 15-bit colour)
+1128 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CCC0C8]  preview colors.ringMetal: #CCC0C8 -> #CCC0C6
+1129 Down   nav  @ Jewels › Rings › Ring metal [mixer #CCC0C6]
+1130 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #CCC0C6]  preview colors.ringMetal: #CCC0C6 -> #CCB6C1
+1131 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #CCB6C1]  preview colors.ringMetal: #CCB6C1 -> #CCACBC
+1132 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CCACBC]  preview colors.ringMetal: #CCACBC -> #CCA1B7
+1133 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #CCA1B7]  preview colors.ringMetal: #CCA1B7 -> #CC97B2
+1134 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CC97B2]  preview colors.ringMetal: #CC97B2 -> #CC8DAD
+1135 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CC8DAD]  preview colors.ringMetal: #CC8DAD -> #CC83A7
+1136 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CC83A7]  preview colors.ringMetal: #CC83A7 -> #CC79A2
+1137 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #CC79A2]  preview colors.ringMetal: #CC79A2 -> #CC6E9D
+1138 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CC6E9D]  preview colors.ringMetal: #CC6E9D -> #CC6498
+1139 Right  preview px=5/1/0/0  @ Jewels › Rings › Ring metal [mixer #CC6498]  preview colors.ringMetal: #CC6498 -> #CC5A93
+1140 Down   nav  @ Jewels › Rings › Ring metal [mixer #CC5A93]
+1141 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #CC5A93]  preview colors.ringMetal: #CC5A93 -> #D9609C
+1142 Right  preview px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #D9609C]  preview colors.ringMetal: #D9609C -> #E665A5
+1143 Down   nav  @ Jewels › Rings › Ring metal [mixer #E665A5]
+1144 A      change px=5/3/0/0  @ Jewels › Rings › Ring metal [mixer #E665A5]  colors.ringMetal: #C0C4CC -> #E665A5
+1145 Down   nav  @ Jewels › Rings › Ring metal
+1146 Down   nav  @ Jewels › Rings › Reset colours
+1147 A      change px=3416/3167/3714/11548  @ Jewels › Rings › Use these on the whole outfit  colors.top: #FF7A1A -> #1F8F8F; colors.accent: #327AE6 -> #F1E6CF; colors.bottom: #FF7A1A -> #1F8F8F; colors.shoe: #FF7A1A -> #1F8F8F; colors.sock: #FF7A1A -> #F1E6CF; colors.frame: #FF7A1A -> #1F8F8F; colors.frame2: #FF7A1A -> #F1E6CF; colors.wrist: #2A2A34 -> #1F8F8F; colors.wrist2: #E80E9C -> #F1E6CF; colors.shoePanel: null -> #F1E6CF
+1148 Down   nav  @ Jewels › Rings › Use these on the whole outfit
+1149 RB     nav  @ Jewels › Rings › Use these on the whole outfit
+1150 Up     nav  @ Jewels › Bags › Bags
+1151 A      nav  @ Jewels › Bags › Bags
+1152 Down   preview px=88/618/7/693  @ Jewels › Bags › Bags [grid: None]  preview accessories.back: null -> "bag_mini_backpack_suede"
+1153 Down   preview px=308/761/11/931  @ Jewels › Bags › Bags [grid: Mini suede backpack]  preview accessories.back: "bag_mini_backpack_suede" -> "bag_round_studded"
+1154 Right  preview px=279/283/7/488  @ Jewels › Bags › Bags [grid: Round studded bag]  preview accessories.back: "bag_round_studded" -> "bag_crossbody_pouch"
+1155 A      change px=245/243/3/487  @ Jewels › Bags › Bags [grid: Cross-body belt pouch]  accessories.back: null -> "bag_crossbody_pouch"
+1156 A      nav  @ Jewels › Bags › Bags
+1157 Up     preview px=328/751/10/1110  @ Jewels › Bags › Bags [grid: Cross-body belt pouch]  preview accessories.back: "bag_crossbody_pouch" -> "bag_mini_backpack_patent"
+1158 Up     preview px=439/727/7/693  @ Jewels › Bags › Bags [grid: Patent mini backpack]  preview accessories.back: "bag_mini_backpack_patent" -> "bag_bum_colourblock"
+1159 Left   preview px=351/109/0/0  @ Jewels › Bags › Bags [grid: Colour-block bum bag]  preview accessories.back: "bag_bum_colourblock" -> null
+1160 A      change px=245/243/3/487  @ Jewels › Bags › Bags [grid: None]  accessories.back: "bag_crossbody_pouch" -> null  (back to "None")
+1161 Down   nav  @ Jewels › Bags › Bags
+1162 RB     nav  @ Jewels › Bags › Bags
+1163 Up     nav  @ Jewels › Belts › Belts and straps
+1164 Right  change px=134/116/0/0  @ Jewels › Belts › Belts and straps  accessories.waist: null -> "belt_studded"
+1165 Right  change px=185/121/0/0  @ Jewels › Belts › Belts and straps  accessories.waist: "belt_studded" -> "belt_star_buckle"
+1166 Right  change px=229/195/0/0  @ Jewels › Belts › Belts and straps  accessories.waist: "belt_star_buckle" -> "chain_wallet_double"
+1167 A      nav  @ Jewels › Belts › Belts and straps
+1168 Up     preview px=140/190/0/0  @ Jewels › Belts › Belts and straps [grid: Double wallet chain]  preview accessories.waist: "chain_wallet_double" -> "belt_studded"
+1169 Left   preview px=134/116/0/0  @ Jewels › Belts › Belts and straps [grid: Studded belt]  preview accessories.waist: "belt_studded" -> null
+1170 A      change px=133/141/0/0  @ Jewels › Belts › Belts and straps [grid: None]  accessories.waist: "chain_wallet_double" -> null  (back to "None")
+1171 Down   nav  @ Jewels › Belts › Belts and straps
+1172 RB     nav  @ Jewels › Belts › Belts and straps
+1173 Up     nav  @ Jewels › Hair › Hair jewels
+1174 Down   nav  @ Jewels › Hair › Hair jewels
+1175 X      change px=364/178/97/1743  @ Jewels › Hair › Hair jewels  accessories.wrists: "wrist_bangles" -> "wrist_spiked_cuff"; accessories.hands: "ring_smiley" -> "ring_chunky"; accessories.neck: null -> "neck_kanji_yume"; colors.metal: #5A5658 -> #E0A08C; colors.necklace: #FF7A1A -> #2E9A78; colors.wrist: #1F8F8F -> #3A1E78; colors.wrist2: #F1E6CF -> #C8A8F0; colors.wristMetal: #2E6CF0 -> #A6E22E; colors.ring: #1F8F8F -> #C8A8F0; colors.ring2: #F1E6CF -> #7FE0B8; colors.ringMetal: #E665A5 -> #C0C4CC; necklaces: [{"chain":"spiked","thickness":0.6,"l... -> null  (shuffle this page)
+1176 Start  nav  @ Jewels › Hair › Hair jewels
+1177 Down   nav  @ Jewels › Hair › (menu/keyboard)
+1178 A      change px=364/178/97/1743  @ Jewels › Hair › (menu/keyboard)  accessories.neck: "neck_kanji_yume" -> null; accessories.wrists: "wrist_spiked_cuff" -> "wrist_bangles"; accessories.hands: "ring_chunky" -> "ring_smiley"; colors.metal: #E0A08C -> #5A5658; colors.necklace: #2E9A78 -> #FF7A1A; colors.wrist: #3A1E78 -> #1F8F8F; colors.wrist2: #C8A8F0 -> #F1E6CF; colors.wristMetal: #A6E22E -> #2E6CF0; colors.ring: #C8A8F0 -> #1F8F8F; colors.ring2: #7FE0B8 -> #F1E6CF; colors.ringMetal: #C0C4CC -> #E665A5; necklaces: null -> [{"chain":"spiked","thickness":0.6,"l...  (menu: Undo (undo after a shuffle: same))
+1179 Start  nav  @ Jewels › Hair › Hair jewels
+1180 Down   nav  @ Jewels › Hair › (menu/keyboard)
+1181 Down   nav  @ Jewels › Hair › (menu/keyboard)
+1182 A      change px=364/178/97/1743  @ Jewels › Hair › (menu/keyboard)  accessories.wrists: "wrist_bangles" -> "wrist_spiked_cuff"; accessories.hands: "ring_smiley" -> "ring_chunky"; accessories.neck: null -> "neck_kanji_yume"; colors.metal: #5A5658 -> #E0A08C; colors.necklace: #FF7A1A -> #2E9A78; colors.wrist: #1F8F8F -> #3A1E78; colors.wrist2: #F1E6CF -> #C8A8F0; colors.wristMetal: #2E6CF0 -> #A6E22E; colors.ring: #1F8F8F -> #C8A8F0; colors.ring2: #F1E6CF -> #7FE0B8; colors.ringMetal: #E665A5 -> #C0C4CC; necklaces: [{"chain":"spiked","thickness":0.6,"l... -> null  (menu: Redo (redo of the shuffle: same))
+1183 RT     nav  @ Jewels › Hair › Hair jewels
+1184 Up     nav  @ Prints › Chest › Change into
+1185 A      preview px=2344/2156/676/8208  @ Prints › Chest › Change into  preview top: "top_crop_tee" -> "tee_boxy_oversized"
+1186 Down   preview px=2713/2360/923/10884  @ Prints › Chest › Change into [grid: Oversized tee]  preview top: "tee_boxy_oversized" -> "jersey_basketball_tank"
+1187 Right  preview px=3991/3729/1085/11925  @ Prints › Chest › Change into [grid: Basketball jersey]  preview top: "jersey_basketball_tank" -> "jersey_hockey"
+1188 A      change px=4140/4004/1081/11985  @ Prints › Chest › Change into [grid: Hockey jersey]  top: "top_crop_tee" -> "jersey_hockey"
+1189 Down   nav  @ Prints › Chest › Chest print
+1190 RB     nav  @ Prints › Chest › Chest print
+1191 Up     nav  @ Prints › Words › Word
+1192 Left   change px=446/444/0/636  @ Prints › Words › Word  print: null -> "word:NO SLEEP"
+1193 Left   change px=59/0/0/411  @ Prints › Words › Word  print: "word:NO SLEEP" -> "word:HIGH SCORE"
+1194 Left   change px=65/0/0/185  @ Prints › Words › Word  print: "word:HIGH SCORE" -> "word:SIDE B"
+1195 A      nav  @ Prints › Words › Word
+1196 LB     preview px=95/0/0/424  @ Prints › Words › Word [grid: SIDE B]  preview print: "word:SIDE B" -> "word:KEI"
+1197 Left   preview px=391/444/0/668  @ Prints › Words › Word [grid: KEI]  preview print: "word:KEI" -> null
+1198 A      change px=418/444/0/827  @ Prints › Words › Word [grid: None]  print: "word:SIDE B" -> null  (back to "None")
+1199 Down   nav  @ Prints › Words › Word
+1200 Down   nav  @ Prints › Words › Your own word
+1201 Right  change px=4209/4266/786/12013  @ Prints › Words › Colourway  colors.top: #1F8F8F -> #F4F2EA; colors.accent: #F1E6CF -> #1F3A7A; colors.under: #412D6B -> #D0283A
+1202 Right  change px=4132/4244/742/11317  @ Prints › Words › Colourway  colors.top: #F4F2EA -> #1F3A7A; colors.accent: #1F3A7A -> #D0283A; colors.under: #D0283A -> #F4F2EA
+1203 Down   nav  @ Prints › Words › Colourway
+1204 Right  change px=2960/3067/41/8063  @ Prints › Words › Main  colors.top: #1F3A7A -> #FF7A1A
+1205 Down   nav  @ Prints › Words › Main
+1206 Right  change px=918/829/719/3138  @ Prints › Words › Accent  colors.accent: #D0283A -> #FF7A1A
+1207 Down   nav  @ Prints › Words › Accent
+1208 A      nav  @ Prints › Words › Second
+1209 RB     preview px=410/425/46/1129  @ Prints › Words › Second [grid: Custom]  preview colors.under: #F4F2EA -> #8C1430
+1210 Down   preview px=410/425/46/1129  @ Prints › Words › Second [grid: #8C1430]  preview colors.under: #8C1430 -> #FFB0C8
+1211 Down   preview px=410/425/46/1129  @ Prints › Words › Second [grid: #FFB0C8]  preview colors.under: #FFB0C8 -> #6E6E78
+1212 Right  preview px=410/425/46/1129  @ Prints › Words › Second [grid: #6E6E78]  preview colors.under: #6E6E78 -> #2A2A34
+1213 Right  preview px=410/425/46/1129  @ Prints › Words › Second [grid: #2A2A34]  preview colors.under: #2A2A34 -> #14141C
+1214 Right  preview px=410/425/46/1129  @ Prints › Words › Second [grid: #14141C]  preview colors.under: #14141C -> #7A4A2C
+1215 A      change px=410/425/46/1129  @ Prints › Words › Second [grid: #7A4A2C]  colors.under: #F4F2EA -> #7A4A2C
+1216 Down   nav  @ Prints › Words › Second
+1217 A      change px=1588/1185/2875/3784  @ Prints › Words › Use these on the whole outfit  colors.bottom: #1F8F8F -> #FF7A1A; colors.shoe: #1F8F8F -> #FF7A1A; colors.sock: #F1E6CF -> #FF7A1A; colors.frame: #1F8F8F -> #FF7A1A; colors.frame2: #F1E6CF -> #FF7A1A; colors.necklace: #2E9A78 -> #FF7A1A; colors.wrist: #3A1E78 -> #FF7A1A; colors.wrist2: #C8A8F0 -> #FF7A1A; colors.ring: #C8A8F0 -> #FF7A1A; colors.ring2: #7FE0B8 -> #FF7A1A; colors.shoePanel: #F1E6CF -> #FF7A1A
+1218 Down   nav  @ Prints › Words › Use these on the whole outfit
+1219 X      change px=653/428/0/1247  @ Prints › Words › Use these on the whole outfit  print: null -> "no_rules_skaters"  (shuffle this page)
+1220 Start  nav  @ Prints › Words › Use these on the whole outfit
+1221 Down   nav  @ Prints › Words › (menu/keyboard)
+1222 A      change px=653/428/0/1247  @ Prints › Words › (menu/keyboard)  print: "no_rules_skaters" -> null  (menu: Undo (undo after a shuffle: same))
+1223 Start  nav  @ Prints › Words › Use these on the whole outfit
+1224 Down   nav  @ Prints › Words › (menu/keyboard)
+1225 Down   nav  @ Prints › Words › (menu/keyboard)
+1226 A      change px=653/428/0/1247  @ Prints › Words › (menu/keyboard)  print: null -> "no_rules_skaters"  (menu: Redo (redo of the shuffle: same))
+1227 RB     nav  @ Prints › Words › Use these on the whole outfit
+1228 Up     nav  @ Prints › Back › Back print
+1229 Right  change px=0/0/0/0  @ Prints › Back › Back print  backPrint: null -> "name_number"  ** BROKEN: no visible change [broken/ivy_1229.png]
+1230 Right  change px=0/341/0/0  @ Prints › Back › Back print  backPrint: "name_number" -> "monster_lineup_back"
+1231 Right  change px=0/369/0/0  @ Prints › Back › Back print  backPrint: "monster_lineup_back" -> "back_number_23"
+1232 Right  change px=0/346/0/0  @ Prints › Back › Back print  backPrint: "back_number_23" -> "slackr_skate_back"
+1233 Right  change px=0/433/0/0  @ Prints › Back › Back print  backPrint: "slackr_skate_back" -> "rainforest_endangered_back"
+1234 Right  change px=0/431/0/0  @ Prints › Back › Back print  backPrint: "rainforest_endangered_back" -> "no_worries_back"
+1235 Right  change px=0/428/0/0  @ Prints › Back › Back print  backPrint: "no_worries_back" -> "city_corner_back"
+1236 Right  change px=0/442/0/0  @ Prints › Back › Back print  backPrint: "city_corner_back" -> "baseball_word_back"
+1237 Down   nav  @ Prints › Back › Back print
+1238 Down   nav  @ Prints › Back › Name
+1239 Down   nav  @ Prints › Back › Number
+1240 X      change px=503/0/0/1480  @ Prints › Back › Number  print: "no_rules_skaters" -> "drink_label"  (shuffle this page)
+1241 Start  nav  @ Prints › Back › Number
+1242 Down   nav  @ Prints › Back › (menu/keyboard)
+1243 A      change px=503/0/0/1480  @ Prints › Back › (menu/keyboard)  print: "drink_label" -> "no_rules_skaters"  (menu: Undo (undo after a shuffle: same))
+1244 Start  nav  @ Prints › Back › Number
+1245 Down   nav  @ Prints › Back › (menu/keyboard)
+1246 Down   nav  @ Prints › Back › (menu/keyboard)
+1247 A      change px=503/0/0/1480  @ Prints › Back › (menu/keyboard)  print: "no_rules_skaters" -> "drink_label"  (menu: Redo (redo of the shuffle: same))
+1248 RB     nav  @ Prints › Back › Number
+1249 Up     nav  @ Prints › Sleeve › Change into
+1250 Right  change px=3349/2974/976/10795  @ Prints › Sleeve › Change into  top: "jersey_hockey" -> "tee_long_pocket"
+1251 Down   nav  @ Prints › Sleeve › Sleeve print
+1252 RB     nav  @ Prints › Sleeve › Sleeve print
+1253 Up     nav  @ Prints › All over › Pattern
+1254 A      nav  @ Prints › All over › Pattern
+1255 RB     preview px=240/304/0/826  @ Prints › All over › Pattern [grid: None]  preview allOver: null -> "owner_x_eyes_tile"
+1256 RB     preview px=1564/1395/66/4999  @ Prints › All over › Pattern [grid: X eyes (all-over), chalk and gold]  preview allOver: "owner_x_eyes_tile" -> "street_sticker_tile_candy"
+1257 Down   preview px=1949/1774/71/6108  @ Prints › All over › Pattern [grid: Stickers (all-over), candy]  preview allOver: "street_sticker_tile_candy" -> "knit_shard_intarsia"
+1258 Down   preview px=2195/1998/213/6991  @ Prints › All over › Pattern [grid: Intarsia knit in diagonal shards (all-over)]  preview allOver: "knit_shard_intarsia" -> "knit_fairisle_southwest"
+1259 A      change px=2146/2031/234/6953  @ Prints › All over › Pattern [grid: Fair isle bands: stepped diamonds, zigzags, crosses (all-over)]  allOver: null -> "knit_fairisle_southwest"
+1260 A      nav  @ Prints › All over › Pattern
+1261 LB     preview px=2230/2119/234/7121  @ Prints › All over › Pattern [grid: Fair isle bands: stepped diamonds, zigzags, crosses (all-over)]  preview allOver: "knit_fairisle_southwest" -> "owner_splatter_acid"
+1262 LB     preview px=1189/1211/184/3955  @ Prints › All over › Pattern [grid: Paint splatter (all-over), acid]  preview allOver: "owner_splatter_acid" -> "owner_confetti_rave"
+1263 Up     preview px=811/881/22/2684  @ Prints › All over › Pattern [grid: Confetti (all-over), rave]  preview allOver: "owner_confetti_rave" -> "ball_game_tile"
+1264 Up     preview px=315/434/2/1023  @ Prints › All over › Pattern [grid: Ball game confetti (all-over)]  preview allOver: "ball_game_tile" -> null
+1265 A      change px=2146/2031/234/6953  @ Prints › All over › Pattern [grid: None]  allOver: "knit_fairisle_southwest" -> null  (back to "None")
+1266 Down   nav  @ Prints › All over › Pattern
+1267 Left   change px=3056/3307/898/9826  @ Prints › All over › Colourway  colors.top: #FF7A1A -> #7FE0B8
+1268 Left   change px=3056/3307/898/9826  @ Prints › All over › Colourway  colors.top: #7FE0B8 -> #7A4FD0
+1269 Down   nav  @ Prints › All over › Colourway
+1270 A      nav  @ Prints › All over › Main
+1271 A      nav  @ Prints › All over › Main [grid: Custom]
+1272 Right  preview px=3055/3208/898/9807  @ Prints › All over › Main [mixer #7A4FD0]  preview colors.top: #7A4FD0 -> #904FD0
+1273 Right  preview px=3037/2459/876/9109  @ Prints › All over › Main [mixer #904FD0]  preview colors.top: #904FD0 -> #A54FD0
+1274 Right  preview px=3026/3189/898/9807  @ Prints › All over › Main [mixer #A54FD0]  preview colors.top: #A54FD0 -> #BA4FD0
+1275 Right  preview px=3044/3251/898/9826  @ Prints › All over › Main [mixer #BA4FD0]  preview colors.top: #BA4FD0 -> #D04FD0
+1276 Right  preview px=3013/2460/876/9109  @ Prints › All over › Main [mixer #D04FD0]  preview colors.top: #D04FD0 -> #D04FBA
+1277 Right  preview px=3055/3185/898/9807  @ Prints › All over › Main [mixer #D04FBA]  preview colors.top: #D04FBA -> #D04FA5
+1278 Right  preview px=3025/3260/898/9826  @ Prints › All over › Main [mixer #D04FA5]  preview colors.top: #D04FA5 -> #D04F90
+1279 Down   nav  @ Prints › All over › Main [mixer #D04F90]
+1280 Right  preview px=3010/664/876/8977  @ Prints › All over › Main [mixer #D04F90]  preview colors.top: #D04F90 -> #D0458A
+1281 Right  preview px=3028/1613/874/9168  @ Prints › All over › Main [mixer #D0458A]  preview colors.top: #D0458A -> #D03A85
+1282 Right  preview px=2944/947/874/9066  @ Prints › All over › Main [mixer #D03A85]  preview colors.top: #D03A85 -> #D03080
+1283 Right  preview px=2865/1537/896/9448  @ Prints › All over › Main [mixer #D03080]  preview colors.top: #D03080 -> #D0257B
+1284 Right  preview px=2619/1727/839/8178  @ Prints › All over › Main [mixer #D0257B]  preview colors.top: #D0257B -> #D01B75
+1285 Right  preview px=2993/585/874/9176  @ Prints › All over › Main [mixer #D01B75]  preview colors.top: #D01B75 -> #D01170
+1286 Right  preview px=2989/1429/696/8926  @ Prints › All over › Main [mixer #D01170]  preview colors.top: #D01170 -> #D0066B
+1287 Down   nav  @ Prints › All over › Main [mixer #D0066B]
+1288 Right  preview px=3034/1052/876/9207  @ Prints › All over › Main [mixer #D0066B]  preview colors.top: #D0066B -> #DD0772
+1289 Right  preview px=3013/1854/898/9626  @ Prints › All over › Main [mixer #DD0772]  preview colors.top: #DD0772 -> #EA0778
+1290 Down   nav  @ Prints › All over › Main [mixer #EA0778]
+1291 A      change px=3056/3307/898/9826  @ Prints › All over › Main [mixer #EA0778]  colors.top: #7A4FD0 -> #EA0778
+1292 Down   nav  @ Prints › All over › Main
+1293 Down   nav  @ Prints › All over › Use these on the whole outfit
+1294 RB     nav  @ Prints › All over › Use these on the whole outfit
+1295 Up     nav  @ Prints › Treatment › Treatment
+1296 Right  change px=917/1101/234/2364  @ Prints › Treatment › Treatment  treatment: null -> "distressed"
+1297 Down   nav  @ Prints › Treatment › Treatment
+1298 Left   change px=2998/3228/898/9826  @ Prints › Treatment › Colourway  colors.top: #EA0778 -> #7FE0B8
+1299 Left   change px=2998/3228/898/9826  @ Prints › Treatment › Colourway  colors.top: #7FE0B8 -> #7A4FD0
+1300 Down   nav  @ Prints › Treatment › Colourway
+1301 A      nav  @ Prints › Treatment › Main
+1302 RB     preview px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: Custom]  preview colors.top: #7A4FD0 -> #8C1430
+1303 Down   preview px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #8C1430]  preview colors.top: #8C1430 -> #FFB0C8
+1304 Right  preview px=2997/2885/898/9826  @ Prints › Treatment › Main [grid: #FFB0C8]  preview colors.top: #FFB0C8 -> #F1E6CF
+1305 Right  preview px=2815/2764/711/9249  @ Prints › Treatment › Main [grid: #F1E6CF]  preview colors.top: #F1E6CF -> #F4F4F0
+1306 A      change px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #F4F4F0]  colors.top: #7A4FD0 -> #F4F4F0
+1307 A      nav  @ Prints › Treatment › Main
+1308 LB     preview px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #F4F4F0]  preview colors.top: #F4F4F0 -> #3CE6FF
+1309 Up     preview px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #3CE6FF]  preview colors.top: #3CE6FF -> #FFC23A
+1310 A      change px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #FFC23A]  colors.top: #F4F4F0 -> #FFC23A
+1311 A      nav  @ Prints › Treatment › Main
+1312 RB     preview px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #FFC23A]  preview colors.top: #FFC23A -> #5A7A2C
+1313 Down   preview px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #5A7A2C]  preview colors.top: #5A7A2C -> #F4F4F0
+1314 A      change px=2998/3228/898/9826  @ Prints › Treatment › Main [grid: #F4F4F0]  colors.top: #FFC23A -> #F4F4F0  (back to #F4F4F0)
+1315 Down   nav  @ Prints › Treatment › Main
+1316 A      change px=1439/956/1965/2625  @ Prints › Treatment › Use these on the whole outfit  colors.bottom: #FF7A1A -> #F4F4F0; colors.shoe: #FF7A1A -> #F4F4F0; colors.sock: #FF7A1A -> #F4F4F0; colors.frame: #FF7A1A -> #F4F4F0; colors.necklace: #FF7A1A -> #F4F4F0; colors.wrist: #FF7A1A -> #F4F4F0; colors.ring: #FF7A1A -> #F4F4F0
+1317 Down   nav  @ Prints › Treatment › Use these on the whole outfit
+1318 X      change px=589/427/0/2341  @ Prints › Treatment › Use these on the whole outfit  print: "drink_label" -> "owner_step_eyes_glitch"; backPrint: "baseball_word_back" -> "owner_spring_head_pet_teal"; sleevePrint: null -> "owner_sleeve_drips_pink"  (shuffle this page)
+1319 Start  nav  @ Prints › Treatment › Use these on the whole outfit
+1320 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1321 A      change px=589/427/0/2341  @ Prints › Treatment › (menu/keyboard)  print: "owner_step_eyes_glitch" -> "drink_label"; backPrint: "owner_spring_head_pet_teal" -> "baseball_word_back"; sleevePrint: "owner_sleeve_drips_pink" -> null  (menu: Undo (undo after a shuffle: same))
+1322 Start  nav  @ Prints › Treatment › Use these on the whole outfit
+1323 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1324 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1325 A      change px=589/427/0/2341  @ Prints › Treatment › (menu/keyboard)  print: "drink_label" -> "owner_step_eyes_glitch"; backPrint: "baseball_word_back" -> "owner_spring_head_pet_teal"; sleevePrint: null -> "owner_sleeve_drips_pink"  (menu: Redo (redo of the shuffle: same))
+1326 Start  nav  @ Prints › Treatment › Use these on the whole outfit
+1327 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1328 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1329 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1330 A      nav  @ Prints › Treatment › (menu/keyboard)  (menu: Save)
+1331 Start  nav  @ Prints › Treatment › Change into
+1332 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1333 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1334 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1335 Down   nav  @ Prints › Treatment › (menu/keyboard)
+1336 A      nav  @ Prints › Treatment › (menu/keyboard)  (menu: Load from)
+1337 A      nav  @ Prints › Treatment › (menu/keyboard)  (load (saving and loading back: same))

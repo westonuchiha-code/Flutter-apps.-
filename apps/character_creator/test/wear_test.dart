@@ -213,4 +213,37 @@ void main() {
     }
     expect(same, ownLooksLikeFirstColourway);
   });
+
+  test('the Finish row is offered only where the finish shows', () {
+    final none = <String>{};
+    for (final (slot, key) in [
+      (PartSlot.top, 'top'),
+      (PartSlot.bottom, 'bottom'),
+      (PartSlot.shoes, 'shoes'),
+    ]) {
+      for (final part in FacetParts.inSlot(slot)) {
+        if (!wardrobeParts.contains(part) &&
+            part.defaultFinish == FabricFinish.painted) {
+          continue;
+        }
+        final base = [
+          junoDesign,
+          keiDesign,
+          boDesign,
+        ].firstWhere((b) => partsFor(b, slot).contains(part));
+        final d = switch (slot) {
+          PartSlot.top => base.copyWith(top: part.id),
+          PartSlot.bottom => base.copyWith(bottom: part.id),
+          _ => base.copyWith(shoes: part.id),
+        };
+        final looks = {
+          for (final f in FabricFinish.values)
+            FacetModel.build(d.copyWith(finishes: {key: f}).toSpec()).bodyPage
+                .join(','),
+        };
+        if (looks.length == 1) none.add(part.id);
+      }
+    }
+    expect(none, paintedOnly);
+  });
 }

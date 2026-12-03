@@ -1,0 +1,54 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Random 111",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9835795867630294,
+    "head": 1.0440305578276852,
+    "legs": 1.024351886868645,
+    "shoulders": 0.9990747153865547,
+    "build": 1.0320026642385711
+  },
+  "face": {
+    "eyes": "round",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20556316567348248,
+    "eyeH": 0.2291684315678987,
+    "browTilt": 0.2,
+    "browThick": 1.366448262469674,
+    "mouthY": 0.15,
+    "nose": 0.8072247653240305,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "blushStyle": "hatch",
+    "marks": [
+      "frecklesHeavy"
+    ]
+  },
+  "hair": "tomboyCrop",
+  "top": "top_crop_tee",
+  "bottom": "shorts_skater_baggy",
+  "shoes": "shoe_grind_plate",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4284365348,
+    "hair": 4285219376,
+    "eye": 4283798502,
+    "top": 4280714214,
+    "accent": 4293282841,
+    "under": 4294243052,
+    "bottom": 4281612907,
+    "shoe": 4294243052,
+    "sole": 4294243052
+  }
+}

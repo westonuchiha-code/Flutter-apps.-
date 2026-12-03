@@ -220,7 +220,8 @@ void paintLashes(
 }) {
   final h = s.head;
   final style = h.lashStyle;
-  if (style == null || style == 'none') return;
+  // (The lashes switch is over any style: off, there are none.)
+  if (!h.lashes || style == null || style == 'none') return;
   final col = h.lashColor ?? s.palette.line;
   final lids = eyeLidsOf(h, ew, eh);
   final ry = eh / 2;

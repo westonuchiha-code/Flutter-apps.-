@@ -1,0 +1,100 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Pip",
+  "body": "slim",
+  "proportions": {
+    "height": 1.0086584099531026,
+    "head": 1.0157500845784464,
+    "legs": 0.9866291389560421,
+    "shoulders": 1.0218898005192472,
+    "build": 1.0972886591137225
+  },
+  "face": {
+    "eyes": "heavyLid",
+    "eyeY": 0.385,
+    "eyeGap": 0.22175,
+    "eyeW": 0.1895,
+    "eyeH": 0.22045000000000003,
+    "browTilt": -0.15000000000000002,
+    "browThick": 1.1125000000000003,
+    "mouthY": 0.1595,
+    "nose": 1.09,
+    "noseW": 0.8875000000000001,
+    "noseY": 0.23527599999999999,
+    "freckles": true,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.1174999999999997,
+    "jaw": 1.2874999999999999,
+    "chin": 0.6,
+    "under": "hatch",
+    "highlight": "star",
+    "noseStyle": "button",
+    "browStyle": "thick+browBarbell",
+    "mouthStyle": "sideSpikes",
+    "mouthJewel": {
+      "material": "steel"
+    },
+    "browJewel": {
+      "material": "anodized",
+      "color": 4284868197
+    },
+    "browColor": 4280214796,
+    "marks": [
+      "moleCheek",
+      "frecklesHeavy",
+      "stripes"
+    ],
+    "markColor": 4280232842,
+    "eyeTilt": 0.15000000000000002,
+    "browY": 0.0075,
+    "browGap": 0.005250000000000001,
+    "browSize": 1.0525000000000002,
+    "mouthSize": 0.9325000000000001
+  },
+  "hair": "ringlets",
+  "top": "top_tube",
+  "bottom": "skirt_pleated_mini",
+  "shoes": "shoe_grind_plate",
+  "socks": "socks_crew_white",
+  "accessories": {
+    "head": "hat_bucket_x_eyes",
+    "face": "mask_face_pleated",
+    "locks": "jewels_rings"
+  },
+  "colors": {
+    "skin": 4292364348,
+    "hair": 4289847272,
+    "eye": 4279363081,
+    "top": 4280232842,
+    "accent": 4281232624,
+    "under": 4281576499,
+    "bottom": 4280232842,
+    "shoe": 4280232842,
+    "sole": 4293518810,
+    "blush": 4294942900,
+    "hairLight": 4294115210,
+    "hairRoots": 4282394652,
+    "outer": 4280232842,
+    "trim": 4280258447,
+    "shoes:shoeHeel": 4283165270,
+    "shoes:sole": 4280953396,
+    "shoes:lace": 4279505948,
+    "hat": 4280232842,
+    "hatAccent": 4281232624,
+    "bottomTrim": 4281232624,
+    "shoePanel": 4281232624,
+    "sock": 4280232842,
+    "frame": 4280232842,
+    "frame2": 4281232624,
+    "jewel": 4280232842
+  },
+  "outer": "jacket_crop_denim",
+  "outerOpen": true,
+  "finishes": {
+    "shoes": "photo"
+  }
+}

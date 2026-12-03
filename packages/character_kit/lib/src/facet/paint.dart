@@ -247,13 +247,15 @@ void _torso(Painter p, FacetSpec s) {
     if ((s.torso[i].y - s.torso[i - 1].y).abs() < 0.012) hemY = s.torso[i].y;
   }
   final hem = row(hemY);
-  final bottomLight = shadeColor(c.bottom, 1.22);
-  final bottomDeep = mixColor(c.bottomShade, c.line, 0.45);
+  // (The seat is the bottoms', in their colours.)
+  final cb = s.inScope(ColorScope.bottom).palette;
+  final bottomLight = shadeColor(cb.bottom, 1.22);
+  final bottomDeep = mixColor(cb.bottomShade, c.line, 0.45);
   // Shorts or trousers below the hem: folds fanning out from the crotch,
   // a lit ridge down each thigh.
   void seat(double from) {
-    p.rect(0, from, w, h, c.bottom);
-    _sideShade(p, tf, from, h, c.bottomShade);
+    p.rect(0, from, w, h, cb.bottom);
+    _sideShade(p, tf, from, h, cb.bottomShade);
     _wrapped(p, (o) {
       for (final d in [-1.0, 1.0]) {
         p.rect(
@@ -270,7 +272,7 @@ void _torso(Painter p, FacetSpec s) {
           h - 2.5,
           o + fx + d * 9,
           h - 7.5,
-          c.bottomShade,
+          cb.bottomShade,
           bottomLight,
         );
         _fold(
@@ -279,7 +281,7 @@ void _torso(Painter p, FacetSpec s) {
           h - 5.5,
           o + fx + d * 7,
           h - 10,
-          c.bottomShade,
+          cb.bottomShade,
           bottomLight,
         );
         // The seat, behind.
@@ -287,7 +289,7 @@ void _torso(Painter p, FacetSpec s) {
           (o + bx + d * 1, from + 3),
           (o + bx + d * 5, h - 6),
           (o + bx + d * 10, h - 3.5),
-        ], c.bottomShade);
+        ], cb.bottomShade);
         p.rect(
           o + bx + d * 5.5 - 2,
           from + 4.5,
@@ -297,7 +299,7 @@ void _torso(Painter p, FacetSpec s) {
           opacity: 0.5,
         );
       }
-      p.line(o + bx, from + 2, o + bx, h, c.bottomShade);
+      p.line(o + bx, from + 2, o + bx, h, cb.bottomShade);
     });
     _cast(p, from, 3.5, bottomDeep, max: 0.9);
   }
@@ -1504,6 +1506,8 @@ const paintLegSkin = _legSkin;
 /// [from] down (the current region must be [Tex.torso]): the bottom's own
 /// ([BottomPart.paintSeat]), or plain cloth in its colours.
 void paintSeatOf(Painter p, FacetSpec s, double from) {
+  // (A top paints it, in the top's colours: the seat is the bottoms'.)
+  s = s.inScope(ColorScope.bottom);
   final own = FacetParts.bottomOf(s)?.paintSeat;
   if (own != null) return own(p, s, from);
   final c = s.palette;

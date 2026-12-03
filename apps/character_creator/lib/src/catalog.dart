@@ -439,3 +439,22 @@ String? blockedNote(CharacterDesign now, CharacterDesign next) {
   if (_notes.length > 600) _notes.remove(_notes.keys.first);
   return note;
 }
+
+final _ownLashes = <String, bool>{};
+
+/// Whether the eye shape [eyes] draws lashes of its own (with no lash
+/// style chosen): some shapes have none, and the Lashes switch alone
+/// changes nothing on them.
+bool eyesHaveOwnLashes(String eyes) => _ownLashes[eyes] ??= () {
+  Object face(bool on) => FacetModel.build(
+    junoDesign
+        .copyWith(
+          face: FaceDesign.fromJson(
+            {...junoDesign.face.toJson(), 'eyes': eyes, 'lashes': on}
+              ..remove('lashStyle'),
+          ),
+        )
+        .toSpec(),
+  ).faces.values.first.join(',');
+  return face(true) != face(false);
+}();

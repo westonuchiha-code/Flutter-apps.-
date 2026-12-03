@@ -435,7 +435,9 @@ List<PageRow> jacketPage(TabCtx ctx) {
           'The $topName is too bulky to show under an open jacket, so this '
           'one stays zipped.',
         ),
-      ...wearColours(ctx, outer),
+      // (Worn over a top, a jacket's own under colour - the cami a
+      // bolero has as a top - is not there: the top is.)
+      ...wearColours(ctx, outer, skip: const {ColorChannel.under}),
     ],
   ];
 }

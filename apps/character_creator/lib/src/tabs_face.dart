@@ -410,32 +410,7 @@ List<PageRow> _eyesPage(TabCtx ctx) {
       framing: Framing.eyes,
       tile: 0.85,
     ),
-    SwitchRow(
-      'Lashes',
-      value: f.lashes,
-      onChanged: (v) => ctx.set(_withFace(ctx.d, {'lashes': v})),
-    ),
-    optRow(
-      ctx,
-      'Lash style',
-      _featureOpts(
-        ctx,
-        lashStyles,
-        'lashStyle',
-        f.lashStyle,
-        defaultLabel: 'Eyes\' own',
-      ),
-      framing: Framing.eyes,
-      tile: 0.85,
-    ),
-    _faceColour(
-      ctx,
-      'Lash colour',
-      'lashColor',
-      f.lashColor,
-      lashColors,
-      noneLabel: 'Line colour',
-    ),
+    ..._lashRows(ctx),
     colourRow(
       ctx,
       'Iris colour',
@@ -518,6 +493,67 @@ List<PageRow> _browsPage(TabCtx ctx) {
   ];
 }
 
+/// The lashes: on or off, their style and their colour. Off is the only
+/// "no lashes" (the style row has no "None" of its own), and a style or
+/// a colour is offered only where it would show.
+List<PageRow> _lashRows(TabCtx ctx) {
+  final f = ctx.d.face;
+  final on = f.lashes && f.lashStyle != 'none';
+  final own = eyesHaveOwnLashes(f.eyes);
+  final shows = on && (own || f.lashStyle != null);
+  return [
+    // (Eyes without lashes of their own have nothing to switch until a
+    // style is picked.)
+    if (own || f.lashStyle != null)
+      SwitchRow(
+        'Lashes',
+        value: on,
+        onChanged: (v) => ctx.set(
+          _withFace(ctx.d, {
+            'lashes': v,
+            if (f.lashStyle == 'none') 'lashStyle': null,
+          }),
+        ),
+      ),
+    if (on || !own)
+      optRow(
+        ctx,
+        'Lash style',
+        [
+          Opt(
+            own ? 'Eyes\' own' : 'None',
+            _withFace(ctx.d, {'lashStyle': null}),
+            own ? f.lashStyle == null : f.lashStyle == null || !on,
+          ),
+          for (final l in lashStyles)
+            if (l.id != 'none')
+              Opt(
+                l.label,
+                _withFace(ctx.d, {'lashStyle': l.id, 'lashes': true}),
+                on && f.lashStyle == l.id,
+              ),
+        ],
+        framing: Framing.eyes,
+        tile: 0.85,
+      ),
+    if (shows || f.under == 'lowerLashes')
+      _faceColour(
+        ctx,
+        'Lash colour',
+        'lashColor',
+        f.lashColor,
+        lashColors,
+        noneLabel: 'Line colour',
+      )
+    else
+      NoteRow(
+        own
+            ? 'Lash style and colour show once Lashes is on.'
+            : 'These eyes have no lashes of their own: pick a lash style.',
+      ),
+  ];
+}
+
 // ------------------------------------------------------------ nose
 
 List<PageRow> _nosePage(TabCtx ctx) {
@@ -593,15 +629,17 @@ List<PageRow> _mouthPage(TabCtx ctx) {
       _featureOpts(ctx, lipStyles, 'lips', f.lips, defaultLabel: 'None'),
       framing: Framing.face,
     ),
-    _faceColour(
-      ctx,
-      'Lip colour',
-      'lipColor',
-      f.lipColor,
-      lipColors,
-      noneLabel: 'Rose (default)',
-    ),
-    if (f.lips == null) NoteRow('The lip colour shows once a lip style is on.'),
+    if (f.lips != null)
+      _faceColour(
+        ctx,
+        'Lip colour',
+        'lipColor',
+        f.lipColor,
+        lipColors,
+        noneLabel: 'Rose (default)',
+      )
+    else
+      NoteRow('The lip colour shows once a lip style is on.'),
     ..._piercings(
       ctx,
       mouthStyles,
@@ -629,14 +667,17 @@ List<PageRow> _beardPage(TabCtx ctx) {
       _featureOpts(ctx, beardStyles, 'beard', f.beard, defaultLabel: 'None'),
       framing: Framing.face,
     ),
-    _faceColour(
-      ctx,
-      'Beard colour',
-      'beardColor',
-      f.beardColor,
-      beardColors,
-      noneLabel: 'Hair colour',
-    ),
+    if (f.beard != null)
+      _faceColour(
+        ctx,
+        'Beard colour',
+        'beardColor',
+        f.beardColor,
+        beardColors,
+        noneLabel: 'Hair colour',
+      )
+    else
+      NoteRow('The beard colour shows once a beard is on.'),
   ];
 }
 
@@ -653,6 +694,9 @@ const _blushPalette = <(String, int)>[
   ('Sky', 0xFF7CC8FF),
   ('Lilac', 0xFFC8A8F0),
 ];
+
+/// The marks drawn in the paint colour.
+const _paintedMarks = {'stripes', 'star', 'heart', 'shadow'};
 
 List<PageRow> _marksPage(TabCtx ctx) {
   final f = ctx.d.face;
@@ -705,16 +749,22 @@ List<PageRow> _marksPage(TabCtx ctx) {
       none: 'None',
       help: 'Up to $maxFaceMarks at once: A puts one on or takes it off.',
     ),
-    _faceColour(
-      ctx,
-      'Paint colour',
-      'markColor',
-      f.markColor,
-      clothPalette,
-      noneLabel: 'Accent colour',
-    ),
-    if (f.marks.isEmpty)
-      NoteRow('The paint colour shows once a mark or face paint is on.'),
+    // (Only the paints take it: freckles, moles, the plaster, the scar
+    // and the wings keep their own colours.)
+    if (f.marks.any(_paintedMarks.contains))
+      _faceColour(
+        ctx,
+        'Paint colour',
+        'markColor',
+        f.markColor,
+        clothPalette,
+        noneLabel: 'Accent colour',
+      )
+    else
+      NoteRow(
+        'The paint colour shows once face paint (stripes, a star, a heart) '
+        'or eye shadow is on.',
+      ),
   ];
 }
 

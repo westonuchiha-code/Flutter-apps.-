@@ -787,6 +787,56 @@ void main() {
       });
     });
   }
+
+  group('proportions', () {
+    test('keep per-slot colours and own necklaces', () {
+      final d = junoDesign.copyWith(
+        proportions: const Proportions(legs: 1.1, shoulders: 0.9),
+        colors: {
+          ...junoDesign.colors,
+          '${ColorScope.bottom}:${ColorChannel.bottom}': 0xFF20C040,
+        },
+        necklaces: const [Necklace(pendant: 'peace')],
+      );
+      final s = d.toSpec();
+      expect(s.scopes.keys, contains(ColorScope.bottom));
+      expect(s.necklaces, hasLength(1));
+      // (A changed body is also kept by the parts it wears.)
+      expect(s.inScope(ColorScope.bottom).scopes, s.scopes);
+      final plain = d.copyWith(colors: junoDesign.colors);
+      expect(
+        FacetModel.build(s).bodyPage,
+        isNot(equals(FacetModel.build(plain.toSpec()).bodyPage)),
+      );
+    });
+  });
+
+  test('a lash style shows only with the lashes on', () {
+    Uint32List face(bool on) {
+      final f = FaceDesign.fromJson({
+        ...junoDesign.face.toJson(),
+        'lashes': on,
+        'lashStyle': lashStyles.firstWhere((l) => l.id != 'none').id,
+      });
+      final m = FacetModel.build(junoDesign.copyWith(face: f).toSpec());
+      return m.faces.values.first;
+    }
+
+    Uint32List none() {
+      final f = FaceDesign.fromJson({
+        ...junoDesign.face.toJson(),
+        'lashes': true,
+        'lashStyle': 'none',
+      });
+      return FacetModel.build(junoDesign.copyWith(face: f).toSpec())
+          .faces
+          .values
+          .first;
+    }
+
+    expect(face(true), isNot(equals(none())));
+    expect(face(false), equals(none()));
+  });
 }
 
 extension on Node {

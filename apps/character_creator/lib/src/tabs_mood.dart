@@ -36,7 +36,8 @@ List<PageRow> _moodPage(TabCtx ctx) {
       value: c.moodStrength,
       min: 0,
       max: 1,
-      steps: placeSteps,
+      // (Tenths: a finer step is lost in the face's few texels.)
+      steps: 10,
       format: (v) => '${(v * 100).round()}%',
       onChanged: (v) => c.showMood(m ?? Mood.values.first, v),
     ),

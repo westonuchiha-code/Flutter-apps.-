@@ -47,8 +47,24 @@ String partChannelLabel(FacetPart part, String ch) {
     if (ch == ColorChannel.frame) return 'Cloth';
     if (ch == ColorChannel.frame2) return 'Binding';
   }
+  if (metalsOnly(part, ch)) {
+    return ch == ColorChannel.metal ? 'Metal' : 'Second metal';
+  }
   return channelLabel(ch);
 }
+
+/// Whether the colour [ch] of [part] is one of the necklace metals (a
+/// ready-made necklace set takes the metal nearest the colour chosen,
+/// so only those are offered: see [NecklaceMetal]).
+bool metalsOnly(FacetPart part, String ch) =>
+    (ch == ColorChannel.metal || ch == ColorChannel.pendant) &&
+    part.id != necklacesPartId &&
+    necklaceParts.contains(part);
+
+/// The necklace metals, by name.
+final necklaceMetalPalette = <(String, int)>[
+  for (final m in NecklaceMetal.values) (m.label, m.color),
+];
 
 bool _isMetal(String ch) => ch.toLowerCase().contains('metal');
 

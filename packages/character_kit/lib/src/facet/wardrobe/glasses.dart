@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import '../body.dart';
+import '../jewel.dart';
 import '../mesh.dart';
 import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
 import 'fabric.dart';
+import 'materials.dart';
 
 /// Glasses (the face slot). They stand a little off the face at the
 /// eyes of whoever wears them (sized from the eyes' own measures), wrap
@@ -312,9 +314,16 @@ int tortoiseshell(int base, int fleck, int tx, int ty) {
   return base;
 }
 
-/// The metal of [color] (the Metal Lab's ramp nearest to it) at [t]
-/// (0 shadow .. 1 glint).
-int _metal(int color, double t) => metalLike(color).shine(t);
+/// The metal of [color] at [t] (0 shadow .. 1 glint): the Metal Lab's
+/// ramp for a plain metal, the same steps in its own colour otherwise.
+int _metal(int color, double t) {
+  if (const [_gold, _silver, _gun].contains(color)) {
+    return metalLike(color).shine(t);
+  }
+  // (Any other colour: its own, as an anodised metal - the nearest
+  // plain metal would turn a picked orange to gold.)
+  return materialShine(JewelMaterial.anodized, color, t);
+}
 
 /// A metal strip filling the painter's region: lit along its top.
 void _metalStrip(Painter p, int color) {
