@@ -931,6 +931,158 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'bowSideTail',
+    label: 'High side ponytail, big bow',
+    build: buildBowSideTailHair,
+    paintHair: paintTrimHair,
+    hairline: 0.8,
+    fringeShadow: 0.66,
+    sideHair: 0.46,
+    channels: [ColorChannel.hair, ColorChannel.jewel],
+    colorways: [
+      Colorway('Tangerine, cobalt bow', {
+        ColorChannel.hair: 0xFFFF8C28,
+        ColorChannel.hairLight: 0xFFFFE08C,
+        ColorChannel.jewel: 0xFF2850E0,
+      }),
+      Colorway('Mint, cherry bow', {
+        ColorChannel.hair: 0xFF5CE0B0,
+        ColorChannel.hairLight: 0xFFE8FFF0,
+        ColorChannel.jewel: 0xFFE8283C,
+      }),
+      Colorway('Plum, lemon bow', {
+        ColorChannel.hair: 0xFF6C2C8C,
+        ColorChannel.hairLight: 0xFFE08CFF,
+        ColorChannel.jewel: 0xFFFFE83C,
+      }),
+      Colorway('Chestnut, sky bow', {
+        ColorChannel.hair: 0xFF7C4828,
+        ColorChannel.hairLight: 0xFFD89C5C,
+        ColorChannel.jewel: 0xFF6CC8FF,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'flippedBob',
+    label: 'Flipped bob',
+    build: buildFlippedBobHair,
+    hairline: 0.8,
+    fringeShadow: 0.66,
+    sideHair: 0.3,
+    colorways: [
+      Colorway('Hot coral', {
+        ColorChannel.hair: 0xFFFF5C5C,
+        ColorChannel.hairLight: 0xFFFFD0A0,
+      }),
+      Colorway('Lagoon', {
+        ColorChannel.hair: 0xFF1890C8,
+        ColorChannel.hairLight: 0xFF8CFFE8,
+      }),
+      Colorway('Lime soda', {
+        ColorChannel.hair: 0xFFA8E02C,
+        ColorChannel.hairLight: 0xFFFFFFA0,
+      }),
+      Colorway('Liquorice, pink shine', {
+        ColorChannel.hair: 0xFF1C1420,
+        ColorChannel.hairLight: 0xFFFF6CB4,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'bandSpikes',
+    label: 'Swept-up spikes, tied band',
+    build: buildBandSpikesHair,
+    paintHair: paintTrimHair,
+    hairline: 0.9,
+    fringeShadow: 0.0,
+    sideHair: 0.5,
+    channels: [ColorChannel.hair, ColorChannel.jewel],
+    colorways: [
+      Colorway('Sun yellow, red band', {
+        ColorChannel.hair: 0xFFFFD428,
+        ColorChannel.hairLight: 0xFFFFFFC0,
+        ColorChannel.jewel: 0xFFE02828,
+      }),
+      Colorway('Violet, lime band', {
+        ColorChannel.hair: 0xFF7C3CE0,
+        ColorChannel.hairLight: 0xFFE0B4FF,
+        ColorChannel.jewel: 0xFFB4F03C,
+      }),
+      Colorway('Fire red, white band', {
+        ColorChannel.hair: 0xFFE83418,
+        ColorChannel.hairLight: 0xFFFFB05C,
+        ColorChannel.jewel: 0xFFF8F4EC,
+      }),
+      Colorway('Ice white, teal band', {
+        ColorChannel.hair: 0xFFE4F0F8,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+        ColorChannel.jewel: 0xFF18A8A0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'pointBob',
+    label: 'Angular bob, long points',
+    build: buildPointBobHair,
+    hairline: 0.78,
+    fringeShadow: 0.62,
+    sideHair: 0.3,
+    colorways: [
+      Colorway('Ultramarine', {
+        ColorChannel.hair: 0xFF2838C8,
+        ColorChannel.hairLight: 0xFF8CC8FF,
+      }),
+      Colorway('Magenta', {
+        ColorChannel.hair: 0xFFE028A0,
+        ColorChannel.hairLight: 0xFFFFB4E0,
+      }),
+      Colorway('Copper, gold shine', {
+        ColorChannel.hair: 0xFFC85C1C,
+        ColorChannel.hairLight: 0xFFFFD86C,
+      }),
+      Colorway('Jade', {
+        ColorChannel.hair: 0xFF18A06C,
+        ColorChannel.hairLight: 0xFFB4FFD0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'bowWaves',
+    label: 'Long waves, bow clips',
+    build: buildBowWavesHair,
+    paintHair: paintTrimHair,
+    hairline: 0.86,
+    fringeShadow: 0.6,
+    sideHair: 0.4,
+    channels: [ColorChannel.hair, ColorChannel.jewel, ColorChannel.jewel2],
+    colorways: [
+      Colorway('Rose gold, teal bows', {
+        ColorChannel.hair: 0xFFF09C8C,
+        ColorChannel.hairLight: 0xFFFFE8D0,
+        ColorChannel.jewel: 0xFF18B8B0,
+        ColorChannel.jewel2: 0xFF18B8B0,
+      }),
+      Colorway('Seaweed, coral bows', {
+        ColorChannel.hair: 0xFF1C8C6C,
+        ColorChannel.hairLight: 0xFF9CF0B4,
+        ColorChannel.jewel: 0xFFFF6C5C,
+        ColorChannel.jewel2: 0xFFFF6C5C,
+      }),
+      Colorway('Butter, odd bows', {
+        ColorChannel.hair: 0xFFF8E08C,
+        ColorChannel.hairLight: 0xFFFFFFE8,
+        ColorChannel.jewel: 0xFFFF4C8C,
+        ColorChannel.jewel2: 0xFF4C8CFF,
+      }),
+      Colorway('Indigo, orange bows', {
+        ColorChannel.hair: 0xFF34288C,
+        ColorChannel.hairLight: 0xFF9C8CFF,
+        ColorChannel.jewel: 0xFFFF9C28,
+        ColorChannel.jewel2: 0xFFFF9C28,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',
