@@ -669,6 +669,64 @@ void main() {
       }
     });
 
+    test('plastic, rubber, acrylic and enamel are tiles of their own', () {
+      const tiled = [
+        JewelMaterial.plastic,
+        JewelMaterial.rubber,
+        JewelMaterial.acrylic,
+        JewelMaterial.enamel,
+      ];
+      for (final m in JewelMaterial.values) {
+        expect(materialHasTile(m), tiled.contains(m), reason: m.name);
+      }
+      const colors = [0xFFFF7A1E, 0xFF8A3CF0, 0xFF16161A, 0xFFF4F0E4];
+      final looks = <String>{};
+      for (final m in tiled) {
+        for (final c in colors) {
+          final tile = [
+            for (var y = 0; y < 16; y++)
+              for (var x = 0; x < 16; x++) materialTexel(m, c, x, y),
+          ];
+          // It repeats (a tile), is opaque, and takes the colour asked for.
+          expect(materialTexel(m, c, 19, 35), tile[3 * 16 + 3]);
+          expect(tile.every((t) => t >> 24 == 0xFF), isTrue);
+          var r = 0, g = 0, b = 0;
+          for (final t in tile) {
+            r += (t >> 16) & 0xFF;
+            g += (t >> 8) & 0xFF;
+            b += t & 0xFF;
+          }
+          expect(
+            (r / 256 - ((c >> 16) & 0xFF)).abs(),
+            lessThan(40),
+            reason: m.name,
+          );
+          expect(
+            (g / 256 - ((c >> 8) & 0xFF)).abs(),
+            lessThan(40),
+            reason: m.name,
+          );
+          expect((b / 256 - (c & 0xFF)).abs(), lessThan(40), reason: m.name);
+          looks.add('$c ${tile.join(',')}');
+          looks.add(
+            '$c ${[for (var i = 0; i <= 5; i++) materialShine(m, c, i / 5)]}',
+          );
+        }
+      }
+      // No two materials are the same tile or the same shine, in any colour.
+      expect(looks.length, tiled.length * colors.length * 2);
+      // Glossy plastic glints hard, rubber not at all.
+      const pink = 0xFFFF4FA3;
+      expect(
+        materialShine(JewelMaterial.plastic, pink, 1) & 0xFF,
+        greaterThan(0xE0),
+      );
+      expect(
+        materialShine(JewelMaterial.rubber, pink, 1) & 0xFF,
+        lessThan(0xD0),
+      );
+    });
+
     test('a lip piercing follows the mouth; a brow one rides the brow', () {
       const gold = Jewel(JewelMaterial.gold);
       final glint = jewelShine(gold, 1);

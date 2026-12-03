@@ -2123,13 +2123,36 @@ void _stud(
 }) {
   final c = s.palette;
   final shade = mixColor(c.skinShade, c.line, 0.35);
-  final o = j.material.clear ? 0.72 : 1.0;
   p.ellipse(x + 0.4, y + 0.6, r + 0.2, r + 0.2, shade, opacity: 0.6);
   // (A dark edge, so it reads on any skin.)
   p.ellipse(x, y, r + 0.3, r + 0.3, mixColor(_jw(j, 0), c.line, 0.5));
-  p.ellipse(x, y, r, r, _jw(j, 0.4), opacity: o);
-  p.ellipse(x - 0.12, y - 0.12, r * 0.72, r * 0.72, _jw(j, 0.7), opacity: o);
-  p.rect(x - r * 0.6, y - r * 0.6, x - r * 0.05, y - r * 0.05, _jw(j, 1));
+  switch (j.material) {
+    case JewelMaterial.enamel:
+      // Colour under a glaze, set in a steel rim.
+      const rim = Jewel();
+      p.ellipse(x, y, r, r, _jw(rim, 0.7));
+      p.ellipse(x, y, r * 0.72, r * 0.72, _jw(j, 0.4));
+      p.ellipse(x - 0.1, y - 0.15, r * 0.45, r * 0.4, _jw(j, 0.8));
+    case JewelMaterial.acrylic:
+      // Clear: the skin shows through its middle, light along its rim.
+      p.ellipse(x, y, r, r, _jw(j, 0.8));
+      p.ellipse(x + 0.1, y + 0.1, r * 0.7, r * 0.7, c.skin);
+      p.ellipse(x + 0.1, y + 0.1, r * 0.7, r * 0.7, _jw(j, 0.4), opacity: 0.5);
+      p.rect(x - r * 0.6, y - r * 0.6, x - r * 0.05, y - r * 0.05, _jw(j, 1));
+    case JewelMaterial.rubber:
+      // Matte: one flat colour, the lower side a little darker.
+      p.ellipse(x, y, r, r, _jw(j, 0.2));
+      p.ellipse(x - 0.1, y - 0.15, r * 0.8, r * 0.75, _jw(j, 0.6));
+    case JewelMaterial.plastic:
+      // Even colour and one hard white spot.
+      p.ellipse(x, y, r, r, _jw(j, 0.3));
+      p.ellipse(x - 0.1, y - 0.1, r * 0.8, r * 0.8, _jw(j, 0.6));
+      p.rect(x - r * 0.65, y - r * 0.65, x, y, _jw(j, 1));
+    default:
+      p.ellipse(x, y, r, r, _jw(j, 0.4));
+      p.ellipse(x - 0.12, y - 0.12, r * 0.72, r * 0.72, _jw(j, 0.7));
+      p.rect(x - r * 0.6, y - r * 0.6, x - r * 0.05, y - r * 0.05, _jw(j, 1));
+  }
 }
 
 /// A ring round ([x], [y]), [rx] by [ry], from the angle [a0] round to
@@ -2175,7 +2198,7 @@ void _ring(
       );
     }
   }
-  // A glint on its upper left.
+  // A glint on its upper left (rubber has none: its top shine is flat).
   final g = arc(0, 0)[steps ~/ 4];
   p.rect(g.$1 - 0.4, g.$2 - 0.4, g.$1 + 0.3, g.$2 + 0.3, _jw(j, 1));
 }

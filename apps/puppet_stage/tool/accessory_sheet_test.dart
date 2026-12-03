@@ -441,14 +441,94 @@ Future<void> _necklaceSheets(
   }
 }
 
+/// The materials of small things: each one's tile (from the owner's
+/// photo textures, where it has one), its six-step shine, and a ball of
+/// it at PS1 size (16 texels) and clean, in several colours.
+Future<void> _materialSheet(String out) async {
+  const colours = <(String, int?)>[
+    ('its own', null),
+    ('neon orange', 0xFFFF7A1E),
+    ('UV purple', 0xFF8A3FF0),
+    ('ink', 0xFF1B1B20),
+    ('white', 0xFFF4F0E4),
+  ];
+  const cw = 330.0, ch = 150.0;
+  final s = _Sheet(
+    colours.length,
+    JewelMaterial.values.length,
+    cw,
+    ch,
+    'M1 materials: tile (16 texels, x6), shine ramp, a ball at PS1 size '
+    '(16 texels) and clean. Plastic, rubber, acrylic and enamel are tiles '
+    'from the owner\'s photos.',
+  );
+  void px(double x, double y, double w, int c) => s.canvas.drawRect(
+    ui.Rect.fromLTWH(x, y, w + 0.5, w + 0.5),
+    ui.Paint()..color = ui.Color(c),
+  );
+  for (final (row, m) in JewelMaterial.values.indexed) {
+    for (final (col, (name, colour)) in colours.indexed) {
+      if (colour != null && !m.tintable) continue;
+      final c = colour ?? m.color;
+      final x0 = col * cw + 6, y0 = headerH + row * ch + 6;
+      // The tile.
+      for (var y = 0; y < 16; y++) {
+        for (var x = 0; x < 16; x++) {
+          px(x0 + x * 6, y0 + y * 6, 6, materialTexel(m, c, x, y));
+        }
+      }
+      // The ramp.
+      for (var i = 0; i <= 5; i++) {
+        s.canvas.drawRect(
+          ui.Rect.fromLTWH(x0 + 102, y0 + (5 - i) * 16, 14, 16),
+          ui.Paint()..color = ui.Color(materialShine(m, c, i / 5)),
+        );
+      }
+      // A ball: lit from the upper left, its grain from the tile.
+      void ball(double bx, int n, double size) {
+        for (var y = 0; y < n; y++) {
+          for (var x = 0; x < n; x++) {
+            final u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / n * 2 - 1;
+            final d2 = u * u + v * v;
+            if (d2 > 1) continue;
+            final z = math.sqrt(1 - d2);
+            final lit = (-0.5 * u - 0.55 * v + 0.67 * z).clamp(0.0, 1.0);
+            // (Its highlight: a small spot where the light bounces.)
+            final spot = (-0.42 * u - 0.46 * v + 0.78 * z);
+            final t = spot > 0.985 ? 1.0 : (0.05 + 0.8 * lit).clamp(0.0, 0.85);
+            var colourAt = materialShine(m, c, t);
+            if (materialHasTile(m) && t < 0.86) {
+              final grain = materialTexel(
+                m,
+                colourAt,
+                (x * 16 / n).floor(),
+                (y * 16 / n).floor(),
+              );
+              colourAt = grain;
+            }
+            px(bx + x * size, y0 + y * size, size, colourAt);
+          }
+        }
+      }
+
+      ball(x0 + 124, 16, 6);
+      ball(x0 + 226, 48, 2);
+      _text(s.canvas, '${m.label}, $name', x0, y0 + 100);
+    }
+  }
+  await s.save('$out/M1_tiles.png');
+}
+
 /// The piercings: face styles that come with one (mouth, nose, brow),
 /// through the moods, and in every material.
 Future<void> _piercingSheets(
   String out,
   Renderer r,
   RenderOptions cleanO,
-  RenderOptions ps1Close,
-) async {
+  RenderOptions ps1Close, {
+  String? only,
+}) async {
+  final prefix = only == null ? 'P1' : 'M1';
   CharacterDesign face(CharacterDesign d, Map<String, Object?> f) =>
       d.copyWith(face: FaceDesign.fromJson({...d.face.toJson(), ...f}));
   Future<void> shot(
@@ -505,7 +585,7 @@ Future<void> _piercingSheets(
     ),
   ];
   // Every pierced style: clean, 3/4, PS1.
-  {
+  if (only == null) {
     final all = [
       for (final (key, list) in kinds)
         for (final f in list) (key, f),
@@ -529,7 +609,7 @@ Future<void> _piercingSheets(
     await s.save('$out/P1_styles.png');
   }
   // Through the moods.
-  {
+  if (only == null) {
     const moods = <Mood?>[
       null,
       Mood.joy,
@@ -598,10 +678,10 @@ Future<void> _piercingSheets(
       await shot(s, col, row, d, label, dist: 0.5);
       await shot(s, col, row + 1, d, 'PS1', ps1: true, dist: 0.5);
     }
-    await s.save('$out/P1_materials.png');
+    await s.save('$out/${prefix}_materials.png');
   }
   // On the cast, with glasses and earrings, whole heads.
-  {
+  if (only == null) {
     final looks = <(String, CharacterDesign)>[
       (
         'Kei: spider bites, bridge bar',
@@ -720,6 +800,11 @@ void main() {
     }
 
     if (name == 'A3') await _necklaceSheets(out, r, cleanO, ps1Close);
+    if (name == 'M1') {
+      await _materialSheet(out);
+      await _piercingSheets(out, r, cleanO, ps1Close, only: 'materials');
+      return;
+    }
     if (name == 'P1') {
       await _piercingSheets(out, r, cleanO, ps1Close);
       return;

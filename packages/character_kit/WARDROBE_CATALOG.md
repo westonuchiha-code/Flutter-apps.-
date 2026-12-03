@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): material tiles (plastic, rubber, acrylic, enamel) from the owner's photo textures; A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+Queued (owner's order): A4 wrists and rings; A5 hair accessories; A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -282,7 +282,20 @@ They are painted on the face picture, where the feature is: a lip's follow the m
 | Nose | `septumHorseshoe`, `septumRing`, `septumClicker`, `nostrilStud`, `nostrilHoop`, `nostrilStar` (star wire), `bridgeBar`; `button+septumRing`, `tick+nostrilHoop` |
 | Brow (the character's left) | `browBarbell`, `browRing`, `browDouble`, `browSpikes`; `thick+browBarbell`, `tapered+browRing` |
 
-Materials (`JewelMaterial`, shines in `wardrobe/materials.dart`): surgical steel, gold, rose gold, black steel; and in any colour: anodised titanium, glossy plastic, matte rubber (bright neon is just a colour), clear acrylic, enamel. (The tiles from the owner's photo textures are the next batch; these are their shine ramps.)
+Materials (`JewelMaterial`, shines in `wardrobe/materials.dart`): surgical steel, gold, rose gold, black steel; and in any colour: anodised titanium, glossy plastic, matte rubber (bright neon is just a colour), clear acrylic, enamel. Their tiles are built (M1, below).
+
+#### M1 Material tiles — built
+
+Plastic, rubber, acrylic and enamel are textures, not flat colours: each is a 16-texel grey tile cut from one of the owner's photos, with a six-step shine ramp measured from the same photo (its light and dark, taken on a coarse copy so grain is not counted as shine). Only these small derived tiles are in the repo (`wardrobe/material_tiles.g.dart`, written by `tool/material_tiles.dart <photo-game>/assets/textures`); the photos are not.
+
+| Material | Source photo | Reads as |
+|---|---|---|
+| Glossy plastic | `b85_blueplastic` | smooth, faint mould grain, dark under side, one hard white glint |
+| Matte rubber / silicone | `door_mat` | fine grain, a soft short ramp, no glint |
+| Clear acrylic / glass | `g144_glass_shard` | glassy streaks, wide ramp, a soft broad highlight; a clear stud shows the skin through its middle |
+| Enamel | `subway_tile` | glazed and even, deep under side, a soft glaze highlight; an enamel stud is a coloured centre in a steel rim |
+
+Each tints to any colour. API (`facet.dart`): `materialTexel(material, colour, x, y)` (the tile, repeating), `materialShine(material, colour, t)` (the ramp, with the glint), `materialHasTile`, `jewelShine`. Metals keep their painted ramps. Used so far by the piercings; A4 to A6 use them for the jelly watch, slap bracelets, plastic rings and claw clips. Sheets: `accessory_sheet_test.dart` with `NAME=M1` (`M1_tiles`: tile, ramp and a ball at two sizes in five colours; `M1_materials`: the piercings in each).
 
 #### Accessories library, batch A3: the necklace system (**BUILT**)
 

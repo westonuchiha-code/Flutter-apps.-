@@ -87,7 +87,8 @@ export 'src/facet/wardrobe/fabric.dart'
     show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
 export 'src/facet/jewel.dart';
 export 'src/facet/necklace.dart';
-export 'src/facet/wardrobe/materials.dart' show jewelShine, materialShine;
+export 'src/facet/wardrobe/materials.dart'
+    show jewelShine, materialHasTile, materialShine, materialTexel;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/glasses.dart' show glassesParts, tortoiseshell;
 export 'src/facet/wardrobe/necklaces.dart'
