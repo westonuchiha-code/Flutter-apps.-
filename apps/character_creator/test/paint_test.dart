@@ -6,6 +6,10 @@ import 'package:character_creator/main.dart';
 import 'package:character_creator/src/paint/paint_deck.dart';
 import 'package:character_creator/src/paint/paint_editor.dart';
 import 'package:character_creator/src/paint/paint_page.dart';
+import 'package:character_creator/src/paint/paint_print.dart';
+import 'package:character_creator/src/catalog.dart';
+import 'package:character_creator/src/controller.dart';
+import 'package:character_kit/facet.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,5 +201,103 @@ void main() {
     expect(back.art[deckArt]!.pixels, result!.pixels);
     await tester.pumpWidget(const SizedBox());
     dir.deleteSync(recursive: true);
+  });
+
+  group('tee prints of your own', () {
+    CharacterDesign tee() =>
+        repair(junoDesign.copyWith(top: 'tee_boxy_oversized'));
+
+    test('the painting is worn on the chest and back, and saved', () {
+      final d0 = tee();
+      expect(takesPrints(d0), isTrue);
+      final chest = px.PaintedArt(32, 32)..pixels[5 * 32 + 5] = 0xFFFF0000;
+      final back = px.PaintedArt(40, 24)..pixels[3] = 0xFF00FF00;
+      var d = withPrintArt(d0, back: false, art: chest);
+      d = withPrintArt(d, back: true, art: back);
+      expect((d.print, d.backPrint), (ownPrint, ownPrint));
+      expect(d.validate(), isEmpty);
+      // (Repairs and other changes keep it.)
+      d = repair(d.copyWith(name: 'Painter'));
+      final again = CharacterDesign.fromJson(jsonDecode(jsonEncode(d)));
+      expect(again.art[ownChestArt]!.pixels, chest.pixels);
+      expect(again.art[ownBackArt]!.pixels, back.pixels);
+      final spec = again.toSpec();
+      expect(frontArtOf(spec)!.palette, [0xFFFF0000]);
+      expect(backArtOf(spec)!.palette, [0xFF00FF00]);
+      // Picked before anything is painted: no print, and it can be built.
+      final empty = withPrintArt(d0, back: false);
+      expect(empty.validate(), isEmpty);
+      expect(frontArtOf(empty.toSpec()), isNull);
+      // The page is the print's own size, on the top's colour.
+      final t = printPaintTemplate(d0, back: true);
+      expect((t.width, t.height), backPrintSize);
+      expect(t.base, d0.colors[ColorChannel.top] ?? 0xFFF1E6CF);
+      expect(t.sideways, isFalse);
+    });
+
+    test('shuffles never pick "your own"', () {
+      final d = withPrintArt(
+        tee(),
+        back: false,
+        art: px.PaintedArt(32, 32)..pixels[0] = 0xFFFFFFFF,
+      );
+      for (var seed = 1; seed <= 40; seed++) {
+        final s = shuffle(d, Shuffle.prints, seed);
+        expect(s.print, isNot(ownPrint), reason: '$seed');
+        expect(s.backPrint, isNot(ownPrint), reason: '$seed');
+        expect(CharacterDesign.random(seed).print, isNot(ownPrint));
+      }
+    });
+
+    testWidgets('the page paints at the print size and updates the model', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1240, 1080);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      final ctl = CreatorController(tee());
+      final start = withPrintArt(ctl.design, back: false);
+      px.PaintedArt? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await Navigator.of(context).push<px.PaintedArt>(
+                  MaterialPageRoute(
+                    builder: (_) => PaintPage(
+                      title: 'Paint your chest print',
+                      template: printPaintTemplate(start, back: false),
+                      preview: const SizedBox(),
+                      onChanged: (a) => ctl.startPreview(
+                        withPrintArt(start, back: false, art: a),
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final st = tester.state<PaintPageState>(find.byType(PaintPage));
+      expect((st.e.width, st.e.height), (32, 32));
+      // The page is upright: right is right.
+      final (x, y) = (st.e.cx, st.e.cy);
+      st.onPad(PadButton.south);
+      st.onPad(PadButton.right);
+      st.onPadRelease(PadButton.south);
+      expect(st.e.pixels[y * 32 + x + 1], st.e.color);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(ctl.preview?.print, ownPrint);
+      expect(ctl.preview?.art[ownChestArt], isNotNull);
+      st.onPad(PadButton.start);
+      await tester.pumpAndSettle();
+      expect(result!.width, 32);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

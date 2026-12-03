@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets.dart' show compactUi;
+
 /// The creator's look: a PS1 / Dreamcast / N64 character-select screen.
 /// Deep indigo, chunky bevelled panels, an orange that glows when
 /// something is chosen, cyan for the cursor, and a pixel font (Pixelify
@@ -248,23 +250,30 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 12, 0, 6),
-    child: Row(
-      children: [
-        Container(width: 8, height: 8, color: Cc.orange),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            title.toUpperCase(),
-            style: Cc.head(14, color: Cc.amber),
-            overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) {
+    // (On a small screen, the Retroid's, a long title takes two lines
+    // rather than being cut short.)
+    final compact = compactUi(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 6),
+      child: Row(
+        children: [
+          Container(width: 8, height: 8, color: Cc.orange),
+          const SizedBox(width: 6),
+          Flexible(
+            flex: 6,
+            child: Text(
+              title.toUpperCase(),
+              style: Cc.head(14, color: Cc.amber),
+              maxLines: compact ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(child: Container(height: 2, color: Cc.line)),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-      ],
-    ),
-  );
+          const SizedBox(width: 8),
+          Expanded(child: Container(height: 2, color: Cc.line)),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ],
+      ),
+    );
+  }
 }

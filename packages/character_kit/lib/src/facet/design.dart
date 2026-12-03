@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
+
 import 'jewel.dart';
 import 'necklace.dart';
 import 'wardrobe/necklaces.dart';
@@ -334,6 +336,7 @@ class CharacterDesign {
     this.outerOpen = true,
     this.finishes = const {},
     this.necklaces = const [],
+    this.art = const {},
   });
 
   static const kind = 'character';
@@ -395,6 +398,11 @@ class CharacterDesign {
   /// They take the neck slot (as the part `neck_necklaces`).
   final List<Necklace> necklaces;
 
+  /// The owner's own paintings, by where they go: [ownChestArt] (worn
+  /// while [print] is [ownPrint]) and [ownBackArt] (while [backPrint]
+  /// is). Kept in the design: a character file carries its paintings.
+  final Map<String, PaintedArt> art;
+
   /// This design with every slot's cloth finished as [f].
   CharacterDesign withFinish(FabricFinish f) =>
       copyWith(finishes: {for (final slot in FabricFinish.slots) slot: f});
@@ -436,6 +444,7 @@ class CharacterDesign {
     number: number,
     finishes: finishes,
     necklaces: necklaces,
+    art: art,
   );
 
   CharacterDesign copyWith({
@@ -461,7 +470,9 @@ class CharacterDesign {
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
     List<Necklace>? necklaces,
+    Map<String, PaintedArt>? art,
   }) => CharacterDesign(
+    art: art ?? this.art,
     necklaces: necklaces ?? this.necklaces,
     name: name ?? this.name,
     body: body ?? this.body,
@@ -555,6 +566,8 @@ class CharacterDesign {
       'finishes': {for (final e in finishes.entries) e.key: e.value.name},
     if (necklaces.isNotEmpty)
       'necklaces': [for (final n in necklaces) n.toJson()],
+    if (art.isNotEmpty)
+      'art': {for (final e in art.entries) e.key: e.value.toJson()},
   };
 
   /// Reads [toJson]'s map (of this version, or a later one: what it does
@@ -620,6 +633,11 @@ class CharacterDesign {
         if (j['necklaces'] case final List l)
           for (final n in l) Necklace.fromJson(n),
       ],
+      art: {
+        if (j['art'] case final Map m)
+          for (final e in m.entries)
+            if (e.key case final String k) k: ?PaintedArt.fromJson(e.value),
+      },
     );
   }
 
@@ -1010,6 +1028,7 @@ class CharacterDesign {
       sleevePrint: sleevePrint,
       backName: backName,
       number: number,
+      art: art,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
       finishes: {
         for (final slot in FabricFinish.slots)
@@ -1245,6 +1264,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     sleevePrint: s.sleevePrint,
     backName: s.backName,
     number: s.number,
+    art: s.art,
     accessories: s.accessories,
     sockPart: s.sockPart,
     finishes: s.finishes,

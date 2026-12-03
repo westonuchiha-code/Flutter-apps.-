@@ -1,3 +1,5 @@
+import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
+
 import 'jewel.dart';
 import 'necklace.dart';
 
@@ -365,6 +367,7 @@ class FacetSpec {
     this.sockPart,
     this.finishes = const {},
     this.necklaces = const [],
+    this.art = const {},
   });
 
   final String name;
@@ -398,6 +401,10 @@ class FacetSpec {
 
   /// The print down the outside of the long sleeves, if any.
   final String? sleevePrint;
+
+  /// The owner's own paintings by where they go ('chest', 'back'): worn
+  /// while [print] (or [backPrint]) is `ownPrint`.
+  final Map<String, PaintedArt> art;
 
   /// The name and number on a jersey's back (`jerseyBack`): its own
   /// name, and the number its chest print ends in, if not given.

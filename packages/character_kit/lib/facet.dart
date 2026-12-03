@@ -84,7 +84,13 @@ export 'src/facet/wardrobe/print_panel.dart'
         sleevePrintIds,
         allOverArtOf,
         printPanels,
-        wordPrint;
+        wordPrint,
+        ownPrint,
+        ownChestArt,
+        ownBackArt,
+        ownPrintColors,
+        chestPrintSize,
+        backPrintSize;
 export 'src/facet/wardrobe/pixel_font.dart' show pixelText;
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;

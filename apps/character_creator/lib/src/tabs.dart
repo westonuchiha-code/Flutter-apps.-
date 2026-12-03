@@ -24,7 +24,13 @@ part 'tabs_mood.dart';
 /// What a tab's page needs: the character, how to change it, the look
 /// its pictures are drawn in.
 class TabCtx {
-  TabCtx(this.controller, this.look, {this.onBackView, this.library});
+  TabCtx(
+    this.controller,
+    this.look, {
+    this.onBackView,
+    this.library,
+    this.onLoaded,
+  });
   final CreatorController controller;
   final FacetLook look;
 
@@ -33,6 +39,10 @@ class TabCtx {
 
   /// Asks the preview to look at the back (back prints).
   final ValueChanged<bool>? onBackView;
+
+  /// Told when a saved character is loaded from the Start page (by its
+  /// name), so saving it again replaces it without asking.
+  final ValueChanged<String>? onLoaded;
 
   CharacterDesign get d => controller.design;
   void set(CharacterDesign next, {String? group}) =>
@@ -134,12 +144,16 @@ class OptionGrid extends StatelessWidget {
     required this.framing,
     this.tile = 96,
     this.group,
+    this.onPicked,
   });
   final TabCtx ctx;
   final List<Opt> options;
   final Framing framing;
   final double tile;
   final String? group;
+
+  /// Told after an option is chosen.
+  final ValueChanged<Opt>? onPicked;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -158,7 +172,10 @@ class OptionGrid extends StatelessWidget {
               selected: o.selected,
               label: o.label,
               tooltip: o.tip ?? o.label,
-              onTap: () => ctx.set(o.result, group: group),
+              onTap: () {
+                ctx.set(o.result, group: group);
+                onPicked?.call(o);
+              },
               onPreview: (on) => on
                   ? ctx.controller.startPreview(o.result)
                   : ctx.controller.endPreview(o.result),
@@ -318,6 +335,7 @@ Widget _origins(TabCtx ctx) {
         ctx: ctx,
         framing: Framing.full,
         tile: 104,
+        onPicked: (o) => ctx.onLoaded?.call(o.result.name),
         options: [
           for (final c in mine)
             Opt(c.name, c, d.toJson().toString() == c.toJson().toString()),

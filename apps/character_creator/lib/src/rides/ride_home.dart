@@ -758,6 +758,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       s.thumbs!,
       library: s.library,
       onShot: (shot) => setState(() => cam.go(shot)),
+      onLoaded: (name) => s.savedAs = name,
     );
     final area = category.area;
     return BevelPanel(

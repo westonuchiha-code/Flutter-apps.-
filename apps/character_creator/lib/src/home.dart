@@ -199,7 +199,13 @@ class CreatorHomeState extends State<CreatorHome>
     if (_panelScroll.hasClients) _panelScroll.jumpTo(0);
   }
 
+  /// Whether the page has a shuffle of its own (not the Moves pages:
+  /// a move is not part of the character).
+  @override
+  bool get canShuffle => category.id != 'moves';
+
   void _randomise([Shuffle? what]) {
+    if (what == null && !canShuffle) return;
     ctl.randomise(what ?? category.shuffle);
     sfx.play(Blip.random);
   }
@@ -411,8 +417,9 @@ class CreatorHomeState extends State<CreatorHome>
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
-    final model = await Studio.of(context).factory.build(d, look);
-    final glb = exportFacetGlb(model);
+    // (Built and exported off the UI thread, as a ride's is.)
+    final glb = await runInBackground(facetGlbJob, (d.toJson(), look.index));
+    if (!mounted) return;
     final msg = await services.exporter.exportFile(
       '${_fileName(d.name)}.glb',
       glb,
@@ -824,7 +831,8 @@ class CreatorHomeState extends State<CreatorHome>
               'Make a ride',
               () => setSubject(SubjectKind.rides),
             ),
-            _iconButton(Icons.casino_outlined, 'Randomise', _randomise),
+            if (canShuffle)
+              _iconButton(Icons.casino_outlined, 'Randomise', _randomise),
             _iconButton(Icons.menu, 'Menu', _menu),
           ],
         ],
@@ -838,6 +846,7 @@ class CreatorHomeState extends State<CreatorHome>
       look,
       library: _library,
       onBackView: (_) => cam.go(Framing.back),
+      onLoaded: (name) => savedAs = name,
     );
     return BevelPanel(
       padding: EdgeInsets.all(compact ? 6 : 10),
@@ -853,7 +862,7 @@ class CreatorHomeState extends State<CreatorHome>
                   onPick: goSub,
                 ),
               ),
-              if (!compact)
+              if (!compact && canShuffle)
                 Tooltip(
                   message: 'Randomise ${category.label.toLowerCase()}',
                   child: TextButton.icon(

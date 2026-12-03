@@ -16,7 +16,14 @@ import 'ride_render.dart';
 /// What a ride page needs: the ride, how to change it, the look its
 /// pictures are drawn in and what draws them.
 class RideCtx {
-  RideCtx(this.controller, this.look, this.thumbs, {this.library, this.onShot});
+  RideCtx(
+    this.controller,
+    this.look,
+    this.thumbs, {
+    this.library,
+    this.onShot,
+    this.onLoaded,
+  });
   final RideController controller;
   final FacetLook look;
   final RideThumbs thumbs;
@@ -26,6 +33,10 @@ class RideCtx {
 
   /// Asks the preview for another shot (a sticker moved to the top).
   final ValueChanged<String>? onShot;
+
+  /// Told when a saved ride is loaded from the Start page (by its name),
+  /// so saving it again replaces it without asking.
+  final ValueChanged<String>? onLoaded;
 
   ItemDesign get d => controller.design;
   RideType get type => controller.type;
@@ -416,6 +427,7 @@ Widget _presets(RideCtx ctx) {
         ctx: ctx,
         shot: 'full',
         tile: 104,
+        onPicked: (o) => ctx.onLoaded?.call(o.result.name),
         options: [
           for (final r in mine)
             if (r.type == d.type) opt(r),

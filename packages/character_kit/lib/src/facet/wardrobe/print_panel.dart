@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:pixel_kit/pixel_kit.dart' as pk;
 
 import '../body.dart';
 import '../layer.dart';
@@ -320,9 +321,19 @@ bool paintAllOver(
 /// back, the wearer's name over a big number ([jerseyBack]).
 const wordPrint = 'word:', jerseyBack = 'name_number';
 
-/// The chest print [s] wears, if any: a drawn one, or a team word.
+/// The print id of a painting of the owner's own (kept in the design's
+/// `art`, under [ownChestArt] or [ownBackArt]).
+const ownPrint = 'own', ownChestArt = 'chest', ownBackArt = 'back';
+
+/// The size (PS1 texels) of the chest and back prints' pictures: what
+/// a painting of one's own is painted at.
+const chestPrintSize = (32, 32), backPrintSize = (40, 24);
+
+/// The chest print [s] wears, if any: a drawn one, a team word, or a
+/// painting of its own (none if it has no painting).
 PrintArt? frontArtOf(FacetSpec s) {
   final id = s.print;
+  if (id == ownPrint) return _ownArt(s.art[ownChestArt], 'front');
   if (id == null || !id.startsWith(wordPrint)) return _panelArt(id);
   final (fill, edge) = _teamInks(s);
   return _made('$id $fill $edge', () => _wordArt(id, fill, edge));
@@ -332,6 +343,7 @@ PrintArt? frontArtOf(FacetSpec s) {
 /// number ([FacetSpec.backName], or its own name; [FacetSpec.number], or
 /// the number its chest print ends in).
 PrintArt? backArtOf(FacetSpec s) {
+  if (s.backPrint == ownPrint) return _ownArt(s.art[ownBackArt], 'back');
   if (s.backPrint != jerseyBack) return _panelArt(s.backPrint);
   final name = pixelText(s.backName ?? s.name);
   final number = pixelText(
@@ -353,6 +365,71 @@ PrintArt? backArtOf(FacetSpec s) {
       (((t >> 16) & 255) * 0.3 + ((t >> 8) & 255) * 0.59 + (t & 255) * 0.11) /
       255;
   return lum > 0.6 ? (c.accent, c.under) : (0xFFF8F6EE, c.accent);
+}
+
+final _ownFronts = Expando<PrintArt>('own chest print'),
+    _ownBacks = Expando<PrintArt>('own back print');
+
+/// The most colours a painting keeps as a print (more are merged).
+const ownPrintColors = 48;
+
+/// [art] as a print of [kind] at the print's own size (stretched to it,
+/// as it was painted at it): its own colours, the commonest kept if it
+/// has more than [ownPrintColors]; half-clear paint is clear. Null for
+/// no painting, or a blank one. The clean page has the same texels,
+/// each [PrintArt.cleanScale] times as big: a painting is pixel art.
+PrintArt? _ownArt(pk.PaintedArt? art, String kind) {
+  if (art == null) return null;
+  final cache = kind == 'back' ? _ownBacks : _ownFronts;
+  final cached = cache[art];
+  if (cached != null) return cached;
+  final (w, h) = kind == 'back' ? backPrintSize : chestPrintSize;
+  final px = art.resized(w, h, stretch: true).pixels;
+  final seen = <int>{};
+  for (final c in px) {
+    if (pk.alphaOf(c) >= 128) seen.add(c | 0xFF000000);
+  }
+  if (seen.isEmpty) return null;
+  final palette = seen.length <= ownPrintColors
+      ? seen.toList()
+      : pk.medianCut(px, ownPrintColors);
+  final index = <int, int>{};
+  int nearest(int c) => index[c] ??= () {
+    var best = 0, bestD = 1 << 62;
+    for (var i = 0; i < palette.length; i++) {
+      final d = pk.colorDistance(c, palette[i]);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
+  }();
+  const k = PrintArt.cleanScale;
+  final lo = Uint8List(w * h);
+  for (var i = 0; i < lo.length; i++) {
+    final c = px[i];
+    lo[i] = pk.alphaOf(c) < 128 ? 255 : nearest(c | 0xFF000000);
+  }
+  final hi = Uint8List(w * h * k * k);
+  for (var y = 0; y < h * k; y++) {
+    for (var x = 0; x < w * k; x++) {
+      hi[y * w * k + x] = lo[(y ~/ k) * w + x ~/ k];
+    }
+  }
+  final out = PrintArt._(
+    ownPrint,
+    'Your own',
+    kind,
+    w,
+    h,
+    palette,
+    'i' * palette.length,
+    lo,
+    hi,
+  );
+  cache[art] = out;
+  return out;
 }
 
 final _madeArts = <String, PrintArt>{};
@@ -475,7 +552,7 @@ PrintArt _backArt(String name, String number, int fill, int edge) {
 /// a drawn back print that is the same either way round
 /// ([PrintArt.mirrored]).
 PrintArt? jacketBackArtOf(FacetSpec s) {
-  final a = _panelArt(s.backPrint);
+  final a = s.backPrint == ownPrint ? backArtOf(s) : _panelArt(s.backPrint);
   return a != null && a.kind == 'back' && a.mirrored ? a : null;
 }
 
