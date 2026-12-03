@@ -36,7 +36,7 @@ Everything here should work with the controller alone.
 - [ ] After a crash: the character is recovered and the QR report shows
 
 ## Rides
-- [ ] Skateboard, scooter and bike pages work like the character pages
+- [ ] Skateboard pages work like the character pages (scooters and bikes come later)
 - [ ] Colours, decals and add-ons change only what they say
 
 ## Graphics
