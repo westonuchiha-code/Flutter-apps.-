@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../animals.dart';
 import '../cast.dart';
+import '../creator.dart';
 import '../export.dart';
 import '../figure.dart';
 import '../look.dart';
@@ -103,6 +104,9 @@ class _HomePageState extends State<HomePage> {
   /// What each figure was built from (rebuilt only when that changes).
   final _built = <String, String>{};
   final _modelBytes = <String, Uint8List>{};
+
+  /// Builds Character Creator people and rides off the UI thread.
+  final _creator = CreatorFactory();
   final _orbit = OrbitRig(
     target: Vector3(0, 1, 0),
     distance: 8,
@@ -195,7 +199,13 @@ class _HomePageState extends State<HomePage> {
     _placeKeys.removeWhere((i, _) => i >= count);
     final oldRoots = {for (final f in _actors.values) f.root};
     final ids = {for (final a in _movie.actors) a.id};
-    _actors.removeWhere((id, _) => !ids.contains(id));
+    // (Creator people's pictures are let go once they're off the stage.)
+    final gone = <FacetFigure>[];
+    _actors.removeWhere((id, f) {
+      if (ids.contains(id)) return false;
+      if (f is FacetFigure) gone.add(f);
+      return true;
+    });
     for (final a in _movie.actors) {
       final key = jsonEncode([
         a.kind.name,
@@ -209,10 +219,17 @@ class _HomePageState extends State<HomePage> {
         a.size,
         a.turn,
         a.ownWalk,
+        a.facet,
+        a.ride,
+        a.board,
+        a.boardHeld,
+        if (a.facet != null || a.ride != null || a.board != null) _clean,
       ]);
       if (_built[a.id] != key || _actors[a.id] == null) {
+        final old = _actors[a.id];
         _actors[a.id] = await _figureFor(a);
         _built[a.id] = key;
+        if (old is FacetFigure) gone.add(old);
       }
       _actors[a.id]!.hold(a.holds);
     }
@@ -223,6 +240,9 @@ class _HomePageState extends State<HomePage> {
     for (final a in _movie.actors) {
       _places[a.place.clamp(0, count - 1)]?.scene.root.add(_actors[a.id]!.root);
     }
+    for (final f in gone) {
+      f.dispose();
+    }
     if (!mounted) {
       return;
     }
@@ -231,6 +251,25 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<Figure> _figureFor(Actor a) async {
+    if (a.facet != null || a.ride != null) {
+      try {
+        final f = await creatorFigure(a, _creator, clean: _clean);
+        if (f != null) return f;
+      } catch (e) {
+        if (mounted) _snack('Could not build "${a.name}": $e');
+      }
+      // (A stand-in so the movie still opens.)
+      return builtFigure(Actor(kind: Kind.man, name: a.name, holds: a.holds));
+    }
+    if (a.board != null && a.model == null) {
+      final f = builtFigure(a);
+      try {
+        await fitBoard(f, a, _creator, clean: _clean);
+      } catch (e) {
+        if (mounted) _snack('Could not build the board: $e');
+      }
+      return f;
+    }
     final ref = a.model;
     if (ref != null) {
       try {
@@ -616,6 +655,12 @@ class _HomePageState extends State<HomePage> {
     File? file;
     String? error;
     try {
+      // Every face Creator people show, painted first: each frame then
+      // has its own.
+      for (final a in _movie.actors) {
+        final f = _actors[a.id];
+        if (f is FacetFigure) await f.prepare(facesOf(a));
+      }
       final dir = await getTemporaryDirectory();
       final m = _movie.music;
       Int16List? music;
@@ -854,13 +899,26 @@ class _HomePageState extends State<HomePage> {
           });
           return Column(
             children: [
-              const TabBar(
-                tabs: [
-                  Tab(text: 'Cast'),
-                  Tab(text: 'Actions'),
-                  Tab(text: 'Camera'),
-                  Tab(text: 'Pose'),
-                ],
+              LayoutBuilder(
+                // (A narrow panel, as on the Retroid, packs the tabs.)
+                builder: (context, box) {
+                  final narrow = box.maxWidth < 320;
+                  return TabBar(
+                    labelPadding: narrow
+                        ? const EdgeInsets.symmetric(horizontal: 2)
+                        : null,
+                    labelStyle: narrow ? const TextStyle(fontSize: 12) : null,
+                    unselectedLabelStyle: narrow
+                        ? const TextStyle(fontSize: 12)
+                        : null,
+                    tabs: const [
+                      Tab(text: 'Cast'),
+                      Tab(text: 'Actions'),
+                      Tab(text: 'Camera'),
+                      Tab(text: 'Pose'),
+                    ],
+                  );
+                },
               ),
               Expanded(
                 child: TabBarView(
@@ -911,6 +969,9 @@ class _HomePageState extends State<HomePage> {
                   await _open();
                 case 'clean':
                   setState(() => _clean = !_clean);
+                  // (Creator people and rides have a clean look of their
+                  // own.)
+                  await _rebuild();
                 case 'auto':
                   await _autoVideo();
                 case 'new':
@@ -945,7 +1006,12 @@ class _HomePageState extends State<HomePage> {
         child: LayoutBuilder(
           builder: (context, box) {
             final surface = Theme.of(context).colorScheme.surface;
-            if (box.maxWidth >= 900) {
+            // (Wider than tall, like the Retroid's 450×390 dp, the panel
+            // goes beside the picture too: below it, it was a sliver.)
+            if (box.maxWidth >= 900 || box.maxWidth > box.maxHeight * 1.05) {
+              final side = box.maxWidth >= 900
+                  ? 400.0
+                  : (box.maxWidth * 0.5).clamp(220.0, 400.0);
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -958,7 +1024,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                   SizedBox(
-                    width: 400,
+                    width: side,
                     child: Material(color: surface, child: panel),
                   ),
                 ],
@@ -1018,6 +1084,10 @@ class _HomePageState extends State<HomePage> {
             selected: act.id == _selected,
             leading: act.model != null
                 ? const Icon(Icons.view_in_ar_outlined)
+                : act.facet != null
+                ? const Icon(Icons.face_retouching_natural)
+                : act.ride != null
+                ? const Icon(Icons.skateboarding)
                 : CircleAvatar(
                     radius: 12,
                     backgroundColor: Color(act.look.top),
@@ -1102,7 +1172,12 @@ class _HomePageState extends State<HomePage> {
               ],
             ),
           if (a.model != null) ..._modelControls(a),
-          if (a.model == null && a.animal == null && a.prop == null) ...[
+          if (a.facet != null) ..._moodControls(a),
+          if (a.isPerson) ..._boardControls(a),
+          if (a.model == null &&
+              a.animal == null &&
+              a.prop == null &&
+              a.ride == null) ...[
             Row(
               children: [
                 const SizedBox(width: 70, child: Text('Holds')),
@@ -1126,9 +1201,9 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-            ..._personControls(a),
+            if (a.facet == null) ..._personControls(a),
           ],
-          if (a.animal != null || a.prop != null)
+          if (a.animal != null || a.prop != null || a.ride != null)
             Row(
               children: [
                 const SizedBox(width: 70, child: Text('Size')),
@@ -1150,7 +1225,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-          if (a.model == null)
+          if (a.model == null && a.facet == null && a.ride == null)
             for (final (label, get, set) in [
               (
                 a.prop != null
@@ -1307,6 +1382,20 @@ class _HomePageState extends State<HomePage> {
                     },
                     icon: const Icon(Icons.bookmarks_outlined, size: 18),
                     label: const Text('From a saved template…'),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: TextButton.icon(
+                    key: const Key('addCreator'),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _addFromCreator();
+                    },
+                    icon: const Icon(Icons.face_retouching_natural, size: 18),
+                    label: const Text(
+                      'From the Locker: a Character Creator person or ride…',
+                    ),
                   ),
                 ),
                 section('Animals', [
@@ -1546,6 +1635,146 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// A Character Creator preset from the Locker: its kind and design.
+  Future<(CreatorKind, Map<String, Object?>)?> _pickCreator({
+    CreatorKind? only,
+  }) async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) return null;
+    if (!mounted) return null;
+    final info = await pickFromLocker(
+      context,
+      locker,
+      types: const [AssetType.preset],
+    );
+    if (info == null) return null;
+    final bytes = await locker.read(info);
+    final got = bytes == null ? null : readCreatorPreset(bytes);
+    if (got == null || (only != null && got.$1 != only)) {
+      _snack(
+        only == CreatorKind.ride
+            ? 'That preset is not a Character Creator ride'
+            : 'That preset is not from the Character Creator',
+      );
+      return null;
+    }
+    return got;
+  }
+
+  /// Adds a person or a ride made in the Character Creator.
+  Future<void> _addFromCreator() async {
+    final got = await _pickCreator();
+    if (got == null) return;
+    final (x, z) = _nextSpot;
+    final a = creatorActor(got.$1, got.$2, x: x, z: z);
+    if (got.$1 == CreatorKind.character) {
+      a.actions.add(Action(ActionType.move, move: 'wave', seconds: 2.4));
+    }
+    await _addActor(a);
+  }
+
+  /// A Creator person's mood (the face when an action doesn't set one).
+  List<Widget> _moodControls(Actor a) => [
+    Row(
+      children: [
+        const SizedBox(width: 70, child: Text('Mood')),
+        Expanded(child: _moodMenu(a.mood, (m) => setState(() => a.mood = m))),
+      ],
+    ),
+    if (a.mood != null)
+      Row(
+        children: [
+          const SizedBox(width: 70, child: Text('Strength')),
+          Expanded(
+            child: Slider(
+              value: a.moodAmount.clamp(0.1, 1),
+              min: 0.1,
+              divisions: 9,
+              label: '${(a.moodAmount * 100).round()} %',
+              onChanged: (v) => setState(() => a.moodAmount = v),
+            ),
+          ),
+        ],
+      ),
+  ];
+
+  /// A dropdown of character_kit's moods ([none]: the label for no mood).
+  Widget _moodMenu(
+    String? value,
+    void Function(String?) onSet, {
+    String none = 'Neutral',
+  }) => DropdownButton<String?>(
+    isExpanded: true,
+    value: moodNamed(value)?.name,
+    items: [
+      DropdownMenuItem(value: null, child: Text(none)),
+      for (final m in moodNames)
+        DropdownMenuItem(value: m, child: Text(moodLabel(m))),
+    ],
+    onChanged: onSet,
+  );
+
+  /// A board from the Character Creator: stand on it or carry it.
+  List<Widget> _boardControls(Actor a) {
+    Future<void> set(VoidCallback change) async {
+      setState(change);
+      await _rebuild();
+    }
+
+    return [
+      Row(
+        children: [
+          const SizedBox(width: 70, child: Text('Board')),
+          Expanded(
+            child: Text(
+              a.board == null ? 'None' : '${a.board!['name'] ?? 'Ride'}',
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final got = await _pickCreator(only: CreatorKind.ride);
+              if (got == null) return;
+              await set(() {
+                // (The rider stands sideways: the board keeps their facing.)
+                if (a.board == null && !a.boardHeld) a.facing += 90;
+                a.board = got.$2;
+              });
+            },
+            child: Text(a.board == null ? 'From the Locker…' : 'Change'),
+          ),
+          if (a.board != null)
+            IconButton(
+              tooltip: 'No board',
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () => set(() {
+                if (!a.boardHeld) a.facing -= 90;
+                a.board = null;
+                a.boardHeld = false;
+              }),
+            ),
+        ],
+      ),
+      if (a.board != null)
+        Padding(
+          padding: const EdgeInsets.only(left: 70, bottom: 4),
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Stand on it')),
+              ButtonSegment(value: true, label: Text('Carry it')),
+            ],
+            selected: {a.boardHeld},
+            onSelectionChanged: (v) => set(() {
+              final held = v.first;
+              if (held != a.boardHeld) a.facing += held ? -90 : 90;
+              a.boardHeld = held;
+            }),
+          ),
+        ),
+    ];
+  }
+
   /// How long a move action lasts when added.
   double _lengthOf(Actor a, String id) {
     final fig = _actors[a.id];
@@ -1692,6 +1921,17 @@ class _HomePageState extends State<HomePage> {
             title: Text(
               a.actions[i].describe(_moveLabel(a, a.actions[i].move)),
             ),
+            subtitle:
+                a.facet == null ||
+                    (a.actions[i].mood == null && !a.actions[i].talking)
+                ? null
+                : Text(
+                    [
+                      if (a.actions[i].mood != null)
+                        moodLabel(a.actions[i].mood),
+                      if (a.actions[i].talking) 'talking',
+                    ].join(' · '),
+                  ),
             onTap: () => _editAction(a, a.actions[i]),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1777,8 +2017,9 @@ class _HomePageState extends State<HomePage> {
     context: context,
     showDragHandle: true,
     builder: (context) => StatefulBuilder(
+      // (Scrolls on short screens: the Retroid is 390 dp tall.)
       builder: (context, set) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1817,6 +2058,39 @@ class _HomePageState extends State<HomePage> {
                 const Text(
                   'Tap "Walk to" / "Run to" again to add another route.',
                 ),
+              if (a.facet != null) ...[
+                Row(
+                  children: [
+                    const SizedBox(width: 70, child: Text('Face')),
+                    Expanded(
+                      child: _moodMenu(act.mood, (m) {
+                        set(() => act.mood = m);
+                        setState(() {});
+                      }, none: 'Their mood (${moodLabel(a.mood)})'),
+                    ),
+                  ],
+                ),
+                if (act.mood != null)
+                  Slider(
+                    value: act.moodAmount.clamp(0.1, 1),
+                    min: 0.1,
+                    divisions: 9,
+                    label: '${(act.moodAmount * 100).round()} %',
+                    onChanged: (v) {
+                      set(() => act.moodAmount = v);
+                      setState(() {});
+                    },
+                  ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Talking (lip sync)'),
+                  value: act.talking,
+                  onChanged: (v) {
+                    set(() => act.talk = v);
+                    setState(() {});
+                  },
+                ),
+              ],
               TextButton(
                 onPressed: () {
                   setState(

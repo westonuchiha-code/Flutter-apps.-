@@ -47,13 +47,15 @@ dependencies:
     path: ../../packages/video_encoder
   path_provider: ^2.1.6
   file_selector: ^1.1.0
+  # Characters and rides made in the Character Creator (from the Locker).
+  character_kit:
+    path: ../../packages/character_kit
+  ride_kit:
+    path: ../../packages/ride_kit
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  # New characters (approval sheet and move tests only for now).
-  character_kit:
-    path: ../../packages/character_kit
   integration_test:
     sdk: flutter
   # GIF writing for the clip tools.

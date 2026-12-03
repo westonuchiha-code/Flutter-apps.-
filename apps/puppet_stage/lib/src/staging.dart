@@ -1,5 +1,6 @@
 import 'animals.dart';
 import 'cast.dart';
+import 'creator.dart';
 import 'figure.dart';
 import 'movie.dart';
 import 'places.dart';
@@ -35,15 +36,25 @@ class Staging {
   final List<BuiltPlace> places;
   final Map<String, Figure> figures;
 
-  static Future<Staging> build(Movie m) async {
+  /// [clean]: Creator people and rides built in the clean look.
+  static Future<Staging> build(Movie m, {bool clean = false}) async {
+    final factory = CreatorFactory(inline: true);
     final places = [
       for (var i = 0; i < m.placeCount; i++) await buildPlace(m.placeAt(i)),
     ];
     final figures = <String, Figure>{};
     for (final a in m.actors) {
       if (a.model != null) continue;
-      final f = figures[a.id] = builtFigure(a);
+      final f = figures[a.id] =
+          await creatorFigure(a, factory, clean: clean) ?? builtFigure(a);
+      if (a.facet == null && a.ride == null && a.board != null) {
+        await fitBoard(f, a, factory, clean: clean);
+      }
       places[a.place.clamp(0, places.length - 1)].scene.root.add(f.root);
+    }
+    for (final a in m.actors) {
+      final f = figures[a.id];
+      if (f is FacetFigure) await f.prepare(facesOf(a));
     }
     return Staging._(m, places, figures);
   }
