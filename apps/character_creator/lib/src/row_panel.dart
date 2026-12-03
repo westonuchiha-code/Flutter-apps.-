@@ -207,8 +207,11 @@ class PanelNav extends ChangeNotifier {
       ColourRow() => r.isCustom ? 0 : r.colourCell(r.at),
       _ => 0,
     };
-    var at = remembered ?? chosen;
-    if (at < 0 || at >= n) at = chosen < 0 ? 0 : chosen;
+    // The cursor starts on what is chosen (a cell browsed and cancelled
+    // with B is not shown again); where nothing is, on the cell it was
+    // left on.
+    var at = chosen >= 0 && chosen < n ? chosen : (remembered ?? 0);
+    if (at < 0 || at >= n) at = 0;
     layers.add(GridLayer(key, at));
     _play(Blip.select);
     _previewCell(r, at);

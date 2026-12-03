@@ -199,9 +199,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('coming back to a page restores its cursor and its grid cell', (
-    tester,
-  ) async {
+  testWidgets('coming back to a page restores its cursor; a grid opens on '
+      'the chosen cell', (tester) async {
     await pumpCreator(tester, cat: _cat('face'), sub: _sub('face', 'Eyes'));
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     for (var i = 0; i < 4; i++) {
@@ -226,7 +225,7 @@ void main() {
     await tester.pump();
     expect(home.sub.label, 'Eyes');
     expect(cursorAt(home), eyes);
-    // A grid opens on the cell it was left on.
+    // A grid opens on the chosen cell, even after browsing and B.
     await goToRow(tester, home, 'Eye shape');
     home.handlePad(PadButton.south);
     await tester.pump();
@@ -244,7 +243,8 @@ void main() {
     expect(cursorAt(home).$2, 'Eye shape');
     home.handlePad(PadButton.south);
     await tester.pump();
-    expect((home.nav.layer! as GridLayer).at, left);
+    expect(left, isNot(start));
+    expect((home.nav.layer! as GridLayer).at, start);
     // B on the list harms nothing.
     home.handlePad(PadButton.east);
     final before = home.ctl.design.toJson().toString();
