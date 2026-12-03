@@ -274,6 +274,14 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
   pinstripes, seat, mirrors, windscreen, top box). Saved as their own Locker
   kind and ridden or held by the character, for future games (e.g. the skate
   game). The creator's editor is being built generic so items slot in.
+  Owner's detail (2026-12-03): start the ride models after the creator's first
+  version. Change everything that makes sense:
+  - Skateboard: board shape, deck (graphic/colour/wood), trucks, wheels, grip tape.
+  - Bike: whole-frame colour, wheel colour, spokes (style/colour/beads), handlebar
+    tassels, grip rubber, seat material, plus pegs, pads, basket, decals.
+  - Motor scooter: seat material, paint job (two-tone, stripes, decals), little
+    accessories (top box, rack, stickers, flags, charms), several tyre styles,
+    rear-view mirror shape and colour.
 
 ## On hold · needs AI (voices or a language model)
 
