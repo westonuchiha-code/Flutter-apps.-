@@ -62,18 +62,22 @@ Set<PadButton> sdlPadPressed({
   if (axis(sdlAxisRightTrigger) > sdlTriggerThreshold) {
     pressed.add(PadButton.r2);
   }
-  // SDL's Y axes grow downward; fromStick wants up positive.
-  final stick = fromStick(
-    axis(sdlAxisLeftX),
-    -axis(sdlAxisLeftY),
-    sdlStickThreshold,
-  );
-  if (stick != null) pressed.add(stick);
+  if (leftStickAsDpad) {
+    // SDL's Y axes grow downward; fromStick wants up positive.
+    final stick = fromStick(
+      axis(sdlAxisLeftX),
+      -axis(sdlAxisLeftY),
+      sdlStickThreshold,
+    );
+    if (stick != null) pressed.add(stick);
+  }
   return pressed;
 }
 
-/// An SDL gamepad's right stick and triggers (see [sdlPadPressed]).
+/// An SDL gamepad's sticks and triggers (see [sdlPadPressed]).
 PadAxes sdlPadAxes(int Function(int axis) axis) => PadAxes(
+  lx: PadAxes.stick(axis(sdlAxisLeftX), 32767),
+  ly: PadAxes.stick(-axis(sdlAxisLeftY), 32767),
   rx: PadAxes.stick(axis(sdlAxisRightX), 32767),
   ry: PadAxes.stick(-axis(sdlAxisRightY), 32767),
   lt: PadAxes.trigger(axis(sdlAxisLeftTrigger), 32767),

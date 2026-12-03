@@ -348,4 +348,40 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the left stick zooms and turns the camera and never moves '
+      'the cursor; the d-pad does', (tester) async {
+    await pumpCreator(tester, cat: _cat('body'), sub: _sub('body', 'Shape'));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    final where = cursorAt(home);
+    final design = home.ctl.design.toJson().toString();
+    addTearDown(() => AndroidPadAxes.value = PadAxes.zero);
+    // (Android's left stick, as MainActivity sends it: x, y down positive.)
+    AndroidPadAxes.value = AndroidPadAxes.read([0, 0, 0, 0, 0.0, -1.0]);
+    expect(AndroidPadAxes.value.ly, 1, reason: 'pushed up');
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(home.orbitCam.zoomRate, greaterThan(0), reason: 'up zooms in');
+    AndroidPadAxes.value = AndroidPadAxes.read([0, 0, 0, 0, 0.0, 1.0]);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(home.orbitCam.zoomRate, lessThan(0), reason: 'down zooms out');
+    AndroidPadAxes.value = AndroidPadAxes.read([0, 0, 0, 0, 1.0, 0.0]);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(home.orbitCam.spin, isNot(0), reason: 'left/right turns');
+    expect(home.orbitCam.zoomRate, 0);
+    // A little off centre is the dead zone.
+    AndroidPadAxes.value = AndroidPadAxes.read([0, 0, 0, 0, 0.1, -0.1]);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(home.orbitCam.zoomRate, 0);
+    expect(home.orbitCam.spin, 0);
+    AndroidPadAxes.value = PadAxes.zero;
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(cursorAt(home), where, reason: 'the stick never moves the cursor');
+    expect(home.ctl.design.toJson().toString(), design);
+    home.handlePad(PadButton.down);
+    await tester.pump();
+    expect(cursorAt(home), isNot(where), reason: 'the d-pad does');
+    expect(tester.takeException(), isNull);
+  });
 }

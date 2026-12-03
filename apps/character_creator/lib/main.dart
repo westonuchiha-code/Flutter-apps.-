@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:app_shell/app_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show leftStickAsDpad;
 import 'package:window_manager/window_manager.dart';
 
 import 'src/home.dart';
@@ -54,8 +55,12 @@ const appConfig = AppShellConfig(
   ],
 );
 
-void main() =>
-    runShellApp(appConfig, (_) => const CreatorApp(manageWindow: true));
+void main() {
+  // The d-pad moves through the menus; the sticks are the camera (the
+  // left one zooms and turns: see CreatorInput's _steer).
+  leftStickAsDpad = false;
+  runShellApp(appConfig, (_) => const CreatorApp(manageWindow: true));
+}
 
 /// The creator with its services: models built in the background, the
 /// option pictures, the menu sounds.
