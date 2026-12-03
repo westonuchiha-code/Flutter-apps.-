@@ -8,9 +8,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'controller.dart';
+import 'mood_preview.dart';
 import 'moves/moves.dart';
 import 'moves/rig.dart';
 import 'pad_core.dart';
+import 'moves_picker.dart' show PortraitPose;
 import 'render.dart';
 import 'theme.dart';
 
@@ -379,11 +381,32 @@ class CharacterStageState extends State<CharacterStage>
     final c = _char;
     if (c != null) {
       _anim?.update(dt);
+      // (A move that ends is played again after a breath: every move
+      // loops here.)
+      final m = moveById(widget.move);
+      if (m != null && !m.loop && (_anim?.time ?? 0) > m.duration + 0.9) {
+        _play(fade: 0.25);
+      }
       c.animate(_time);
       final ctl = widget.controller;
       if (ctl.mood == null && ctl.expression == null) {
-        final f = c.faceAt(_time);
+        final f = c.faceAt(_time, talking: moodPreview.talking);
         if (f != c.face) c.setFace(f);
+      } else if (ctl.mood != null &&
+          (moodPreview.talking || moodPreview.blinking)) {
+        // (The Mood page's quick look at talking and blinking.)
+        c.showFace(
+          moodFaceAt(
+            ctl.mood!,
+            ctl.moodStrength,
+            _time,
+            talking: moodPreview.talking,
+            blinking: moodPreview.blinking,
+          ),
+        );
+      } else if (ctl.mood != null) {
+        final still = FaceState.mood(ctl.mood!, ctl.moodStrength);
+        if (c.faceState.key != still.key) c.showFace(still);
       }
     }
     for (final (i, r) in _rings.indexed) {
@@ -403,9 +426,22 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   /// The current frame as a PNG-ready picture ([size] in pixels).
-  Future<ui.Image> snapshot(ui.Size size) async {
+  ///
+  /// With a [pose] the character is put in it for the picture (and goes
+  /// back to its move after).
+  Future<ui.Image> snapshot(ui.Size size, {PortraitPose? pose}) async {
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
+    final anim = _anim, rig = _rig, c = _char;
+    final posed = pose == null ? null : moveById(pose.move);
+    final was = anim?.time ?? 0;
+    if (posed != null && anim != null && rig != null && c != null) {
+      anim.clips[posed.id] = buildClip(posed, rig);
+      anim
+        ..play(posed.id, fade: 0, from: pose!.at)
+        ..update(0);
+      c.animate(_time);
+    }
     StageBackdrop.paintBackdrop(canvas, size, widget.light, _time);
     _renderer.paint(
       canvas,
@@ -415,6 +451,11 @@ class CharacterStageState extends State<CharacterStage>
       widget.look.render.copyWith(fog: false),
     );
     _renderer.clearCache();
+    if (posed != null && anim != null) {
+      _play(from: was);
+      anim.update(0);
+      c?.animate(_time);
+    }
     return rec.endRecording().toImage(size.width.round(), size.height.round());
   }
 

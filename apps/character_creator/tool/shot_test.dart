@@ -75,6 +75,21 @@ const _steps = <String, List<String>>{
   'phone_brows_pierce': ['txt:Brow barbell'],
   'phone_mouth_colour': ['tap:face-mouth-colour'],
   'land_eyes_place': ['tap:face-eyes-position'],
+  'desk_mood_talk': [
+    'tap:mood-sharkRage',
+    'tap:mood-talk',
+    'tap:mood-blink',
+    'key:down',
+  ],
+  'retroid_mood': ['tap:mood-smugGlow'],
+  'desk_moves': ['tap:move-wop', 'key:down', 'key:down'],
+  'desk_pose': ['tap:pose-kick'],
+  'retroid_moves': ['tap:move-cheer'],
+  'retroid_pose': ['tap:pose-bboy'],
+  'phone_moves': ['tap:move-runningMan'],
+  'phone_pose': ['tap:pose-cheer'],
+  'phone_mood': ['tap:mood-bawling'],
+  'land_mood': ['tap:mood-cheer'],
 };
 
 void main() {
@@ -157,6 +172,19 @@ void main() {
     ('phone_brows_pierce', phone, 2, 2),
     ('phone_mouth_colour', phone, 2, 4),
     ('land_eyes_place', land, 2, 1),
+    // The Mood page (the last of the face's pages).
+    ('desk_mood', desk, 2, 8),
+    ('desk_mood_talk', desk, 2, 8),
+    ('retroid_mood', retroid, 2, 8),
+    ('phone_mood', phone, 2, 8),
+    ('land_mood', land, 2, 8),
+    // Moves and poses (the last category).
+    ('desk_moves', desk, 7, 0),
+    ('desk_pose', desk, 7, 1),
+    ('retroid_moves', retroid, 7, 0),
+    ('retroid_pose', retroid, 7, 1),
+    ('phone_moves', phone, 7, 0),
+    ('phone_pose', phone, 7, 1),
     for (final (size, screen) in [
       ('desk', desk),
       ('retroid', retroid),

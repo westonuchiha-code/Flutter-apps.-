@@ -114,7 +114,10 @@ class _BigButtonState extends State<_BigButton> {
         onFocusChange: (f) => setState(() => _focused = f),
         focusColor: Colors.transparent,
         child: Container(
-          constraints: const BoxConstraints(minHeight: _minTap),
+          constraints: const BoxConstraints(
+            minHeight: _minTap,
+            minWidth: _minTap,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: sel ? Cc.orange : Cc.night,

@@ -12,6 +12,7 @@ import 'catalog.dart';
 import 'controller.dart';
 import 'library.dart';
 import 'pad_core.dart';
+import 'moves_picker.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
@@ -303,7 +304,10 @@ class CreatorHomeState extends State<CreatorHome>
   Future<Uint8List?> _png(int size) async {
     final st = _stageKey.currentState;
     if (st == null) return null;
-    final img = await st.snapshot(ui.Size(size + 0.0, size + 0.0));
+    final img = await st.snapshot(
+      ui.Size(size + 0.0, size + 0.0),
+      pose: stagePlay.portrait,
+    );
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     return bytes?.buffer.asUint8List();
   }
@@ -506,12 +510,16 @@ class CreatorHomeState extends State<CreatorHome>
     );
   }
 
-  Widget _stage() => CharacterStage(
-    key: _stageKey,
-    controller: ctl,
-    cam: cam,
-    look: look,
-    light: light,
+  Widget _stage() => ListenableBuilder(
+    listenable: stagePlay,
+    builder: (context, _) => CharacterStage(
+      key: _stageKey,
+      controller: ctl,
+      cam: cam,
+      look: look,
+      light: light,
+      move: stagePlay.move,
+    ),
   );
 
   Widget _wide(Size s) {
@@ -836,6 +844,13 @@ class CreatorHomeState extends State<CreatorHome>
                       on: cam.shot == f,
                       onTap: () => setState(() => cam.go(f)),
                     ),
+                _StageButton(
+                  icon: Icons.directions_run,
+                  tip: 'Moves and poses',
+                  on: category.id == 'moves',
+                  onTap: () =>
+                      goCategory(categories.indexWhere((c) => c.id == 'moves')),
+                ),
                 _StageButton(
                   icon: Icons.center_focus_strong,
                   tip: 'Reset view (Home)',
