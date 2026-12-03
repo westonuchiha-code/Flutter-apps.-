@@ -17,6 +17,9 @@ export 'src/facet/emotion.dart';
 export 'src/facet/face.dart' show faceStateOf;
 export 'src/facet/face_parts.dart'
     show
+        SkinTone,
+        skinTones,
+        unnaturalSkinColors,
         FaceFeature,
         blushStyle,
         blushStyles,

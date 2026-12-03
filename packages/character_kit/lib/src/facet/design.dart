@@ -695,6 +695,8 @@ class CharacterDesign {
     // A shade leans toward a cool dark; a light toward white.
     int shade(String ch, String base, [double k = 0.3]) =>
         colors[ch] ?? mixColor(shadeColor(c(base), 0.78), 0xFF40285A, k * 0.5);
+    // (Skin that is not of the natural range blushes its own way.)
+    final odd = unnaturalSkinColors(c(ColorChannel.skin));
     return FacetPalette(
       skin: c(ColorChannel.skin),
       skinShade: shade(ColorChannel.skinShade, ColorChannel.skin, 0.2),
@@ -714,7 +716,8 @@ class CharacterDesign {
       shoe: c(ColorChannel.shoe),
       shoeShade: shade(ColorChannel.shoeShade, ColorChannel.shoe),
       sole: c(ColorChannel.sole),
-      blush: colors[ColorChannel.blush] ?? d.blush,
+      blush: colors[ColorChannel.blush] ?? odd?.$1 ?? d.blush,
+      lip: odd?.$2,
       line: colors[ColorChannel.line] ?? d.line,
       sock: colors[ColorChannel.sock] ?? d.sock,
       sockShade: colors[ColorChannel.sockShade] ?? d.sockShade,
@@ -735,6 +738,7 @@ class CharacterDesign {
           ? shade(ColorChannel.hatAccentShade, ColorChannel.hatAccent)
           : null,
       hatTrimColor: colors[ColorChannel.hatTrim],
+      hairRoots: colors[ColorChannel.hairRoots],
       trim: colors[ColorChannel.trim] ?? d.trim,
       trimShade: colors.containsKey(ColorChannel.trim)
           ? shade(ColorChannel.trimShade, ColorChannel.trim)
@@ -911,7 +915,20 @@ class CharacterDesign {
 
     int bright() => hsv(r.nextDouble() * 360, 0.6 + r.nextDouble() * 0.3, 0.9);
     int deep() => hsv(r.nextDouble() * 360, 0.3 + r.nextDouble() * 0.3, 0.42);
-    const skins = [0xFFF6CDA8, 0xFFEEBE98, 0xFFD49A6C, 0xFFB67850, 0xFF8A5438];
+    final skins = [
+      for (final t in skinTones)
+        if (t.human) t.color,
+    ];
+    // (A zombie, an alien, a monster: about one in fifteen, by dice of
+    // their own.)
+    final sr = math.Random(seed * 104729 + 7);
+    final odd = sr.nextInt(15) == 0
+        ? [
+            for (final t in skinTones)
+              if (!t.human) t.color,
+          ][sr.nextInt(8)]
+        : null;
+    final skin = pick(skins);
     const pale = [0xFFF6EEDC, 0xFFF0EEE6, 0xFFF4F2EC, 0xFFE8ECF4];
     // (The face's small parts have dice of their own: what a seed gave
     // before there were any stays as it was.)
@@ -973,7 +990,7 @@ class CharacterDesign {
       shoes: part(PartSlot.shoes),
       socks: part(PartSlot.socks),
       colors: {
-        ColorChannel.skin: pick(skins),
+        ColorChannel.skin: odd ?? skin,
         ColorChannel.hair: r.nextBool() ? bright() : deep(),
         ColorChannel.eye: bright(),
         ColorChannel.top: r.nextBool() ? pick(pale) : bright(),

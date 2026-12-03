@@ -142,6 +142,8 @@ class FacetPalette {
     this.hatAccentColor,
     this.hatAccentShadeColor,
     this.hatTrimColor,
+    this.hairRoots,
+    this.lip,
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
   final int top, topShade, accent, accentShade, under;
@@ -157,6 +159,15 @@ class FacetPalette {
   /// A hat's own second and third colours (its ribbon, badge, peak; a
   /// third panel), if they are set apart from the clothes'.
   final int? hatAccentColor, hatAccentShadeColor, hatTrimColor;
+
+  /// The hair's natural colour, where it differs from [hair] (a dyed
+  /// top over clipped sides): what a fade and stubble are painted in.
+  final int? hairRoots;
+
+  /// What lips are made up in when the face gives no colour of its own,
+  /// for skin no rose suits (teal, grey, gold); null: a rose from
+  /// [blush].
+  final int? lip;
 
   /// A hat's second colour: its own, or the clothes' accent.
   int get hatAccent => hatAccentColor ?? accent;

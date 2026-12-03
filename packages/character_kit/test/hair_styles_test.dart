@@ -25,6 +25,15 @@ void main() {
     'locsShort',
     'locsGoddess',
     'locsHighTop',
+    'waves360',
+    'flatTop',
+    'spongeHighTop',
+    'twa',
+    'cornrows',
+    'cornrowsZigzag',
+    'boxBraids',
+    'twistsFade',
+    'twistsSpiky',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 
@@ -202,7 +211,14 @@ void main() {
     });
 
     test('clipped sides: a fade on the side picture, stubble not hair', () {
-      for (final id in ['buzzCut', 'locsHighTop']) {
+      for (final id in [
+        'buzzCut',
+        'locsHighTop',
+        'waves360',
+        'flatTop',
+        'spongeHighTop',
+        'twistsFade',
+      ]) {
         final part = FacetParts.hair(id)!;
         expect(part.sideCut, 'fade', reason: id);
         expect(part.sidePaint, isTrue, reason: id);
@@ -221,6 +237,216 @@ void main() {
         expect(side(id), isNot(side('slickedBack')), reason: id);
         expect(side(id), side('buzzCut'), reason: id);
       }
+    });
+
+    test('long locs have loose ones that hang, lag and settle', () async {
+      for (final id in ['locsLong', 'locsGoddess', 'boxBraids']) {
+        final spec = on(junoDesign, id).toSpec();
+        final model = FacetModel.build(spec);
+        expect(model.movers.length, greaterThanOrEqualTo(3), reason: id);
+        expect(model.triangleCount, lessThanOrEqualTo(FacetBudget.full));
+        // (What hangs loose is hair too: it comes out of the hair's share.)
+        expect(
+          model.parts['hair']!.mesh.triangleCount +
+              [for (final (_, mesh) in model.movers) mesh.mesh.triangleCount]
+                  .reduce((a, b) => a + b),
+          lessThanOrEqualTo(FacetBudget.perSlot[PartSlot.hair]!),
+          reason: id,
+        );
+        for (final (m, mesh) in model.movers) {
+          expect(m.kind, MoverKind.hang);
+          expect(m.joint, FJ.head);
+          // (Hanging down, behind the head.)
+          expect(m.axis.y, lessThan(-0.8));
+          expect(m.pivot.z, lessThan(0));
+          expect(mesh.mesh.triangleCount, greaterThan(8));
+        }
+        final c = await buildFacet(spec);
+        Node? loc0;
+        c.root.visit(Matrix4.identity(), (n, w) {
+          if (n.name == 'move:loc0') loc0 = n;
+        });
+        final loc = loc0!;
+        final axis = model.movers.first.$1.axis;
+        c.animate(0);
+        final rest = loc.rotation.clone();
+        // The head tips: the loc is left behind, then comes to hang as
+        // the body stands, not as the head lies.
+        final tip = Quaternion.axisAngle(Vector3(1, 0, 0), 0.5);
+        c.joints['head']!.rotation = tip;
+        var swung = 0.0;
+        for (var t = 1 / 60; t < 6; t += 1 / 60) {
+          c.animate(t);
+          swung = [
+            swung,
+            (loc.rotation.w - rest.w).abs(),
+          ].reduce((a, b) => a > b ? a : b);
+        }
+        expect(swung, greaterThan(0.005), reason: id);
+        // (Settled: turned back against most of the head's tip.)
+        final hangs = (tip * loc.rotation).rotated(axis.clone());
+        expect(hangs.dot(axis), greaterThan(0.98), reason: id);
+        expect(tip.rotated(axis.clone()).dot(axis), lessThan(0.95));
+        c.dispose();
+      }
+      expect(
+        FacetModel.build(on(junoDesign, 'locsShort').toSpec()).movers,
+        isEmpty,
+      );
+    });
+
+    test('braids: rows on the scalp, a weave picture of their own', () {
+      Uint32List hair(String id) {
+        final px = FacetModel.build(on(junoDesign, id).toSpec()).bodyPage;
+        const r = Tex.hair;
+        return Uint32List.fromList([
+          for (var y = r.y.round(); y < (r.y + r.h).round(); y++)
+            for (var x = r.x.round(); x < (r.x + r.w).round(); x++)
+              px[y * 128 + x],
+        ]);
+      }
+
+      final plain = hair('mane80s'), locs = hair('locsLong');
+      final seen = <String, Uint32List>{};
+      for (final id in [
+        'cornrows',
+        'cornrowsZigzag',
+        'boxBraids',
+        'twistsFade',
+      ]) {
+        final px = hair(id);
+        expect(px, isNot(plain), reason: id);
+        expect(px, isNot(locs), reason: id);
+        for (final e in seen.entries) {
+          expect(px, isNot(e.value), reason: '$id / ${e.key}');
+        }
+        seen[id] = px;
+      }
+      // Cornrows cover the scalp to the hairline and no further: nothing
+      // of the cap comes below the ears' tops in front, or off the head.
+      for (final d in facetBaseDesigns) {
+        final spec = on(d, 'cornrowsZigzag').toSpec();
+        final mesh = FacetModel.build(spec).parts['hair']!.mesh;
+        final p = mesh.positions;
+        final hh = spec.head.height;
+        for (var i = 0; i < p.length; i += 3) {
+          final y = (p[i + 1] - spec.chinY) / hh;
+          expect(y, greaterThan(0.38), reason: d.name);
+          expect(y, lessThan(1.1), reason: d.name);
+          if (p[i + 2] > 0.25 * hh) {
+            expect(y, greaterThan(0.74), reason: d.name);
+          }
+        }
+      }
+    });
+
+    test('skin tones: the natural range and the others, each with its '
+        'own blush', () {
+      expect(skinTones.where((t) => t.human).length, greaterThanOrEqualTo(8));
+      expect(
+        [
+          for (final t in skinTones)
+            if (!t.human) t.id,
+        ],
+        [
+          'zombieTeal',
+          'mint',
+          'slate',
+          'lavender',
+          'sky',
+          'ash',
+          'devil',
+          'gold',
+        ],
+      );
+      expect({for (final t in skinTones) t.color}.length, skinTones.length);
+      const rose = FacetPalette(
+        skin: 0,
+        skinShade: 0,
+        hair: 0,
+        hairShade: 0,
+        hairLight: 0,
+        eye: 0,
+        top: 0,
+        topShade: 0,
+        accent: 0,
+        accentShade: 0,
+        under: 0,
+        bottom: 0,
+        bottomShade: 0,
+        shoe: 0,
+        shoeShade: 0,
+        sole: 0,
+      );
+      for (final t in skinTones) {
+        final d = junoDesign.copyWith(
+          colors: {
+            for (final e in junoDesign.colors.entries)
+              if (e.key != ColorChannel.skinShade &&
+                  e.key != ColorChannel.blush)
+                e.key: e.value,
+            ColorChannel.skin: t.color,
+          },
+        );
+        expect(d.validate(), isEmpty, reason: t.id);
+        final c = d.toSpec().palette;
+        // A shadow darker than the skin, never black.
+        int sum(int v) => ((v >> 16) & 255) + ((v >> 8) & 255) + (v & 255);
+        expect(sum(c.skinShade), lessThan(sum(c.skin)), reason: t.id);
+        expect(sum(c.skinShade), greaterThan(60), reason: t.id);
+        if (t.human) {
+          expect(c.blush, rose.blush, reason: t.id);
+          expect(c.lip, isNull, reason: t.id);
+        } else {
+          expect(c.blush, t.blush, reason: t.id);
+          expect(c.lip, t.lip, reason: t.id);
+        }
+      }
+      // Any other unnatural skin gets a blush of its own kind too; a
+      // design's own blush always wins.
+      expect(unnaturalSkinColors(0xFF70C060), isNotNull);
+      expect(unnaturalSkinColors(0xFF909090), isNotNull);
+      expect(unnaturalSkinColors(0xFFC08860), isNull);
+      // The randomiser: mostly people, now and then something else.
+      var odd = 0;
+      final seen = <int>{};
+      for (var seed = 0; seed < 600; seed++) {
+        final skin = CharacterDesign.random(seed).colors[ColorChannel.skin]!;
+        final tone = skinTones.firstWhere((t) => t.color == skin);
+        seen.add(skin);
+        if (!tone.human) odd++;
+      }
+      expect(odd, inInclusiveRange(20, 65));
+      expect(seen.length, skinTones.length);
+    });
+
+    test('two-tone hair: a dyed top over roots of another colour', () {
+      Uint32List page(Map<String, int> more) => FacetModel.build(
+        on(
+          junoDesign,
+          'spongeHighTop',
+        ).copyWith(colors: {...junoDesign.colors, ...more}).toSpec(),
+      ).bodyPage;
+      final part = FacetParts.hair('spongeHighTop')!;
+      expect(part.colorways.single.colors, contains(ColorChannel.hairRoots));
+      final plain = page({});
+      final roots = page({ColorChannel.hairRoots: 0xFF2A2226});
+      // The fade (the head's side picture) changes; the top does not.
+      List<int> cut(Uint32List px, TexRect r) => [
+        for (var y = r.y.round(); y < (r.y + r.h).round(); y++)
+          for (var x = r.x.round(); x < (r.x + r.w).round(); x++)
+            px[y * 128 + x],
+      ];
+      expect(cut(roots, Tex.side), isNot(cut(plain, Tex.side)));
+      expect(cut(roots, Tex.hair), cut(plain, Tex.hair));
+      final d = on(junoDesign, 'spongeHighTop').copyWith(
+        colors: {...junoDesign.colors, ...part.colorways.single.colors},
+      );
+      expect(d.validate(), isEmpty);
+      expect(
+        CharacterDesign.fromJson(jsonDecode(jsonEncode(d.toJson()))).toJson(),
+        d.toJson(),
+      );
     });
 
     test('each tucks under a hat: nothing of it stands above the edge', () {

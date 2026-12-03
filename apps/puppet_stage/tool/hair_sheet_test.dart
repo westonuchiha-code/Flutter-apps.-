@@ -75,6 +75,30 @@ void main() {
       );
     }
 
+    const deep = 0xFF5E3A24, brown = 0xFF8A5438, darkest = 0xFF46291A;
+    const black = 0xFF2A2226, darkBrown = 0xFF40281C, honey = 0xFFD9A441;
+    // Deep and dark-brown skin, natural and dyed hair: who wears the
+    // textured styles most.
+    CharacterDesign skin(CharacterDesign d, String id, int skin, int hair) {
+      final v = on(d, id);
+      return v.copyWith(
+        colors: {
+          for (final e in v.colors.entries)
+            if (!const {
+              ColorChannel.skinShade,
+              ColorChannel.hairShade,
+              ColorChannel.hairLight,
+            }.contains(e.key))
+              e.key: e.value,
+          ColorChannel.skin: skin,
+          ColorChannel.hair: hair,
+          // (A style with a colouring of its own is shown in it.)
+          ...?FacetParts.hair(id)!.colorways.firstOrNull?.colors,
+          if (hair == honey) ColorChannel.hairRoots: black,
+        },
+      );
+    }
+
     final rows = <List<Cell>>[
       for (final id in ids) ...[
         [
@@ -95,8 +119,36 @@ void main() {
           (on(junoDesign, id, 'hat_beanie_cuff'), clean, -30, 0, 'beanie'),
           (on(keiDesign, id, 'hat_bucket_soft'), clean, 150, 0, 'bucket hat'),
         ],
+        [
+          (skin(junoDesign, id, deep, black), clean, 0, 0, 'deep skin'),
+          (skin(junoDesign, id, deep, black), clean, 35, 0, 'three-quarter'),
+          (skin(junoDesign, id, deep, black), clean, 180, 0, 'back'),
+          (skin(keiDesign, id, brown, darkBrown), clean, 25, 0, 'brown skin'),
+          (skin(keiDesign, id, brown, darkBrown), ps1, 150, 0, 'PS1, behind'),
+          (skin(boDesign, id, darkest, black), clean, -25, 12, 'dark skin'),
+          (skin(junoDesign, id, deep, honey), ps1, 25, 0, 'dyed, PS1'),
+        ],
       ],
     ];
+    // The skin tones (natural, then the others), in the first style.
+    final styled = rows.length;
+    for (var i = 0; i < skinTones.length; i += 7) {
+      rows.add([
+        for (final t in skinTones.skip(i).take(7))
+          (
+            skin(
+              junoDesign,
+              ids.first,
+              t.color,
+              t.human ? black : shadeColor(t.color, 0.45),
+            ),
+            (skinTones.indexOf(t) % 3 == 2) ? ps1 : clean,
+            skinTones.indexOf(t).isEven ? 0.0 : 25.0,
+            0.0,
+            t.label,
+          ),
+      ]);
+    }
     final cols = rows.map((r) => r.length).reduce(math.max);
     final w = sideW + cell * cols, h = headerH + (cellH + labelH) * rows.length;
     final rec = ui.PictureRecorder();
@@ -108,8 +160,11 @@ void main() {
     final r = Renderer();
     for (final (j, row) in rows.indexed) {
       final y = headerH + j * (cellH + labelH);
-      if (j.isEven) {
-        final part = FacetParts.hair(ids[j ~/ 2])!;
+      if (j == styled) {
+        _text(canvas, 'Skin tones', 8, y + 90, bold: true, width: sideW - 12);
+      }
+      if (j < styled && j % 3 == 0) {
+        final part = FacetParts.hair(ids[j ~/ 3])!;
         final tris = FacetModel.build(on(junoDesign, part.id).toSpec())
             .parts['hair']
             ?.mesh
@@ -135,6 +190,10 @@ void main() {
           c.joints['head']!.rotation =
               Quaternion.axisAngle(Vector3(1, 0, 0), tip * math.pi / 180) *
               Quaternion.axisAngle(Vector3(0, 0, 1), 12 * math.pi / 180);
+        }
+        // (What hangs loose settles where the pose leaves it.)
+        for (var t = 0.0; t < 2.5; t += 1 / 30) {
+          c.animate(t);
         }
         final scene = Scene(
           sky: grey,

@@ -37,6 +37,10 @@ enum PartSlot {
 abstract final class ColorChannel {
   static const skin = 'skin', skinShade = 'skinShade';
   static const hair = 'hair', hairShade = 'hairShade', hairLight = 'hairLight';
+
+  /// The hair's own colour where it is clipped short (a fade under a
+  /// dyed top); not given: the hair's.
+  static const hairRoots = 'hairRoots';
   static const eye = 'eye', blush = 'blush', line = 'line';
   static const top = 'top', topShade = 'topShade';
   static const accent = 'accent', accentShade = 'accentShade', under = 'under';
@@ -55,6 +59,7 @@ abstract final class ColorChannel {
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,
+    hairRoots,
   ];
 }
 
@@ -223,8 +228,10 @@ class HairPart extends FacetPart {
     this.paintExtra,
     this.paintHair,
     this.sideCut,
+    this.movers,
     super.fits,
     super.channels = const [ColorChannel.hair],
+    super.colorways,
     super.triangles,
   }) : super(slot: PartSlot.hair);
 
@@ -251,6 +258,9 @@ class HairPart extends FacetPart {
   /// null: short, with ragged ends; 'fade': clipped to stubble that
   /// fades out to the skin; 'bare': none.
   final String? sideCut;
+
+  /// Its loose parts, that hang and sway of themselves (long locs).
+  final List<FacetMover> Function(FacetSpec s)? movers;
 }
 
 /// Rings a top gives one body type: the torso (bottom to top) and an arm.
@@ -408,6 +418,11 @@ enum MoverKind {
 
   /// Floats, bobbing gently along its axis (a halo).
   bob,
+
+  /// Hangs along its axis from its pivot (a loose loc, a braid): the
+  /// pivot goes with the joint, but it hangs as the body stands, not as
+  /// the joint turns; it lags, swings and settles like a spring.
+  hang,
 }
 
 /// A part of an accessory that moves on its own: a rigid piece on a
@@ -557,6 +572,7 @@ abstract final class FacetParts {
 
   /// The moving parts of everything [s] wears.
   static List<FacetMover> moversOf(FacetSpec s) => [
+    ...?hairOf(s).movers?.call(s),
     for (final a in accessoriesOf(s)) ...?a.movers?.call(s),
   ];
 

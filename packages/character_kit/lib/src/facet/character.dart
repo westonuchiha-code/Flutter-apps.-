@@ -327,7 +327,7 @@ class FacetCharacter {
     final worlds = <Node, Matrix4>{};
     root.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
     for (final m in _movers) {
-      m.update(time, worlds[m.parent]!);
+      m.update(time, worlds[m.parent]!, worlds[root]!);
     }
   }
 
@@ -514,7 +514,7 @@ class _Moving {
   double? _time;
   Vector3 _tip = Vector3.zero(), _vel = Vector3.zero();
 
-  void update(double time, Matrix4 joint) {
+  void update(double time, Matrix4 joint, Matrix4 base) {
     final m = mover;
     switch (m.kind) {
       case MoverKind.spin:
@@ -527,14 +527,21 @@ class _Moving {
             rest +
             m.axis *
                 (m.length * math.sin(2 * math.pi * (m.rate * time + m.phase)));
-      case MoverKind.spring:
+      case MoverKind.spring || MoverKind.hang:
         final turn = joint.getRotation();
         final pivot = joint.transformed3(rest);
         // Where its heavy end would be at rest, with a slow idle sway.
         final side = turn.transformed(_across(m.axis));
         final sway =
             math.sin(2 * math.pi * (0.7 * time + m.phase)) * m.length * 0.07;
-        final home = pivot + turn.transformed(m.axis) * m.length + side * sway;
+        // (What hangs keeps mostly to the body's upright, not the
+        // joint's.)
+        final along = m.kind == MoverKind.hang
+            ? (base.getRotation().transformed(m.axis) * 0.8 +
+                      turn.transformed(m.axis) * 0.2)
+                  .normalized()
+            : turn.transformed(m.axis);
+        final home = pivot + along * m.length + side * sway;
         final last = _time;
         final dt = last == null ? -1.0 : time - last;
         if (dt <= 0 || dt > 0.25) {

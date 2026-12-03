@@ -122,6 +122,90 @@ const lipStyles = [
   FaceFeature('tint', 'Soft tint'),
 ];
 
+/// A skin colour a creator can offer. [human]: of the natural range;
+/// the others are for zombies, aliens, monsters and the like, and bring
+/// a [blush] and a [lip] colour of their own (a rose blush is wrong on
+/// teal skin: it blushes a deeper, cooler colour of its own kind).
+class SkinTone {
+  const SkinTone(this.id, this.label, this.color, {this.blush, this.lip});
+  final String id, label;
+  final int color;
+  final int? blush, lip;
+  bool get human => blush == null;
+}
+
+/// The skin colours: the natural range from porcelain to the deepest
+/// brown, then the others.
+const skinTones = <SkinTone>[
+  SkinTone('porcelain', 'Porcelain', 0xFFFBE0C8),
+  SkinTone('fair', 'Fair', 0xFFF6CDA8),
+  SkinTone('light', 'Light', 0xFFEEBE98),
+  SkinTone('tan', 'Tan', 0xFFD49A6C),
+  SkinTone('medium', 'Medium brown', 0xFFB67850),
+  SkinTone('brown', 'Brown', 0xFF8A5438),
+  SkinTone('deepBrown', 'Deep brown', 0xFF6E4530),
+  SkinTone('deep', 'Deep', 0xFF5E3A24),
+  SkinTone('darkest', 'Darkest brown', 0xFF46291A),
+  SkinTone(
+    'zombieTeal',
+    'Pale teal (zombie)',
+    0xFF8FD4CC,
+    blush: 0xFF78A2D8,
+    lip: 0xFF46609C,
+  ),
+  SkinTone(
+    'mint',
+    'Mint green',
+    0xFFA8E0A8,
+    blush: 0xFF60BE8C,
+    lip: 0xFF3A8A66,
+  ),
+  SkinTone(
+    'slate',
+    'Slate blue-grey',
+    0xFF8A9CB4,
+    blush: 0xFF9A86C8,
+    lip: 0xFF5E5490,
+  ),
+  SkinTone(
+    'lavender',
+    'Lavender',
+    0xFFC8B4EC,
+    blush: 0xFFE088D0,
+    lip: 0xFFA04CA0,
+  ),
+  SkinTone('sky', 'Sky blue', 0xFF9CCDF4, blush: 0xFF8C9CF0, lip: 0xFF4C5CC0),
+  SkinTone('ash', 'Ash grey', 0xFFBEBEC2, blush: 0xFFA890A8, lip: 0xFF70586E),
+  SkinTone(
+    'devil',
+    'Red (devil)',
+    0xFFD8483C,
+    blush: 0xFFA01C34,
+    lip: 0xFF6E0E24,
+  ),
+  SkinTone('gold', 'Gold', 0xFFE8B83C, blush: 0xFFE88838, lip: 0xFFB45A20),
+];
+
+/// The blush and lip colours that go with [skin], if it is not of the
+/// natural range: a listed tone's own, or for any other such colour
+/// (green, blue, grey...) a deeper one turned a little toward violet.
+/// Null for natural skin (it keeps the rose every face had).
+(int blush, int lip)? unnaturalSkinColors(int skin) {
+  for (final t in skinTones) {
+    if (t.color == skin) return t.human ? null : (t.blush!, t.lip!);
+  }
+  final r = (skin >> 16) & 255, g = (skin >> 8) & 255, b = skin & 255;
+  final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
+  // (Natural skin: red over green over blue, and not grey.)
+  if (r >= g && g >= b && hi - lo > 24) return null;
+  final blush = mixColor(
+    shadeColor(skin, 0.86),
+    0xFF7060D0,
+    hi - lo > 24 ? 0.3 : 0.2,
+  );
+  return (blush, mixColor(shadeColor(blush, 0.7), 0xFF40285A, 0.25));
+}
+
 /// Lip colours a creator can offer.
 const lipColors = <(String, int)>[
   ('Rose', 0xFFD8607A),
@@ -616,7 +700,7 @@ void paintMouthOver(
   }
   final lips = h.lips;
   if (lips == null) return;
-  final ink = h.lipColor ?? mixColor(c.blush, 0xFFC0304A, 0.5);
+  final ink = h.lipColor ?? c.lip ?? mixColor(c.blush, 0xFFC0304A, 0.5);
   final w = math.max(1.7, m.half * 0.62);
   // (A tongue hangs over the lower lip in disgust.)
   final lower = look.mouth != MouthShape.yuck;
