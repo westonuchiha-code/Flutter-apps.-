@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -11,6 +12,8 @@ import 'library.dart';
 import 'render.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+part 'tabs_face.dart';
 
 /// What a tab's page needs: the character, how to change it, the look
 /// its pictures are drawn in.
@@ -68,12 +71,7 @@ final List<Category> categories = [
     SubTab('Skin', Framing.face, _skin),
   ], Shuffle.body),
   Category('face', 'Face', Icons.face_retouching_natural, [
-    SubTab('Eyes', Framing.eyes, _eyes),
-    SubTab('Brows', Framing.eyes, _brows),
-    SubTab('Nose', Framing.face, _nose),
-    SubTab('Mouth', Framing.face, _mouth),
-    SubTab('Cheeks', Framing.face, _cheeks),
-    SubTab('Head', Framing.face, _head),
+    ...faceSubTabs,
     SubTab('Mood', Framing.face, _mood),
   ], Shuffle.face),
   Category('hair', 'Hair', Icons.content_cut, [
@@ -257,21 +255,6 @@ FaceDesign _face(FaceDesign f, Map<String, Object?> changes) {
 CharacterDesign _withFace(CharacterDesign d, Map<String, Object?> changes) =>
     d.copyWith(face: _face(d.face, changes));
 
-Widget _faceSlider(
-  TabCtx ctx,
-  String label,
-  String key,
-  double value,
-  double lo,
-  double hi,
-) => SliderRow(
-  label: label,
-  value: value,
-  min: lo,
-  max: hi,
-  onChanged: (v) => ctx.set(_withFace(ctx.d, {key: v}), group: 'face.$key'),
-);
-
 /// Options from a list of face features (null: the style's own).
 List<Opt> _featureOpts(
   TabCtx ctx,
@@ -445,227 +428,7 @@ Widget _skin(TabCtx ctx) => _page([
 ]);
 
 // ------------------------------------------------------------ face
-
-Widget _eyes(TabCtx ctx) {
-  final f = ctx.d.face;
-  final opts = [
-    for (final e in partsFor(ctx.d, PartSlot.eyes))
-      Opt(e.label, _withFace(ctx.d, {'eyes': e.id}), f.eyes == e.id),
-  ];
-  return _page([
-    _stepper(ctx, 'Eyes', opts),
-    const SectionTitle('Eye shape'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.eyes),
-    const SectionTitle('Iris colour'),
-    SwatchRow(
-      value: ctx.d.colors[ColorChannel.eye],
-      palette: [for (final (_, c) in irisColors) c],
-      names: {for (final (n, c) in irisColors) c: n},
-      onPick: (c) => ctx.set(withColors(ctx.d, {ColorChannel.eye: c!})),
-    ),
-    const SectionTitle('Highlights'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.eyes,
-      tile: 84,
-      options: _featureOpts(
-        ctx,
-        highlightStyles,
-        'highlight',
-        f.highlight,
-        defaultLabel: 'Shape\'s own',
-      ),
-    ),
-    const SectionTitle('Under the eyes'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.eyes,
-      tile: 84,
-      options: [
-        for (final s in underEyeStyles)
-          Opt(s.label, _withFace(ctx.d, {'under': s.id}), f.under == s.id),
-      ],
-    ),
-    const SectionTitle('Size and place'),
-    _faceSlider(ctx, 'Width', 'eyeW', f.eyeW, 0.12, 0.26),
-    _faceSlider(ctx, 'Height', 'eyeH', f.eyeH, 0.12, 0.28),
-    _faceSlider(ctx, 'Gap', 'eyeGap', f.eyeGap, 0.15, 0.26),
-    _faceSlider(ctx, 'Up/down', 'eyeY', f.eyeY, 0.3, 0.5),
-    ToggleRow(
-      label: 'Lashes',
-      value: f.lashes,
-      onChanged: (v) => ctx.set(_withFace(ctx.d, {'lashes': v})),
-    ),
-  ]);
-}
-
-Widget _brows(TabCtx ctx) {
-  final f = ctx.d.face;
-  final opts = _featureOpts(
-    ctx,
-    browStyles,
-    'browStyle',
-    f.browStyle,
-    defaultLabel: 'Eyes\' own',
-  );
-  return _page([
-    _stepper(ctx, 'Brows', opts),
-    const SectionTitle('Brow style'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.eyes),
-    const SectionTitle('Brow colour'),
-    SwatchRow(
-      value: f.browColor,
-      allowNone: true,
-      noneLabel: 'Hair colour',
-      palette: [for (final c in hairColorways) c.colors[ColorChannel.hair]!],
-      names: {
-        for (final c in hairColorways) c.colors[ColorChannel.hair]!: c.name,
-      },
-      onPick: (c) => ctx.set(_withFace(ctx.d, {'browColor': c})),
-    ),
-    const SectionTitle('Shape'),
-    _faceSlider(ctx, 'Thickness', 'browThick', f.browThick, 0.5, 2.0),
-    _faceSlider(ctx, 'Tilt', 'browTilt', f.browTilt, -1, 1),
-  ]);
-}
-
-Widget _nose(TabCtx ctx) {
-  final f = ctx.d.face;
-  final opts = _featureOpts(
-    ctx,
-    noseStyles,
-    'noseStyle',
-    f.noseStyle,
-    defaultLabel: 'Eyes\' own',
-  );
-  return _page([
-    _stepper(ctx, 'Nose', opts),
-    const SectionTitle('Nose'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.face),
-    const SectionTitle('Size'),
-    _faceSlider(ctx, 'Size', 'nose', f.nose, 0.4, 1.6),
-    _faceSlider(ctx, 'Width', 'noseW', f.noseW, 0.5, 2.0),
-  ]);
-}
-
-Widget _mouth(TabCtx ctx) {
-  final f = ctx.d.face;
-  final opts = _featureOpts(
-    ctx,
-    mouthStyles,
-    'mouthStyle',
-    f.mouthStyle,
-    defaultLabel: 'Plain',
-  );
-  return _page([
-    _stepper(ctx, 'Mouth', opts),
-    const SectionTitle('Mouth'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.face),
-    const SectionTitle('Lips'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.face,
-      options: _featureOpts(
-        ctx,
-        lipStyles,
-        'lips',
-        f.lips,
-        defaultLabel: 'None',
-      ),
-    ),
-    const SectionTitle('Lip colour'),
-    SwatchRow(
-      value: f.lipColor,
-      allowNone: true,
-      noneLabel: 'Rose (default)',
-      palette: [for (final (_, c) in lipColors) c],
-      names: {for (final (n, c) in lipColors) c: n},
-      onPick: (c) => ctx.set(_withFace(ctx.d, {'lipColor': c})),
-    ),
-    const SectionTitle('Place'),
-    _faceSlider(ctx, 'Up/down', 'mouthY', f.mouthY, 0.1, 0.24),
-  ]);
-}
-
-Widget _cheeks(TabCtx ctx) {
-  final f = ctx.d.face;
-  return _page([
-    const SectionTitle('Blush'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.face,
-      options: _featureOpts(
-        ctx,
-        blushStyles,
-        'blushStyle',
-        f.blushStyle,
-        defaultLabel: 'Soft ovals',
-      ),
-    ),
-    _channel(
-      ctx,
-      ColorChannel.blush,
-      palette: const [
-        0xFFFF8C9C,
-        0xFFFF6E8A,
-        0xFFE8705A,
-        0xFFD8607A,
-        0xFFFFA0B4,
-        0xFFC86A8C,
-      ],
-      allowNone: true,
-    ),
-    SectionTitle('Extras (up to $maxFaceMarks)'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.face,
-      options: [
-        for (final m in faceMarks)
-          Opt(
-            m.label,
-            _withFace(ctx.d, {
-              'marks': f.marks.contains(m.id)
-                  ? [
-                      for (final x in f.marks)
-                        if (x != m.id) x,
-                    ]
-                  : [...f.marks, m.id].take(maxFaceMarks).toList(),
-            }),
-            f.marks.contains(m.id),
-          ),
-      ],
-    ),
-    const SubLabel('Paint colour'),
-    SwatchRow(
-      value: f.markColor,
-      allowNone: true,
-      noneLabel: 'Accent colour',
-      palette: clothSwatches,
-      onPick: (c) => ctx.set(_withFace(ctx.d, {'markColor': c})),
-    ),
-    ToggleRow(
-      label: 'Freckles',
-      value: f.freckles,
-      onChanged: (v) => ctx.set(_withFace(ctx.d, {'freckles': v})),
-    ),
-  ]);
-}
-
-Widget _head(TabCtx ctx) {
-  final f = ctx.d.face;
-  return _page([
-    const SectionTitle('Head shape'),
-    _faceSlider(ctx, 'Width', 'width', f.width, 0.85, 1.15),
-    _faceSlider(ctx, 'Jaw', 'jaw', f.jaw, 0.8, 1.3),
-    _faceSlider(ctx, 'Chin', 'chin', f.chin, 0.6, 2.2),
-    ToggleRow(
-      label: 'Ears showing',
-      value: f.ears,
-      onChanged: (v) => ctx.set(_withFace(ctx.d, {'ears': v})),
-    ),
-    _faceSlider(ctx, 'Ear size', 'earSize', f.earSize, 0.6, 1.5),
-  ]);
-}
+// (The face's pages are in tabs_face.dart.)
 
 String _words(String name) => name
     .replaceAllMapped(RegExp('([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
