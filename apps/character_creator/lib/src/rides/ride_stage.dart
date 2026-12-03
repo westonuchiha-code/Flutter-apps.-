@@ -176,6 +176,12 @@ class RideStageState extends State<RideStage>
   double _time = 0;
   Duration _last = Duration.zero;
 
+  /// The design the ride on show was built from.
+  ItemDesign? get built => _built;
+
+  /// True while a new ride is on its way (or waiting for input to stop).
+  bool get busy => _building || _settle.pending;
+
   /// The ride on show (null until the first is built).
   Ride? get ride => _ride;
 
