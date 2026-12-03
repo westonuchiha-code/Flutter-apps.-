@@ -1,0 +1,80 @@
+import 'dart:io';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/src/graphics_safety.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(() {
+    GraphicsSafety.loadEnvironment(const {});
+    GraphicsSafety.disableGentle();
+  });
+
+  test('toggles come from CREATOR_* variables', () {
+    final t = GpuToggles.fromEnvironment(const {
+      'CREATOR_LOWRES': '0',
+      'CREATOR_THUMBS': 'off',
+      'CREATOR_SERIAL': '1',
+      'CREATOR_LOWRES_MODE': 'image',
+    });
+    expect(t.lowRes, isFalse);
+    expect(t.thumbs, isFalse);
+    expect(t.serial, isTrue);
+    expect(t.lowResImage, isTrue);
+    expect(t.merge, isTrue);
+    expect(GpuToggles.fromEnvironment(const {}).lowRes, isTrue);
+  });
+
+  test('the switches reach the engine and the options', () {
+    GraphicsSafety.loadEnvironment(const {
+      'CREATOR_LOWRES': '0',
+      'CREATOR_LOWRES_MODE': 'image',
+      'CREATOR_MERGE': '0',
+      'CREATOR_TEXCACHE': '0',
+    });
+    expect(GraphicsSafety.stage(FacetLook.ps1).lowRes, 0);
+    expect(GraphicsSafety.thumbLowRes(FacetLook.ps1, 120), 0);
+    expect(Renderer.lowResMode, LowResMode.image);
+    expect(Renderer.mergeBatches, isFalse);
+    expect(TextureCache.instance.enabled, isFalse);
+    GraphicsSafety.loadEnvironment(const {});
+    expect(GraphicsSafety.stage(FacetLook.ps1).lowRes, greaterThan(0));
+    expect(Renderer.lowResMode, LowResMode.layer);
+    expect(Renderer.mergeBatches, isTrue);
+  });
+
+  test('enableGentle: before the settings exist, and after', () async {
+    final dir = await Directory.systemTemp.createTemp('gfx');
+    addTearDown(() => dir.delete(recursive: true));
+    GraphicsSafety.enableGentle('driver crash (test)');
+    expect(GraphicsSafety.gentle, isTrue);
+    expect(GraphicsSafety.serial, isTrue);
+    expect(TextureCache.instance.maxUploads, 1);
+    final settings = SettingsStore(AppStorage(dir), [graphicsSetting]);
+    GraphicsSafety.bind(settings);
+    // (Saved: the next start is gentle too.)
+    expect(settings.get(graphicsSetting), 'gentle');
+    settings.set(graphicsSetting, 'normal');
+    expect(GraphicsSafety.gentle, isFalse);
+    expect(TextureCache.instance.maxUploads, 0);
+    GraphicsSafety.enableGentle('again');
+    expect(settings.get(graphicsSetting), 'gentle');
+    expect(GraphicsSafety.reason, 'again');
+  });
+
+  test('gpuWork takes turns when serial', () async {
+    GraphicsSafety.loadEnvironment(const {'CREATOR_SERIAL': '1'});
+    final order = <String>[];
+    Future<void> job(String name) => GraphicsSafety.gpuWork(() async {
+      order.add('$name start');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      order.add('$name end');
+    });
+    await Future.wait([job('a'), job('b')]);
+    expect(order, ['a start', 'a end', 'b start', 'b end']);
+  });
+}

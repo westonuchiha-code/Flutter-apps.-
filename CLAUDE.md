@@ -89,6 +89,17 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   runner by `tool/add_crash_handler.sh <app>` (new_app.sh does it). Android's exit
   reason (ApplicationExitInfo): copy `apps/character_creator/android/.../ExitInfo.kt`
   and register it in MainActivity. Build sha: CI passes `--dart-define=BUILD_SHA`.
+- GPU gentleness (engine3d): the PS1 look's low resolution is drawn
+  through a pooled layer (`LowResMode.layer`), never a new image a frame;
+  pass `pixelRatio:` (`MediaQuery.devicePixelRatioOf`) to `Renderer.paint`
+  on screen. `imageFromArgb` reuses identical textures (`TextureCache`:
+  each caller gets its own clone to dispose). Don't add per-frame
+  `toImage`/`toImageSync` or texture uploads to a frame loop.
+- Character Creator graphics safety (`apps/character_creator/lib/src/graphics_safety.dart`):
+  "Graphics: Normal / Gentle" setting; the crash catcher calls
+  `GraphicsSafety.enableGentle(reason)` after a graphics-driver crash, and a
+  frame watchdog can call `CreatorRecovery.saveNow()` to save the character.
+  Self-test and the CREATOR_* bisect switches: `apps/character_creator/SELF_TEST.md`.
 - Background work: use `runInBackground(topLevelFunction, arg)` from
   `app_shell`, never `Isolate.run(() => ...)` inside a widget or controller
   (the closure can drag the State and its ports along: "object is

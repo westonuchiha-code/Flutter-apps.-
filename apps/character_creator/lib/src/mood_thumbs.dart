@@ -12,6 +12,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'graphics_safety.dart';
 import 'render.dart';
 import 'theme.dart';
 
@@ -74,10 +75,15 @@ class MoodThumbs {
     while (_sets.length > keep) {
       _sets.remove(_sets.keys.first)!._dropped = true;
     }
+    _latest = set;
     // (One character at a time: a newer one waits for the older.)
     _queue = _queue.then((_) => _make(set, d, json, look)).catchError((_) {});
     return set;
   }
+
+  /// The set asked for last: older ones still waiting are skipped (and
+  /// forgotten, so asking again makes them), so mashing makes one set.
+  MoodSet? _latest;
 
   Future<void> _make(
     MoodSet set,
@@ -86,6 +92,10 @@ class MoodThumbs {
     FacetLook look,
   ) async {
     if (set._dropped) return;
+    if (!identical(set, _latest)) {
+      _sets.removeWhere((_, v) => identical(v, set));
+      return;
+    }
     final moods = [for (final m in Mood.values) m.index];
     final job = (json, look.index, moods);
     final painted = factory.inline
@@ -93,6 +103,16 @@ class MoodThumbs {
         : runInBackground(paintMoodFacesJob, job);
     final model = await factory.build(d, look);
     final faces = await painted;
+    await GraphicsSafety.beforeThumb();
+    await GraphicsSafety.gpuWork(() => _draw(set, model, faces, look));
+  }
+
+  Future<void> _draw(
+    MoodSet set,
+    FacetModel model,
+    List<Uint32List> faces,
+    FacetLook look,
+  ) async {
     final c = await instantiateFacet(model);
     try {
       relaxArms(c);
@@ -101,7 +121,7 @@ class MoodThumbs {
       final camera = frameCamera(model.spec, Framing.face);
       final options = look.render.copyWith(
         fog: false,
-        lowRes: look == FacetLook.ps1 ? 96 : 0,
+        lowRes: GraphicsSafety.thumbLowRes(look, 96),
       );
       for (final m in <Mood?>[null, ...Mood.values]) {
         if (set._dropped) return;
@@ -126,7 +146,9 @@ class MoodThumbs {
           camera,
           options,
         );
-        set._add(m, await rec.endRecording().toImage(size, size));
+        final picture = rec.endRecording();
+        set._add(m, await picture.toImage(size, size));
+        picture.dispose();
       }
     } finally {
       _renderer.clearCache();

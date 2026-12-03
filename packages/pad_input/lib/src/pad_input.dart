@@ -116,6 +116,19 @@ class PadInput extends ChangeNotifier {
 
   static bool _always() => true;
 
+  /// Presses ([pressed] true) or releases [button] as if a controller had:
+  /// it goes to the screen in front exactly like a real press (directions
+  /// do not repeat). For self-tests and widget tests that drive the app
+  /// through the real controller path.
+  void inject(PadButton button, {bool pressed = true}) =>
+      pressed ? _press(button) : _release(button);
+
+  /// A press followed by its release.
+  void tap(PadButton button) {
+    inject(button);
+    inject(button, pressed: false);
+  }
+
   void _detach(PadHandle handle) {
     _handles.remove(handle);
     _pressedBy.removeWhere((_, h) => h == handle);

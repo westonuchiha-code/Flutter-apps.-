@@ -2,8 +2,16 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-/// A texture from ARGB pixels.
-Future<ui.Image> imageFromArgb(Uint32List argb, int width, int height) {
+/// A texture from ARGB pixels (premultiplied).
+///
+/// The same pixels give the same texture again without a new upload while
+/// [TextureCache] keeps it: each call returns its own handle
+/// ([ui.Image.clone]), so callers dispose theirs as usual.
+Future<ui.Image> imageFromArgb(Uint32List argb, int width, int height) =>
+    TextureCache.instance.fromArgb(argb, width, height);
+
+/// Uploads [argb] as a new image, no cache.
+Future<ui.Image> _upload(Uint32List argb, int width, int height) {
   final c = Completer<ui.Image>();
   ui.decodeImageFromPixels(
     argb.buffer.asUint8List(argb.offsetInBytes, argb.lengthInBytes),
@@ -13,6 +21,132 @@ Future<ui.Image> imageFromArgb(Uint32List argb, int width, int height) {
     c.complete,
   );
   return c.future;
+}
+
+/// Textures by their pixels: decoding and uploading the same picture again
+/// (switching back to an outfit, a thumbnail of the character on show)
+/// reuses the GPU image already made. Keeps up to [maxBytes] of pictures
+/// nobody else may hold (the oldest go first; an image still in use stays
+/// alive through its clones). Also limits how many uploads run at once
+/// ([maxUploads]), and can space them out ([uploadGap]): gentler on
+/// graphics drivers that trip over many uploads together.
+class TextureCache {
+  TextureCache._();
+
+  /// The one every [imageFromArgb] uses.
+  static final instance = TextureCache._();
+
+  /// False: every call uploads anew (as before the cache).
+  bool enabled = true;
+
+  /// Bytes of pictures kept (4 a pixel).
+  int maxBytes = 96 << 20;
+
+  /// Uploads in flight at most (0: no limit).
+  int maxUploads = 0;
+
+  /// A pause after each upload before the next may start.
+  Duration uploadGap = Duration.zero;
+
+  final _kept = <String, ui.Image>{};
+  final _sizes = <String, int>{};
+  final _pending = <String, Future<ui.Image>>{};
+  int _bytes = 0;
+  int _running = 0;
+  final _queue = <Completer<void>>[];
+
+  /// Uploads done and uses served from the cache (for tests and logs).
+  int uploads = 0, hits = 0;
+
+  /// Bytes kept now.
+  int get bytes => _bytes;
+
+  /// How many pictures are kept now.
+  int get length => _kept.length;
+
+  Future<ui.Image> fromArgb(Uint32List argb, int width, int height) async {
+    if (!enabled) return _throttled(argb, width, height);
+    final key = _keyOf(argb, width, height);
+    final have = _kept.remove(key);
+    if (have != null) {
+      _kept[key] = have; // newest last
+      hits++;
+      return have.clone();
+    }
+    final busy = _pending[key];
+    if (busy != null) {
+      await busy;
+      final kept = _kept[key];
+      if (kept == null) return fromArgb(argb, width, height);
+      hits++;
+      return kept.clone();
+    }
+    final f = _throttled(argb, width, height);
+    _pending[key] = f;
+    try {
+      final image = await f;
+      final size = width * height * 4;
+      if (enabled && size <= maxBytes) {
+        _kept[key] = image;
+        _sizes[key] = size;
+        _bytes += size;
+        _trim();
+        return image.clone();
+      }
+      return image;
+    } finally {
+      _pending.remove(key);
+    }
+  }
+
+  Future<ui.Image> _throttled(Uint32List argb, int width, int height) async {
+    if (maxUploads > 0) {
+      while (_running >= maxUploads) {
+        final wait = Completer<void>();
+        _queue.add(wait);
+        await wait.future;
+      }
+    }
+    _running++;
+    try {
+      uploads++;
+      return await _upload(argb, width, height);
+    } finally {
+      if (uploadGap > Duration.zero) await Future<void>.delayed(uploadGap);
+      _running--;
+      if (_queue.isNotEmpty) _queue.removeAt(0).complete();
+    }
+  }
+
+  void _trim() {
+    while (_bytes > maxBytes && _kept.isNotEmpty) {
+      final k = _kept.keys.first;
+      _kept.remove(k)!.dispose();
+      _bytes -= _sizes.remove(k) ?? 0;
+    }
+  }
+
+  /// Lets go of every kept picture (images in use stay alive).
+  void clear() {
+    for (final i in _kept.values) {
+      i.dispose();
+    }
+    _kept.clear();
+    _sizes.clear();
+    _bytes = 0;
+  }
+
+  /// Two independent 32-bit hashes of the pixels plus the size: a
+  /// collision would need both to agree.
+  static String _keyOf(Uint32List px, int w, int h) {
+    var a = 0x811C9DC5, b = 0x9747B28C;
+    for (var i = 0; i < px.length; i++) {
+      final v = px[i];
+      a = ((a ^ v) * 0x01000193) & 0xFFFFFFFF;
+      b = ((b + v) * 0x5BD1E995 + (b >> 15)) & 0xFFFFFFFF;
+    }
+    return '$w×$h:${a.toRadixString(16)}:${b.toRadixString(16)}';
+  }
 }
 
 /// A texture from PNG/JPEG/GIF/WebP bytes.

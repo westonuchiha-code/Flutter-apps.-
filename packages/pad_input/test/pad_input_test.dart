@@ -36,6 +36,22 @@ void main() {
   }
 
   group('PadInput', () {
+    test('inject: presses and releases reach the screen in front', () {
+      final older = <PadButton>[],
+          newer = <PadButton>[],
+          released = <PadButton>[];
+      input.attach(onButton: older.add);
+      input.attach(onButton: newer.add, onRelease: released.add);
+      input.tap(PadButton.south);
+      input.inject(PadButton.left);
+      input.inject(PadButton.left, pressed: false);
+      expect(older, isEmpty);
+      expect(newer, [PadButton.south, PadButton.left]);
+      // (Directions have no release; others do.)
+      expect(released, [PadButton.south]);
+      expect(input.used, isTrue);
+    });
+
     test('reads only while something is attached', () {
       expect(input.reader, isNull);
       final h = input.attach(onButton: (_) {});

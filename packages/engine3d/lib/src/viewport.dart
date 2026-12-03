@@ -226,6 +226,7 @@ class _Viewport3DState extends State<Viewport3D>
                     widget.rig,
                     widget.options,
                     _repaint,
+                    MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
                   ),
                 ),
               ),
@@ -311,17 +312,28 @@ class _ScenePainter extends CustomPainter {
     this.rig,
     this.options,
     Listenable repaint,
+    this.pixelRatio,
   ) : super(repaint: repaint);
   final Renderer renderer;
   final Scene scene;
   final CameraRig rig;
   final RenderOptions options;
+  final double pixelRatio;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      renderer.paint(canvas, size, scene, rig.camera, options);
+  void paint(Canvas canvas, Size size) => renderer.paint(
+    canvas,
+    size,
+    scene,
+    rig.camera,
+    options,
+    pixelRatio: pixelRatio,
+  );
 
   @override
   bool shouldRepaint(_ScenePainter old) =>
-      old.scene != scene || old.rig != rig || old.options != options;
+      old.scene != scene ||
+      old.rig != rig ||
+      old.options != options ||
+      old.pixelRatio != pixelRatio;
 }
