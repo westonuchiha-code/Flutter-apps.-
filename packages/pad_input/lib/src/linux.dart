@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'axes.dart';
 import 'buttons.dart';
 import 'gamepad.dart';
 
@@ -8,7 +9,7 @@ import 'gamepad.dart';
 /// /dev/input/js*, read as they send events. Nothing to load, so [open]
 /// always succeeds; without permission to read the devices (or without
 /// any) nothing is found.
-class LinuxPadSource implements PadSource {
+class LinuxPadSource implements PadSource, PadAxesSource {
   LinuxPadSource({this.log, this.folder = '/dev/input'});
 
   /// Troubleshooting notes, if wanted.
@@ -42,6 +43,16 @@ class LinuxPadSource implements PadSource {
       pressed.addAll(mine);
     }
     return touched;
+  }
+
+  @override
+  PadAxes? axes() {
+    PadAxes? best;
+    for (final pad in _pads.values) {
+      final a = linuxPadAxes(pad.axes, sony: pad.sony);
+      if (!a.idle && a.amount > (best?.amount ?? 0)) best = a;
+    }
+    return best;
   }
 
   @override
@@ -197,3 +208,13 @@ Set<PadButton> linuxPadPressed(
   if (way != null) pressed.add(way);
   return pressed;
 }
+
+/// The right stick and triggers of a Linux joystick's state. Both the
+/// Xbox driver and the PlayStation one put the right stick on axes 3 and
+/// 4 and the triggers on 2 and 5 (resting at the low end); up is negative.
+PadAxes linuxPadAxes(Map<int, int> axes, {required bool sony}) => PadAxes(
+  rx: PadAxes.stick(axes[3] ?? 0, 32767),
+  ry: -PadAxes.stick(axes[4] ?? 0, 32767),
+  lt: PadAxes.trigger((axes[2] ?? -32767) + 32767, 65534),
+  rt: PadAxes.trigger((axes[5] ?? -32767) + 32767, 65534),
+);

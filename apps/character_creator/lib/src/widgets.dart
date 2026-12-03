@@ -91,13 +91,19 @@ class _OptionTileState extends State<OptionTile> {
               Container(
                 width: double.infinity,
                 color: sel ? Cc.orange : Colors.transparent,
-                padding: const EdgeInsets.fromLTRB(4, 2, 4, 3),
+                padding: const EdgeInsets.fromLTRB(3, 2, 3, 3),
+                // Small tiles get two lines, so names aren't cut short.
+                height: widget.width < 80 ? 31 : null,
+                alignment: Alignment.center,
                 child: Text(
                   widget.label,
-                  maxLines: 1,
+                  maxLines: widget.width < 80 ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: Cc.label(11, color: sel ? Cc.ink : Cc.text),
+                  style: Cc.label(
+                    11,
+                    color: sel ? Cc.ink : Cc.text,
+                  ).copyWith(height: 1.05),
                 ),
               ),
             ],
@@ -148,8 +154,8 @@ class _StepperRowState extends State<StepperRow> {
     canRequestFocus: false,
     onTap: () => widget.onStep(dir),
     child: Container(
-      width: 40,
-      height: 40,
+      width: fingerUi(context) ? fingerSize : 40,
+      height: fingerUi(context) ? fingerSize : 40,
       color: Cc.orange,
       child: Icon(icon, color: Cc.ink, size: 26),
     ),
@@ -288,12 +294,19 @@ class _ChipState extends State<_Chip> {
   @override
   Widget build(BuildContext context) {
     final sel = widget.selected;
+    final finger = fingerUi(context);
     return InkWell(
       onTap: widget.onTap,
       onFocusChange: (f) => setState(() => _focused = f),
       focusColor: Colors.transparent,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        constraints: finger
+            ? const BoxConstraints(minHeight: fingerSize, minWidth: fingerSize)
+            : null,
+        padding: EdgeInsets.symmetric(
+          horizontal: finger ? 12 : 10,
+          vertical: 6,
+        ),
         decoration: BoxDecoration(
           color: sel ? Cc.orange : Cc.night,
           border: Border.all(
@@ -303,6 +316,7 @@ class _ChipState extends State<_Chip> {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (final c in widget.colors)
               Container(
@@ -355,14 +369,15 @@ class SwatchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final custom =
         value != null && !palette.contains(value) && !alsoKnown.contains(value);
-    final size = compactUi(context) ? 26.0 : 30.0;
+    final finger = fingerUi(context);
+    final size = finger ? fingerSize : 30.0;
     return SizedBox(
       height: size + 8,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: _Spaced(
-          gap: 5,
+          gap: finger ? 0 : 5,
           children: [
             _Swatch(
               color: custom ? value : null,
@@ -421,6 +436,24 @@ bool compactUi(BuildContext context) {
   return s.width < 760 || s.height < 520;
 }
 
+/// Tells the widgets below whether fingers are in use.
+class TouchUi extends InheritedWidget {
+  const TouchUi({super.key, required this.touch, required super.child});
+  final bool touch;
+
+  @override
+  bool updateShouldNotify(TouchUi oldWidget) => touch != oldWidget.touch;
+}
+
+/// The least a thing to tap may measure, each way, for a finger.
+const double fingerSize = 48;
+
+/// Whether things to tap must be finger sized: on small screens (a
+/// phone, the Retroid: both are touched) and wherever fingers are in use.
+bool fingerUi(BuildContext context) =>
+    compactUi(context) ||
+    (context.dependOnInheritedWidgetOfExactType<TouchUi>()?.touch ?? false);
+
 class _Swatch extends StatefulWidget {
   const _Swatch({
     required this.color,
@@ -458,6 +491,8 @@ class _SwatchState extends State<_Swatch> {
       child: Container(
         width: widget.size,
         height: widget.size,
+        // A finger-sized swatch keeps a gap inside its own square.
+        margin: EdgeInsets.all(widget.size >= fingerSize ? 3 : 0),
         decoration: BoxDecoration(
           color: c == null ? Cc.night : Color(c),
           border: Border.all(
@@ -469,7 +504,7 @@ class _SwatchState extends State<_Swatch> {
             ? null
             : Icon(
                 widget.custom ? Icons.colorize : Icons.auto_awesome,
-                size: 15,
+                size: widget.size >= fingerSize ? 20 : 15,
                 color: c == null ? Cc.dim : _ink(c),
               ),
       ),

@@ -10,18 +10,16 @@ import 'package:material_ui/material_ui.dart';
 import 'controller.dart';
 import 'moves/moves.dart';
 import 'moves/rig.dart';
+import 'pad_core.dart';
 import 'render.dart';
 import 'theme.dart';
 
 /// The preview's camera: it orbits the character and glides to the shot
 /// each part of the creator wants (eyes close up, feet from low down),
 /// while drag, pinch, scroll and the shoulder buttons move it freely.
-class StageCam {
+class StageCam extends OrbitCam {
   double yaw = 0.38, pitch = -0.06, dist = 4.2, y = 0.85;
   double _gYaw = 0.38, _gPitch = -0.06, _gDist = 4.2, _gY = 0.85;
-
-  /// Radians a second to keep turning (held shoulder triggers).
-  double spin = 0;
 
   /// The shot asked for, and whether it slowly swings round to show the
   /// back (hair).
@@ -78,8 +76,17 @@ class StageCam {
   }
 
   /// Back to the shot asked for.
+  @override
   void reset() => go(shot, orbit: orbit);
 
+  @override
+  void nudge(double yaw, double pitch) {
+    orbit = false;
+    _gYaw += yaw;
+    _gPitch = (_gPitch + pitch).clamp(-0.7, 0.4);
+  }
+
+  @override
   void drag(double dx, double dy) {
     orbit = false;
     _gYaw -= dx * 0.01;
@@ -95,6 +102,7 @@ class StageCam {
     y = _gY;
   }
 
+  @override
   void zoom(double factor) {
     final s = _spec;
     final head = s?.head.height ?? 0.26, h = s?.height ?? 1.7;
@@ -107,8 +115,11 @@ class StageCam {
       // Round to the back and home again, slowly.
       _gYaw = _orbitBase + math.sin(_t * 0.55) * 2.0;
     }
+    if (spin != 0 || tilt != 0) orbit = false;
     _gYaw += spin * dt;
     _orbitBase += spin * dt;
+    _gPitch = (_gPitch + tilt * dt).clamp(-0.7, 0.4);
+    if (zoomRate != 0) zoom(math.exp(zoomRate * dt));
     final a = 1 - math.exp(-dt * 6);
     yaw += (_gYaw - yaw) * a;
     pitch += (_gPitch - pitch) * a;

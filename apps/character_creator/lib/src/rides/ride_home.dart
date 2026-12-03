@@ -46,7 +46,7 @@ class RideHome extends StatefulWidget {
   State<RideHome> createState() => RideHomeState();
 }
 
-class RideHomeState extends State<RideHome> {
+class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   RideSession get s => widget.session;
   RideController get ctl => s.ctl;
   RideCam get cam => s.cam;
@@ -54,7 +54,6 @@ class RideHomeState extends State<RideHome> {
 
   final _stageKey = GlobalKey<RideStageState>();
   final _panelScroll = ScrollController();
-  bool _padMode = false;
   double _split = 0.42;
   final _root = FocusNode(debugLabel: 'ride creator');
   final _panelFocus = FocusNode(debugLabel: 'ride panel', skipTraversal: true);
@@ -71,6 +70,7 @@ class RideHomeState extends State<RideHome> {
     super.initState();
     ctl.addListener(_changed);
     cam.go(page.shot);
+    startInput();
   }
 
   @override
@@ -94,6 +94,7 @@ class RideHomeState extends State<RideHome> {
   @override
   void dispose() {
     ctl.removeListener(_changed);
+    stopInput();
     ctl.endPreview();
     _panelScroll.dispose();
     _name.dispose();
@@ -125,15 +126,6 @@ class RideHomeState extends State<RideHome> {
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
-  }
-
-  void _focusPanel() {
-    for (final n in _panelFocus.descendants) {
-      if (n.canRequestFocus && !n.skipTraversal && n.context != null) {
-        n.requestFocus();
-        return;
-      }
-    }
   }
 
   // ------------------------------------------------------------ navigation
@@ -184,9 +176,7 @@ class RideHomeState extends State<RideHome> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    if (_padMode && !e.logicalKey.keyLabel.startsWith('Game')) {
-      setState(() => _padMode = false);
-    }
+    if (!isPadKey(e.logicalKey)) setInputMode(InputMode.keys);
     if (_editingText) return KeyEventResult.ignored;
     final k = e.logicalKey;
     final ctrl =
@@ -233,85 +223,36 @@ class RideHomeState extends State<RideHome> {
         cam.zoom(1 / 1.15);
       case LogicalKeyboardKey.home:
         cam.reset();
-      case LogicalKeyboardKey.gameButtonLeft1:
-        _pad(PadButton.l1);
-      case LogicalKeyboardKey.gameButtonRight1:
-        _pad(PadButton.r1);
       default:
         return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
   }
 
-  /// A controller button.
-  void handlePad(PadButton b) => _pad(b);
+  // ---- what the controller does (pad_core.dart)
 
-  void _pad(PadButton b) {
-    if (!_padMode) setState(() => _padMode = true);
-    final focus = FocusManager.instance.primaryFocus;
-    switch (b) {
-      case PadButton.up:
-      case PadButton.down:
-      case PadButton.left:
-      case PadButton.right:
-        if (focus is AdjustNode &&
-            (b == PadButton.left || b == PadButton.right)) {
-          focus.onAdjust?.call(b == PadButton.left ? -1 : 1);
-          sfx.play(Blip.move);
-          return;
-        }
-        final dir = switch (b) {
-          PadButton.up => TraversalDirection.up,
-          PadButton.down => TraversalDirection.down,
-          PadButton.left => TraversalDirection.left,
-          _ => TraversalDirection.right,
-        };
-        if (focus == null ||
-            focus.context == null ||
-            focus is FocusScopeNode ||
-            focus == _root) {
-          _focusPanel();
-        } else {
-          focus.focusInDirection(dir);
-        }
-        sfx.play(Blip.move);
-      case PadButton.south:
-        final c = focus?.context;
-        if (c != null) {
-          Actions.maybeInvoke(c, const ActivateIntent());
-          sfx.play(Blip.select);
-        }
-      case PadButton.east:
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).maybePop();
-        } else {
-          ctl.endPreview();
-          if (_panelScroll.hasClients) _panelScroll.jumpTo(0);
-          _root.requestFocus();
-        }
-        sfx.play(Blip.back);
-      case PadButton.l1:
-        goCategory(cat - 1);
-      case PadButton.r1:
-        goCategory(cat + 1);
-      case PadButton.l2:
-        goPage(_pageIndex - 1);
-      case PadButton.r2:
-        goPage(_pageIndex + 1);
-      case PadButton.west:
-        _randomise();
-      case PadButton.north:
-        _cycleView();
-      case PadButton.l3:
-        cam.drag(-80, 0);
-      case PadButton.r3:
-        cam.drag(80, 0);
-      case PadButton.select:
-        _toggleLook();
-      case PadButton.start:
-        _menu();
-    }
-  }
+  @override
+  OrbitCam get orbitCam => cam;
+  @override
+  Sfx get inputSfx => sfx;
+  @override
+  FocusNode get rootFocus => _root;
+  @override
+  FocusNode get panelFocus => _panelFocus;
+  @override
+  ScrollController get panelScroll => _panelScroll;
+  @override
+  void stepCategory(int direction) => goCategory(cat + direction);
+  @override
+  void stepPage(int direction) => goPage(_pageIndex + direction);
+  @override
+  void shuffleHere() => _randomise();
+  @override
+  void openMenu() => _menu();
+  @override
+  void cycleView() => _cycleView();
+  @override
+  void dropPreview() => ctl.endPreview();
 
   // ------------------------------------------------------------ actions
 
@@ -401,6 +342,16 @@ class RideHomeState extends State<RideHome> {
               ('png', Icons.image_outlined, 'Export picture (.png)'),
               ('random', Icons.casino_outlined, 'Randomise everything'),
               ('character', Icons.person, 'Make a character'),
+              (
+                'look',
+                Icons.blur_on,
+                s.look == FacetLook.ps1 ? 'Clean look' : 'PS1 look',
+              ),
+              (
+                'backdrop',
+                Icons.contrast,
+                s.light ? 'Dark backdrop' : 'Light backdrop',
+              ),
               ('settings', Icons.settings_outlined, 'Settings'),
               ('about', Icons.info_outline, 'About'),
             ])
@@ -430,6 +381,10 @@ class RideHomeState extends State<RideHome> {
         _randomise(all: true);
       case 'character':
         widget.onCharacter();
+      case 'look':
+        _toggleLook();
+      case 'backdrop':
+        setState(() => s.light = !s.light);
       case 'settings':
         await Navigator.of(
           context,
@@ -444,8 +399,7 @@ class RideHomeState extends State<RideHome> {
   // ------------------------------------------------------------ building
 
   @override
-  Widget build(BuildContext context) => PadListener(
-    onButton: _pad,
+  Widget build(BuildContext context) => inputScope(
     child: Focus(
       focusNode: _root,
       autofocus: true,
@@ -484,7 +438,7 @@ class RideHomeState extends State<RideHome> {
             ),
           ),
         ),
-        _prompts(),
+        legendBar(big: size.width >= 1400),
       ],
     );
   }
@@ -505,6 +459,7 @@ class RideHomeState extends State<RideHome> {
           ),
         ),
       ),
+      if (inputMode == InputMode.pad) legendBar(),
     ],
   );
 
@@ -543,6 +498,7 @@ class RideHomeState extends State<RideHome> {
             child: _panel(compact: true),
           ),
         ),
+        if (inputMode == InputMode.pad) legendBar(),
       ],
     );
   }
@@ -554,11 +510,13 @@ class RideHomeState extends State<RideHome> {
         icon: Icon(icon),
         color: Cc.text,
         disabledColor: Cc.line,
-        visualDensity: VisualDensity.compact,
+        visualDensity: fingerUi(context)
+            ? VisualDensity.standard
+            : VisualDensity.compact,
       );
 
   Widget _titleBar({bool compact = false}) => Container(
-    height: compact ? 48 : 58,
+    height: compact ? 52 : 58,
     padding: const EdgeInsets.symmetric(horizontal: 10),
     decoration: const BoxDecoration(
       gradient: LinearGradient(
@@ -633,23 +591,30 @@ class RideHomeState extends State<RideHome> {
     ],
   );
 
-  Widget _glyph(PadButton b, String key) =>
-      _Glyph(_padMode ? padLabel(b, PadInput.instance.kind) : key);
-
   Widget _categoryBar({required bool big, bool tall = false}) {
-    final size = big ? 58.0 : 34.0;
     final cats = _cats;
-    final n = cats.length;
-    Widget bumper(PadButton b, String key, int dir) => InkWell(
-      canRequestFocus: false,
-      onTap: () => goCategory(cat + dir),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: _glyph(b, key),
-      ),
-    );
+    // (Fingers tap the categories themselves: the room goes to them.)
+    Widget? bumper(PadButton b, String key, int dir) =>
+        inputMode == InputMode.touch
+        ? (big
+              ? IconButton(
+                  onPressed: () => goCategory(cat + dir),
+                  icon: Icon(
+                    dir < 0 ? Icons.chevron_left : Icons.chevron_right,
+                    color: Cc.dim,
+                  ),
+                )
+              : null)
+        : InkWell(
+            canRequestFocus: false,
+            onTap: () => goCategory(cat + dir),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: hint(b, key),
+            ),
+          );
     return Container(
-      height: big ? 86 : 42,
+      height: big ? 86 : 58,
       decoration: const BoxDecoration(
         color: Cc.ink,
         border: Border(bottom: BorderSide(color: Cc.line)),
@@ -658,34 +623,13 @@ class RideHomeState extends State<RideHome> {
       child: Row(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final room = box.maxWidth - (big ? 90 : 76);
-                final w = math.min(size + (big ? 30 : 8), room / n);
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    bumper(PadButton.l1, 'Q', -1),
-                    for (var i = 0; i < n; i++)
-                      SizedBox(
-                        width: w,
-                        child: _CategoryButton(
-                          category: Category(
-                            cats[i].id,
-                            cats[i].label,
-                            cats[i].icon,
-                            const [],
-                            Shuffle.all,
-                          ),
-                          selected: i == cat,
-                          big: big,
-                          onTap: () => goCategory(i),
-                        ),
-                      ),
-                    bumper(PadButton.r1, 'E', 1),
-                  ],
-                );
-              },
+            child: _CategoryStrip(
+              tabs: [for (final c in cats) (c.icon, c.label)],
+              selected: cat,
+              big: big,
+              before: bumper(PadButton.l1, 'Q', -1),
+              after: bumper(PadButton.r1, 'E', 1),
+              onPick: goCategory,
             ),
           ),
           if (!big && !tall) ...[
@@ -781,6 +725,7 @@ class RideHomeState extends State<RideHome> {
 
   Widget _stageFrame({required bool big}) => BevelPanel(
     color: Cc.night,
+    glow: camMode ? Cc.cyan : null,
     padding: const EdgeInsets.all(4),
     child: ClipRect(
       child: Stack(
@@ -863,38 +808,4 @@ class RideHomeState extends State<RideHome> {
       ),
     ),
   );
-
-  Widget _prompts() {
-    Widget item(PadButton b, String key, String what) => Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _glyph(b, key),
-          const SizedBox(width: 5),
-          Text(what, style: Cc.label(12, color: Cc.dim)),
-        ],
-      ),
-    );
-    return Container(
-      height: 30,
-      color: Cc.bevelLo,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            item(PadButton.south, 'Enter', 'Select'),
-            item(PadButton.east, 'Esc', 'Back'),
-            item(PadButton.l1, 'Q/E', 'Category'),
-            item(PadButton.l2, '[ ]', 'Page'),
-            item(PadButton.west, 'R', 'Shuffle'),
-            item(PadButton.north, 'V', 'View'),
-            item(PadButton.select, 'P', 'PS1/Clean'),
-            item(PadButton.start, 'Ctrl+S', _padMode ? 'Menu' : 'Save'),
-          ],
-        ),
-      ),
-    );
-  }
 }

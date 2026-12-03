@@ -61,6 +61,14 @@ abstract final class Cc {
           surfaceContainerHighest: panelHi,
         );
     return ThemeData(
+      // (Buttons answer to a finger-sized square on every platform.)
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          visualDensity: VisualDensity.standard,
+        ),
+      ),
       colorScheme: scheme,
       scaffoldBackgroundColor: ink,
       fontFamily: pixel,

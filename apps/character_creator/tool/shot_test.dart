@@ -1,6 +1,8 @@
 // Screenshots (look check) of the creator: desktop 1920×1080, the Retroid
 // Pocket Classic (~450×390 dp) and a phone (390×844 dp), several tabs;
 // names with 'ride' are ride mode (the category and page are the ride's).
+// Desk shots are driven with keys, the others with fingers; '_pad' is a
+// controller (Xbox symbols), '_ps' a PlayStation one, '_cam' camera mode.
 //
 //   flutter test tool/shot_test.dart --dart-define=OUT=/some/dir
 //   (--dart-define=ONLY=desk_hair to take one)
@@ -11,6 +13,7 @@ import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/sfx.dart';
@@ -18,6 +21,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
 
 const out = String.fromEnvironment('OUT', defaultValue: '.');
 const only = String.fromEnvironment('ONLY');
@@ -46,6 +50,7 @@ void main() {
   const desk = (Size(1920, 1080), 1.0);
   const retroid = (Size(1240, 1080), 2.75);
   const phone = (Size(1080, 2340), 2.77);
+  const widePhone = (Size(2340, 1080), 2.77);
   for (final (name, screen, cat, sub) in [
     ('desk_start', desk, 0, 0),
     ('desk_body', desk, 1, 0),
@@ -82,6 +87,14 @@ void main() {
     ('phone_ride_graphic', phone, 2, 0),
     ('phone_ride_wheels', phone, 5, 0),
     ('phone_ride_stickers', phone, 6, 1),
+    ('desk_pad_hair', desk, 3, 0),
+    ('desk_ps_ride_graphic', desk, 2, 0),
+    ('desk_pad_cam_ride_shape', desk, 1, 0),
+    ('retroid_pad_hair', retroid, 3, 0),
+    ('retroid_ps_ride_wheels', retroid, 5, 0),
+    ('phone_pad_top', phone, 4, 0),
+    ('wide_phone_hair', widePhone, 3, 0),
+    ('wide_phone_ride_graphic', widePhone, 2, 0),
   ]) {
     if (only.isNotEmpty && !only.split(',').contains(name)) continue;
     testWidgets(name, (tester) async {
@@ -117,6 +130,17 @@ void main() {
           ),
         ),
       );
+      final CreatorInput input = ride
+          ? tester.state<RideHomeState>(find.byType(RideHome))
+          : tester.state<CreatorHomeState>(find.byType(CreatorHome));
+      final ps = name.contains('_ps_');
+      if (name.contains('_pad_') || ps) {
+        input.padKindOverride = ps ? PadKind.playstation : PadKind.xbox;
+        input.handlePad(PadButton.down);
+        if (name.contains('_cam_')) input.handlePad(PadButton.north);
+      } else if (screen == desk) {
+        input.setInputMode(InputMode.keys);
+      }
       // Let the models and pictures be built (off the UI thread).
       // (Each step of a picture's making waits for a pump here.)
       for (var i = 0; i < 700; i++) {

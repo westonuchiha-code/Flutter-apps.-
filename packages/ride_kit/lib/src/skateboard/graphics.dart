@@ -331,15 +331,21 @@ int? _galaxy(GraphicInk k, double x, double y, String w) {
 int? _type(GraphicInk k, double x, double y, String word) {
   if (y < 7 || y > 121) return k.c;
   if ((y > 9 && y < 11) || (y > 117 && y < 119)) return k.b;
-  // The word sits between the trucks, squeezed if it has to be.
-  final room = k.clearTo - k.clearFrom - 3;
-  final cell = math.min(4.6, room / textCells(word));
-  final from = (k.clearFrom + k.clearTo) / 2 + textCells(word) * cell / 2;
+  // The word sits between the trucks, squeezed if it has to be. Its
+  // cells are whole texels when they fit (even strokes at the PS1's
+  // one texel a unit), and it is never much taller than it is wide.
+  final room = k.clearTo - k.clearFrom - 1;
+  final fit = room / textCells(word);
+  final cell = fit >= 2 ? math.min(4.0, fit.floorToDouble()) : fit;
+  final high = (cell + 2).floorToDouble().clamp(3.0, 5.0);
+  final top = ((40 - high * 5) / 2).roundToDouble();
+  final from = ((k.clearFrom + k.clearTo) / 2 + textCells(word) * cell / 2)
+      .roundToDouble();
   bool ink(double ox, double oy) =>
-      _word(word, x - ox, y - oy, from: from, cell: cell);
+      _word(word, x - ox, y - oy, from: from, cell: cell, top: top, high: high);
   if (ink(0, 0)) return k.a;
   // A block shadow, down and towards the tail.
-  for (final o in [0.8, 1.6, 2.4]) {
+  for (final o in [1.0, 2.0]) {
     if (ink(o, o)) return k.b;
   }
   return null;

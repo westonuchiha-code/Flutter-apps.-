@@ -40,3 +40,11 @@ class FakeClock {
 
   void advance(Duration d) => now = now.add(d);
 }
+
+/// A [FakeSource] with a right stick and triggers.
+class FakeAxesSource extends FakeSource implements PadAxesSource {
+  PadAxes? pushed;
+
+  @override
+  PadAxes? axes() => pushed;
+}

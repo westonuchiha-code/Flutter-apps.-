@@ -5,9 +5,11 @@
 /// an app, [PadListener] is the widget to use, [PadKeys] reads key events.
 library;
 
+export 'src/axes.dart';
 export 'src/buttons.dart';
 export 'src/gamepad.dart';
-export 'src/linux.dart' show LinuxPadSource, applyJsEvents, linuxPadPressed;
+export 'src/linux.dart'
+    show LinuxPadSource, applyJsEvents, linuxPadAxes, linuxPadPressed;
 export 'src/pad_input.dart';
 export 'src/pad_keys.dart';
 export 'src/pad_listener.dart';

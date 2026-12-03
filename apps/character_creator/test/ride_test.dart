@@ -19,6 +19,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import 'widget_test.dart' show tooSmallToTap;
+
 Future<CreatorHomeState> _pump(
   WidgetTester tester, {
   int cat = 0,
@@ -190,6 +192,16 @@ void main() {
         final home = await _pump(tester, cat: ci, size: size);
         expect(tester.takeException(), isNull, reason: c.label);
         expect(home.subject, SubjectKind.rides);
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          final ride = tester.state<RideHomeState>(find.byType(RideHome));
+          ride.goPage(pi);
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(
+            tooSmallToTap(tester),
+            isEmpty,
+            reason: '${c.label} › ${c.pages[pi].label}',
+          );
+        }
         await tester.pumpWidget(const SizedBox());
       }
     });
