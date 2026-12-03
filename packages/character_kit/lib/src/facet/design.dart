@@ -250,6 +250,7 @@ class CharacterDesign {
     this.print,
     this.backPrint,
     this.allOver,
+    this.treatment,
     this.backName,
     this.number,
     this.outer,
@@ -286,6 +287,10 @@ class CharacterDesign {
   /// The print repeated all over the top, sleeves too (a tile's id: see
   /// `allOverIds`), on tops that take one.
   final String? allOver;
+
+  /// What has been done to the top's cloth (a `Treatment`: distressed,
+  /// tie-dye), on tops that take one.
+  final String? treatment;
 
   /// The name and number across a jersey's back (the back print
   /// `name_number`): the character's own name, and the number the chest
@@ -338,6 +343,7 @@ class CharacterDesign {
     print: print,
     backPrint: backPrint,
     allOver: allOver,
+    treatment: treatment,
     backName: backName,
     number: number,
     finishes: finishes,
@@ -358,6 +364,7 @@ class CharacterDesign {
     String? print,
     String? backPrint,
     String? allOver,
+    String? treatment,
     String? backName,
     String? number,
     String? outer,
@@ -378,6 +385,7 @@ class CharacterDesign {
     print: print ?? this.print,
     backPrint: backPrint ?? this.backPrint,
     allOver: allOver ?? this.allOver,
+    treatment: treatment ?? this.treatment,
     backName: backName ?? this.backName,
     number: number ?? this.number,
     outer: outer ?? this.outer,
@@ -444,6 +452,7 @@ class CharacterDesign {
     if (print != null) 'print': print,
     if (backPrint != null) 'backPrint': backPrint,
     if (allOver != null) 'allOver': allOver,
+    if (treatment != null) 'treatment': treatment,
     if (backName != null) 'backName': backName,
     if (number != null) 'number': number,
     if (outer != null) 'outer': outer,
@@ -497,6 +506,7 @@ class CharacterDesign {
       print: j['print'] is String ? j['print'] as String : null,
       backPrint: j['backPrint'] is String ? j['backPrint'] as String : null,
       allOver: j['allOver'] is String ? j['allOver'] as String : null,
+      treatment: j['treatment'] is String ? j['treatment'] as String : null,
       backName: j['backName'] is String ? j['backName'] as String : null,
       number: j['number'] is String ? j['number'] as String : null,
       outer: j['outer'] is String ? j['outer'] as String : null,
@@ -872,6 +882,7 @@ class CharacterDesign {
       print: print,
       backPrint: backPrint ?? topP.prints?.defaultBack,
       allOver: allOver,
+      treatment: treatment,
       backName: backName,
       number: number,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
@@ -1092,6 +1103,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     print: s.print,
     backPrint: s.backPrint,
     allOver: s.allOver,
+    treatment: s.treatment,
     backName: s.backName,
     number: s.number,
     accessories: s.accessories,

@@ -16,7 +16,7 @@ const parodyPrints = [
   'parody_cringles',
   'parody_nope',
   'parody_roast_bird',
-  'parody_rooster_braces',
+  'parody_cluckle_fudge',
 ];
 
 /// Whether the print [id] is one of the Parody Pack.
@@ -47,5 +47,5 @@ final List<Outfit> parodyOutfits = [
   _tee('parody_cringles', 'CRINGLES tee', 0xFFF4F2EA),
   _tee('parody_nope', 'NOPE tee', 0xFF23232C),
   _tee('parody_roast_bird', 'Roast bird tee', 0xFFF4F2EA),
-  _tee('parody_rooster_braces', 'ROOSTER BRACES tee', 0xFFF4F2EA),
+  _tee('parody_cluckle_fudge', 'CLUCKLE FUDGE tee', 0xFFF4F2EA),
 ];

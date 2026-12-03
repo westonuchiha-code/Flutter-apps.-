@@ -378,17 +378,17 @@ const shirtChambrayButton = TopPart(
       ColorChannel.top: 0xFF8EA8D2,
       ColorChannel.accent: 0xFF6A4A2A,
     }),
-    Colorway('Indigo', {
-      ColorChannel.top: 0xFF3A4E86,
-      ColorChannel.accent: 0xFFD8CFB8,
+    Colorway('Bubblegum, lime buttons', {
+      ColorChannel.top: 0xFFF28AC0,
+      ColorChannel.accent: 0xFFB6FF3A,
     }),
-    Colorway('Washed black', {
-      ColorChannel.top: 0xFF3C3C44,
-      ColorChannel.accent: 0xFFB9BCC4,
+    Colorway('Acid yellow, violet buttons', {
+      ColorChannel.top: 0xFFE8E03A,
+      ColorChannel.accent: 0xFF6A3AD0,
     }),
-    Colorway('Ecru', {
-      ColorChannel.top: 0xFFE9E0C8,
-      ColorChannel.accent: 0xFF7A5630,
+    Colorway('Teal, tangerine buttons', {
+      ColorChannel.top: 0xFF1FA6A0,
+      ColorChannel.accent: 0xFFFF8A2A,
     }),
   ],
 );

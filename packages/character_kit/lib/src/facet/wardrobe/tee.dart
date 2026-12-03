@@ -10,6 +10,7 @@ import 'fabric.dart';
 import 'patterns.dart';
 import 'print_panel.dart';
 import 'prints.dart';
+import 'treatments.dart';
 
 const _white = 0xFFFFFFFF;
 
@@ -105,6 +106,7 @@ void _torsoOf(Painter p, FacetSpec s, {required bool pocket}) {
   p.rect(0, 0, w, hem, c.top);
   _jersey(p, s, hem);
   paintAllOver(p, s, 0, hem, c.top, torso: true);
+  paintTreatment(p, s, 0, hem, torso: true, hem: hem);
   paintSideShade(p, tf, 0, hem, c.topShade);
   // Heavy cotton hanging off the shoulders: a lit chest, long soft folds
   // falling to the hem, short ones gathering at it.
@@ -213,6 +215,7 @@ void _torsoOf(Painter p, FacetSpec s, {required bool pocket}) {
   p.rect(0, hem - 1.1, w, hem, c.topShade);
   paintStitch(p, 0, hem - 2.6, w, hem - 2.6, c.topShade, on: 1.5);
   p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
+  paintTornHem(p, s, hem, c.bottom, torso: true);
 }
 
 /// Cotton jersey over the tee's own colour, down to the row [hem].
@@ -243,6 +246,7 @@ void _arm(Painter p, FacetSpec s) {
   p.rect(0, 0, w, hem, c.top);
   _jersey(p, s, hem);
   paintAllOver(p, s, 0, hem, c.top);
+  paintTreatment(p, s, 0, hem, torso: false, hem: hem);
   paintSideShade(p, af, 0, hem, c.topShade, inner: true, both: false);
   paintWrapped(p, (o) {
     // The dropped shoulder seam, light on the sleeve's top, a fold where
@@ -267,6 +271,7 @@ void _arm(Painter p, FacetSpec s) {
   );
   p.rect(0, hem, w, hem + 1.8, mixColor(c.topShade, c.line, 0.6));
   paintCast(p, hem + 1.8, 4, c.skinShade, max: 1);
+  paintTornHem(p, s, hem, c.skin, torso: false, depth: 2.4);
 }
 
 /// The long sleeve: loose cotton to the wrist, creased at the elbow,
@@ -282,6 +287,7 @@ void _longArm(Painter p, FacetSpec s) {
   p.fill(c.top);
   _jersey(p, s, h);
   paintAllOver(p, s, 0, h, c.top);
+  paintTreatment(p, s, 0, cuff, torso: false, hem: cuff);
   paintSideShade(p, af, 0, cuff, c.topShade, inner: true, both: false);
   paintWrapped(p, (o) {
     p.rect(o, 3.2, o + w, 4, c.topShade, opacity: 0.5);
@@ -324,9 +330,9 @@ const teeLongPocket = TopPart(
   channels: [ColorChannel.top],
   colorways: [
     Colorway('Washed charcoal', {ColorChannel.top: 0xFF4A4A4E}),
-    Colorway('Faded sage', {ColorChannel.top: 0xFF8FA088}),
-    Colorway('Bone', {ColorChannel.top: 0xFFE6DFCC}),
-    Colorway('Washed navy', {ColorChannel.top: 0xFF2C3654}),
+    Colorway('Tangerine', {ColorChannel.top: 0xFFFF8A2A}),
+    Colorway('Grape soda', {ColorChannel.top: 0xFF7A4FD0}),
+    Colorway('Mint chip', {ColorChannel.top: 0xFF7FE0B8}),
   ],
 );
 

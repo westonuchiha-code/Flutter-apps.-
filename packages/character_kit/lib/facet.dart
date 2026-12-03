@@ -78,5 +78,6 @@ export 'src/facet/wardrobe/prints.dart'
 export 'src/facet/wardrobe/fabric.dart'
     show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
 export 'src/facet/wardrobe/outfits.dart';
+export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/parody_pack.dart';
 export 'src/facet/wardrobe/wardrobe.dart';

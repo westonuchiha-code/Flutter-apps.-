@@ -1560,6 +1560,44 @@ void sweatsTests() {
     }
   });
 
+  test('tee finishes: distressed and tie-dye change the cloth only', () {
+    for (final id in [
+      'tee_skull_distressed',
+      'tee_dragons_tie_dye_lemon',
+      'tee_long_tie_dye_aqua',
+    ]) {
+      final o = wardrobeOutfit(id)!;
+      expect(Treatment.all, contains(o.treatment));
+      final d = o.on(keiDesign);
+      expect(d.validate(), isEmpty, reason: id);
+      expect(CharacterDesign.fromJson(d.toJson()).treatment, o.treatment);
+      final m = FacetModel.build(d.toSpec());
+      final plain = FacetModel.build(
+        CharacterDesign.fromJson(d.toJson()..remove('treatment')).toSpec(),
+      );
+      expect(m.triangleCount, plain.triangleCount);
+      var torso = 0, arm = 0;
+      for (var y = 0; y < 88; y++) {
+        for (var x = 0; x < 64; x++) {
+          if (m.bodyPage[y * 128 + x] == plain.bodyPage[y * 128 + x]) continue;
+          if (y < 48) {
+            torso++;
+          } else if (x < 32) {
+            arm++;
+          }
+        }
+      }
+      expect(torso, greaterThan(200), reason: id);
+      expect(arm, greaterThan(40), reason: id);
+    }
+    // A treatment nobody knows is no treatment.
+    final odd = keiDesign.copyWith(treatment: 'starched');
+    expect(
+      FacetModel.build(odd.toSpec()).bodyPage,
+      FacetModel.build(keiDesign.toSpec()).bodyPage,
+    );
+  });
+
   test('all-over prints: a tile over the torso and the sleeves', () {
     expect(allOverIds, containsAll(['bug_swarm_tile', 'ball_game_tile']));
     for (final id in allOverIds) {
