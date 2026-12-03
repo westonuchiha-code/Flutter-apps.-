@@ -77,6 +77,18 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   Puppet Stage's `Action` clashes with Flutter's: import Material
   `hide Action`. Things worn flat on a bigger part (glasses, a cap) need
   `Node.depthBias` (a few cm) or they sink into it in the sort.
+- **Crash catcher** (app_shell, every app on `runShellApp`): `Breadcrumbs.note('what
+  happened')` keeps the last 60 actions on disk (keys, taps, controller buttons and
+  page changes are noted automatically); a "running" marker spots runs that died
+  below Dart; a frame watchdog notes a frozen picture (frames asked for, none drawn,
+  while input keeps coming). The next start records it in the CrashLog (Dev
+  Dashboard) and shows a dialog with a QR code of the full report (plain text, or
+  `GZ1:` + base64 gzip: `base64 -d | gunzip`). Windows native crashes and hangs:
+  `packages/app_shell/native/windows/crash_handler.cpp` (exception, module+offset
+  stack, modules, minidump in `%LOCALAPPDATA%\<app>\crash`), added to an app's
+  runner by `tool/add_crash_handler.sh <app>` (new_app.sh does it). Android's exit
+  reason (ApplicationExitInfo): copy `apps/character_creator/android/.../ExitInfo.kt`
+  and register it in MainActivity. Build sha: CI passes `--dart-define=BUILD_SHA`.
 - Background work: use `runInBackground(topLevelFunction, arg)` from
   `app_shell`, never `Isolate.run(() => ...)` inside a widget or controller
   (the closure can drag the State and its ports along: "object is
@@ -297,7 +309,9 @@ apps/        # one folder per Flutter application
 packages/    # shared Dart/Flutter packages
              #   app_shell     - shared app foundation (theme, settings, crash-safe
              #                   storage, error log, about page, export/share,
-             #                   runInBackground)
+             #                   runInBackground, crash catcher: breadcrumbs, unclean-exit
+             #                   marker, frame watchdog, QR report dialog; native/windows =
+             #                   the runners' crash_handler.cpp)
              #   asset_locker  - shared library of creations every app saves to
              #                   (Documents/Asset Locker; Android: folder picked once per app)
              #   audio_kit     - mic recording to WAV, WAV read/write, waveform view,

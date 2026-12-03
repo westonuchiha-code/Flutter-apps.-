@@ -168,7 +168,7 @@ jobs:
       - name: "Build APK (retried: downloads sometimes fail)"
         run: |
           for attempt in 1 2 3; do
-            if flutter build apk --release; then exit 0; fi
+            if flutter build apk --release --dart-define=BUILD_SHA=${{ github.sha }}; then exit 0; fi
             [ "$attempt" = 3 ] && break
             echo "::warning::Build attempt $attempt failed (often a download hiccup); retrying in $((attempt * 60)) s"
             sleep $((attempt * 60))
@@ -227,7 +227,7 @@ jobs:
       # Run the tests on Windows too, to catch platform-specific behaviour
       # (paths, line endings, etc.).
       - run: flutter test
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=BUILD_SHA=${{ github.sha }}
       # SDL3.dll next to the .exe (where the app loads it from), plus its
       # licence, for apps with a windows/needs_sdl3 marker.
       - name: Add SDL3.dll (apps that need it)
@@ -305,7 +305,7 @@ jobs:
           channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
       - run: flutter pub get
-      - run: flutter build linux --release
+      - run: flutter build linux --release --dart-define=BUILD_SHA=${{ github.sha }}
       # libSDL3 in the bundle's lib/ (the app looks there first, then the
       # system) for apps with a linux/needs_sdl3 marker. Ubuntu has
       # libsdl3-0 from 25.04; on an older runner the app falls back to key

@@ -9,7 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'breadcrumbs.dart';
+import 'crash_catcher.dart';
+import 'crash_dialog.dart';
 import 'crash_log.dart';
+import 'crash_report.dart';
 import 'exporter.dart';
 import 'pages.dart';
 import 'settings.dart';
@@ -57,6 +61,9 @@ class ShellServices {
   final SettingsStore settings;
   final CrashLog crashLog;
   final Exporter exporter;
+
+  /// The crash catcher, once runShellApp started it (null in tests).
+  CrashCatcher? crashCatcher;
 
   /// Shared library for every app's creations (see packages/asset_locker).
   final AssetLocker locker;
@@ -143,7 +150,10 @@ class Shell extends InheritedWidget {
   bool updateShouldNotify(Shell old) => old.services != services;
 }
 
-/// Starts an app on the shell: storage, settings, error logging and theme.
+/// Starts an app on the shell: storage, settings, error logging and theme,
+/// plus the crash catcher ([CrashCatcher]: breadcrumbs, a "running"
+/// marker, native crash reports, a frozen-picture watchdog). If the last
+/// run ended badly, that goes into the CrashLog and is shown at start.
 Future<void> runShellApp(
   AppShellConfig config,
   Widget Function(BuildContext context) home,
@@ -151,7 +161,37 @@ Future<void> runShellApp(
   WidgetsFlutterBinding.ensureInitialized();
   final services = await ShellServices.create(config);
   installErrorHandlers(services.crashLog);
-  runApp(ShellApp(services: services, home: home));
+  final lastCrash = await startCrashCatcher(services);
+  runApp(ShellApp(services: services, home: home, lastCrash: lastCrash));
+}
+
+/// Starts this run's [CrashCatcher] and records what the last run left
+/// (if anything) in the CrashLog; returns it for the start-up dialog.
+Future<CrashReport?> startCrashCatcher(ShellServices services) async {
+  final config = services.config;
+  try {
+    final exe = p.basename(Platform.resolvedExecutable);
+    final catcher = services.crashCatcher = CrashCatcher(
+      dir: CrashCatcher.folderFor(services.storage.directory),
+      appName: config.name,
+      version: config.version,
+      build: CrashCatcher.buildSha,
+      exitInfo: Platform.isAndroid ? androidExitInfo : null,
+      eventLog: Platform.isWindows
+          ? (since) => windowsEventLog(exe, since)
+          : null,
+    );
+    final report = await catcher.start();
+    catcher.watch();
+    if (report != null) {
+      await services.crashLog.add(report.toEntry());
+      await catcher.consume();
+    }
+    return report;
+  } catch (e, st) {
+    unawaited(services.crashLog.record(e, st, context: 'crash catcher'));
+    return null;
+  }
 }
 
 /// Sends uncaught Flutter and Dart errors to [log] (and still prints them).
@@ -207,14 +247,47 @@ ThemeData shellTheme(Color accent, Brightness brightness) {
   );
 }
 
-class ShellApp extends StatelessWidget {
-  const ShellApp({super.key, required this.services, required this.home});
+class ShellApp extends StatefulWidget {
+  const ShellApp({
+    super.key,
+    required this.services,
+    required this.home,
+    this.lastCrash,
+  });
 
   final ShellServices services;
   final Widget Function(BuildContext context) home;
 
+  /// What the last run left when it ended badly: shown once at start.
+  final CrashReport? lastCrash;
+
+  @override
+  State<ShellApp> createState() => _ShellAppState();
+}
+
+class _ShellAppState extends State<ShellApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  final _crumbs = _BreadcrumbObserver();
+
+  @override
+  void initState() {
+    super.initState();
+    final report = widget.lastCrash;
+    // Shown in the real app only (a test's binding would wait on it).
+    if (report != null && WidgetsBinding.instance is WidgetsFlutterBinding) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        // Let the app's first screen come up underneath.
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+        final context = _navigator.currentContext;
+        if (!mounted || context == null || !context.mounted) return;
+        await showCrashReportDialog(context, report);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final services = widget.services;
     final config = services.config;
     return Shell(
       services: services,
@@ -228,16 +301,32 @@ class ShellApp extends StatelessWidget {
           };
           return MaterialApp(
             title: config.name,
+            navigatorKey: _navigator,
+            navigatorObservers: [_crumbs],
             debugShowCheckedModeBanner: false,
             theme: shellTheme(config.accent, Brightness.light),
             darkTheme: shellTheme(config.accent, Brightness.dark),
             themeMode: mode,
-            home: Builder(builder: home),
+            home: Builder(builder: widget.home),
           );
         },
       ),
     );
   }
+}
+
+/// Notes pages and dialogs opening and closing.
+class _BreadcrumbObserver extends NavigatorObserver {
+  static String _name(Route<dynamic> r) =>
+      r.settings.name ?? r.runtimeType.toString().split('<').first;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      Breadcrumbs.note('open ${_name(route)}');
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      Breadcrumbs.note('close ${_name(route)}');
 }
 
 /// App-bar actions most apps want: Settings and About.
