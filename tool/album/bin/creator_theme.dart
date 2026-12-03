@@ -189,8 +189,8 @@ Float32List theme() {
   mixInto(m.r, drums.r, 0, 0.9);
 
   // Vinyl surface, and a gentle overall low-pass (study-beat warmth).
-  mixInto(m.l, vinyl(loop + 3, 21, crackle: 0.6, hiss: 0.8), 0, 1);
-  mixInto(m.r, vinyl(loop + 3, 22, crackle: 0.6, hiss: 0.8), 0, 1);
+  mixInto(m.l, vinyl(loop + 3, 21, crackle: 0, hiss: 0.4), 0, 1);
+  mixInto(m.r, vinyl(loop + 3, 22, crackle: 0, hiss: 0.4), 0, 1);
   final l = room(lowpass(m.l, 8500), size: 0.35, mix: 0.18);
   final rr = room(lowpass(m.r, 8500), size: 0.36, mix: 0.18);
 

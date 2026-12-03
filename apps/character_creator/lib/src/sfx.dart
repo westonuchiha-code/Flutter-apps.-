@@ -68,7 +68,7 @@ class Sfx {
     _starting = true;
     try {
       final s = SoLoud.instance;
-      if (!s.isInitialized) await s.init(bufferSize: 512);
+      if (!s.isInitialized) await s.init(bufferSize: 2048);
       for (final b in Blip.values) {
         try {
           _sources[b] = await s.loadAsset('assets/sound/sfx_${b.name}.wav');
