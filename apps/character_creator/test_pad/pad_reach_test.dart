@@ -382,5 +382,115 @@ void main() {
         });
       }
     }
+
+    testWidgets('$screen: the Start menu closes with B, Start and Resume', (
+      tester,
+    ) async {
+      final clothes = categories.indexWhere((c) => c.id == 'clothes');
+      final home = await _pump(tester, cat: clothes, sub: 0, size: size);
+      home.setInputMode(InputMode.pad);
+      await _menuEachWay(tester, home, '$screen character', () {
+        return home.sub.label;
+      });
+    });
+
+    testWidgets('$screen: the ride\'s Start menu closes with B, Start and '
+        'Resume', (tester) async {
+      await _pump(
+        tester,
+        cat: 1,
+        sub: 0,
+        size: size,
+        subject: SubjectKind.rides,
+      );
+      final ride = tester.state<RideHomeState>(find.byType(RideHome));
+      ride.setInputMode(InputMode.pad);
+      await _menuEachWay(
+        tester,
+        ride,
+        '$screen ride',
+        () => ride.panelNav.page,
+      );
+    });
   }
+}
+
+/// Opens the Start menu and closes it each way (B, Start, Resume, and B
+/// after mashing everything in it): every time the pad comes back to the
+/// page, with the cursor where it was, and up/down and the bumpers work.
+Future<void> _menuEachWay(
+  WidgetTester tester,
+  CreatorInput input,
+  String where,
+  String Function() page,
+) async {
+  Future<void> press(PadButton b) async {
+    input.handlePad(b);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+  }
+
+  (int, String) cursor() {
+    final rows = input.panelNav.rows();
+    final i = input.panelNav.cursorIn(rows);
+    return (i, i < 0 ? '' : rowKey(rows[i]));
+  }
+
+  await press(PadButton.down);
+  final at = cursor();
+  final onPage = page();
+  expect(at.$1, isNonNegative, reason: '$where: a row to stand on');
+  for (final how in ['B', 'Start', 'Resume', 'mashed, then B']) {
+    await press(PadButton.start);
+    expect(find.text('MENU'), findsOneWidget, reason: '$where $how');
+    switch (how) {
+      case 'B':
+        await press(PadButton.east);
+      case 'Start':
+        await press(PadButton.start);
+      case 'Resume':
+        expect(find.text('Resume'), findsOneWidget);
+        await press(PadButton.south);
+      default:
+        for (final b in [
+          for (var i = 0; i < 20; i++) PadButton.down,
+          PadButton.left,
+          PadButton.right,
+          PadButton.l1,
+          PadButton.r1,
+          PadButton.l2,
+          PadButton.r2,
+          PadButton.select,
+          PadButton.north,
+          PadButton.west,
+          for (var i = 0; i < 20; i++) PadButton.up,
+        ]) {
+          await press(b);
+        }
+        expect(find.text('MENU'), findsOneWidget, reason: '$where $how');
+        await press(PadButton.east);
+    }
+    expect(find.text('MENU'), findsNothing, reason: '$where: $how closes it');
+    expect(padScopes, isEmpty, reason: '$where: $how hands the pad back');
+    expect(page(), onPage, reason: '$where $how');
+    expect(cursor(), at, reason: '$where: $how, the cursor where it was');
+    await press(PadButton.r1);
+    expect(page(), isNot(onPage), reason: '$where: $how, RB turns the page');
+    await press(PadButton.l1);
+    expect(page(), onPage, reason: '$where $how');
+    expect(cursor(), at, reason: '$where $how');
+    // (Up, or down if the cursor is on the first row.)
+    final rows = input.panelNav.rows();
+    final first = rows.indexWhere((r) => r.selectable);
+    final last = rows.lastIndexWhere((r) => r.selectable);
+    if (first != last) {
+      final up = at.$1 != first;
+      await press(up ? PadButton.up : PadButton.down);
+      expect(cursor(), isNot(at), reason: '$where: $how, the d-pad moves');
+      await press(up ? PadButton.down : PadButton.up);
+      expect(cursor(), at, reason: '$where $how');
+    }
+  }
+  expect(tester.takeException(), isNull);
 }

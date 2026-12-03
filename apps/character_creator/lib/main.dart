@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:app_shell/app_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show leftStickAsDpad;
 import 'package:window_manager/window_manager.dart';
 
 import 'src/controller.dart';
@@ -60,6 +61,9 @@ const appConfig = AppShellConfig(
 );
 
 void main([List<String> args = const []]) {
+  // The d-pad moves through the menus; the sticks are the camera (the
+  // left one zooms and turns: see CreatorInput's _steer).
+  leftStickAsDpad = false;
   SelfTest.boot(args);
   runShellApp(
     appConfig,

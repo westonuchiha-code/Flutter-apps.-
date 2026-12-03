@@ -58,15 +58,19 @@ abstract final class AndroidPadAxes {
   }
 
   /// What the activity sent: right stick x and y (down is positive, as
-  /// Android gives them), left and right trigger.
+  /// Android gives them), left and right trigger, then left stick x and
+  /// y (the activity keeps the left stick from becoming d-pad keys).
   static PadAxes read(Object? arguments) {
     if (arguments is! List || arguments.length < 4) return PadAxes.zero;
-    double n(int i) => (arguments[i] as num?)?.toDouble() ?? 0;
+    double n(int i) =>
+        i < arguments.length ? (arguments[i] as num?)?.toDouble() ?? 0 : 0;
     return PadAxes(
       rx: PadAxes.stick(n(0), 1),
       ry: -PadAxes.stick(n(1), 1),
       lt: PadAxes.trigger(n(2), 1),
       rt: PadAxes.trigger(n(3), 1),
+      lx: PadAxes.stick(n(4), 1),
+      ly: -PadAxes.stick(n(5), 1),
     );
   }
 }
@@ -79,7 +83,9 @@ abstract final class AndroidPadAxes {
 /// left and right change the row's value on the spot; A opens the grid
 /// of every choice (A picks there, B cancels); LB/RB flip the pages of
 /// the category, LT/RT the categories (both wrap round); X shuffles the
-/// page; the right stick turns and tilts the model, R3 steps through the
+/// page; only the d-pad moves through the rows: the left stick zooms (up
+/// and down) and turns the model, the right stick turns and tilts it, R3
+/// steps through the
 /// camera shots, L3 goes back to the page's own; Y is camera mode (the
 /// d-pad turns the model, the triggers zoom, for pads without a right
 /// stick); Start is the menu and Select the help.
@@ -174,11 +180,13 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     var a = PadInput.instance.axes;
     final android = AndroidPadAxes.value;
     if (android.amount > a.amount) a = android;
-    if ((a.rx != 0 || a.ry != 0) && inputMode != InputMode.pad) {
-      setInputMode(InputMode.pad);
-    }
-    cam.spin = -a.rx * 2.8;
+    final sticks = a.rx != 0 || a.ry != 0 || a.lx != 0 || a.ly != 0;
+    if (sticks && inputMode != InputMode.pad) setInputMode(InputMode.pad);
+    // The right stick turns and tilts; the left one turns too and, up and
+    // down, zooms in and out (the d-pad alone moves through the rows).
+    cam.spin = -(a.rx + a.lx).clamp(-1.0, 1.0) * 2.8;
     cam.tilt = -a.ry * 1.5;
+    final stickZoom = a.ly * 1.5;
     for (final (b, v) in [
       (PadButton.l2, android.lt),
       (PadButton.r2, android.rt),
@@ -191,13 +199,13 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       }
     }
     if (!camMode) {
-      cam.zoomRate = 0;
+      cam.zoomRate = stickZoom;
       return;
     }
     // (A trigger that is only a button zooms at full speed.)
     final out = math.max(a.lt, _zoomHeld.contains(PadButton.l2) ? 1.0 : 0.0);
     final into = math.max(a.rt, _zoomHeld.contains(PadButton.r2) ? 1.0 : 0.0);
-    cam.zoomRate = (into - out) * 1.5;
+    cam.zoomRate = ((into - out) * 1.5 + stickZoom).clamp(-1.5, 1.5);
   }
 
   void _trigger(PadButton b, {required bool fromAxis}) {
@@ -391,11 +399,20 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     (buttons: [PadButton.l2, PadButton.r2], keys: 'Z  C', label: 'Categories'),
     (buttons: [PadButton.west], keys: 'R', label: 'Shuffle this page'),
     (
+      buttons: [PadButton.l3],
+      keys: '',
+      label: 'Left stick: up and down zoom, left and right turn',
+    ),
+    (
       buttons: [PadButton.r3],
       keys: 'V',
       label: 'Right stick turns and tilts; click it for the next shot',
     ),
-    (buttons: [PadButton.l3], keys: 'Home', label: 'Back to this page\'s shot'),
+    (
+      buttons: [PadButton.l3],
+      keys: 'Home',
+      label: 'Click the left stick: back to this page\'s shot',
+    ),
     (
       buttons: [PadButton.north],
       keys: 'A D W S',
@@ -445,6 +462,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
           (buttons: const [PadButton.west], keys: 'R', label: 'Shuffle'),
         if (pad) (buttons: const [PadButton.north], keys: '', label: 'Camera'),
       ],
+      if (pad) (buttons: const [PadButton.l3], keys: '', label: 'Zoom'),
       (buttons: const [PadButton.r3], keys: 'V', label: 'View'),
       if (!layer) ...[
         if (!pad) (buttons: const <PadButton>[], keys: 'Drag', label: 'Turn'),
@@ -604,6 +622,9 @@ class _PadScopeState extends State<PadScope> {
         final c = f.context;
         if (c != null) Actions.maybeInvoke(c, const ActivateIntent());
       case PadButton.east:
+      // (Start closes what it opened, or any page on top: nothing on top
+      // of the creator can keep the pad from getting back to it.)
+      case PadButton.start:
         Navigator.of(context).maybePop();
       default:
         break;

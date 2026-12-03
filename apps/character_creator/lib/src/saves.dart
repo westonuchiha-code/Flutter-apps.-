@@ -51,7 +51,13 @@ Future<SaveOver> askReplace(BuildContext context, String name) async =>
                   children: [
                     Icon(icon, color: Cc.amber, size: 20),
                     const SizedBox(width: 12),
-                    Text(label, style: Cc.label(15)),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: Cc.label(15),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),

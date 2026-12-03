@@ -23,6 +23,11 @@ apps, and later for the music video maker.
   Each page remembers its row and each grid its cell. Fingers tap a row's
   arrows (48 dp) and its value (the grid); a mouse and the arrow keys,
   Enter and Escape work too.
+- **Height:** the whole-body shots are framed for the body type's height
+  at the tallest the slider goes (`fullBodyReference` in `stage.dart`), so
+  the Height slider really makes the character taller or shorter in the
+  picture; slider changes don't move the camera. While the Height row has
+  the cursor a ruler stands beside the character (`1.56 m · 5'1"`).
 - **Preview:** each page moves the camera where it makes sense (eyes close up,
   the face at 3/4, the hair swinging round to show the back, the torso, the
   legs, the feet from low down). Drag to turn, pinch or scroll to zoom, right
@@ -49,7 +54,8 @@ apps, and later for the music video maker.
   (a grid, a dialog; on the list it does nothing harmful), X = shuffle the
   page, Y = camera mode (the d-pad turns the model and the triggers zoom,
   for pads without a right stick, like the Retroid Pocket Classic), LB/RB =
-  pages, LT/RT = categories, right stick = turn and tilt, R3 = next shot
+  pages, LT/RT = categories, left stick = zoom (up/down) and turn
+  (left/right), right stick = turn and tilt, R3 = next shot
   (the page's own, closer, full body, face, back), L3 = back to the page's
   shot, Start = menu, Select = help (every button and what it does).
   Keyboard: arrows, Enter/Space, Escape, Q/E pages, Z/C categories, R
@@ -73,8 +79,12 @@ apps, and later for the music video maker.
   and their pages as rows; `lib/src/home.dart`: layout
   (wide, Retroid, phone), keyboard; `lib/src/pad_core.dart`: the controller
   layout, input mode (pad / keys / touch), stick camera, legend and button
-  symbols, shared by the character and ride screens. Android sends sticks
-  and triggers from `MainActivity` (channel `character_creator/pad`).
+  symbols, shared by the character and ride screens. Only the d-pad
+  moves through the rows: `main()` sets pad_input's `leftStickAsDpad =
+  false` (Windows: SDL3, XInput, winmm; Linux). Android sends both sticks
+  and the triggers from `MainActivity` (channel `character_creator/pad`)
+  and keeps the left stick from becoming d-pad keys; a pad whose d-pad is
+  a "hat" gets d-pad keys from it there.
 - `lib/src/moves/`: Puppet Stage's human moves, copied (the creator only
   needs the player and the keys, not Puppet Stage's whole app).
 - `lib/src/sfx.dart`: menu blips from chip_synth's Game Boy pulse.

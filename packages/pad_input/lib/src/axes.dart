@@ -1,20 +1,36 @@
 import 'dart:math' as math;
 
-/// The right stick and the triggers as amounts (the left stick and the
-/// d-pad are directions: see `PadButton`). [rx] grows to the right and
-/// [ry] upward, both -1..1 with the dead zone taken out; [lt] and [rt]
-/// are 0..1.
+/// Whether the left stick also moves like the d-pad (true, the default:
+/// it sends `PadButton.up` and the rest). An app that wants the left
+/// stick for something else (a camera) sets it false: then only the
+/// d-pad gives directions, and the stick is read from [PadAxes.lx] and
+/// [PadAxes.ly].
+bool leftStickAsDpad = true;
+
+/// The sticks and the triggers as amounts (the d-pad, and the left stick
+/// while [leftStickAsDpad], are directions too: see `PadButton`). [lx],
+/// [rx] grow to the right and [ly], [ry] upward, all -1..1 with the dead
+/// zone taken out; [lt] and [rt] are 0..1.
 class PadAxes {
-  const PadAxes({this.rx = 0, this.ry = 0, this.lt = 0, this.rt = 0});
-  final double rx, ry, lt, rt;
+  const PadAxes({
+    this.rx = 0,
+    this.ry = 0,
+    this.lt = 0,
+    this.rt = 0,
+    this.lx = 0,
+    this.ly = 0,
+  });
+  final double rx, ry, lt, rt, lx, ly;
 
   static const zero = PadAxes();
 
   /// Nothing is pushed or squeezed.
-  bool get idle => rx == 0 && ry == 0 && lt == 0 && rt == 0;
+  bool get idle =>
+      rx == 0 && ry == 0 && lt == 0 && rt == 0 && lx == 0 && ly == 0;
 
   /// How far anything is pushed (to pick the pad in use).
-  double get amount => math.max(math.max(rx.abs(), ry.abs()), math.max(lt, rt));
+  double get amount =>
+      [rx.abs(), ry.abs(), lt, rt, lx.abs(), ly.abs()].reduce(math.max);
 
   /// A stick axis from its raw reading: [value] off centre, out of
   /// [full], with [dead] of it ignored round the middle.
@@ -31,7 +47,8 @@ class PadAxes {
   }
 
   @override
-  String toString() => 'PadAxes(rx $rx, ry $ry, lt $lt, rt $rt)';
+  String toString() =>
+      'PadAxes(lx $lx, ly $ly, rx $rx, ry $ry, lt $lt, rt $rt)';
 }
 
 /// A `PadSource` that can also say how far the right stick and the

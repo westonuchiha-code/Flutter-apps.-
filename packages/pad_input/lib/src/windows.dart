@@ -185,14 +185,18 @@ class WindowsPadSource implements PadSource, PadAxesSource {
       });
       if (pad.getUint8(6) > _xinputTriggerThreshold) pressed.add(PadButton.l2);
       if (pad.getUint8(7) > _xinputTriggerThreshold) pressed.add(PadButton.r2);
-      final stick = fromStick(
-        pad.getInt16(8, Endian.little),
-        pad.getInt16(10, Endian.little),
-        _xinputStickThreshold,
-      );
-      if (stick != null) pressed.add(stick);
+      if (leftStickAsDpad) {
+        final stick = fromStick(
+          pad.getInt16(8, Endian.little),
+          pad.getInt16(10, Endian.little),
+          _xinputStickThreshold,
+        );
+        if (stick != null) pressed.add(stick);
+      }
       _noteAxes(
         PadAxes(
+          lx: PadAxes.stick(pad.getInt16(8, Endian.little), 32767),
+          ly: PadAxes.stick(pad.getInt16(10, Endian.little), 32767),
           rx: PadAxes.stick(pad.getInt16(12, Endian.little), 32767),
           ry: PadAxes.stick(pad.getInt16(14, Endian.little), 32767),
           lt: PadAxes.trigger(pad.getUint8(6), 255),
@@ -240,14 +244,18 @@ class WindowsPadSource implements PadSource, PadAxesSource {
       );
       // A PlayStation pad's right stick is the Z and R axes (its triggers
       // are buttons here); other makers' pads vary too much to trust.
-      if (maker == _sony) {
-        _noteAxes(
-          joystickAxes(
-            z: info.getUint32(16, Endian.little),
-            r: info.getUint32(20, Endian.little),
-          ),
-        );
-      }
+      final x = info.getUint32(8, Endian.little);
+      final y = info.getUint32(12, Endian.little);
+      _noteAxes(
+        maker == _sony
+            ? joystickAxes(
+                z: info.getUint32(16, Endian.little),
+                r: info.getUint32(20, Endian.little),
+                x: x,
+                y: y,
+              )
+            : joystickAxes(x: x, y: y),
+      );
       if (mine.isEmpty) continue;
       // A PlayStation pad wins even if a wrapper also presents it as an Xbox one.
       touched = maker == _sony ? PadKind.playstation : PadKind.xbox;
@@ -276,7 +284,7 @@ class WindowsPadSource implements PadSource, PadAxesSource {
         2 => PadButton.down,
         _ => PadButton.left,
       });
-    } else {
+    } else if (leftStickAsDpad) {
       // Stick axes run 0..65535, and up is the low end.
       final stick = fromStick(
         x - _joyCentre,
@@ -288,11 +296,14 @@ class WindowsPadSource implements PadSource, PadAxesSource {
     return mine;
   }
 
-  /// A joystick's right stick from its raw Z and R axes (0..65535, up at
-  /// the low end).
-  static PadAxes joystickAxes({required int z, required int r}) => PadAxes(
-    rx: PadAxes.stick(z - _joyCentre, _joyCentre),
-    ry: PadAxes.stick(_joyCentre - r, _joyCentre),
+  /// A joystick's sticks from its raw axes (0..65535, up at the low
+  /// end): the left one from X and Y, the right one from Z and R (null:
+  /// not trusted, left at rest).
+  static PadAxes joystickAxes({int? z, int? r, int? x, int? y}) => PadAxes(
+    rx: z == null ? 0 : PadAxes.stick(z - _joyCentre, _joyCentre),
+    ry: r == null ? 0 : PadAxes.stick(_joyCentre - r, _joyCentre),
+    lx: x == null ? 0 : PadAxes.stick(x - _joyCentre, _joyCentre),
+    ly: y == null ? 0 : PadAxes.stick(_joyCentre - y, _joyCentre),
   );
 
   /// The USB vendor id of joystick [index], or 0 if it can't be read.

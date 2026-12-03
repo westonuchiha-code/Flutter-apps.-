@@ -204,15 +204,18 @@ Set<PadButton> linuxPadPressed(
 
   final way =
       direction(axes[6] ?? 0, axes[7] ?? 0) ??
-      direction(axes[0] ?? 0, axes[1] ?? 0);
+      (leftStickAsDpad ? direction(axes[0] ?? 0, axes[1] ?? 0) : null);
   if (way != null) pressed.add(way);
   return pressed;
 }
 
-/// The right stick and triggers of a Linux joystick's state. Both the
+/// The sticks and triggers of a Linux joystick's state (the left stick
+/// on axes 0 and 1). Both the
 /// Xbox driver and the PlayStation one put the right stick on axes 3 and
 /// 4 and the triggers on 2 and 5 (resting at the low end); up is negative.
 PadAxes linuxPadAxes(Map<int, int> axes, {required bool sony}) => PadAxes(
+  lx: PadAxes.stick(axes[0] ?? 0, 32767),
+  ly: -PadAxes.stick(axes[1] ?? 0, 32767),
   rx: PadAxes.stick(axes[3] ?? 0, 32767),
   ry: -PadAxes.stick(axes[4] ?? 0, 32767),
   lt: PadAxes.trigger((axes[2] ?? -32767) + 32767, 65534),

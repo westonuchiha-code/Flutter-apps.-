@@ -50,12 +50,59 @@ class StageCam extends OrbitCam {
   static const spanScale = 1.2;
   static double get _k => math.tan(fov / 2 * math.pi / 180);
 
-  /// The character's measures, so the shots frame it.
-  void fit(FacetSpec s) {
+  /// The height the whole-body shots are framed for: the body type's own
+  /// at the tallest the sliders go. Fixed while only the sliders move, so
+  /// a taller character really stands taller in the picture (framed to
+  /// its own height, the change would cancel itself out).
+  double? _ref;
+
+  /// Where the shot asked for aims, as last worked out.
+  double _aimY = 0.85, _aimDist = 4.2;
+
+  /// The character's measures, so the shots frame it. [reference]: the
+  /// whole-body height (see [_ref]); while it stays the same (only the
+  /// body's sliders moved) the camera doesn't glide to a new framing: the
+  /// whole-body shots stay as they are, closer ones follow the part at
+  /// once, and a zoom or a turn of the user's is kept.
+  void fit(FacetSpec s, {double? reference}) {
     final first = _spec == null;
+    final same = !first && reference != null && reference == _ref;
     _spec = s;
+    _ref = reference;
+    if (same) {
+      final a = _aim(s, shot);
+      final dy = a.y - _aimY, k = a.dist / _aimDist;
+      _gY += dy;
+      y += dy;
+      _gDist *= k;
+      dist *= k;
+      _aimY = a.y;
+      _aimDist = a.dist;
+      return;
+    }
     go(shot, orbit: orbit, keepYaw: !first);
     if (first) _snap();
+  }
+
+  /// How [f] frames [s]: the height looked at and the camera's distance.
+  ({double y, double dist, double pitch, double yaw}) _aim(
+    FacetSpec s,
+    Framing f,
+  ) {
+    var sh = shotOf(s, f);
+    final ref = _ref;
+    if (ref != null && (f == Framing.full || f == Framing.back)) {
+      // (A little floor under the feet; the tallest just fits.)
+      final span = ref * 1.14;
+      sh = (y: span / 2 - ref * 0.04, span: span, pitch: sh.pitch, yaw: sh.yaw);
+    }
+    final close = _small && f == Framing.face;
+    return (
+      y: close ? sh.y - s.head.height * 0.07 : sh.y,
+      dist: sh.span * (close ? 0.7 : 1) * spanScale / 2 / _k,
+      pitch: sh.pitch,
+      yaw: close ? 0.1 : sh.yaw,
+    );
   }
 
   void _snap() {
@@ -72,15 +119,14 @@ class StageCam extends OrbitCam {
     this.orbit = orbit;
     final s = _spec;
     if (s == null) return;
-    final sh = shotOf(s, f);
-    final close = _small && f == Framing.face;
-    _gY = close ? sh.y - s.head.height * 0.07 : sh.y;
-    _gDist = sh.span * (close ? 0.7 : 1) * spanScale / 2 / _k;
-    _gPitch = sh.pitch;
+    final a = _aim(s, f);
+    _gY = _aimY = a.y;
+    _gDist = _aimDist = a.dist;
+    _gPitch = a.pitch;
     if (!keepYaw) {
       // The nearest way round to the shot's turn.
       // (Close up in a narrow preview: nearly face on, so it stays in.)
-      var target = close ? 0.1 : sh.yaw;
+      var target = a.yaw;
       while (target - _gYaw > math.pi) {
         target -= 2 * math.pi;
       }
@@ -162,6 +208,13 @@ abstract final class StageStats {
   static RenderStats? last;
 }
 
+/// The height [d]'s whole-body shots are framed for: its body type's own
+/// height at the tallest the Height slider goes (the sliders don't
+/// change it, so changing the height shows).
+double fullBodyReference(CharacterDesign d) =>
+    d.copyWith(proportions: const Proportions()).toSpec().height *
+    Proportions.max;
+
 /// The live preview: the character on a turntable, idling (or playing
 /// [move]), in the PS1 or clean [look], over a light or dark backdrop.
 class CharacterStage extends StatefulWidget {
@@ -172,12 +225,17 @@ class CharacterStage extends StatefulWidget {
     this.look = FacetLook.ps1,
     this.light = false,
     this.move = 'selectIdle',
+    this.ruler = false,
   });
   final CreatorController controller;
   final StageCam cam;
   final FacetLook look;
   final bool light;
   final String move;
+
+  /// Shows a ruler beside the character with its height (while the
+  /// Height row has the cursor).
+  final bool ruler;
 
   @override
   State<CharacterStage> createState() => CharacterStageState();
@@ -388,7 +446,10 @@ class CharacterStageState extends State<CharacterStage>
       c.hipsY,
       liftRef: FacetCharacter.liftRef,
     );
-    widget.cam.fit(c.model.spec);
+    widget.cam.fit(
+      c.model.spec,
+      reference: fullBodyReference(widget.controller.shown),
+    );
     final from = _anim?.time ?? 0;
     _anim = null;
     _play(from: from);
@@ -587,6 +648,15 @@ class CharacterStageState extends State<CharacterStage>
             MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
           ),
         ),
+        if (widget.ruler && _char != null)
+          CustomPaint(
+            painter: _RulerPainter(
+              widget.cam,
+              _char!.model.spec.height,
+              _repaint,
+              light: widget.light,
+            ),
+          ),
         if (_char == null)
           Center(
             child: Text(
@@ -625,6 +695,91 @@ class _ScenePainter extends CustomPainter {
   @override
   bool shouldRepaint(_ScenePainter old) =>
       old.options != options || old.pixelRatio != pixelRatio;
+}
+
+/// "1.56 m · 5'1\"": a height in metres and in feet and inches.
+String heightText(double metres) {
+  final inches = (metres / 0.0254).round();
+  return '${metres.toStringAsFixed(2)} m · ${inches ~/ 12}\'${inches % 12}"';
+}
+
+/// A ruler standing beside the character, from the floor to the top of
+/// its head, with the height written at the top.
+class _RulerPainter extends CustomPainter {
+  _RulerPainter(this.cam, this.height, Listenable repaint, {this.light = false})
+    : super(repaint: repaint);
+  final StageCam cam;
+  final double height;
+  final bool light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final c = cam.camera;
+    final view = c.view;
+    final f = 1 / math.tan(c.fov * math.pi / 360);
+    Offset? at(Vector3 p) {
+      final v = view.transformed3(p);
+      if (v.z > -0.05) return null;
+      return Offset(
+        size.width / 2 + v.x / -v.z * f * size.height / 2,
+        size.height / 2 - v.y / -v.z * f * size.height / 2,
+      );
+    }
+
+    // (On the character's left, square to the camera: the preview's view
+    // buttons are down the right.)
+    final right = Vector3(math.cos(c.yaw), 0, -math.sin(c.yaw));
+    final foot = right * (-height * 0.32);
+    final bottom = at(foot), top = at(foot + Vector3(0, height, 0));
+    if (bottom == null || top == null) return;
+    final ink = light ? Cc.night : Cc.amber;
+    final line = Paint()
+      ..color = ink
+      ..strokeWidth = 2;
+    canvas.drawLine(bottom, top, line);
+    // Ticks every 10 cm, longer every 50.
+    final n = (height / 0.1).floor();
+    for (var i = 0; i <= n; i++) {
+      final p = at(foot + Vector3(0, i * 0.1, 0));
+      if (p == null) continue;
+      final w = i % 5 == 0 ? 9.0 : 5.0;
+      canvas.drawLine(p, p + Offset(w, 0), line..strokeWidth = 1.5);
+    }
+    canvas.drawLine(
+      top - const Offset(10, 0),
+      top + const Offset(10, 0),
+      line..strokeWidth = 2.5,
+    );
+    final label = TextPainter(
+      text: TextSpan(
+        text: heightText(height),
+        style: Cc.head(size.shortestSide < 260 ? 13 : 17, color: ink),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final box = Rect.fromCenter(
+      center: top - Offset(0, label.height / 2 + 8),
+      width: label.width + 12,
+      height: label.height + 4,
+    );
+    // (Kept inside the preview.)
+    final dx = box.left < 4
+        ? 4 - box.left
+        : (box.right > size.width - 4 ? size.width - 4 - box.right : 0.0);
+    final dy = box.top < 4 ? 4 - box.top : 0.0;
+    final placed = box.shift(Offset(dx, dy));
+    canvas.drawRect(
+      placed,
+      Paint()..color = (light ? Cc.amber : Cc.night).withValues(alpha: 0.85),
+    );
+    label.paint(canvas, placed.topLeft + const Offset(6, 2));
+    label.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) =>
+      old.height != height || old.light != light;
 }
 
 /// The backdrop behind the character: a glowing gradient with diagonal

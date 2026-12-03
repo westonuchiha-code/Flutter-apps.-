@@ -53,4 +53,55 @@ void main() {
     pad.poll();
     expect(pad.axes.idle, isTrue);
   });
+
+  group('the left stick off the d-pad (leftStickAsDpad = false)', () {
+    tearDown(() => leftStickAsDpad = true);
+
+    test('no source turns it into directions, the d-pad still does', () {
+      leftStickAsDpad = false;
+      // SDL: left stick hard up; then the d-pad up.
+      expect(
+        sdlPadPressed(button: (_) => false, axis: (a) => a == 1 ? -32767 : 0),
+        isEmpty,
+      );
+      expect(sdlPadPressed(button: (b) => b == 11, axis: (_) => 0), {
+        PadButton.up,
+      });
+      // Linux joystick: axis 1 is the stick, axis 7 the d-pad.
+      expect(linuxPadPressed({}, {1: -32767}, sony: false), isEmpty);
+      expect(linuxPadPressed({}, {7: -32767}, sony: false), {PadButton.up});
+      // winmm: the stick pushed right, the hat centred.
+      expect(
+        WindowsPadSource.joystickPressed(
+          buttons: 0,
+          pov: 0xFFFF,
+          x: 65535,
+          y: 32767,
+        ),
+        isEmpty,
+      );
+      leftStickAsDpad = true;
+      expect(
+        sdlPadPressed(button: (_) => false, axis: (a) => a == 1 ? -32767 : 0),
+        {PadButton.up},
+      );
+    });
+
+    test('the left stick is read as amounts, up and right positive', () {
+      final sdl = sdlPadAxes((a) => a == 0 ? 32767 : (a == 1 ? -32767 : 0));
+      expect(sdl.lx, 1);
+      expect(sdl.ly, 1);
+      final linux = linuxPadAxes({0: -32767, 1: 32767}, sony: false);
+      expect(linux.lx, -1);
+      expect(linux.ly, -1);
+      final joy = WindowsPadSource.joystickAxes(x: 65535, y: 0);
+      expect(joy.lx, closeTo(1, 0.01));
+      expect(joy.ly, closeTo(1, 0.01));
+      expect(joy.rx, 0);
+      // (Inside the dead zone: nothing.)
+      expect(sdlPadAxes((a) => a == 0 ? 5000 : 0).lx, 0);
+      expect(const PadAxes(ly: -0.5).amount, 0.5);
+      expect(const PadAxes(lx: 0.2).idle, isFalse);
+    });
+  });
 }
