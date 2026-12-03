@@ -528,7 +528,7 @@ packages:
     source: hosted
     version: "2.3.0"
   pixel_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../packages/pixel_kit"
       relative: true

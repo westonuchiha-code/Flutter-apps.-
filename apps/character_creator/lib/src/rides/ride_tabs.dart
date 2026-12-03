@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKind;
 import 'package:ride_kit/ride_kit.dart';
 
+import '../paint/paint_deck.dart';
 import '../text_entry.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -438,6 +439,7 @@ Widget _graphic(RideCtx ctx) {
   return _page([
     const SectionTitle('Deck graphic'),
     _slot(ctx, _part, 'graphic', shot: 'underside'),
+    if (slot.valueIn(d) == ownArt) PaintDeckButton(ctx),
     if (ways.isNotEmpty) ...[
       const SubLabel('Colourways'),
       ColorwayChips(

@@ -31,3 +31,4 @@ export 'src/stickers.dart'
         wordSticker;
 export 'src/skateboard/shapes.dart';
 export 'src/skateboard/spec.dart';
+export 'src/skateboard/template.dart';

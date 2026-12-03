@@ -6,6 +6,7 @@ import '../registry.dart';
 import 'graphics.dart';
 import 'parts.dart';
 import 'shapes.dart';
+import 'template.dart';
 
 /// Everything the builder and the painter need to know about a board.
 /// The board lies along X (nose at +X), its wheels on y = 0.
@@ -23,7 +24,7 @@ class BoardSpec {
       wheel = _v(d, RideSlotKind.part, 'wheels'),
       wheelSize = _v(d, RideSlotKind.style, 'wheels'),
       compound = _v(d, RideSlotKind.material, 'wheels'),
-      graphic = deckGraphic(_v(d, RideSlotKind.part, 'graphic')),
+      graphic = _graphicOf(d),
       graphicTop = _v(d, RideSlotKind.style, 'graphicTop') == 'on',
       word = _v(d, RideSlotKind.style, 'word'),
       wear = const [
@@ -37,6 +38,22 @@ class BoardSpec {
       },
       decals = d.decals,
       colors = {for (final c in skateboardType.channels) c.id: c.valueIn(d)};
+
+  /// The picked graphic; "paint your own" is the design's own painting
+  /// (stretched to the deck if it is another size).
+  static DeckGraphic? _graphicOf(ItemDesign d) {
+    final id = _v(d, RideSlotKind.part, 'graphic');
+    if (id != ownArt) return deckGraphic(id);
+    final a = d.art[deckArt];
+    if (a == null) return null;
+    return DeckGraphic(ownArt, 'Paint your own', (k, x, y, word) {
+      final c = a.at(
+        (x * a.width / DeckTemplate.width).floor(),
+        (y * a.height / DeckTemplate.height).floor(),
+      );
+      return (c >>> 24) < 128 ? null : c | 0xFF000000;
+    }, const []);
+  }
 
   static String _v(ItemDesign d, RideSlotKind kind, String id) =>
       skateboardType.slot(kind, id)!.valueIn(d);
