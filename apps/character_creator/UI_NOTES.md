@@ -23,3 +23,14 @@ to take from them for the Character Creator:
 - **A name step** and a final "OK" review screen.
 - Keep our own PS1/Dreamcast look (see the earlier creator UI references);
   these are about layout and flow.
+
+## Must work in both settings (owner's rule)
+- **TV / console:** the whole app works with a controller alone, from across
+  the room: everything reachable with d-pad/stick + A/B/X/Y, L/R and
+  triggers; a clear focus highlight; text big enough on a TV; the button
+  legend shows the pad's own glyphs; no hover-only or mouse-only actions.
+- **Phone (Android, touch):** everything works with touch alone: big tap
+  targets (≥ 48 dp), swipe/drag to rotate the model, pinch to zoom, no
+  controller-only actions; portrait and landscape, and the Retroid
+  (~450×390 dp). When a pad is in use, show pad hints; when touch is used,
+  hide them.
