@@ -593,6 +593,37 @@ const wardrobeOutfits = [
       ColorChannel.sole: 0xFFE9E5DA,
     },
   ),
+  // Hoodie prints: a stencil emblem, a pixel title screen.
+  Outfit(
+    id: 'hoodie_stencil_bolt',
+    label: 'Stencil emblem hoodie, heather grey',
+    top: 'hoodie_pullover_kangaroo',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'stencil_bolt_emblem',
+    colors: {
+      ColorChannel.top: 0xFFB9BCC4,
+      ColorChannel.accent: 0xFFF4F2EA,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'hoodie_gloop',
+    label: 'GLOOP title screen hoodie, black',
+    top: 'hoodie_pullover_kangaroo',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'title_screen_gloop',
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.accent: 0xFFB9BCC4,
+      ColorChannel.bottom: 0xFF4A5A3A,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
   // The chambray button shirt: with its embroidered patches, and plain.
   Outfit(
     id: 'shirt_chambray_crash',

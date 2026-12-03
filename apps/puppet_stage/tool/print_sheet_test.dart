@@ -260,6 +260,16 @@ const _sheets = <String, List<_Look>>{
     ('bo', 'parody_nope', null, null, 0, ''),
     ('juno', 'parody_roast_bird', null, null, 0, ''),
     ('kei', 'parody_nope', null, null, 0xFFF4F2EA, 'white'),
+    ('bo', 'parody_rooster_braces', null, null, 0, ''),
+  ],
+  // Batch 11: the rooster parody and two hoodie prints.
+  'hoodies': [
+    ('bo', 'parody_rooster_braces', null, null, 0, ''),
+    ('juno', 'parody_rooster_braces', null, null, 0xFF23232C, 'black'),
+    ('kei', 'hoodie_stencil_bolt', null, null, 0, ''),
+    ('juno', 'hoodie_stencil_bolt', null, null, 0xFF23232C, 'black'),
+    ('kei', 'hoodie_gloop', null, null, 0, ''),
+    ('bo', 'hoodie_gloop', null, null, 0, ''),
   ],
   'slackr': [
     ('juno', 'slackr_purple', null, null, 0, ''),
