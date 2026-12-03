@@ -1,0 +1,53 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Kit",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9639092727813329,
+    "head": 0.9574715087767383,
+    "legs": 0.9783239133782254,
+    "shoulders": 1.0344153988860925,
+    "build": 1.0216954899339858
+  },
+  "face": {
+    "eyes": "round",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.1969484179176427,
+    "eyeH": 0.2506385809498871,
+    "browTilt": 0.2,
+    "browThick": 1.4546456889177515,
+    "mouthY": 0.15,
+    "nose": 0.7227878909730112,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "blushHatch",
+    "highlight": "crescent",
+    "blushStyle": "hatch"
+  },
+  "hair": "flatTop",
+  "top": "sweat_crewneck_raglan",
+  "bottom": "skirt_long_flowy",
+  "shoes": "shoe_heel_wheel",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4285416752,
+    "hair": 4284343871,
+    "eye": 4283540710,
+    "top": 4293979878,
+    "accent": 4283360861,
+    "under": 4294373084,
+    "bottom": 4284761195,
+    "shoe": 4279821940,
+    "sole": 4294373084
+  }
+}

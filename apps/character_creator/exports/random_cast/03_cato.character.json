@@ -1,0 +1,53 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Cato",
+  "body": "kid",
+  "proportions": {
+    "height": 1.0288667460164178,
+    "head": 0.975580643101808,
+    "legs": 0.9598540647550916,
+    "shoulders": 0.9930152183243528,
+    "build": 1.0167867937228847
+  },
+  "face": {
+    "eyes": "tall",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20788050040299502,
+    "eyeH": 0.24696914828948252,
+    "browTilt": 0.2,
+    "browThick": 1.21918155043541,
+    "mouthY": 0.15,
+    "nose": 0.7517642782823242,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "bags",
+    "highlight": "star",
+    "blushStyle": "circles"
+  },
+  "hair": "pageboyBob",
+  "top": "top_tied_shirt",
+  "bottom": "skirt_pleated_mini",
+  "shoes": "shoe_heel_wheel",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4290148432,
+    "hair": 4284825707,
+    "eye": 4293289049,
+    "top": 4294373084,
+    "accent": 4284147279,
+    "under": 4294243052,
+    "bottom": 4285224501,
+    "shoe": 4293979878,
+    "sole": 4283945446
+  }
+}

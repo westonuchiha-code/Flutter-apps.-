@@ -1,0 +1,57 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Cass",
+  "body": "slim",
+  "proportions": {
+    "height": 0.9797517111571425,
+    "head": 1.0456998548680638,
+    "legs": 0.9537634294688344,
+    "shoulders": 0.9526547577929638,
+    "build": 1.0458246033972216
+  },
+  "face": {
+    "eyes": "catEye",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.22056456277830486,
+    "eyeH": 0.2390305429551772,
+    "browTilt": 0.0,
+    "browThick": 1.0084252907460627,
+    "mouthY": 0.17,
+    "nose": 0.7435484569568488,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": true,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "noseStyle": "nostrils",
+    "browStyle": "bushy",
+    "lips": "gloss",
+    "blushStyle": "band",
+    "marks": [
+      "shadow"
+    ]
+  },
+  "hair": "emoFringe",
+  "top": "jacket_crop_track",
+  "bottom": "pants_capri",
+  "shoes": "shoe_skate_puffy",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4284365348,
+    "hair": 4290270950,
+    "eye": 4283426373,
+    "top": 4294373084,
+    "accent": 4282443373,
+    "under": 4294243052,
+    "bottom": 4285213998,
+    "shoe": 4294373084,
+    "sole": 4279874534
+  }
+}

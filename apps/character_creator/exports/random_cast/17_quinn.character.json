@@ -1,0 +1,56 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Quinn",
+  "body": "slim",
+  "proportions": {
+    "height": 0.9838265856621273,
+    "head": 1.0493754222160798,
+    "legs": 1.021125839827237,
+    "shoulders": 1.0094334951224453,
+    "build": 0.9888274121441588
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.21369975517804318,
+    "eyeH": 0.25041621828350497,
+    "browTilt": 0.0,
+    "browThick": 0.8977448200746483,
+    "mouthY": 0.17,
+    "nose": 0.7961725035661069,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "noseStyle": "bridge",
+    "browStyle": "thinArch",
+    "blushStyle": "band",
+    "marks": [
+      "scar"
+    ]
+  },
+  "hair": "spaceBuns",
+  "top": "jersey_basketball_tank",
+  "bottom": "skirt_plaid_mini",
+  "shoes": "shoe_grind_plate",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4293836440,
+    "hair": 4285220963,
+    "eye": 4293320788,
+    "top": 4285130285,
+    "accent": 4293292360,
+    "under": 4293455092,
+    "bottom": 4282076011,
+    "shoe": 4293289259,
+    "sole": 4293455092
+  }
+}

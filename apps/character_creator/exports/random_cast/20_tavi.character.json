@@ -1,0 +1,59 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Tavi",
+  "body": "lean",
+  "proportions": {
+    "height": 1.0435103743569816,
+    "head": 1.0481720894220528,
+    "legs": 0.9812747132594286,
+    "shoulders": 0.9589333504005481,
+    "build": 1.024434497985074
+  },
+  "face": {
+    "eyes": "narrow90s",
+    "eyeY": 0.41,
+    "eyeGap": 0.195,
+    "eyeW": 0.23037535247144567,
+    "eyeH": 0.2158736030904305,
+    "browTilt": 0.45,
+    "browThick": 1.083709155489818,
+    "mouthY": 0.165,
+    "nose": 1.1495584436410025,
+    "noseW": 1.0,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 0.98,
+    "jaw": 1.02,
+    "chin": 1.2,
+    "under": "bags",
+    "highlight": "window",
+    "noseStyle": "nostrils",
+    "browStyle": "tapered",
+    "mouthStyle": "fang",
+    "lips": "line",
+    "marks": [
+      "frecklesHeavy"
+    ]
+  },
+  "hair": "flatTop",
+  "top": "top_crop_longsleeve",
+  "bottom": "shorts_bike",
+  "shoes": "skate",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4287255608,
+    "hair": 4284868170,
+    "eye": 4282739430,
+    "top": 4294373084,
+    "accent": 4281748710,
+    "under": 4294373084,
+    "bottom": 4285221734,
+    "shoe": 4294373084,
+    "sole": 4281214950
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Milo",
+  "body": "slim",
+  "proportions": {
+    "height": 1.0323404215133025,
+    "head": 1.0452275228635237,
+    "legs": 0.9414857286595949,
+    "shoulders": 0.9632049624666263,
+    "build": 0.9573793829372491
+  },
+  "face": {
+    "eyes": "round",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.22412607880652122,
+    "eyeH": 0.23344048516721227,
+    "browTilt": 0.0,
+    "browThick": 1.041148248543765,
+    "mouthY": 0.17,
+    "nose": 0.7718175557663826,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "blushStyle": "none",
+    "marks": [
+      "wings",
+      "frecklesHeavy"
+    ]
+  },
+  "hair": "puffCrop80s",
+  "top": "sweat_crewneck_raglan",
+  "bottom": "shortsAndSlouchSocks",
+  "shoes": "shoe_platform_hi_quilted",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4282788122,
+    "hair": 4283248747,
+    "eye": 4283806950,
+    "top": 4280888550,
+    "accent": 4293315631,
+    "under": 4294373084,
+    "bottom": 4285220150,
+    "shoe": 4294373084,
+    "sole": 4282037990
+  }
+}

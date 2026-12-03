@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Jules",
+  "body": "kid",
+  "proportions": {
+    "height": 1.0379276631506682,
+    "head": 1.0211589183278353,
+    "legs": 0.9916776989845465,
+    "shoulders": 0.9654901772917137,
+    "build": 1.0540249212747832
+  },
+  "face": {
+    "eyes": "chibiDot",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20875135667234543,
+    "eyeH": 0.23925920187312735,
+    "browTilt": 0.2,
+    "browThick": 1.5823782803014559,
+    "mouthY": 0.15,
+    "nose": 0.8544190273420095,
+    "noseW": 1.4,
+    "freckles": true,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5
+  },
+  "hair": "bowWaves",
+  "top": "top_crop_hoodie",
+  "bottom": "shorts_skater_baggy",
+  "shoes": "shoe_work_boot_timber",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4285416752,
+    "hair": 4293291072,
+    "eye": 4290831961,
+    "top": 4291434726,
+    "accent": 4293321544,
+    "under": 4283646827,
+    "bottom": 4285224255,
+    "shoe": 4294373084,
+    "sole": 4287555161
+  }
+}

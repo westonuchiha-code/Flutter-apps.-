@@ -1,0 +1,56 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Iggy",
+  "body": "slim",
+  "proportions": {
+    "height": 1.0098693161224523,
+    "head": 0.9713718530129922,
+    "legs": 0.9568790911357901,
+    "shoulders": 0.9990664580966019,
+    "build": 1.0389141818105927
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.21531801366683087,
+    "eyeH": 0.24228248668531532,
+    "browTilt": 0.0,
+    "browThick": 0.9116927255021767,
+    "mouthY": 0.17,
+    "nose": 0.8217057261815124,
+    "noseW": 0.8,
+    "freckles": true,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "highlight": "none",
+    "browStyle": "dashes",
+    "lips": "tint",
+    "marks": [
+      "wings"
+    ]
+  },
+  "hair": "drillTails",
+  "top": "jacket_crop_moto",
+  "bottom": "shorts_skater_baggy",
+  "shoes": "shoe_heel_wheel",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4282788122,
+    "hair": 4284037995,
+    "eye": 4284557542,
+    "top": 4293979878,
+    "accent": 4286129126,
+    "under": 4294373084,
+    "bottom": 4285220200,
+    "shoe": 4293455092,
+    "sole": 4293455092
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Ash",
+  "body": "slim",
+  "proportions": {
+    "height": 1.0429347396676045,
+    "head": 1.0280189783101819,
+    "legs": 0.9504543424086802,
+    "shoulders": 0.9913318189836983,
+    "build": 0.9489574153487396
+  },
+  "face": {
+    "eyes": "narrow90s",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.2194265896907989,
+    "eyeH": 0.24680981271490057,
+    "browTilt": 0.0,
+    "browThick": 1.0529028223949917,
+    "mouthY": 0.17,
+    "nose": 0.7256163286227721,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0
+  },
+  "hair": "shaggySurfer",
+  "top": "cropJacket",
+  "bottom": "jeans_flared",
+  "shoes": "shoe_skate_suede_low",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4294364584,
+    "hair": 4293280385,
+    "eye": 4293274490,
+    "top": 4294243052,
+    "accent": 4282005478,
+    "under": 4282542935,
+    "bottom": 4281556075,
+    "shoe": 4280280649,
+    "sole": 4294243052
+  }
+}

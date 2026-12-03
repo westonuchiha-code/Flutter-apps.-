@@ -1,0 +1,57 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Vex",
+  "body": "slim",
+  "proportions": {
+    "height": 1.0122916492495726,
+    "head": 0.9618026052770027,
+    "legs": 0.948611287045544,
+    "shoulders": 0.9749618138728958,
+    "build": 1.0105692997635143
+  },
+  "face": {
+    "eyes": "catEye",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.2220731383730128,
+    "eyeH": 0.23761352440619712,
+    "browTilt": 0.0,
+    "browThick": 0.9900746985450197,
+    "mouthY": 0.17,
+    "nose": 0.7277813733152395,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": true,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "under": "softLid",
+    "highlight": "star",
+    "noseStyle": "button",
+    "browStyle": "thick",
+    "marks": [
+      "moleCheek"
+    ]
+  },
+  "hair": "mopTop",
+  "top": "shirt_shooting_warmup",
+  "bottom": "shortsAndSlouchSocks",
+  "shoes": "platform",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4282788122,
+    "hair": 4282149703,
+    "eye": 4292077084,
+    "top": 4285195818,
+    "accent": 4290586086,
+    "under": 4282005611,
+    "bottom": 4285227329,
+    "shoe": 4283517670,
+    "sole": 4293455092
+  }
+}

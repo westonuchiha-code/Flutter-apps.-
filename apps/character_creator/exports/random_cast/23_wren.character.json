@@ -1,0 +1,55 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Wren",
+  "body": "kid",
+  "proportions": {
+    "height": 1.0282034818757508,
+    "head": 0.993919671093696,
+    "legs": 1.0164908867978617,
+    "shoulders": 0.9666506313037824,
+    "build": 1.0153239971296346
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20088379626191818,
+    "eyeH": 0.25078299013867944,
+    "browTilt": 0.2,
+    "browThick": 1.4328769222491153,
+    "mouthY": 0.15,
+    "nose": 0.7779141474865894,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "highlight": "star",
+    "lips": "full",
+    "marks": [
+      "star"
+    ]
+  },
+  "hair": "bandSpikes",
+  "top": "shirt_chambray_button",
+  "bottom": "pants_capri",
+  "shoes": "shoe_platform_hi_quilted",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4290148432,
+    "hair": 4293275857,
+    "eye": 4281905126,
+    "top": 4292732478,
+    "accent": 4289783322,
+    "under": 4293455092,
+    "bottom": 4282133611,
+    "shoe": 4293285284,
+    "sole": 4286244422
+  }
+}

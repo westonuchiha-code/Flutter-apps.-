@@ -1,0 +1,52 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Pip",
+  "body": "kid",
+  "proportions": {
+    "height": 1.028500680326987,
+    "head": 1.022551734106216,
+    "legs": 0.9959661081988301,
+    "shoulders": 0.9776847430153566,
+    "build": 1.0000318601913283
+  },
+  "face": {
+    "eyes": "round",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.21157066179461223,
+    "eyeH": 0.24681068575801735,
+    "browTilt": 0.2,
+    "browThick": 1.4011881726725361,
+    "mouthY": 0.15,
+    "nose": 0.8624331093166919,
+    "noseW": 1.4,
+    "freckles": true,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "noseStyle": "nostrils",
+    "browStyle": "straight"
+  },
+  "hair": "flippedBob",
+  "top": "hoodie_pullover_kangaroo",
+  "bottom": "pants_track_sidestripe",
+  "shoes": "shoe_runner_chunky_2k",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4294364584,
+    "hair": 4285216103,
+    "eye": 4280084089,
+    "top": 4279843302,
+    "accent": 4293280664,
+    "under": 4294373084,
+    "bottom": 4283591470,
+    "shoe": 4281263743,
+    "sole": 4282628070
+  }
+}

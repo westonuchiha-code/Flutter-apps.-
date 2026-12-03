@@ -1,0 +1,56 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Bree",
+  "body": "slim",
+  "proportions": {
+    "height": 0.9824969156228387,
+    "head": 0.9543907858003019,
+    "legs": 1.025539802605448,
+    "shoulders": 0.9996388822346648,
+    "build": 1.0258331597866686
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.2068521917273959,
+    "eyeH": 0.23339119271341735,
+    "browTilt": 0.0,
+    "browThick": 1.0966258295750726,
+    "mouthY": 0.17,
+    "nose": 0.7462352476207099,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "noseStyle": "nostrils",
+    "browStyle": "straight",
+    "lips": "line",
+    "marks": [
+      "moleCheek"
+    ]
+  },
+  "hair": "braidAntenna",
+  "top": "cropJacket",
+  "bottom": "overalls_denim_strap_down",
+  "shoes": "shoe_sneaker_white_chunky",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4282788122,
+    "hair": 4284081814,
+    "eye": 4289390137,
+    "top": 4291880494,
+    "accent": 4280006118,
+    "under": 4283132740,
+    "bottom": 4282856811,
+    "shoe": 4293310522,
+    "sole": 4280246758
+  }
+}

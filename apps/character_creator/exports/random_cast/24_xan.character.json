@@ -1,0 +1,57 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Xan",
+  "body": "kid",
+  "proportions": {
+    "height": 1.0406403091250138,
+    "head": 1.025897760574927,
+    "legs": 1.01988846552203,
+    "shoulders": 1.0234485479457498,
+    "build": 0.9793341261837432
+  },
+  "face": {
+    "eyes": "round",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.2004883561037247,
+    "eyeH": 0.23763791322071814,
+    "browTilt": 0.2,
+    "browThick": 1.5213893058498265,
+    "mouthY": 0.15,
+    "nose": 0.7402396642257238,
+    "noseW": 1.4,
+    "freckles": true,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "bags",
+    "mouthStyle": "flat",
+    "blushStyle": "hatch",
+    "marks": [
+      "scar",
+      "moleLip"
+    ]
+  },
+  "hair": "longHeadband",
+  "top": "shirt_chambray_button",
+  "bottom": "pants_track_sidestripe",
+  "shoes": "shoe_skate_suede_low",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4290148432,
+    "hair": 4282215250,
+    "eye": 4289013222,
+    "top": 4284210406,
+    "accent": 4281838310,
+    "under": 4294373084,
+    "bottom": 4285229102,
+    "shoe": 4280365542,
+    "sole": 4293272120
+  }
+}

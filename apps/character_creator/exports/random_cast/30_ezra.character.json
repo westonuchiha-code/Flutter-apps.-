@@ -1,0 +1,52 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Ezra",
+  "body": "kid",
+  "proportions": {
+    "height": 1.0451594682651553,
+    "head": 0.9921775491257048,
+    "legs": 0.9849445614102031,
+    "shoulders": 0.9563192526845484,
+    "build": 0.9882911791892901
+  },
+  "face": {
+    "eyes": "innocent",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.21288664320114292,
+    "eyeH": 0.23809224105078172,
+    "browTilt": 0.2,
+    "browThick": 1.4881215923691187,
+    "mouthY": 0.15,
+    "nose": 0.7406660622332536,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "lowerLashes",
+    "noseStyle": "tick"
+  },
+  "hair": "slickedBack",
+  "top": "hoodie_two_tone",
+  "bottom": "pants_jogger_cuffed",
+  "shoes": "shoe_skate_suede_low",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4290148432,
+    "hair": 4285214826,
+    "eye": 4293285278,
+    "top": 4293455092,
+    "accent": 4282770983,
+    "under": 4293455092,
+    "bottom": 4285214787,
+    "shoe": 4294243052,
+    "sole": 4282443455
+  }
+}

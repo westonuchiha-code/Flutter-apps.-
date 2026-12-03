@@ -1,0 +1,53 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Gus",
+  "body": "kid",
+  "proportions": {
+    "height": 1.0380430728424137,
+    "head": 0.9896980358010222,
+    "legs": 1.0382010554609074,
+    "shoulders": 1.0069026008026685,
+    "build": 0.9494600570694762
+  },
+  "face": {
+    "eyes": "chibiDot",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.2150109815268188,
+    "eyeH": 0.24286363901594343,
+    "browTilt": 0.2,
+    "browThick": 1.4058295276025743,
+    "mouthY": 0.15,
+    "nose": 0.7908045136209866,
+    "noseW": 1.4,
+    "freckles": true,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "blushHatch",
+    "noseStyle": "none",
+    "blushStyle": "band"
+  },
+  "hair": "wavyMane",
+  "top": "jacket_crop_denim",
+  "bottom": "skirt_denim_mini",
+  "shoes": "shoe_runner_chunky_2k",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4282788122,
+    "hair": 4282723435,
+    "eye": 4293274701,
+    "top": 4293979878,
+    "accent": 4289154790,
+    "under": 4293455092,
+    "bottom": 4282006891,
+    "shoe": 4293297481,
+    "sole": 4293979878
+  }
+}

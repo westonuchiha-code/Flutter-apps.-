@@ -1,0 +1,51 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Zed",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9939998914804627,
+    "head": 0.9836734515260586,
+    "legs": 1.0416360587806186,
+    "shoulders": 1.0081453021338014,
+    "build": 0.9506020261899467
+  },
+  "face": {
+    "eyes": "innocent",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20276255642327085,
+    "eyeH": 0.24367068974854533,
+    "browTilt": 0.2,
+    "browThick": 1.5534815375403765,
+    "mouthY": 0.15,
+    "nose": 0.7550552115969876,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "browStyle": "dashes"
+  },
+  "hair": "softSidePart",
+  "top": "shirt_chambray_button",
+  "bottom": "overalls_denim_baggy",
+  "shoes": "shoe_skate_puffy",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4287255608,
+    "hair": 4293275788,
+    "eye": 4282508927,
+    "top": 4294243052,
+    "accent": 4281394730,
+    "under": 4282997611,
+    "bottom": 4282594923,
+    "shoe": 4293979878,
+    "sole": 4280018571
+  }
+}

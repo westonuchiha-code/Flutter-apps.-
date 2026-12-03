@@ -1,0 +1,51 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Dot",
+  "body": "slim",
+  "proportions": {
+    "height": 0.9720443851437864,
+    "head": 1.0109474793372504,
+    "legs": 0.9400062643322152,
+    "shoulders": 0.9864749585343108,
+    "build": 0.970835409613085
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.21333079792111237,
+    "eyeH": 0.25029258698557605,
+    "browTilt": 0.0,
+    "browThick": 0.9891311566042039,
+    "mouthY": 0.17,
+    "nose": 0.7698517829119171,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "browStyle": "straight"
+  },
+  "hair": "shaggySurfer",
+  "top": "shirt_chambray_button",
+  "bottom": "pants_cargo_baggy",
+  "shoes": "shoe_skate_suede_low",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4292123244,
+    "hair": 4284705605,
+    "eye": 4280935984,
+    "top": 4293979878,
+    "accent": 4293320502,
+    "under": 4293979878,
+    "bottom": 4282215245,
+    "shoe": 4283098755,
+    "sole": 4293320009
+  }
+}

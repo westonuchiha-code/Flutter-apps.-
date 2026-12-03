@@ -1,0 +1,55 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Dex",
+  "body": "slim",
+  "proportions": {
+    "height": 0.985772896679821,
+    "head": 0.9735380412746916,
+    "legs": 0.9984982868190184,
+    "shoulders": 1.0282358075297628,
+    "build": 1.0023550061942474
+  },
+  "face": {
+    "eyes": "round",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.22132578685980991,
+    "eyeH": 0.24676094113840666,
+    "browTilt": 0.0,
+    "browThick": 1.0321356269419393,
+    "mouthY": 0.17,
+    "nose": 0.7951721239109786,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "noseStyle": "none",
+    "lips": "tint",
+    "marks": [
+      "moleLip"
+    ]
+  },
+  "hair": "twa",
+  "top": "hoodie_pullover_kangaroo",
+  "bottom": "shorts_skater_baggy",
+  "shoes": "platform",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4284365348,
+    "hair": 4280790502,
+    "eye": 4283094758,
+    "top": 4293455092,
+    "accent": 4293279311,
+    "under": 4285219893,
+    "bottom": 4281743723,
+    "shoe": 4286899741,
+    "sole": 4293283769
+  }
+}

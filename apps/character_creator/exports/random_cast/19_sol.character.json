@@ -1,0 +1,53 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Sol",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9516266056486465,
+    "head": 0.97397680129069,
+    "legs": 1.0006920205644223,
+    "shoulders": 1.0252086382770478,
+    "build": 1.0240468416473847
+  },
+  "face": {
+    "eyes": "tall",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20981953978452772,
+    "eyeH": 0.24483274378718736,
+    "browTilt": 0.2,
+    "browThick": 1.4863338035630156,
+    "mouthY": 0.15,
+    "nose": 0.7526248635066112,
+    "noseW": 1.4,
+    "freckles": true,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "hatch",
+    "browStyle": "thick",
+    "mouthStyle": "flat"
+  },
+  "hair": "drillTails",
+  "top": "shirt_chambray_button",
+  "bottom": "shorts_short",
+  "shoes": "shoe_heel_wheel",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4293836440,
+    "hair": 4284043238,
+    "eye": 4293307481,
+    "top": 4294373084,
+    "accent": 4281252070,
+    "under": 4285227838,
+    "bottom": 4285217609,
+    "shoe": 4286047807,
+    "sole": 4284212773
+  }
+}

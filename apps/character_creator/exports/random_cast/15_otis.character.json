@@ -1,0 +1,56 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Otis",
+  "body": "lean",
+  "proportions": {
+    "height": 0.9761499704965871,
+    "head": 0.9673166994019105,
+    "legs": 0.9414559143655264,
+    "shoulders": 1.0002265314275747,
+    "build": 0.9712032023235454
+  },
+  "face": {
+    "eyes": "narrow90s",
+    "eyeY": 0.41,
+    "eyeGap": 0.195,
+    "eyeW": 0.23432473414587449,
+    "eyeH": 0.20867504688623287,
+    "browTilt": 0.45,
+    "browThick": 1.3629596165085232,
+    "mouthY": 0.165,
+    "nose": 1.0114991476647668,
+    "noseW": 1.0,
+    "freckles": false,
+    "lashes": true,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 0.98,
+    "jaw": 1.02,
+    "chin": 1.2,
+    "under": "lowerLashes",
+    "lips": "gloss",
+    "marks": [
+      "plaster",
+      "heart"
+    ]
+  },
+  "hair": "longHeadband",
+  "top": "top_crop_sweater",
+  "bottom": "skirt_denim_mini",
+  "shoes": "shoe_skate_puffy",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4290148432,
+    "hair": 4282967770,
+    "eye": 4283360895,
+    "top": 4294373084,
+    "accent": 4283994598,
+    "under": 4293979878,
+    "bottom": 4284902215,
+    "shoe": 4294373084,
+    "sole": 4294373084
+  }
+}

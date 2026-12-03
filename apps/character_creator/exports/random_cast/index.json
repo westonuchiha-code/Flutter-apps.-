@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Ash",
+    "glb": "01_ash.glb",
+    "seed": 1001,
+    "bytes": 123896
+  },
+  {
+    "name": "Bree",
+    "glb": "02_bree.glb",
+    "seed": 1002,
+    "bytes": 129736
+  },
+  {
+    "name": "Cato",
+    "glb": "03_cato.glb",
+    "seed": 1003,
+    "bytes": 134492
+  },
+  {
+    "name": "Dex",
+    "glb": "04_dex.glb",
+    "seed": 1004,
+    "bytes": 115536
+  },
+  {
+    "name": "Elio",
+    "glb": "05_elio.glb",
+    "seed": 1005,
+    "bytes": 129828
+  },
+  {
+    "name": "Fern",
+    "glb": "06_fern.glb",
+    "seed": 1006,
+    "bytes": 140012
+  },
+  {
+    "name": "Gus",
+    "glb": "07_gus.glb",
+    "seed": 1007,
+    "bytes": 135408
+  },
+  {
+    "name": "Hana",
+    "glb": "08_hana.glb",
+    "seed": 1008,
+    "bytes": 132444
+  },
+  {
+    "name": "Iggy",
+    "glb": "09_iggy.glb",
+    "seed": 1009,
+    "bytes": 131528
+  },
+  {
+    "name": "Jules",
+    "glb": "10_jules.glb",
+    "seed": 1010,
+    "bytes": 134192
+  },
+  {
+    "name": "Kit",
+    "glb": "11_kit.glb",
+    "seed": 1011,
+    "bytes": 125644
+  },
+  {
+    "name": "Lark",
+    "glb": "12_lark.glb",
+    "seed": 1012,
+    "bytes": 123248
+  },
+  {
+    "name": "Milo",
+    "glb": "13_milo.glb",
+    "seed": 1013,
+    "bytes": 134444
+  },
+  {
+    "name": "Nova",
+    "glb": "14_nova.glb",
+    "seed": 1014,
+    "bytes": 125796
+  },
+  {
+    "name": "Otis",
+    "glb": "15_otis.glb",
+    "seed": 1015,
+    "bytes": 132004
+  },
+  {
+    "name": "Pip",
+    "glb": "16_pip.glb",
+    "seed": 1016,
+    "bytes": 126372
+  },
+  {
+    "name": "Quinn",
+    "glb": "17_quinn.glb",
+    "seed": 1017,
+    "bytes": 153768
+  },
+  {
+    "name": "Rue",
+    "glb": "18_rue.glb",
+    "seed": 1018,
+    "bytes": 119516
+  },
+  {
+    "name": "Sol",
+    "glb": "19_sol.glb",
+    "seed": 1019,
+    "bytes": 133656
+  },
+  {
+    "name": "Tavi",
+    "glb": "20_tavi.glb",
+    "seed": 1020,
+    "bytes": 109268
+  },
+  {
+    "name": "Uma",
+    "glb": "21_uma.glb",
+    "seed": 1021,
+    "bytes": 124964
+  },
+  {
+    "name": "Vex",
+    "glb": "22_vex.glb",
+    "seed": 1022,
+    "bytes": 126184
+  },
+  {
+    "name": "Wren",
+    "glb": "23_wren.glb",
+    "seed": 1023,
+    "bytes": 111496
+  },
+  {
+    "name": "Xan",
+    "glb": "24_xan.glb",
+    "seed": 1024,
+    "bytes": 119904
+  },
+  {
+    "name": "Yuki",
+    "glb": "25_yuki.glb",
+    "seed": 1025,
+    "bytes": 125864
+  },
+  {
+    "name": "Zed",
+    "glb": "26_zed.glb",
+    "seed": 1026,
+    "bytes": 117140
+  },
+  {
+    "name": "Bo",
+    "glb": "27_bo.glb",
+    "seed": 1027,
+    "bytes": 123440
+  },
+  {
+    "name": "Cass",
+    "glb": "28_cass.glb",
+    "seed": 1028,
+    "bytes": 114136
+  },
+  {
+    "name": "Dot",
+    "glb": "29_dot.glb",
+    "seed": 1029,
+    "bytes": 120644
+  },
+  {
+    "name": "Ezra",
+    "glb": "30_ezra.glb",
+    "seed": 1030,
+    "bytes": 120664
+  }
+]

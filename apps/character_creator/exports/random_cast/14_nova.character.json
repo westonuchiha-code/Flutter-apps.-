@@ -1,0 +1,56 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Nova",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9896968451682345,
+    "head": 1.022137506387546,
+    "legs": 1.0398155967078933,
+    "shoulders": 1.0164121388813454,
+    "build": 1.0230219540468717
+  },
+  "face": {
+    "eyes": "tall",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.21160177737187658,
+    "eyeH": 0.24846807742615726,
+    "browTilt": 0.2,
+    "browThick": 1.5639914642265007,
+    "mouthY": 0.15,
+    "nose": 0.8515039976380252,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "softLid",
+    "browStyle": "thick",
+    "marks": [
+      "wings",
+      "frecklesHeavy"
+    ]
+  },
+  "hair": "shaggySurfer",
+  "top": "jacket_windbreaker_colourblock",
+  "bottom": "overalls_denim_baggy",
+  "shoes": "shoe_sneaker_white_chunky",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4294697160,
+    "hair": 4293279908,
+    "eye": 4291317478,
+    "top": 4287227468,
+    "accent": 4280673829,
+    "under": 4294243052,
+    "bottom": 4283329348,
+    "shoe": 4293272453,
+    "sole": 4291356204
+  }
+}

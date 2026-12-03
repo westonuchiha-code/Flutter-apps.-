@@ -1,0 +1,57 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Rue",
+  "body": "slim",
+  "proportions": {
+    "height": 0.9619396233265518,
+    "head": 1.0342262523846344,
+    "legs": 1.0197742165188517,
+    "shoulders": 0.9618259950153683,
+    "build": 1.0128962337608183
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.21372564084222984,
+    "eyeH": 0.2362845324857833,
+    "browTilt": 0.0,
+    "browThick": 0.9537650207904895,
+    "mouthY": 0.17,
+    "nose": 0.7262026781975568,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": false,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "highlight": "crescent",
+    "browStyle": "thinArch",
+    "lips": "line",
+    "blushStyle": "hatch",
+    "marks": [
+      "moleLip"
+    ]
+  },
+  "hair": "victoryRolls",
+  "top": "sweat_crewneck_raglan",
+  "bottom": "leggings_striped",
+  "shoes": "shoe_runner_chunky_2k",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4294364584,
+    "hair": 4293310507,
+    "eye": 4282836548,
+    "top": 4293306655,
+    "accent": 4293304892,
+    "under": 4282805049,
+    "bottom": 4283181931,
+    "shoe": 4293322032,
+    "sole": 4290111018
+  }
+}

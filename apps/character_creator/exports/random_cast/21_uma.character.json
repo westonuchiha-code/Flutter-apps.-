@@ -1,0 +1,52 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Uma",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9973483859771611,
+    "head": 1.009713315899505,
+    "legs": 1.059579715411465,
+    "shoulders": 1.0425153810446748,
+    "build": 0.964842617805324
+  },
+  "face": {
+    "eyes": "heavyLid",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.20672366162834785,
+    "eyeH": 0.23759740069243604,
+    "browTilt": 0.2,
+    "browThick": 1.3029334534829338,
+    "mouthY": 0.15,
+    "nose": 0.7274414029371339,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "under": "bags",
+    "highlight": "crescent"
+  },
+  "hair": "drillTails",
+  "top": "hoodie_pullover_kangaroo",
+  "bottom": "leggings_striped",
+  "shoes": "shoe_runner_chunky_2k",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4294364584,
+    "hair": 4283530726,
+    "eye": 4291683922,
+    "top": 4293455092,
+    "accent": 4293285717,
+    "under": 4293455092,
+    "bottom": 4282739542,
+    "shoe": 4285457999,
+    "sole": 4284102118
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Hana",
+  "body": "kid",
+  "proportions": {
+    "height": 0.9950008423953033,
+    "head": 0.9557841689665033,
+    "legs": 1.0314107468989797,
+    "shoulders": 0.9545255384160222,
+    "build": 0.9557011121778823
+  },
+  "face": {
+    "eyes": "tall",
+    "eyeY": 0.37,
+    "eyeGap": 0.205,
+    "eyeW": 0.21505008272667595,
+    "eyeH": 0.24857609963938362,
+    "browTilt": 0.2,
+    "browThick": 1.5028391809619124,
+    "mouthY": 0.15,
+    "nose": 0.864714387369649,
+    "noseW": 1.4,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.15,
+    "width": 1.04,
+    "jaw": 1.08,
+    "chin": 1.5,
+    "noseStyle": "wedge",
+    "browStyle": "straight",
+    "blushStyle": "hatch",
+    "marks": [
+      "plaster"
+    ]
+  },
+  "hair": "drillTails",
+  "top": "jacket_windbreaker_colourblock",
+  "bottom": "leggings_striped",
+  "shoes": "shoe_platform_hi_quilted",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4284365348,
+    "hair": 4284142822,
+    "eye": 4282443486,
+    "top": 4293455092,
+    "accent": 4293286591,
+    "under": 4283788093,
+    "bottom": 4281555563,
+    "shoe": 4294243052,
+    "sole": 4289390141
+  }
+}

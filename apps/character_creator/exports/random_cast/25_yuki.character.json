@@ -1,0 +1,52 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Yuki",
+  "body": "lean",
+  "proportions": {
+    "height": 1.042686961551191,
+    "head": 1.0171690589891533,
+    "legs": 0.9910130178997847,
+    "shoulders": 1.0422356526991705,
+    "build": 0.9694489481467207
+  },
+  "face": {
+    "eyes": "sharp",
+    "eyeY": 0.41,
+    "eyeGap": 0.195,
+    "eyeW": 0.22709046834287935,
+    "eyeH": 0.20409556747363505,
+    "browTilt": 0.45,
+    "browThick": 1.1124367989955992,
+    "mouthY": 0.165,
+    "nose": 1.109953046008156,
+    "noseW": 1.0,
+    "freckles": false,
+    "lashes": false,
+    "ears": true,
+    "earSize": 1.0,
+    "width": 0.98,
+    "jaw": 1.02,
+    "chin": 1.2,
+    "browStyle": "thick",
+    "mouthStyle": "cat"
+  },
+  "hair": "bowSideTail",
+  "top": "top_crop_sweater",
+  "bottom": "pants_parachute_shiny",
+  "shoes": "shoe_skate_puffy",
+  "socks": "plain",
+  "accessories": {},
+  "colors": {
+    "skin": 4292123244,
+    "hair": 4285217331,
+    "eye": 4290569819,
+    "top": 4283512038,
+    "accent": 4286506527,
+    "under": 4284115783,
+    "bottom": 4282280800,
+    "shoe": 4293455092,
+    "sole": 4293281710
+  }
+}

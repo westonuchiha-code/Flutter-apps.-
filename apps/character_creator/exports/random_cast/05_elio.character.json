@@ -1,0 +1,53 @@
+{
+  "kind": "character",
+  "version": 2,
+  "model": "facet",
+  "name": "Elio",
+  "body": "slim",
+  "proportions": {
+    "height": 1.0048181167861474,
+    "head": 1.0246624597469847,
+    "legs": 1.0261153125791576,
+    "shoulders": 0.9704005285315802,
+    "build": 1.024090391642238
+  },
+  "face": {
+    "eyes": "tall",
+    "eyeY": 0.39,
+    "eyeGap": 0.2,
+    "eyeW": 0.21373447352619782,
+    "eyeH": 0.23068185078461084,
+    "browTilt": 0.0,
+    "browThick": 0.9560499625065229,
+    "mouthY": 0.17,
+    "nose": 0.7540261410942605,
+    "noseW": 0.8,
+    "freckles": false,
+    "lashes": true,
+    "ears": false,
+    "earSize": 1.0,
+    "width": 1.0,
+    "jaw": 1.0,
+    "chin": 1.0,
+    "noseStyle": "bridge",
+    "mouthStyle": "flat",
+    "lips": "line"
+  },
+  "hair": "locsLong",
+  "top": "hoodie_pullover_kangaroo",
+  "bottom": "jeans_flared",
+  "shoes": "shoe_work_boot_timber",
+  "socks": "socks_crew_white",
+  "accessories": {},
+  "colors": {
+    "skin": 4293836440,
+    "hair": 4281616235,
+    "eye": 4293277276,
+    "top": 4293455092,
+    "accent": 4287114214,
+    "under": 4283329345,
+    "bottom": 4285221224,
+    "shoe": 4290176594,
+    "sole": 4281198123
+  }
+}
