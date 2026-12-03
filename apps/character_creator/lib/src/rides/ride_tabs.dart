@@ -425,6 +425,7 @@ List<PageRow> _graphic(RideCtx ctx) {
       ),
     ..._colours(ctx, const ['deck', 'art1', 'art2', 'art3']),
     ..._optional(ctx, _style, 'graphicTop', 'On the top too', shot: 'deck top'),
+    NoteRow('On the top, the graphic shows only where there is no grip.'),
   ];
 }
 

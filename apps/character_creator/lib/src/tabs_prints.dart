@@ -169,8 +169,10 @@ List<PageRow> _chest(TabCtx ctx) {
       'Chest print',
       [
         _noneOpt(ctx, 'print', d.print),
-        _ownOpt(ctx, back: false),
         for (final id in ordered) _printOpt(ctx, 'print', d.print, id),
+        // (Last: blank until painted, so the first press right from None
+        // shows a print.)
+        _ownOpt(ctx, back: false),
       ],
       framing: Framing.torso,
       none: wordOf(d.print) != null ? 'A word' : '—',
@@ -258,8 +260,10 @@ List<PageRow> _back(TabCtx ctx) {
       'Back print',
       [
         _noneOpt(ctx, 'backPrint', d.backPrint),
-        _ownOpt(ctx, back: true),
         for (final id in ids) _printOpt(ctx, 'backPrint', d.backPrint, id),
+        // (Last: blank until painted, so the first press right from None
+        // shows a print.)
+        _ownOpt(ctx, back: true),
       ],
       framing: Framing.backTorso,
       id: 'backPrint',
