@@ -6,6 +6,7 @@ import 'emotion.dart';
 import 'face_gags.dart';
 import 'face_parts.dart';
 import 'hair_paint.dart';
+import 'lashes.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts.dart';
@@ -399,6 +400,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         c.line,
         width: 1.6,
       );
+      paintLashes(p, s, eye, EyeMode.shut, ex, ey, ew, eh, d, happy: true);
     } else if (eye.swap != EyeSwap.none) {
       paintEyeSwap(p, s, eye.swap, ex, ey, ew, eh, d);
     } else if (eye.spiral >= 0.5) {
@@ -424,6 +426,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         _eyeExtras(p, s, eye, ex, ey, ew, eo, d, own == null ? 0 : 1.6);
         if (eye.gloss >= 0.5) paintEyeGloss(p, ex, ey, ew, eo, d);
       }
+      paintLashes(p, s, eye, mode, ex, ey, ew, eo, d);
     }
     paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: false);
     paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
@@ -856,7 +859,7 @@ void _tallEye(
     (x, y) => _inEllipse(x, y, ex, ey, rx + 0.7, ry + 0.7),
     c.line,
   );
-  if (s.head.lashes) {
+  if (s.head.ownLashes) {
     p.poly([
       (ex + d * rx * 0.55, ey - ry * 0.75),
       (ex + d * (rx + 2.6), ey - ry * 0.95),

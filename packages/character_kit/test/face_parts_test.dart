@@ -421,4 +421,105 @@ void main() {
       expect(_face(junoDesign, {'blushStyle': 'x'}).validate(), isNotEmpty);
     });
   });
+
+  group('lash styles', () {
+    final eyes = FacetParts.inSlot(PartSlot.eyes).map((e) => e.id).toList();
+
+    test('old designs load and paint as they did', () {
+      final old = junoDesign.face.toJson();
+      expect(old.containsKey('lashStyle'), isFalse);
+      final f = FaceDesign.fromJson(old);
+      expect(f.lashStyle, isNull);
+      expect(f.lashColor, isNull);
+      final h = junoDesign.toSpec().head;
+      expect(h.ownLashes, h.lashes);
+      // An unknown style is dropped; colour alone changes nothing.
+      expect(FaceDesign.fromJson({...old, 'lashStyle': 'x'}).lashStyle, isNull);
+      for (final e in eyes) {
+        final plain = paintFaceState(
+          _face(junoDesign, {'eyes': e}).toSpec(),
+          FaceState.neutral,
+          1,
+        );
+        final tinted = paintFaceState(
+          _face(junoDesign, {'eyes': e, 'lashColor': 0xFF2A6AF0}).toSpec(),
+          FaceState.neutral,
+          1,
+        );
+        expect(_differ(plain, tinted), 0, reason: e);
+        // 'None' is the same as switching the eye's own lashes off.
+        expect(
+          _differ(
+            paintFaceState(
+              _face(junoDesign, {'eyes': e, 'lashes': false}).toSpec(),
+              FaceState.neutral,
+              1,
+            ),
+            paintFaceState(
+              _face(junoDesign, {'eyes': e, 'lashStyle': 'none'}).toSpec(),
+              FaceState.neutral,
+              1,
+            ),
+          ),
+          0,
+          reason: e,
+        );
+      }
+    });
+
+    test(
+      'round-trip, and every style shows on every eye through every face',
+      () {
+        expect(lashStyles.map((l) => l.id).toSet().length, lashStyles.length);
+        final looks = [
+          for (final f in FacetFace.values) faceStateOf(f),
+          for (final m in Mood.values) FaceState.mood(m),
+        ];
+        for (final e in eyes) {
+          final none = _face(junoDesign, {'eyes': e, 'lashStyle': 'none'});
+          final bare = paintFaceState(none.toSpec(), FaceState.neutral, 1);
+          final wink = paintFaceState(
+            none.toSpec(),
+            faceStateOf(FacetFace.winkLeft),
+            1,
+          );
+          for (final l in lashStyles.skip(1)) {
+            final d = _face(junoDesign, {
+              'eyes': e,
+              'lashStyle': l.id,
+              'lashColor': 0xFFFF4FA0,
+            });
+            final back = CharacterDesign.fromJson(
+              jsonDecode(jsonEncode(d.toJson())),
+            );
+            expect(back.face.lashStyle, l.id);
+            expect(back.face.lashColor, 0xFFFF4FA0);
+            final s = d.toSpec();
+            expect(s.head.ownLashes, isFalse);
+            final rest = paintFaceState(s, FaceState.neutral, 1);
+            expect(_differ(bare, rest), greaterThan(3), reason: '$e ${l.id}');
+            // (In its own colour, not the line's.)
+            final lined = paintFaceState(
+              _face(junoDesign, {'eyes': e, 'lashStyle': l.id}).toSpec(),
+              FaceState.neutral,
+              1,
+            );
+            expect(_differ(lined, rest), greaterThan(3), reason: '$e ${l.id}');
+            // A wink: the shut eye keeps its lashes too.
+            expect(
+              _differ(
+                wink,
+                paintFaceState(s, faceStateOf(FacetFace.winkLeft), 1),
+              ),
+              greaterThan(3),
+              reason: '$e ${l.id} wink',
+            );
+            for (final look in looks) {
+              paintFaceState(s, look, 1);
+            }
+          }
+        }
+      },
+    );
+  });
 }

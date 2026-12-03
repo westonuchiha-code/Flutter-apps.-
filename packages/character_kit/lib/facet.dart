@@ -97,6 +97,8 @@ export 'src/facet/wardrobe/prints.dart'
 export 'src/facet/wardrobe/fabric.dart'
     show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
 export 'src/facet/jewel.dart';
+export 'src/facet/lashes.dart'
+    show lashStyle, lashStyles, lashColors, EyeLids, eyeLidsOf;
 export 'src/facet/necklace.dart';
 export 'src/facet/wardrobe/materials.dart'
     show jewelShine, materialHasTile, materialShine, materialTexel;

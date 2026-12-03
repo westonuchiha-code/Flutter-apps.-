@@ -17,8 +17,9 @@ import 'fabric.dart';
 /// them as it would.
 ///
 /// Nothing is see-through (no depth buffer): a hoop is a ring of
-/// facets, a charm is cut to its outline. They hang turned a little
-/// outward, so they show from in front and from the side.
+/// facets, a charm is cut to its outline. They hang with their front
+/// edge turned outward, away from the cheek, so they show from in front
+/// and from the side; what clips, clips behind the ear.
 ///
 /// Our own designs after generic styles: no maker's marks, no text.
 
@@ -84,11 +85,12 @@ Vector3 earLobe(FacetSpec s, double side) {
 
 /// What hangs on one ear: its place, and the plane it hangs in: down
 /// from the lobe, and across it mostly fore and aft (as an earring
-/// hangs), turned out enough to show from in front.
+/// hangs), its front swung out, away from the cheek, enough to show from
+/// in front. Its back swings in behind the ear, where hair covers it.
 class _Hang {
   _Hang(this.b, this.s, this.side, [double turn = 0.95])
     : lobe = earLobe(s, side),
-      across = Vector3(side * math.cos(turn), 0, -math.sin(turn)),
+      across = Vector3(side * math.cos(turn), 0, math.sin(turn)),
       hh = s.head.height;
   final FacetBuilder b;
   final FacetSpec s;
@@ -96,7 +98,7 @@ class _Hang {
   final Vector3 lobe, across;
   static final down = Vector3(0, -1, 0);
 
-  /// The way its face looks (outward and forward).
+  /// The side its faces' normals point to (out and back).
   Vector3 get facing => down.cross(across) * -side;
 
   /// [x] across and [y] down from the lobe (head heights).
@@ -198,9 +200,10 @@ class _Hang {
   }
 
   /// A cube of half side [r], its middle [cy] under the lobe; each pair
-  /// of faces takes a quarter of the charm's picture.
+  /// of faces takes a quarter of the charm's picture. (It sits out from
+  /// the hang's plane, so it stays clear of the cheek.)
   void cube(double r, double cy) {
-    final c = at(0, cy);
+    final c = at(0, cy) + facing * (r * hh);
     final ax = [across * (r * hh), down * (r * hh), facing * (r * hh)];
     for (var f = 0; f < 3; f++) {
       final n = ax[f], u = ax[(f + 1) % 3], v = ax[(f + 2) % 3];

@@ -7,6 +7,7 @@ import 'necklace.dart';
 import 'wardrobe/necklaces.dart';
 import 'face_parts.dart';
 import 'fit.dart';
+import 'lashes.dart';
 import 'layer.dart';
 import 'painter.dart';
 import 'parts.dart';
@@ -73,6 +74,8 @@ class FaceDesign {
     this.noseY,
     this.freckles = false,
     this.lashes = true,
+    this.lashStyle,
+    this.lashColor,
     this.ears = false,
     this.earSize = 1,
     this.width = 1,
@@ -141,6 +144,12 @@ class FaceDesign {
   final double? noseY;
   final bool freckles, lashes, ears;
 
+  /// The lashes' style (an id of [lashStyles]; null: the eye shape's own,
+  /// drawn if [lashes]) and their colour (null: the line colour, as the
+  /// brows have their own).
+  final String? lashStyle;
+  final int? lashColor;
+
   /// Where the parts are placed, beyond the measures above (all at rest
   /// by default; [placementRanges] has what each may be). [eyeTilt]
   /// turns the eyes (above 0 their outer corners go up; 1 is about 20
@@ -200,6 +209,8 @@ class FaceDesign {
     noseY: h.noseY == h.eyeY - h.eyeH * 0.72 ? null : h.noseY,
     freckles: h.freckles,
     lashes: h.lashes,
+    lashStyle: h.lashStyle,
+    lashColor: h.lashColor,
     ears: h.ears,
     earSize: h.earSize,
     width: h.width,
@@ -221,6 +232,8 @@ class FaceDesign {
     if (noseY != null) 'noseY': noseY,
     'freckles': freckles,
     'lashes': lashes,
+    if (lashStyle != null) 'lashStyle': lashStyle,
+    if (lashColor != null) 'lashColor': lashColor,
     'ears': ears,
     'earSize': earSize,
     'width': width,
@@ -273,6 +286,11 @@ class FaceDesign {
       noseY: (j['noseY'] as num?)?.toDouble(),
       freckles: b('freckles', d.freckles),
       lashes: b('lashes', d.lashes),
+      lashStyle: lashStyles
+          .where((l) => l.id == j['lashStyle'])
+          .firstOrNull
+          ?.id,
+      lashColor: j['lashColor'] is int ? j['lashColor'] as int : null,
       ears: b('ears', d.ears),
       earSize: v('earSize', d.earSize),
       width: v('width', d.width),
@@ -1023,6 +1041,8 @@ class CharacterDesign {
         mouthY: face.mouthY,
         freckles: face.freckles,
         lashes: face.lashes,
+        lashStyle: face.lashStyle,
+        lashColor: face.lashColor,
         ears: face.ears,
         earSize: face.earSize,
         sidePaint: hairP.sidePaint,
@@ -1265,6 +1285,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       mouthY: h.mouthY,
       freckles: h.freckles,
       lashes: h.lashes,
+      lashStyle: h.lashStyle,
+      lashColor: h.lashColor,
       ears: h.ears,
       earSize: h.earSize,
       sidePaint: h.sidePaint,
