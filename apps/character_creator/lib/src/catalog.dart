@@ -244,7 +244,7 @@ CharacterDesign withOuter(CharacterDesign d, String? id) =>
     id == null ? d.withoutOuter : d.copyWith(outer: id);
 
 /// What the randomiser can change: everything, or one tab's worth.
-enum Shuffle { all, body, face, hair, clothes, extras, jewels }
+enum Shuffle { all, body, face, hair, clothes, extras, jewels, prints }
 
 /// [d] with the parts of [what] taken from a random character (the same
 /// for the same [seed]); repaired so it can be built.
@@ -262,6 +262,7 @@ CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
   final CharacterDesign out = switch (what) {
     Shuffle.all => r.copyWith(name: d.name),
     Shuffle.extras => shuffleWear(d, seed),
+    Shuffle.prints => shufflePrints(d, seed),
     Shuffle.jewels => shuffleWear(d, seed, slots: shuffledJewels),
     Shuffle.body => withColors(
       d.copyWith(body: r.body, proportions: r.proportions),

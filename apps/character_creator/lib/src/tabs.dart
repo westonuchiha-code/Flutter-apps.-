@@ -13,6 +13,7 @@ import 'mood_preview.dart';
 import 'mood_thumbs.dart';
 import 'moves_picker.dart';
 import 'render.dart';
+import 'tabs_prints.dart';
 import 'tabs_wear.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -85,8 +86,7 @@ final List<Category> categories = [
   ], Shuffle.hair),
   Category('clothes', 'Clothes', Icons.checkroom, [
     SubTab('Top', Framing.torso, _top),
-    SubTab('Prints', Framing.torso, _prints),
-    SubTab('Jacket', Framing.torso, _jacket),
+    SubTab('Jacket', Framing.torso, jacketPage),
     SubTab('Bottoms', Framing.legs, _bottoms),
     SubTab('Shoes', Framing.feet, _shoes),
     SubTab('Socks', Framing.feet, _socks),
@@ -99,6 +99,7 @@ final List<Category> categories = [
   ], Shuffle.clothes),
   // (New categories go after these: tests and shots count from the left.)
   ...wearCategories,
+  ...printCategories,
   // (How the character is shown, not part of it: see moves_picker.dart.)
   Category('moves', 'Moves', Icons.directions_run, [
     SubTab('Moves', Framing.full, (ctx) => const MovesPage()),
@@ -576,206 +577,6 @@ Widget _top(TabCtx ctx) {
     const SectionTitle('Top'),
     OptionGrid(ctx: ctx, options: opts, framing: Framing.torso),
     if (_hasFinish(part)) _finish(ctx, 'top'),
-    if (takesTreatment(d)) ...[
-      const SectionTitle('Treatment'),
-      OptionGrid(
-        ctx: ctx,
-        framing: Framing.torso,
-        options: [
-          for (final (id, label) in [
-            (null, 'None'),
-            (Treatment.distressed, 'Distressed'),
-            (Treatment.tieDye, 'Tie-dye'),
-          ])
-            Opt(label, withField(d, 'treatment', id), d.treatment == id),
-        ],
-      ),
-    ],
-  ]);
-}
-
-Widget _prints(TabCtx ctx) {
-  final d = ctx.d;
-  if (!takesPrints(d)) {
-    return _page([
-      const SectionTitle('Prints'),
-      Text(
-        '${FacetParts.top(d.top)?.label ?? 'This top'} takes no prints. '
-        'Tees, sweats, jerseys and shirts do:',
-        style: Cc.small(13, color: Cc.dim),
-      ),
-      const SizedBox(height: 8),
-      OptionGrid(
-        ctx: ctx,
-        framing: Framing.torso,
-        options: [
-          for (final t in partsFor(d, PartSlot.top))
-            if ((t as TopPart).prints != null)
-              Opt(t.label, repair(d.withoutOuter.copyWith(top: t.id)), false),
-        ],
-      ),
-    ]);
-  }
-  final ground = d.colors[ColorChannel.top] ?? 0xFFF1E6CF;
-  return _page([
-    const SectionTitle('Chest print'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.torso,
-      tile: 84,
-      options: [
-        Opt('None', withField(d, 'print', null), d.print == null),
-        for (final id in frontPrintsFor(d))
-          Opt(
-            printLabel(id),
-            withField(d, 'print', id),
-            d.print == id,
-            art: printArt(id) == null
-                ? null
-                : PrintPicture(id: id, ground: ground),
-          ),
-      ],
-    ),
-    SectionTitle(
-      'Back print',
-      trailing: ctx.onBackView == null
-          ? null
-          : TextButton.icon(
-              onPressed: () => ctx.onBackView!(true),
-              icon: const Icon(Icons.flip_camera_android, size: 16),
-              label: const Text('View back'),
-            ),
-    ),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.back,
-      tile: 84,
-      options: [
-        Opt('None', withField(d, 'backPrint', null), d.backPrint == null),
-        for (final id in backPrintIds())
-          Opt(
-            printLabel(id),
-            withField(d, 'backPrint', id),
-            d.backPrint == id,
-            art: printArt(id) == null
-                ? null
-                : PrintPicture(id: id, ground: ground),
-          ),
-      ],
-    ),
-    if (isJersey(d)) ...[
-      const SectionTitle('Name and number'),
-      _JerseyFields(ctx: ctx),
-    ],
-    const SectionTitle('All over'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.torso,
-      tile: 84,
-      options: [
-        Opt('None', withField(d, 'allOver', null), d.allOver == null),
-        for (final id in allOverIds)
-          Opt(
-            printLabel(id),
-            withField(d, 'allOver', id),
-            d.allOver == id,
-            art: PrintPicture(id: id, ground: ground, tiles: 2),
-          ),
-      ],
-    ),
-  ]);
-}
-
-class _JerseyFields extends StatefulWidget {
-  const _JerseyFields({required this.ctx});
-  final TabCtx ctx;
-
-  @override
-  State<_JerseyFields> createState() => _JerseyFieldsState();
-}
-
-class _JerseyFieldsState extends State<_JerseyFields> {
-  late final _name = TextEditingController(text: widget.ctx.d.backName ?? '');
-  late final _number = TextEditingController(text: widget.ctx.d.number ?? '');
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _number.dispose();
-    super.dispose();
-  }
-
-  void _apply() {
-    final c = widget.ctx;
-    var d = withField(
-      c.d,
-      'backName',
-      _name.text.trim().isEmpty ? null : _name.text.trim(),
-    );
-    d = withField(
-      d,
-      'number',
-      _number.text.trim().isEmpty ? null : _number.text.trim(),
-    );
-    if (d.backPrint == null) d = withField(d, 'backPrint', jerseyBack);
-    c.set(d, group: 'jersey');
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        flex: 3,
-        child: TextField(
-          controller: _name,
-          decoration: InputDecoration(labelText: 'Name (${widget.ctx.d.name})'),
-          maxLength: 10,
-          onSubmitted: (_) => _apply(),
-          onEditingComplete: _apply,
-        ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: TextField(
-          controller: _number,
-          decoration: const InputDecoration(labelText: 'No.'),
-          keyboardType: TextInputType.number,
-          maxLength: 2,
-          onSubmitted: (_) => _apply(),
-          onEditingComplete: _apply,
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _jacket(TabCtx ctx) {
-  final d = ctx.d;
-  final outer = FacetParts.top(d.outer);
-  return _page([
-    const SectionTitle('Jacket over the top'),
-    OptionGrid(
-      ctx: ctx,
-      framing: Framing.torso,
-      options: [
-        Opt('None', d.withoutOuter, d.outer == null),
-        for (final o in outerwearFor(d))
-          Opt(o.label, withOuter(d, o.id), d.outer == o.id),
-      ],
-    ),
-    if (outer != null) ...[
-      const SubLabel('Worn'),
-      ChoiceChips<bool>(
-        options: const [(true, 'Open'), (false, 'Zipped up')],
-        selected: d.outerOpen,
-        onSelect: (v) => ctx.set(d.copyWith(outerOpen: v)),
-      ),
-      const SectionTitle('Jacket colours'),
-      ..._partColours(ctx, outer),
-      if (!outer.channels.contains(ColorChannel.outer))
-        _channel(ctx, ColorChannel.outer),
-      if (_hasFinish(outer)) _finish(ctx, 'outer'),
-    ],
   ]);
 }
 

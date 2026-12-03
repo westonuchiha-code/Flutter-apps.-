@@ -85,6 +85,7 @@ export 'src/facet/wardrobe/print_panel.dart'
         allOverArtOf,
         printPanels,
         wordPrint;
+export 'src/facet/wardrobe/pixel_font.dart' show pixelText;
 export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'

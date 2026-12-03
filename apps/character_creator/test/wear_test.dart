@@ -122,4 +122,60 @@ void main() {
     expect(categories.where((c) => c.id == 'jewels'), hasLength(1));
     expect(categories.map((c) => c.id).toSet(), hasLength(categories.length));
   });
+
+  test('prints go only where the top shows them', () {
+    final tee = repair(junoDesign.copyWith(top: 'tee_boxy_oversized'));
+    expect(topTakesAllOver(tee.top), isTrue);
+    expect(topTakesTreatment(tee.top), isTrue);
+    expect(topTakesSleevePrint(tee.top), isFalse);
+    expect(topTakesSleevePrint('tee_long_pocket'), isTrue);
+    expect(topTakesSleevePrint('knit_crewneck_chunky'), isTrue);
+    expect(topTakesAllOver('jersey_hockey'), isFalse);
+    for (final id in frontPrintsFor(tee)) {
+      expect(printGroups.map((g) => g.$1), contains(printGroup(id)));
+    }
+    expect(printGroup('parody_starbugs'), 'parody');
+    expect(printGroup(chestPrints.first.id), 'small');
+    expect(allOverIds.where(isKnitPattern), isNotEmpty);
+    expect(treatmentLabel(Treatment.tieDye), 'Tie-dye');
+  });
+
+  test('a word goes on the chest in letters there are', () {
+    final tee = repair(junoDesign.copyWith(top: 'tee_boxy_oversized'));
+    final d = withWord(tee, 'river ~rats');
+    expect(wordOf(d.print), 'RIVER RATS');
+    expect(d.validate(), isEmpty);
+    expect(d.toSpec, returnsNormally);
+    expect(withWord(d, '  ').print, isNull);
+    expect(wordOf('grin_skull'), isNull);
+  });
+
+  test('a jacket goes over any top, zipped over a bulky one', () {
+    for (final base in facetBaseDesigns) {
+      for (final top in partsFor(base, PartSlot.top)) {
+        final d = repair(base.withoutOuter.copyWith(top: top.id));
+        for (final j in outerwearFor(d)) {
+          final worn = withJacket(d, j.id);
+          expect(worn.validate(), isEmpty, reason: '${top.id} ${j.id}');
+          expect(worn.top, top.id);
+          if (!topGoesUnderOpen(d)) expect(worn.outerOpen, isFalse);
+        }
+      }
+    }
+    expect(withJacket(junoDesign, null).outer, isNull);
+  });
+
+  test('shuffled prints can be built, and keep the clothes', () {
+    for (final base in facetBaseDesigns) {
+      for (final top in partsFor(base, PartSlot.top)) {
+        final start = repair(base.copyWith(top: top.id));
+        for (var seed = 1; seed <= 6; seed++) {
+          final d = shuffle(start, Shuffle.prints, seed);
+          expect(d.validate(), isEmpty, reason: '${top.id} $seed');
+          expect(d.top, start.top);
+          expect(d.toSpec, returnsNormally);
+        }
+      }
+    }
+  });
 }
