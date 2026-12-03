@@ -14,6 +14,7 @@ class Outfit {
     required this.shoes,
     this.print,
     this.backPrint,
+    this.allOver,
     this.number,
     this.outer,
     this.outerOpen = true,
@@ -22,7 +23,7 @@ class Outfit {
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
-  final String? print, backPrint, number;
+  final String? print, backPrint, allOver, number;
 
   /// Socks (a `SockPart` id); the character's own if not given.
   final String? socks;
@@ -59,6 +60,7 @@ class Outfit {
     },
     print: print,
     backPrint: backPrint,
+    allOver: allOver,
     number: number,
     outer: outer,
     outerOpen: outerOpen,
@@ -514,6 +516,79 @@ const wardrobeOutfits = [
     colors: {
       ColorChannel.top: 0xFF23232C,
       ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  // The pocket long-sleeve tee; all-over prints (a tile over the whole
+  // top, with a chest and a back print of their own on it).
+  Outfit(
+    id: 'tee_long_pocket_charcoal',
+    label: 'Pocket long-sleeve tee, washed charcoal',
+    top: 'tee_long_pocket',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    colors: {
+      ColorChannel.top: 0xFF4A4A4E,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_long_pocket_bone',
+    label: 'Pocket long-sleeve tee, bone',
+    top: 'tee_long_pocket',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    colors: {
+      ColorChannel.top: 0xFFE6DFCC,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_bug_swarm',
+    label: 'Bug swarm all-over tee with the big beetle, white',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'hero_beetle',
+    allOver: 'bug_swarm_tile',
+    colors: {
+      ColorChannel.top: 0xFFF4F2EA,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_long_bug_swarm',
+    label: 'Bug swarm all-over long-sleeve tee, black',
+    top: 'tee_long_pocket',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    allOver: 'bug_swarm_tile',
+    colors: {
+      ColorChannel.top: 0xFF23232C,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'tee_ball_game',
+    label: 'Ball game all-over tee, neon orange (BASEBALL on the back)',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'ballpark_kids',
+    backPrint: 'baseball_word_back',
+    allOver: 'ball_game_tile',
+    colors: {
+      ColorChannel.top: 0xFFFF6A2A,
+      ColorChannel.bottom: 0xFF26262E,
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFE9E5DA,
     },

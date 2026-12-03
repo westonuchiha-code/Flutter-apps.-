@@ -293,6 +293,7 @@ class FacetSpec {
     this.shoePart,
     this.print,
     this.backPrint,
+    this.allOver,
     this.backName,
     this.number,
     this.outerPart,
@@ -324,6 +325,9 @@ class FacetSpec {
 
   /// The picture printed on the back (a `PrintArt` id), if any.
   final String? backPrint;
+
+  /// The print repeated all over the top (a tile's id), if any.
+  final String? allOver;
 
   /// The name and number on a jersey's back (`jerseyBack`): its own
   /// name, and the number its chest print ends in, if not given.

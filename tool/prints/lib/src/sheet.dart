@@ -222,6 +222,18 @@ Img teeWithPrint(PrintDesign d, Pen print, String cloth, int scale) {
   drawTee(tee, cl, back: d.kind == 'back');
   final img = Img(tee.w, tee.h, 0);
   img.blit(tee.buf, tee.w, tee.h, 0, 0);
+  if (d.kind == 'tile') {
+    // An all-over print: the tile repeated over the whole shirt.
+    final map = clothMapper(d, cl);
+    for (var y = 0; y < tee.h; y++) {
+      for (var x = 0; x < tee.w; x++) {
+        if (tee.buf[y * tee.w + x] >> 24 == 0) continue;
+        final c = print.buf[(y % print.h) * print.w + x % print.w];
+        if (c >> 24 != 0) img.px[y * tee.w + x] = map(c);
+      }
+    }
+    return img;
+  }
   final ox = d.kind == 'back' ? 32 : 36, oy = d.kind == 'back' ? 14 : 22;
   img.blit(
     print.buf,

@@ -632,10 +632,19 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - `tiger_roar_face`: just the face, mid-roar: white ruffs and brows, black stripes, narrowed yellow eyes, four fangs. For orange (it is outlined, so it holds on its own colour).
 - `frog_stack`: three fat tree frogs sitting on each other (blue, green with red eyes, orange), each one's eyes standing up either side of the frog above.
 
+### Pocket long-sleeve tee and all-over prints (batch 9, built)
+
+- **`tee_long_pocket`** (`wardrobe/tee.dart`, beside the oversized tee whose body it shares): long loose sleeves to the wrist, creased at the elbow and gathering over a plain stitched cuff; a stitched chest pocket with a pointed bottom on the wearer's left. A chest print takes the pocket's place; the back takes a back print. One colour channel; colourways washed charcoal, faded sage, bone, washed navy. Outfits `tee_long_pocket_charcoal`, `tee_long_pocket_bone`.
+- **All-over prints** (`CharacterDesign.allOver`, `Outfit.allOver`; `allOverIds` lists them): a print of kind `tile` (32 x 32, drawn to join at every edge) repeated over the whole top, sleeves too, under the folds and shading. A chest and a back print can lie over it (their panels take the tiled cloth as their ground). On `tee_boxy_oversized` and `tee_long_pocket` so far (`paintAllOver` in `wardrobe/print_panel.dart`: one line in a top's torso and arm painting adds it to another).
+  - It takes no page room: it is painted into the torso's and the arm's own pictures. On the torso it is laid by the cloth's measure, a whole number of tiles round (no seam), because the torso picture gives the wide chest only as many texels as the narrow sides.
+  - **Limit:** that leaves about ten texels across the chest at PS1 size, so motifs are blots there (fine on the sleeves and on the clean page). A sharper all-over at PS1 size would need the torso picture itself made bigger.
+- `bug_swarm_tile` + `hero_beetle` (`tool/prints/lib/src/designs/tees_k.dart`): little ants, beetles, flies, moths, spiders and ladybirds crawling every way, in one ink that is dark on pale cloth and pale on dark; one big green and red beetle on the chest. Outfits `tee_bug_swarm` (white), `tee_long_bug_swarm` (black, long sleeves).
+- `ball_game_tile` + `ballpark_kids` + `baseball_word_back`: flat neon balls, stars, bolts, bats and dashes on orange; a tipped-up ball diamond with four kids in pink caps on the chest; BASEBALL in tall yellow capitals with a pink shadow across the back. Outfit `tee_ball_game`. (The reference is one giant picture printed over the whole shirt; ours is a tile with a chest and a back print.)
+
 ### Queue (from the later references; all our own, none built)
 
-- A small chest mark (pocket-sized, with a big back print); a pocket long-sleeve tee variant.
-- (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) An all-over bug print with one hero beetle; a chambray button shirt with patches and a pocket word ("CRASH!"); a loud all-over sports graphic with a giant word across the back.
+- A small chest mark (pocket-sized, with a big back print). (Built: the pocket long-sleeve tee.)
+- (Built: the character-select grid, the B-boy back print, the keyboard surfer, the sticker-letter skaters.) (Built: the all-over bug print with its big beetle, the all-over ball game print with BASEBALL across the back.) A chambray button shirt with patches and a pocket word ("CRASH!").
 - Rainforest souvenir tees (generic eco slogans only; six are built): still to do, a three-panel jungle back print and a hem band repeating a border.
 - Punk and DIY tees (references 48 to 53; our own pictures and invented band names, no real band logos): a screaming skeleton punk with liberty spikes on a field of stars, one white halftone ink on black; a distressed red star with a band name in cracked brush letters; a big skull face with a red paint drip; a spray-stencil butterfly with a pink airbrush halo; a hand-painted firecracker with a sparking fuse and a word in a doodled oval; a framed line-art dragon pair with vertical text.
 - Tee finishes, as an option on any tee (new, from the same references): distressed (bleach blotches, frayed holes, ripped hems) and tie-dye / crumple dye (grey-black first).

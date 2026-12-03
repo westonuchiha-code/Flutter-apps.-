@@ -226,6 +226,15 @@ const _sheets = <String, List<_Look>>{
     ('kei', 'tee_frog_stack', null, null, 0xFFF4F2EA, 'white'),
     ('bo', 'tee_sunset_shark', null, null, 0xFFF4F2EA, 'white'),
   ],
+  // Batch 9: the pocket long-sleeve tee and the all-over prints.
+  'allover': [
+    ('juno', 'tee_long_pocket_charcoal', null, null, 0, ''),
+    ('kei', 'tee_long_pocket_bone', null, null, 0, ''),
+    ('bo', 'tee_bug_swarm', null, null, 0, ''),
+    ('juno', 'tee_long_bug_swarm', null, null, 0, ''),
+    ('kei', 'tee_ball_game', null, null, 0, ''),
+    ('bo', 'tee_ball_game', null, null, 0xFF23232C, 'black'),
+  ],
   // The Parody Pack (a group of its own).
   'parody': [
     ('juno', 'parody_starbugs', null, null, 0, ''),
