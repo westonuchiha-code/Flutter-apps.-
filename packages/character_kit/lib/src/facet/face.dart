@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'body.dart';
 import 'emotion.dart';
 import 'face_parts.dart';
+import 'hair_paint.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts.dart';
@@ -224,17 +225,27 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
   if (h.sidePaint) {
     // Sideburns: the short hair of the head's sides (see the body page's
     // side picture) comes round onto the cheeks' edges, to a point.
-    final under = mixColor(c.hair, c.hairShade, 0.6);
+    // (Clipped sides: stubble, thinning out; bare: none.)
+    final cut = hairPart.sideCut;
+    final under = cut == null
+        ? mixColor(c.hair, c.hairShade, 0.6)
+        : stubbleColor(c);
     for (final d in [-1.0, 1.0]) {
+      if (cut == 'bare') break;
       double edgeX(double y) =>
           cx + d * headOutline(s, y).$1 / h.height * _page;
-      p.poly([
-        (edgeX(0.6) - d * 7, 0),
-        (edgeX(0.6) - d * 5.5, row(0.62)),
-        (edgeX(0.5) - d * 2.2, row(0.47)),
-        (edgeX(0.45) + d * 2, row(0.5)),
-        (edgeX(0.6) + d * 2, 0),
-      ], under);
+      p.poly(
+        [
+          (edgeX(0.6) - d * 7, 0),
+          (edgeX(0.6) - d * 5.5, row(0.62)),
+          (edgeX(0.5) - d * 2.2, row(0.47)),
+          (edgeX(0.45) + d * 2, row(0.5)),
+          (edgeX(0.6) + d * 2, 0),
+        ],
+        under,
+        opacity: cut == null ? 1 : 0.55,
+      );
+      if (cut != null) continue;
       p.line(
         edgeX(0.6) - d * 4.4,
         row(0.7),

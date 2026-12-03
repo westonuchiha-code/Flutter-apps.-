@@ -222,6 +222,7 @@ class HairPart extends FacetPart {
     this.sidePaint = true,
     this.paintExtra,
     this.paintHair,
+    this.sideCut,
     super.fits,
     super.channels = const [ColorChannel.hair],
     super.triangles,
@@ -245,6 +246,11 @@ class HairPart extends FacetPart {
   /// Paints the hair picture ([Tex.hair], already the painter's region)
   /// in place of the locks every style shares: curls, stubble.
   final PartPaint? paintHair;
+
+  /// How the hair on the head's side picture is cut (with [sidePaint]):
+  /// null: short, with ragged ends; 'fade': clipped to stubble that
+  /// fades out to the skin; 'bare': none.
+  final String? sideCut;
 }
 
 /// Rings a top gives one body type: the torso (bottom to top) and an arm.
