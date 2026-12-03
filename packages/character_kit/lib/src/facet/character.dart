@@ -456,8 +456,8 @@ Future<FacetCharacter> instantiateFacet(
     'hat': 0.045,
     // (Chains and the like lie on the clothes.)
     'acc': 0.02,
-    // (Glasses: over the face, under the hair and hats.)
-    'gear': 0.02,
+    // (Glasses and masks: over the face, under the hair and hats.)
+    'gear': 0.025,
     // (What an open jacket covers of the top always loses to the jacket
     // and its sleeves; the jacket itself sorts with the body.)
     'under': -0.03,

@@ -9,6 +9,7 @@ import 'jersey_hockey.dart';
 import 'jersey_tank.dart';
 import 'shirt_button.dart';
 import 'shooting_shirt.dart';
+import 'skate_shoes.dart';
 import 'sneakers.dart';
 import 'socks.dart';
 import 'sweats.dart';
@@ -35,6 +36,7 @@ final List<FacetPart> wardrobeParts = [
   neckGoldMedallion,
   jacketWindbreakerColourblock,
   shoeWorkBootTimber,
+  ...skateShoes,
   socksCrewWhite,
   jerseyBasketballTank,
   jerseyHockey,

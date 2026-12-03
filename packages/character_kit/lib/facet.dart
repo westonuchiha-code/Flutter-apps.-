@@ -10,7 +10,8 @@
 /// the scene's.
 library;
 
-export 'src/facet/body.dart' show Tex, facetBindJoints, headOutline;
+export 'src/facet/body.dart'
+    show Tex, faceCorners, faceSurface, facetBindJoints, headOutline;
 export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';
@@ -84,6 +85,7 @@ export 'src/facet/wardrobe/fabric.dart'
 export 'src/facet/necklace.dart';
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/face_mask.dart' show faceMaskParts;
+export 'src/facet/wardrobe/skate_shoes.dart' show skateShoes;
 export 'src/facet/wardrobe/glasses.dart' show glassesParts, tortoiseshell;
 export 'src/facet/wardrobe/necklaces.dart'
     show
