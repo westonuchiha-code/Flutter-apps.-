@@ -1083,6 +1083,142 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  const HairPart(
+    id: 'choppyBob',
+    label: 'Choppy bob, long uneven bangs',
+    build: buildChoppyBobHair,
+    hairline: 0.8,
+    fringeShadow: 0.6,
+    sideHair: 0.3,
+    colorways: [
+      Colorway('Petrol blue', {
+        ColorChannel.hair: 0xFF14506C,
+        ColorChannel.hairLight: 0xFF5CE0E8,
+      }),
+      Colorway('Tomato', {
+        ColorChannel.hair: 0xFFE83C28,
+        ColorChannel.hairLight: 0xFFFFC06C,
+      }),
+      Colorway('Orchid', {
+        ColorChannel.hair: 0xFFC85CE0,
+        ColorChannel.hairLight: 0xFFFFD0F8,
+      }),
+      Colorway('Moss, yellow shine', {
+        ColorChannel.hair: 0xFF4C6C1C,
+        ColorChannel.hairLight: 0xFFE8F03C,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'twoToneShag',
+    label: 'Two-tone shag, streaked bangs',
+    build: buildTwoToneShagHair,
+    paintHair: paintTrimHair,
+    hairline: 0.8,
+    fringeShadow: 0.64,
+    sideHair: 0.3,
+    channels: [ColorChannel.hair, ColorChannel.jewel],
+    colorways: [
+      Colorway('Black, hot pink streaks', {
+        ColorChannel.hair: 0xFF1C1820,
+        ColorChannel.hairLight: 0xFF6C5C8C,
+        ColorChannel.jewel: 0xFFFF3C9C,
+      }),
+      Colorway('Bleach, electric blue streaks', {
+        ColorChannel.hair: 0xFFF0E4B0,
+        ColorChannel.hairLight: 0xFFFFFFF0,
+        ColorChannel.jewel: 0xFF2868FF,
+      }),
+      Colorway('Cherry, lime streaks', {
+        ColorChannel.hair: 0xFFC81C3C,
+        ColorChannel.hairLight: 0xFFFF8C8C,
+        ColorChannel.jewel: 0xFFB4F028,
+      }),
+      Colorway('Teal, orange streaks', {
+        ColorChannel.hair: 0xFF188C8C,
+        ColorChannel.hairLight: 0xFF8CF0E0,
+        ColorChannel.jewel: 0xFFFF8C1C,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'choppyPixie',
+    label: 'Short choppy pixie',
+    build: buildChoppyPixieHair,
+    hairline: 0.86,
+    fringeShadow: 0.74,
+    sideHair: 0.6,
+    colorways: [
+      Colorway('Mango', {
+        ColorChannel.hair: 0xFFFFA41C,
+        ColorChannel.hairLight: 0xFFFFF08C,
+      }),
+      Colorway('Aqua', {
+        ColorChannel.hair: 0xFF28C8D8,
+        ColorChannel.hairLight: 0xFFD0FFFF,
+      }),
+      Colorway('Raspberry', {
+        ColorChannel.hair: 0xFFD82870,
+        ColorChannel.hairLight: 0xFFFFA0C8,
+      }),
+      Colorway('Graphite, mint shine', {
+        ColorChannel.hair: 0xFF2C3038,
+        ColorChannel.hairLight: 0xFF6CF0C0,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'heavyBangsLong',
+    label: 'Long and straight, heavy bangs',
+    build: buildHeavyBangsLongHair,
+    hairline: 0.78,
+    fringeShadow: 0.5,
+    sideHair: 0.3,
+    colorways: [
+      Colorway('Raven, blue shine', {
+        ColorChannel.hair: 0xFF14141C,
+        ColorChannel.hairLight: 0xFF4C7CFF,
+      }),
+      Colorway('Flamingo', {
+        ColorChannel.hair: 0xFFFF6C9C,
+        ColorChannel.hairLight: 0xFFFFE0E8,
+      }),
+      Colorway('Emerald', {
+        ColorChannel.hair: 0xFF0C8C4C,
+        ColorChannel.hairLight: 0xFF8CFFB0,
+      }),
+      Colorway('Amber', {
+        ColorChannel.hair: 0xFFE0841C,
+        ColorChannel.hairLight: 0xFFFFE89C,
+      }),
+    ],
+  ),
+  const HairPart(
+    id: 'spikyLong',
+    label: 'Long spiky mane',
+    build: buildSpikyLongHair,
+    hairline: 0.8,
+    fringeShadow: 0.6,
+    sideHair: 0.4,
+    colorways: [
+      Colorway('Silver', {
+        ColorChannel.hair: 0xFFC4CCDC,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+      Colorway('Crimson, gold shine', {
+        ColorChannel.hair: 0xFFB8182C,
+        ColorChannel.hairLight: 0xFFFFD05C,
+      }),
+      Colorway('Ultraviolet', {
+        ColorChannel.hair: 0xFF5C28D0,
+        ColorChannel.hairLight: 0xFFD09CFF,
+      }),
+      Colorway('Sea green', {
+        ColorChannel.hair: 0xFF1CA884,
+        ColorChannel.hairLight: 0xFFC0FFE0,
+      }),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',

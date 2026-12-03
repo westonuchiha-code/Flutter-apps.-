@@ -66,6 +66,11 @@ void main() {
     'bandSpikes',
     'pointBob',
     'bowWaves',
+    'choppyBob',
+    'twoToneShag',
+    'choppyPixie',
+    'heavyBangsLong',
+    'spikyLong',
   ];
   CharacterDesign on(CharacterDesign d, String hair) => d.copyWith(hair: hair);
 

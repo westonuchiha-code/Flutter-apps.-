@@ -3300,3 +3300,272 @@ void buildBowWavesHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     );
   }
 }
+
+extension _Streak on _Hair {
+  /// A flat blade of dyed hair from [root] to [tip] (head heights from
+  /// the chin's centre), [w] wide at its root, in trim colour [colour]:
+  /// a streak laid just over a lock.
+  void streak(Vector3 root, Vector3 tip, double w, int colour) {
+    final a = _at(root), z = _at(tip);
+    var across = (z - a).cross(a - centre);
+    if (across.length < 1e-6) across = Vector3(1, 0, 0);
+    across = across.normalized() * (w * hh / 2);
+    final t = trim(colour);
+    final wa = hangs(root.y), wz = hangs(tip.y);
+    b.polyFacing(
+      [b.vert(a - across, wa), b.vert(a + across, wa), b.vert(z, wz)],
+      [t, t, t],
+      centre,
+    );
+  }
+}
+
+/// A choppy chin bob: hacked off unevenly at the jaw, long ragged bangs
+/// of different lengths, one right down over an eye.
+void buildChoppyBobHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.5, 0.52, 0.64, 0.82, 0.84, 0.82, 0.64, 0.52, 0.5, 0.5],
+    0.055 * hh,
+    topY: 1.11,
+    shoulder: 0.86,
+    shoulderY: 1.02,
+  );
+  h.curtain(
+    -4.4,
+    4.4,
+    8,
+    [0.6, 0.34, 0.1],
+    [0.055 * hh, 0.1 * hh, 0.09 * hh],
+    // (Each lock its own length.)
+    hem: (a) => 0.1 + 0.12 * math.sin(a * 2.3 + 0.6),
+    zig: 0.12,
+    ridge: 0.04,
+  );
+  for (final (i, (x, y, w)) in const [
+    (-0.42, 0.52, 0.22),
+    (-0.26, 0.7, 0.2),
+    (-0.1, 0.4, 0.24),
+    (0.08, 0.62, 0.2),
+    (0.24, 0.3, 0.26),
+    (0.42, 0.56, 0.22),
+  ].indexed) {
+    h.leaf(
+      Vector3(x * 0.5, 1.06, 0.18),
+      Vector3(x, y, 0.55 - x.abs() * 0.34),
+      w,
+      bow: 0.05,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+}
+
+/// A two-tone shag: choppy layers flicking out down to the collar, the
+/// bangs and a few locks streaked in a second colour.
+void buildTwoToneShagHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.46, 0.46, 0.5, 0.56, 0.7, 0.82, 0.84, 0.82, 0.7, 0.56, 0.5, 0.46],
+    0.065 * hh,
+    topY: 1.13,
+    shoulder: 0.86,
+    shoulderY: 1.03,
+  );
+  h.curtain(
+    -3.8,
+    3.8,
+    6,
+    [0.62, 0.3, -0.06],
+    [0.065 * hh, 0.13 * hh, 0.1 * hh],
+    hem: (a) => -0.1 + 0.08 * math.sin(a * 3),
+    zig: 0.14,
+    ridge: 0.05,
+  );
+  // Layers: locks flicking out over the ears and at the collar.
+  for (final (i, side) in [1.0, -1.0].indexed) {
+    for (final (k, (by, tx, ty, tz)) in const [
+      (0.7, 0.84, 0.5, 0.06),
+      (0.42, 0.8, 0.14, 0.1),
+      (0.2, 0.7, -0.2, -0.16),
+    ].indexed) {
+      h.spike(
+        Vector3(side * 0.46, by, tz - 0.04),
+        Vector3(side * tx, ty, tz),
+        0.16,
+        sides: 3,
+        flat: 0.6,
+        u: 0.1 + 0.12 * k + 0.4 * i,
+      );
+    }
+    // A streaked lock by the cheek.
+    h.streak(
+      Vector3(side * 0.5, 0.86, 0.2),
+      Vector3(side * 0.56, 0.2, 0.32),
+      0.22,
+      0,
+    );
+  }
+  for (final (i, (x, y, w)) in const [
+    (-0.4, 0.58, 0.24),
+    (-0.2, 0.66, 0.24),
+    (0.0, 0.56, 0.24),
+    (0.2, 0.66, 0.24),
+    (0.4, 0.58, 0.24),
+  ].indexed) {
+    final root = Vector3(x * 0.5, 1.07, 0.18);
+    final tip = Vector3(x, y, 0.56 - x.abs() * 0.34);
+    h.leaf(root, tip, w, u: 0.14 + 0.12 * ((i * 3 + 1) % 6));
+    // (Every other bang is dyed.)
+    if (i.isEven) {
+      h.streak(
+        root + Vector3(0, -0.1, 0.2),
+        tip + Vector3(0, -0.03, 0.1),
+        w * 0.7,
+        0,
+      );
+    }
+  }
+}
+
+/// A short choppy pixie: cropped close, little tufts sticking out at the
+/// crown and nape, a short ragged fringe pushed to one side.
+void buildChoppyPixieHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.42, 0.44, 0.5, 0.6, 0.76, 0.86, 0.88, 0.86, 0.76, 0.6, 0.5, 0.44],
+    0.045 * hh,
+    topY: 1.09,
+    shoulder: 0.9,
+    shoulderY: 1.01,
+  );
+  for (final (k, (bx, by, bz, tx, ty, tz)) in const [
+    (0.0, 1.04, -0.1, 0.1, 1.3, -0.2),
+    (-0.2, 1.0, 0.0, -0.4, 1.24, 0.06),
+    (0.24, 1.0, -0.04, 0.46, 1.22, -0.02),
+    (-0.4, 0.8, -0.2, -0.68, 0.84, -0.3),
+    (0.4, 0.8, -0.2, 0.68, 0.8, -0.32),
+    (-0.24, 0.56, -0.4, -0.36, 0.36, -0.64),
+    (0.0, 0.54, -0.44, 0.02, 0.3, -0.7),
+    (0.24, 0.56, -0.4, 0.38, 0.38, -0.62),
+    (-0.44, 0.7, 0.1, -0.6, 0.48, 0.2),
+    (0.44, 0.7, 0.1, 0.6, 0.48, 0.2),
+  ].indexed) {
+    h.spike(
+      Vector3(bx, by, bz),
+      Vector3(tx, ty, tz),
+      0.15,
+      sides: 3,
+      flat: 0.6,
+      u: 0.06 + 0.08 * k,
+    );
+  }
+  for (final (i, (x, y, w)) in const [
+    (-0.36, 0.78, 0.2),
+    (-0.16, 0.72, 0.22),
+    (0.06, 0.76, 0.22),
+    (0.28, 0.68, 0.24),
+    (0.44, 0.74, 0.18),
+  ].indexed) {
+    h.leaf(
+      Vector3(x * 0.5 - 0.1, 1.05, 0.18),
+      Vector3(x, y, 0.54 - x.abs() * 0.34),
+      w,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+}
+
+/// Long straight hair with heavy bangs: a sheet of hair to the hips,
+/// cut dead level, and a thick blunt fringe right down to the lashes.
+void buildHeavyBangsLongHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.56, 0.66, 0.8, 0.82, 0.8, 0.66, 0.56, 0.52, 0.5],
+    0.05 * hh,
+    topY: 1.1,
+    shoulder: 0.88,
+    shoulderY: 1.02,
+  );
+  h.curtain(
+    -4.3,
+    4.3,
+    8,
+    [0.66, -0.2, -1.3],
+    [0.05 * hh, 0.08 * hh, 0.06 * hh],
+    hem: (a) => -1.3,
+    zig: 0.0,
+    ridge: 0.025,
+    linedFrom: 1,
+  );
+  h.bangs(0.46, count: 6, width: 0.92, puff: 0.07);
+}
+
+/// Long spiky hair: a mane of long blades down past the shoulders, all
+/// ending in points, with spikes standing off the crown and a fringe of
+/// long points between the eyes.
+void buildSpikyLongHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.5, 0.5, 0.52, 0.58, 0.72, 0.84, 0.86, 0.84, 0.72, 0.58, 0.52, 0.5],
+    0.06 * hh,
+    topY: 1.12,
+    shoulder: 0.88,
+    shoulderY: 1.03,
+  );
+  // The mane: blades fanning down the back and over the shoulders.
+  for (final (k, (a, len, out)) in const [
+    (-3.4, 0.9, 0.3),
+    (-2.4, 1.3, 0.34),
+    (-1.2, 1.6, 0.2),
+    (0.0, 1.8, 0.1),
+    (1.2, 1.6, 0.2),
+    (2.4, 1.3, 0.34),
+    (3.4, 0.9, 0.3),
+  ].indexed) {
+    final t = 2 * math.pi * a / 12;
+    final sx = math.sin(t), sz = -math.cos(t);
+    h.spike(
+      Vector3(sx * 0.4, 0.62, sz * 0.4 - 0.04),
+      Vector3(sx * (0.5 + out), 0.62 - len, sz * (0.5 + out * 0.6) - 0.06),
+      0.26,
+      sides: 4,
+      flat: 0.55,
+      u: 0.06 + 0.1 * k,
+    );
+  }
+  // Off the crown, swept back.
+  for (final (k, (bx, tx, ty, tz)) in const [
+    (-0.2, -0.44, 1.38, -0.4),
+    (0.04, 0.06, 1.46, -0.5),
+    (0.26, 0.5, 1.34, -0.36),
+  ].indexed) {
+    h.spike(
+      Vector3(bx, 1.0, -0.1),
+      Vector3(tx, ty, tz),
+      0.2,
+      sides: 4,
+      flat: 0.7,
+      u: 0.3 + 0.14 * k,
+    );
+  }
+  // The fringe: long points, the longest between the eyes.
+  for (final (i, (x, y, w)) in const [
+    (-0.44, 0.34, 0.24),
+    (-0.22, 0.62, 0.22),
+    (0.0, 0.4, 0.24),
+    (0.22, 0.62, 0.22),
+    (0.44, 0.34, 0.24),
+  ].indexed) {
+    h.leaf(
+      Vector3(x * 0.5, 1.07, 0.18),
+      Vector3(x, y, 0.56 - x.abs() * 0.36),
+      w,
+      u: 0.02 + 0.12 * ((i * 3 + 1) % 8),
+    );
+  }
+}
