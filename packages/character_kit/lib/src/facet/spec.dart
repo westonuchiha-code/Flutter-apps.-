@@ -221,6 +221,8 @@ class FacetHead {
     this.mouthY = 0.17,
     this.freckles = false,
     this.lashes = true,
+    this.lashStyle,
+    this.lashColor,
     this.ears = false,
     this.earSize = 1,
     this.sidePaint = false,
@@ -259,6 +261,14 @@ class FacetHead {
   final EyeStyle eyes;
   final double eyeY, eyeGap, eyeW, eyeH, browTilt, browThick, mouthY;
   final bool freckles, lashes, ears;
+
+  /// The lashes' style (an id of `lashStyles`; null: the eye shape's own,
+  /// drawn if [lashes]) and colour (null: the line colour).
+  final String? lashStyle;
+  final int? lashColor;
+
+  /// Whether the eye shape draws its own lashes (no style chosen).
+  bool get ownLashes => lashes && lashStyle == null;
 
   /// Placement of the painted parts (see `FaceDesign`): the eyes turned,
   /// the brows lifted, moved apart and scaled, the mouth scaled.

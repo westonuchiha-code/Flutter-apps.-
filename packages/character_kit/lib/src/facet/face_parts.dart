@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'emotion.dart';
 import 'face_gags.dart';
 import 'jewel.dart';
+import 'lashes.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -1429,7 +1430,14 @@ void paintUnderEye(
     case 'lowerLashes':
       for (final k in [0.35, 0.65, 0.92]) {
         final x = ex + d * rx * k;
-        p.line(x, y + 0.6, x + d * 1.1, y + 2.6, c.line, width: 1);
+        p.line(
+          x,
+          y + 0.6,
+          x + d * 1.1,
+          y + 2.6,
+          s.head.lashColor ?? c.line,
+          width: 1,
+        );
       }
   }
 }
@@ -1527,7 +1535,7 @@ void _glossy(
   final c = s.palette;
   final rx = ew / 2 * 1.06, ry = eh / 2 * 1.08;
   void lashes(double y) {
-    if (!s.head.lashes) return;
+    if (!s.head.ownLashes) return;
     for (final (k, len) in [(0.55, 2.4), (0.85, 3.0), (1.05, 2.4)]) {
       p.poly([
         (ex + d * rx * (k - 0.16), y - ry * (1.02 - k * 0.5)),
@@ -1548,7 +1556,7 @@ void _glossy(
       c.line,
       width: 1.8,
     );
-    if (s.head.lashes) {
+    if (s.head.ownLashes) {
       for (final k in [0.3, 0.65, 1.0]) {
         p.line(
           ex + d * rx * k,
@@ -1606,7 +1614,7 @@ void _glossy(
     mixColor(c.skinShade, c.line, 0.5),
     width: 1,
   );
-  if (s.head.lashes) {
+  if (s.head.ownLashes) {
     for (final k in [0.55, 0.85]) {
       p.line(
         ex + d * rx * k,
@@ -1641,7 +1649,7 @@ void _narrow(
   final rx = ew / 2 * 1.14, ry = eh / 2 * 0.62;
   final inX = ex - d * rx, outX = ex + d * rx;
   void wing() {
-    if (!s.head.lashes) return;
+    if (!s.head.ownLashes) return;
     p.poly([
       (outX - d * 1.5, ey - ry * 0.9),
       (outX + d * 3.2, ey - ry * 1.7 - 1),
@@ -1790,7 +1798,7 @@ void _dot(
     c.line,
     width: 1.3,
   );
-  if (s.head.lashes && !_lidDown(eye)) {
+  if (s.head.ownLashes && !_lidDown(eye)) {
     p.line(
       ex + d * rx * 1.7,
       ey - ry * 0.8,
@@ -1870,7 +1878,7 @@ void _heavy(
     (outX - d * 0.2, lid + 0.6),
     (inX, lid + 0.7),
   ], c.line);
-  if (s.head.lashes && !_lidDown(eye)) {
+  if (s.head.ownLashes && !_lidDown(eye)) {
     p.line(outX + d * 1.2, lid - 0.6, outX + d * 3, lid - 1.8, c.line);
   }
   p.path(
@@ -1963,7 +1971,7 @@ void _innocent(
     );
     p.ellipse(ix + ir * 0.4, iy + ir * 0.45, 1.1, 1.1, _white);
   }
-  if (s.head.lashes && !_lidDown(eye)) {
+  if (s.head.ownLashes && !_lidDown(eye)) {
     for (final k in [0.72, 1.0]) {
       p.line(
         ex + d * r * k,
@@ -2075,32 +2083,43 @@ const faceEyeParts = <EyePart>[
     label: 'Big and glossy (80s)',
     style: EyeStyle.tall,
     paint: _glossy,
+    lids: glossyLids,
   ),
   EyePart(
     id: 'narrow90s',
     label: 'Sharp and narrow (90s)',
     style: EyeStyle.sharp,
     paint: _narrow,
+    lids: narrowLids,
   ),
   EyePart(
     id: 'chibiDot',
     label: 'Chibi dots',
     style: EyeStyle.round,
     paint: _dot,
+    lids: dotLids,
   ),
   EyePart(
     id: 'heavyLid',
     label: 'Heavy-lidded',
     style: EyeStyle.tall,
     paint: _heavy,
+    lids: heavyLids,
   ),
   EyePart(
     id: 'innocent',
     label: 'Round and innocent',
     style: EyeStyle.round,
     paint: _innocent,
+    lids: innocentLids,
   ),
-  EyePart(id: 'catEye', label: 'Cat eyes', style: EyeStyle.sharp, paint: _cat),
+  EyePart(
+    id: 'catEye',
+    label: 'Cat eyes',
+    style: EyeStyle.sharp,
+    paint: _cat,
+    lids: catLids,
+  ),
 ];
 
 /// The nose, brow and mouth styles without a piercing.

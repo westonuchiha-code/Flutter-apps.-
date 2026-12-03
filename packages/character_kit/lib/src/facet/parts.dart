@@ -4,6 +4,7 @@ import 'body.dart';
 import 'emotion.dart';
 import 'accessories.dart';
 import 'fit.dart';
+import 'lashes.dart';
 import 'layer.dart';
 import 'mesh.dart';
 import 'painter.dart';
@@ -279,6 +280,7 @@ class EyePart extends FacetPart {
     required super.label,
     required this.style,
     this.paint,
+    this.lids,
   }) : super(slot: PartSlot.eyes, channels: const [ColorChannel.eye]);
 
   /// The family it belongs to (what the brows, nose and mouth go by);
@@ -287,6 +289,9 @@ class EyePart extends FacetPart {
 
   /// Paints one eye in place of the family's own (see `face_parts.dart`).
   final EyePaint? paint;
+
+  /// Where [paint]'s lids are, for the lash styles (null: the family's).
+  final EyeLids Function(double ew, double eh)? lids;
 }
 
 /// How an eye is, for its painter: open, shut, or open with the cheeks
