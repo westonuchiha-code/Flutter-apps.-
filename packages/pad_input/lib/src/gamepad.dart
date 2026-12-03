@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'axes.dart';
 import 'buttons.dart';
 import 'linux.dart';
+import 'sdl.dart';
 import 'windows.dart';
 
 /// One way of reading controllers, polled by [GamepadInput] every tick.
@@ -32,12 +33,13 @@ abstract class PadSource {
   void close();
 }
 
-/// Reads game controllers on desktop. Windows: Xbox-style ones through
-/// XInput, and everything else (PlayStation, generic USB pads) through the
-/// older joystick interface. Linux: the kernel's joystick devices
-/// (/dev/input/js*). Android delivers controller buttons as key presses, so
-/// those are handled with the keyboard instead (see [PadKeys]); there this
-/// polls nothing.
+/// Reads game controllers on desktop: through SDL3's gamepad API when
+/// SDL3 is there (Windows and Linux). Otherwise, Windows: Xbox-style ones
+/// through XInput, and everything else (PlayStation, generic USB pads)
+/// through the older joystick interface; Linux: the kernel's joystick
+/// devices (/dev/input/js*). Android delivers controller buttons as key
+/// presses, so those are handled with the keyboard instead (see
+/// [PadKeys]); there this polls nothing.
 class GamepadInput {
   GamepadInput({
     required this.onButton,
@@ -122,8 +124,21 @@ class GamepadInput {
   /// (key events), and none under `flutter test` (no hardware there).
   static List<PadSource> platformSources({void Function(String)? log}) {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return const [];
-    if (Platform.isWindows) return [WindowsPadSource()];
-    if (Platform.isLinux) return [LinuxPadSource(log: log)];
+    // SDL3 first (it knows every pad's layout and reads each one once);
+    // only one source is opened, so no pad is read twice.
+    if (Platform.isWindows) {
+      return [
+        FirstWorkingPadSource([SdlPadSource(log: log), WindowsPadSource()]),
+      ];
+    }
+    if (Platform.isLinux) {
+      return [
+        FirstWorkingPadSource([
+          SdlPadSource(log: log),
+          LinuxPadSource(log: log),
+        ]),
+      ];
+    }
     return const [];
   }
 

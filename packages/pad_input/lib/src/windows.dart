@@ -58,7 +58,6 @@ class WindowsPadSource implements PadSource, PadAxesSource {
   static const _joyCentre = 32767;
   static const _joyStickThreshold = 16000;
   static const _joyPovCentred = 0xFFFF;
-  static const _microsoft = 0x045E;
   static const _sony = 0x054C;
 
   /// Button order shared by PlayStation pads and most generic USB pads.
@@ -144,15 +143,22 @@ class WindowsPadSource implements PadSource, PadAxesSource {
   }
 
   @override
-  ({int sony, int others}) count() {
-    final sony = _joyMakers.values.where((m) => m == _sony).length;
-    final microsoft = _joyMakers.values.where((m) => m == _microsoft).length;
-    final xinput = _xinputConnected.length;
-    // With XInput active, Microsoft joysticks are those same pads again.
-    final others =
-        xinput +
-        (_joyMakers.length - sony - microsoft) +
-        (xinput == 0 ? microsoft : 0);
+  ({int sony, int others}) count() =>
+      countPads(xinput: _xinputConnected.length, makers: _joyMakers.values);
+
+  /// Whether a joystick by [maker] (USB vendor id) is left unread: with
+  /// XInput pads in, every non-Sony one is taken as one of those again.
+  static bool skipJoystick({required int maker, required bool xinputActive}) =>
+      xinputActive && maker != _sony;
+
+  /// What's plugged in, from the [xinput] pads and the joysticks' [makers]
+  /// (without counting the joysticks [skipJoystick] leaves out).
+  static ({int sony, int others}) countPads({
+    required int xinput,
+    required Iterable<int> makers,
+  }) {
+    final sony = makers.where((m) => m == _sony).length;
+    final others = xinput + (xinput == 0 ? makers.length - sony : 0);
     return (sony: sony, others: others);
   }
 
@@ -216,9 +222,15 @@ class WindowsPadSource implements PadSource, PadAxesSource {
         continue;
       }
       final maker = _joyMakers[i] ??= _makerOf(i);
-      // Xbox pads show up here too, with their buttons in another order;
-      // XInput already reads those.
-      if (maker == _microsoft && _xinputConnected.isNotEmpty) continue;
+      // With an XInput pad in, any non-Sony joystick is most likely that
+      // same pad again (an Xbox pad, a wrapper such as BetterJoy or
+      // DsHidMini) with its buttons in another order; XInput reads it.
+      if (skipJoystick(
+        maker: maker,
+        xinputActive: _xinputConnected.isNotEmpty,
+      )) {
+        continue;
+      }
 
       final mine = joystickPressed(
         buttons: info.getUint32(32, Endian.little),

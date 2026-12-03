@@ -1,0 +1,530 @@
+import 'dart:ffi';
+import 'dart:io';
+
+import 'package:ffi/ffi.dart';
+import 'package:path/path.dart' as p;
+
+import 'axes.dart';
+import 'buttons.dart';
+import 'gamepad.dart';
+import 'windows.dart' show fromStick;
+
+/// `SDL_GamepadButton` values (positional: south is the bottom face button
+/// on every brand) and the [PadButton] each one is. Guide and the extra
+/// buttons (paddles, touchpad, capture) aren't used.
+const sdlButtons = <int, PadButton>{
+  0: PadButton.south,
+  1: PadButton.east,
+  2: PadButton.west,
+  3: PadButton.north,
+  4: PadButton.select, // BACK
+  6: PadButton.start,
+  7: PadButton.l3, // LEFT_STICK
+  8: PadButton.r3, // RIGHT_STICK
+  9: PadButton.l1, // LEFT_SHOULDER
+  10: PadButton.r1, // RIGHT_SHOULDER
+  11: PadButton.up, // DPAD_UP
+  12: PadButton.down,
+  13: PadButton.left,
+  14: PadButton.right,
+};
+
+/// `SDL_GamepadAxis` values.
+const sdlAxisLeftX = 0,
+    sdlAxisLeftY = 1,
+    sdlAxisRightX = 2,
+    sdlAxisRightY = 3,
+    sdlAxisLeftTrigger = 4,
+    sdlAxisRightTrigger = 5;
+
+/// How far the left stick goes (of 32767) before it counts as a direction,
+/// as with XInput.
+const sdlStickThreshold = 16000;
+
+/// How far a trigger goes (of 32767) before it counts as L2 / R2: the same
+/// share as XInput's 100 of 255.
+const sdlTriggerThreshold = 12850;
+
+/// The buttons held on an SDL gamepad: [button] says whether an
+/// `SDL_GamepadButton` is down, [axis] reads an `SDL_GamepadAxis`
+/// (sticks -32768..32767 with down positive, triggers 0..32767).
+Set<PadButton> sdlPadPressed({
+  required bool Function(int button) button,
+  required int Function(int axis) axis,
+}) {
+  final pressed = <PadButton>{
+    for (final e in sdlButtons.entries)
+      if (button(e.key)) e.value,
+  };
+  if (axis(sdlAxisLeftTrigger) > sdlTriggerThreshold) {
+    pressed.add(PadButton.l2);
+  }
+  if (axis(sdlAxisRightTrigger) > sdlTriggerThreshold) {
+    pressed.add(PadButton.r2);
+  }
+  // SDL's Y axes grow downward; fromStick wants up positive.
+  final stick = fromStick(
+    axis(sdlAxisLeftX),
+    -axis(sdlAxisLeftY),
+    sdlStickThreshold,
+  );
+  if (stick != null) pressed.add(stick);
+  return pressed;
+}
+
+/// An SDL gamepad's right stick and triggers (see [sdlPadPressed]).
+PadAxes sdlPadAxes(int Function(int axis) axis) => PadAxes(
+  rx: PadAxes.stick(axis(sdlAxisRightX), 32767),
+  ry: PadAxes.stick(-axis(sdlAxisRightY), 32767),
+  lt: PadAxes.trigger(axis(sdlAxisLeftTrigger), 32767),
+  rt: PadAxes.trigger(axis(sdlAxisRightTrigger), 32767),
+);
+
+/// The symbols for an `SDL_GamepadType`: PlayStation for PS3 (4), PS4 (5)
+/// and PS5 (6), Xbox for everything else.
+PadKind sdlPadKind(int gamepadType) =>
+    gamepadType >= 4 && gamepadType <= 6 ? PadKind.playstation : PadKind.xbox;
+
+/// The SDL3 hints set before it starts, so a Wii U Pro and a DualShock 3
+/// are read by SDL's own drivers, and input keeps coming without an SDL
+/// window. An environment variable of the same name wins (and is then
+/// not set here at all).
+const sdlHints = {
+  'SDL_JOYSTICK_HIDAPI_WII': '1',
+  'SDL_JOYSTICK_HIDAPI_PS3': '1',
+  'SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS': '1',
+};
+
+/// The few SDL3 gamepad calls [SdlPadSource] makes, so tests can stand in
+/// for the library.
+abstract class SdlGamepadApi {
+  /// Sets [hints] and starts the gamepad (and joystick) subsystems.
+  bool init(Map<String, String> hints);
+
+  /// Reads the controllers (drains SDL's event queue). True if a gamepad
+  /// was plugged in, removed or remapped.
+  bool update();
+
+  /// The ids of the gamepads plugged in.
+  List<int> gamepads();
+
+  bool open(int id);
+  void close(int id);
+
+  /// `SDL_GetGamepadType` of an open gamepad.
+  int type(int id);
+  bool button(int id, int button);
+  int axis(int id, int axis);
+  String name(int id);
+  String get version;
+  String lastError();
+
+  /// Closes every gamepad and stops the subsystems [init] started.
+  void quit();
+}
+
+/// Controllers through SDL3's gamepad API (Windows and Linux, when SDL3 is
+/// there): SDL knows the layout of nearly every pad and reads each one
+/// only once, however many ways Windows presents it. [open] is false when
+/// SDL3 can't be loaded or started, and then something else is used.
+class SdlPadSource implements PadSource, PadAxesSource {
+  SdlPadSource({SdlGamepadApi? Function()? load, this.log})
+    : _load = load ?? FfiSdlGamepads.load;
+
+  final SdlGamepadApi? Function() _load;
+  final void Function(String message)? log;
+
+  SdlGamepadApi? _api;
+  final Map<int, PadKind> _pads = {};
+  bool _dirty = true;
+  PadAxes? _axes;
+
+  @override
+  bool open() {
+    try {
+      final api = _load();
+      if (api == null) return false;
+      final hints = {
+        for (final e in sdlHints.entries)
+          if (!_hasEnv(e.key)) e.key: e.value,
+      };
+      if (!api.init(hints)) {
+        log?.call('SDL3: SDL_Init failed: ${api.lastError()}');
+        return false;
+      }
+      _api = api;
+      _dirty = true;
+      log?.call('SDL3 ${api.version}: reading controllers.');
+      return true;
+    } catch (e) {
+      log?.call('SDL3: $e');
+      _api = null;
+      return false;
+    }
+  }
+
+  static bool _hasEnv(String name) {
+    try {
+      return Platform.environment.containsKey(name);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  void close() {
+    final api = _api;
+    _api = null;
+    _pads.clear();
+    if (api == null) return;
+    try {
+      api.quit();
+    } catch (_) {}
+  }
+
+  @override
+  PadAxes? axes() => _axes;
+
+  @override
+  PadKind? read(bool rescan, Set<PadButton> pressed) {
+    final api = _api;
+    _axes = null;
+    if (api == null) return null;
+    try {
+      if (api.update()) _dirty = true;
+      if (_dirty || rescan) {
+        _dirty = false;
+        _reconcile(api);
+      }
+      PadKind? touched;
+      for (final e in _pads.entries) {
+        final id = e.key;
+        final mine = sdlPadPressed(
+          button: (b) => api.button(id, b),
+          axis: (a) => api.axis(id, a),
+        );
+        final a = sdlPadAxes((x) => api.axis(id, x));
+        if (!a.idle && a.amount > (_axes?.amount ?? 0)) _axes = a;
+        if (mine.isEmpty) continue;
+        pressed.addAll(mine);
+        touched = e.value;
+      }
+      return touched;
+    } catch (e) {
+      log?.call('SDL3 read failed: $e');
+      return null;
+    }
+  }
+
+  /// Opens new gamepads and forgets the ones that went.
+  void _reconcile(SdlGamepadApi api) {
+    final ids = api.gamepads().toSet();
+    for (final gone in _pads.keys.where((id) => !ids.contains(id)).toList()) {
+      api.close(gone);
+      _pads.remove(gone);
+    }
+    for (final id in ids) {
+      if (_pads.containsKey(id) || !api.open(id)) continue;
+      _pads[id] = sdlPadKind(api.type(id));
+      log?.call('SDL3 gamepad: ${api.name(id)} (type ${api.type(id)})');
+    }
+    // A remap can change what a pad is.
+    for (final id in _pads.keys) {
+      _pads[id] = sdlPadKind(api.type(id));
+    }
+  }
+
+  @override
+  ({int sony, int others}) count() {
+    final sony = _pads.values.where((k) => k == PadKind.playstation).length;
+    return (sony: sony, others: _pads.length - sony);
+  }
+}
+
+/// The first of [sources] that opens is the only one read, so one pad is
+/// never read twice (SDL3 first, then the older ways).
+class FirstWorkingPadSource implements PadSource, PadAxesSource {
+  FirstWorkingPadSource(this.sources);
+
+  final List<PadSource> sources;
+  PadSource? _used;
+
+  /// The source that opened, if any.
+  PadSource? get used => _used;
+
+  @override
+  bool open() {
+    for (final s in sources) {
+      if (s.open()) {
+        _used = s;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  PadKind? read(bool rescan, Set<PadButton> pressed) =>
+      _used?.read(rescan, pressed);
+
+  @override
+  ({int sony, int others}) count() => _used?.count() ?? (sony: 0, others: 0);
+
+  @override
+  PadAxes? axes() {
+    final s = _used;
+    return s is PadAxesSource ? (s as PadAxesSource).axes() : null;
+  }
+
+  @override
+  void close() {
+    _used?.close();
+    _used = null;
+  }
+}
+
+// --- SDL3 through dart:ffi (SDL 3.2+; CI ships 3.4.x on Windows) ---
+
+const _initJoystick = 0x200;
+const _initGamepad = 0x2000;
+const _eventGamepadAdded = 0x653;
+const _eventGamepadRemoved = 0x654;
+const _eventGamepadRemapped = 0x655;
+
+/// sizeof(SDL_Event): a union padded to 128 bytes.
+const _eventSize = 128;
+
+typedef _Gp = Pointer<Void>;
+
+/// [SdlGamepadApi] over the real SDL3 library.
+class FfiSdlGamepads implements SdlGamepadApi {
+  FfiSdlGamepads._(DynamicLibrary lib)
+    : _setHint = lib
+          .lookupFunction<
+            Bool Function(Pointer<Utf8>, Pointer<Utf8>),
+            bool Function(Pointer<Utf8>, Pointer<Utf8>)
+          >('SDL_SetHint'),
+      _initSub = lib.lookupFunction<Bool Function(Uint32), bool Function(int)>(
+        'SDL_InitSubSystem',
+      ),
+      _quitSub = lib.lookupFunction<Void Function(Uint32), void Function(int)>(
+        'SDL_QuitSubSystem',
+      ),
+      _getError = lib
+          .lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>(
+            'SDL_GetError',
+          ),
+      _getVersion = lib.lookupFunction<Int32 Function(), int Function()>(
+        'SDL_GetVersion',
+      ),
+      _free = lib
+          .lookupFunction<
+            Void Function(Pointer<Void>),
+            void Function(Pointer<Void>)
+          >('SDL_free'),
+      _pollEvent = lib
+          .lookupFunction<
+            Bool Function(Pointer<Uint8>),
+            bool Function(Pointer<Uint8>)
+          >('SDL_PollEvent'),
+      _getGamepads = lib
+          .lookupFunction<
+            Pointer<Uint32> Function(Pointer<Int32>),
+            Pointer<Uint32> Function(Pointer<Int32>)
+          >('SDL_GetGamepads'),
+      _openGamepad = lib
+          .lookupFunction<_Gp Function(Uint32), _Gp Function(int)>(
+            'SDL_OpenGamepad',
+          ),
+      _closeGamepad = lib
+          .lookupFunction<Void Function(_Gp), void Function(_Gp)>(
+            'SDL_CloseGamepad',
+          ),
+      _gpType = lib.lookupFunction<Int32 Function(_Gp), int Function(_Gp)>(
+        'SDL_GetGamepadType',
+      ),
+      _gpName = lib
+          .lookupFunction<
+            Pointer<Utf8> Function(_Gp),
+            Pointer<Utf8> Function(_Gp)
+          >('SDL_GetGamepadName'),
+      _gpButton = lib
+          .lookupFunction<Bool Function(_Gp, Int32), bool Function(_Gp, int)>(
+            'SDL_GetGamepadButton',
+          ),
+      _gpAxis = lib
+          .lookupFunction<Int16 Function(_Gp, Int32), int Function(_Gp, int)>(
+            'SDL_GetGamepadAxis',
+          );
+
+  /// Where SDL3 is looked for, in order: `PAD_INPUT_SDL3` (a path), next
+  /// to the app (Windows: SDL3.dll beside the .exe, as CI ships it with a
+  /// windows/needs_sdl3 marker; Linux: the bundle's lib/), then the
+  /// system's.
+  static List<String> candidates() {
+    final env = Platform.environment['PAD_INPUT_SDL3'];
+    final exeDir = p.dirname(Platform.resolvedExecutable);
+    return [
+      if (env != null && env.isNotEmpty) env,
+      if (Platform.isWindows) ...[p.join(exeDir, 'SDL3.dll'), 'SDL3.dll'],
+      if (Platform.isLinux) ...[
+        p.join(exeDir, 'lib', 'libSDL3.so.0'),
+        'libSDL3.so.0',
+        'libSDL3.so',
+      ],
+    ];
+  }
+
+  /// SDL3, or null if it isn't there (or is too old).
+  static FfiSdlGamepads? load() {
+    final List<String> where;
+    try {
+      where = candidates();
+    } catch (_) {
+      return null;
+    }
+    for (final c in where) {
+      try {
+        return FfiSdlGamepads._(DynamicLibrary.open(c));
+      } catch (_) {
+        // Not there, or missing a call: try the next.
+      }
+    }
+    return null;
+  }
+
+  final bool Function(Pointer<Utf8>, Pointer<Utf8>) _setHint;
+  final bool Function(int) _initSub;
+  final void Function(int) _quitSub;
+  final Pointer<Utf8> Function() _getError;
+  final int Function() _getVersion;
+  final void Function(Pointer<Void>) _free;
+  final bool Function(Pointer<Uint8>) _pollEvent;
+  final Pointer<Uint32> Function(Pointer<Int32>) _getGamepads;
+  final _Gp Function(int) _openGamepad;
+  final void Function(_Gp) _closeGamepad;
+  final int Function(_Gp) _gpType;
+  final Pointer<Utf8> Function(_Gp) _gpName;
+  final bool Function(_Gp, int) _gpButton;
+  final int Function(_Gp, int) _gpAxis;
+
+  final Map<int, _Gp> _open = {};
+  Pointer<Uint8>? _event;
+  Pointer<Int32>? _count;
+  bool _started = false;
+
+  @override
+  String get version {
+    final v = _getVersion();
+    return '${v ~/ 1000000}.${v ~/ 1000 % 1000}.${v % 1000}';
+  }
+
+  @override
+  String lastError() {
+    final s = _getError();
+    return s == nullptr ? '' : s.toDartString();
+  }
+
+  @override
+  bool init(Map<String, String> hints) {
+    using((arena) {
+      for (final e in hints.entries) {
+        _setHint(
+          e.key.toNativeUtf8(allocator: arena),
+          e.value.toNativeUtf8(allocator: arena),
+        );
+      }
+    });
+    // Gamepads (and the joysticks under them) only: no video, no window.
+    if (!_initSub(_initGamepad | _initJoystick)) return false;
+    _started = true;
+    _event = calloc<Uint8>(_eventSize);
+    _count = calloc<Int32>();
+    return true;
+  }
+
+  @override
+  bool update() {
+    final ev = _event;
+    if (ev == null) return false;
+    var changed = false;
+    // SDL_PollEvent reads the controllers when the queue is empty; the
+    // state is read directly, so the queue is only drained.
+    var n = 0;
+    while (n++ < 4096 && _pollEvent(ev)) {
+      final type = ev.cast<Uint32>().value;
+      if (type == _eventGamepadAdded ||
+          type == _eventGamepadRemoved ||
+          type == _eventGamepadRemapped) {
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  @override
+  List<int> gamepads() {
+    final count = _count;
+    if (count == null) return const [];
+    count.value = 0;
+    final ids = _getGamepads(count);
+    if (ids == nullptr) return const [];
+    final out = [for (var i = 0; i < count.value; i++) ids[i]];
+    _free(ids.cast());
+    return out;
+  }
+
+  @override
+  bool open(int id) {
+    final gp = _openGamepad(id);
+    if (gp == nullptr) return false;
+    _open[id] = gp;
+    return true;
+  }
+
+  @override
+  void close(int id) {
+    final gp = _open.remove(id);
+    if (gp != null) _closeGamepad(gp);
+  }
+
+  @override
+  int type(int id) {
+    final gp = _open[id];
+    return gp == null ? 0 : _gpType(gp);
+  }
+
+  @override
+  bool button(int id, int button) {
+    final gp = _open[id];
+    return gp != null && _gpButton(gp, button);
+  }
+
+  @override
+  int axis(int id, int axis) {
+    final gp = _open[id];
+    return gp == null ? 0 : _gpAxis(gp, axis);
+  }
+
+  @override
+  String name(int id) {
+    final gp = _open[id];
+    if (gp == null) return '';
+    final s = _gpName(gp);
+    return s == nullptr ? '' : s.toDartString();
+  }
+
+  @override
+  void quit() {
+    for (final id in _open.keys.toList()) {
+      close(id);
+    }
+    // Only what init started (other SDL users in the app keep theirs).
+    if (_started) _quitSub(_initGamepad | _initJoystick);
+    _started = false;
+    if (_event != null) calloc.free(_event!);
+    if (_count != null) calloc.free(_count!);
+    _event = null;
+    _count = null;
+  }
+}

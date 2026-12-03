@@ -353,7 +353,10 @@ packages/    # shared Dart/Flutter packages
              #   pad_input     - controllers everywhere: XInput/winmm via FFI (Windows), /dev/input/js*
              #                   (Linux), Android key events (PadKeys); PadInput + PadListener; used by
              #                   crt_tv and save_screens (Flutter on Windows gives no gamepad events);
-             #                   PadInput.axes = right stick + triggers (Windows/Linux; PadAxesSource)
+             #                   PadInput.axes = right stick + triggers (Windows/Linux; PadAxesSource);
+             #                   SDL3 first on Windows/Linux when SDL3.dll/libSDL3 is present (SdlPadSource:
+             #                   SDL's gamepad layouts, each pad read once; XInput/winmm or js* otherwise),
+             #                   apps ship it via windows/needs_sdl3
              #   chip_synth    - pure-Dart synth engines: retro chips + polyphonic analog,
              #                   band-limited morphing wavetables (Wavetable; set
              #                   PolySynth.wavetable to play drawn waves), speech chips

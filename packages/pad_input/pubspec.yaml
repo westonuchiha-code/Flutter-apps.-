@@ -1,5 +1,5 @@
 name: pad_input
-description: "Game controllers on every platform: XInput and the joystick API on Windows, /dev/input/js* on Linux (best-effort), and Android's controller key events, as positional PadButtons with d-pad repeat."
+description: "Game controllers on every platform: SDL3 gamepads when present, else XInput and the joystick API on Windows, /dev/input/js* on Linux (best-effort), and Android's controller key events, as positional PadButtons with d-pad repeat."
 version: 0.1.0
 publish_to: 'none'
 
@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   # XInput / winmm on Windows (supports Windows, Android, Linux).
   ffi: ^2.2.0
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:
