@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'emotion.dart';
+import 'face_gags.dart';
 import 'jewel.dart';
 import 'painter.dart';
 import 'parts.dart';
@@ -839,7 +840,12 @@ void paintEyeMakeup(
     );
   }
   if (!under && h.marks.contains('wings')) {
-    if (eye.happy >= 0.5 || eye.spiral >= 0.5 || _lidDown(eye)) return;
+    if (eye.happy >= 0.5 ||
+        eye.spiral >= 0.5 ||
+        eye.swap != EyeSwap.none ||
+        _lidDown(eye)) {
+      return;
+    }
     final shut = eye.open < 0.15;
     final ox = ex + d * ew * 0.5, oy = shut ? ey + eh * 0.12 : ey - eh * 0.22;
     p.poly([
@@ -975,6 +981,9 @@ _Mouth _mouthOf(
       return _Mouth.even(cx, 4, my + 1, my + 0.3, my + 0.3);
     case MouthShape.aside:
       return _Mouth(cx + 0.4, my + 0.5, cx + 4.2, my - 0.6, my + 0.2, my + 0.2);
+    default:
+      final (w, corner, top, bottom, open) = gagMouthBox(look.mouth, wide)!;
+      return _Mouth.even(cx, w, my + corner, my + top, my + bottom, open: open);
   }
 }
 

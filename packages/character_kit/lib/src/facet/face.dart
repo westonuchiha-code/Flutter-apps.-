@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'body.dart';
 import 'emotion.dart';
+import 'face_gags.dart';
 import 'face_parts.dart';
 import 'hair_paint.dart';
 import 'mesh.dart';
@@ -387,6 +388,8 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         c.line,
         width: 1.6,
       );
+    } else if (eye.swap != EyeSwap.none) {
+      paintEyeSwap(p, s, eye.swap, ex, ey, ew, eh, d);
     } else if (eye.spiral >= 0.5) {
       _spiralEye(p, s, ex, ey, ew, eh);
     } else {
@@ -408,6 +411,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
         // (The library's eyes have wider lids and wings: a mood's lid
         // covers a little more round them.)
         _eyeExtras(p, s, eye, ex, ey, ew, eo, d, own == null ? 0 : 1.6);
+        if (eye.gloss >= 0.5) paintEyeGloss(p, ex, ey, ew, eo, d);
       }
     }
     paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: false);
@@ -477,7 +481,9 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     wide,
     (y) => headOutline(s, (_page - y) / _page).$1 / h.height * _page,
   );
-  if (!paintMouthBase(p, s, look, cx, my, wide, mouthLine)) {
+  if (paintGagMouth(p, s, look, cx, my, wide, mouthLine)) {
+    // (A gag mouth is the same on every mouth style.)
+  } else if (!paintMouthBase(p, s, look, cx, my, wide, mouthLine)) {
     switch (look.mouth) {
       case MouthShape.curve:
         _curveMouth(p, s, look, cx, my, wide, mouthLine, skinLight);
@@ -724,6 +730,9 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
           width: 1.2,
         );
         p.rect(cx + 0.8, my + 2, cx + 3, my + 2.8, c.skinShade);
+      default:
+        // (Gag mouths: drawn above.)
+        break;
     }
   }
   paintMouthOver(p, s, look, cx, my, wide, mouthLine);

@@ -16,13 +16,21 @@ class BrowState {
   List<double> get _values => [raise, tilt, arch];
 }
 
+/// A gag drawing an eye can be swapped for (comedy and chibi faces), in
+/// place of the style's own eye: [dot] a tiny dot, [plate] a flat-topped
+/// white plate with a speck of pupil, [blank] a big white eye with no
+/// pupil, [cross] a squeezed ">" / "<", [line] a flat shut line, [ring]
+/// a blank eye in scribbled rings.
+enum EyeSwap { none, dot, plate, blank, cross, line, ring }
+
 /// One eye. [open]: 0 shut, 1 at rest, above 1 wide (to 1.25). [lidIn] and
 /// [lidOut] lower the upper lid over the inner / outer end (0..1 of the
 /// eye's height: a glare, a droop), [lower] raises the lower lid (a
 /// squint). [pupil] scales the iris (small: fright). [smile] is the
 /// style's own smiling eye, [happy] shuts it in a happy arch, [spiral]
 /// turns it into a dizzy whirl, [sparkle] puts stars in it (each on from
-/// 0.5).
+/// 0.5), [gloss] gives it the big wet highlights of a cel close-up (on
+/// from 0.5), [swap] draws a gag eye in its place.
 class EyeState {
   const EyeState({
     this.open = 1,
@@ -34,8 +42,12 @@ class EyeState {
     this.happy = 0,
     this.spiral = 0,
     this.sparkle = 0,
+    this.gloss = 0,
+    this.swap = EyeSwap.none,
   });
   final double open, lidIn, lidOut, lower, pupil, smile, happy, spiral, sparkle;
+  final double gloss;
+  final EyeSwap swap;
 
   EyeState copyWith({
     double? open,
@@ -47,6 +59,8 @@ class EyeState {
     double? happy,
     double? spiral,
     double? sparkle,
+    double? gloss,
+    EyeSwap? swap,
   }) => EyeState(
     open: open ?? this.open,
     lidIn: lidIn ?? this.lidIn,
@@ -57,6 +71,8 @@ class EyeState {
     happy: happy ?? this.happy,
     spiral: spiral ?? this.spiral,
     sparkle: sparkle ?? this.sparkle,
+    gloss: gloss ?? this.gloss,
+    swap: swap ?? this.swap,
   );
 
   EyeState lerp(EyeState o, double t) => EyeState(
@@ -69,6 +85,8 @@ class EyeState {
     happy: _mix(happy, o.happy, t),
     spiral: _mix(spiral, o.spiral, t),
     sparkle: _mix(sparkle, o.sparkle, t),
+    gloss: _mix(gloss, o.gloss, t),
+    swap: t < 0.5 ? swap : o.swap,
   );
 
   List<double> get _values => [
@@ -82,6 +100,10 @@ class EyeState {
     spiral,
     sparkle,
   ];
+
+  /// What was added after the first faces: left out of a face's key
+  /// while all at rest, so the first faces keep their keys.
+  List<double> get _more => [gloss, swap.index.toDouble()];
 }
 
 /// What the mouth is drawn as. [curve] is the one made from numbers
@@ -107,6 +129,18 @@ enum MouthShape {
   wail,
   yuck,
   aside,
+
+  /// Gag mouths: [shark] bared pointed teeth, [bigGrin] a huge grin of
+  /// square teeth, [bleh] the tongue stuck out, [pressed] lips pressed
+  /// into a long flat line, [box] a tall rectangle of shock, [tiny] a
+  /// speck of an "o", [wobble] an open mouth with a trembling lip.
+  shark,
+  bigGrin,
+  bleh,
+  pressed,
+  box,
+  tiny,
+  wobble,
 }
 
 double _mix(double a, double b, double t) => a + (b - a) * t;
@@ -332,6 +366,9 @@ class FaceState {
     shadow,
   ];
 
+  /// What was added after the first faces (see [EyeState._more]).
+  List<double> get _more => [...eyeL._more, ...eyeR._more];
+
   /// Steps per unit the numbers are rounded to before a face is painted
   /// (so nearby faces share one picture).
   static const steps = 8;
@@ -345,6 +382,14 @@ class FaceState {
       b
         ..write(',')
         ..write((v * steps).round());
+    }
+    final more = _more;
+    if (more.any((v) => v != 0)) {
+      for (final v in more) {
+        b
+          ..write(';')
+          ..write((v * steps).round());
+      }
     }
     return b.toString();
   }
@@ -365,6 +410,8 @@ class FaceState {
       happy: q(x.happy),
       spiral: q(x.spiral),
       sparkle: q(x.sparkle),
+      gloss: q(x.gloss),
+      swap: x.swap,
     );
     return FaceState(
       browL: b(browL),
@@ -393,7 +440,7 @@ class FaceState {
   /// How unlike two faces are (0: the same picture); for finding the
   /// nearest face already painted.
   double distanceTo(FaceState o) {
-    final a = _values, b = o._values;
+    final a = [..._values, ..._more], b = [...o._values, ...o._more];
     var d = mouth == o.mouth ? 0.0 : 2.0;
     for (var i = 0; i < a.length; i++) {
       d += (a[i] - b[i]).abs();
@@ -969,6 +1016,107 @@ enum Mood {
       gazeY: 0.8,
       mouth: MouthShape.pout,
       shadow: 0.4,
+    ),
+  ),
+  // Gag faces (comedy and chibi drawings).
+  deadpan(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.dot),
+      brows: BrowState(raise: -0.4, arch: -0.6),
+      mouth: MouthShape.pressed,
+    ),
+  ),
+  unimpressed(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.plate),
+      brows: BrowState(raise: -0.8, arch: -0.6),
+      mouth: _curve,
+      mouthCurve: -0.3,
+      mouthWidth: 0.7,
+      sweat: 1,
+    ),
+  ),
+  wonder(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.blank),
+      brows: BrowState(raise: 1.8, arch: 0.5),
+      mouth: MouthShape.tiny,
+    ),
+  ),
+  aghast(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.blank),
+      brows: BrowState(raise: 2.6, tilt: -0.5),
+      mouth: MouthShape.box,
+      gloom: 2,
+    ),
+  ),
+  stunned(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.ring),
+      brows: BrowState(raise: 2.2),
+      mouth: MouthShape.box,
+      sweat: 1,
+    ),
+  ),
+  cheer(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.cross),
+      brows: BrowState(raise: 1.4, arch: 0.4),
+      mouth: MouthShape.bigGrin,
+      blush: 1,
+    ),
+  ),
+  strain(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.cross),
+      brows: BrowState(raise: -1.2, tilt: 0.9),
+      mouth: MouthShape.wobble,
+      blush: 2,
+      sweat: 2,
+    ),
+  ),
+  serene(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.line),
+      brows: BrowState(raise: 0.5, arch: 0.3),
+      mouth: _curve,
+      mouthCurve: 0.4,
+      mouthWidth: 0.7,
+    ),
+  ),
+  manicGrin(
+    FaceState.both(
+      eyes: EyeState(open: 1.2, pupil: 0.5),
+      brows: BrowState(raise: 1.6, tilt: 0.6),
+      mouth: MouthShape.bigGrin,
+      shadow: 0.5,
+    ),
+  ),
+  sharkRage(
+    FaceState.both(
+      eyes: EyeState(swap: EyeSwap.blank),
+      brows: BrowState(raise: -2, tilt: 1.6),
+      mouth: MouthShape.shark,
+      anger: 2,
+      shadow: 0.6,
+    ),
+  ),
+  tease(
+    FaceState(
+      browL: BrowState(raise: -0.4),
+      browR: BrowState(raise: 1.2, arch: 0.4),
+      eyeL: EyeState(open: 0),
+      eyeR: EyeState(lidIn: 0.1, lower: 0.2),
+      mouth: MouthShape.bleh,
+      blush: 1,
+    ),
+  ),
+  resolve(
+    FaceState.both(
+      eyes: EyeState(lidIn: 0.2, lower: 0.35, gloss: 1),
+      brows: BrowState(raise: -1.2, tilt: 0.9),
+      mouth: MouthShape.shut,
     ),
   );
 
