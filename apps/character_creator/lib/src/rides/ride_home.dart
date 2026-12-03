@@ -472,6 +472,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
             children: [
               for (final (id, icon, label) in [
                 ('resume', Icons.play_arrow_rounded, 'Resume'),
+                // (A controller has no undo button: it is here.)
+                if (ctl.canUndo) ('undo', Icons.undo, 'Undo'),
+                if (ctl.canRedo) ('redo', Icons.redo, 'Redo'),
                 ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
                 ('save', Icons.save_outlined, 'Save ride'),
                 ('saves', Icons.collections_bookmark_outlined, 'My saves'),
@@ -494,6 +497,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
                 ('about', Icons.info_outline, 'About'),
               ])
                 SimpleDialogOption(
+                  padding: menuOptionPadding(context),
                   onPressed: () => Navigator.pop(context, id),
                   child: Row(
                     children: [
@@ -516,6 +520,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     );
     if (!mounted) return;
     switch (choice) {
+      case 'undo':
+        ctl.undo();
+      case 'redo':
+        ctl.redo();
       case 'name':
         await rename();
       case 'save':

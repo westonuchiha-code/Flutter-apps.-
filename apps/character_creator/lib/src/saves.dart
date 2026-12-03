@@ -9,6 +9,7 @@ import 'library.dart';
 import 'pad_core.dart';
 import 'rides/ride_controller.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 /// The storage name of a saved thing's picture ([kind]: c or r).
 String savedThumbFile(String kind, String name) {
@@ -31,6 +32,11 @@ String freeName(String name, Iterable<String> taken) {
   }
 }
 
+/// A menu or question's choice: finger sized (48) on a phone or the
+/// Retroid.
+EdgeInsets menuOptionPadding(BuildContext context) =>
+    EdgeInsets.symmetric(horizontal: 24, vertical: fingerUi(context) ? 14 : 8);
+
 /// What to do about a save that has the name already.
 enum SaveOver { replace, keepBoth, cancel }
 
@@ -51,6 +57,7 @@ Future<SaveOver> askReplace(BuildContext context, String name) async =>
                 (SaveOver.cancel, Icons.close, 'Cancel'),
               ])
                 SimpleDialogOption(
+                  padding: menuOptionPadding(context),
                   onPressed: () => Navigator.pop(context, v),
                   child: Row(
                     children: [
@@ -146,6 +153,7 @@ class _SavesDialogState extends State<SavesDialog> {
             children: [
               for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
                 SimpleDialogOption(
+                  padding: menuOptionPadding(context),
                   onPressed: () => Navigator.pop(context, v),
                   child: Text(
                     label,
