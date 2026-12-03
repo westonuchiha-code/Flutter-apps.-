@@ -604,6 +604,9 @@ class _PadScopeState extends State<PadScope> {
         final c = f.context;
         if (c != null) Actions.maybeInvoke(c, const ActivateIntent());
       case PadButton.east:
+      // (Start closes what it opened, or any page on top: nothing on top
+      // of the creator can keep the pad from getting back to it.)
+      case PadButton.start:
         Navigator.of(context).maybePop();
       default:
         break;

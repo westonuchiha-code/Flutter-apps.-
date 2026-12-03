@@ -1,6 +1,7 @@
 // The row cursor, console style: it never leaves the list, stays put
 // after any change, and each page (and each grid) remembers where it was.
 import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/tabs.dart';
@@ -278,6 +279,73 @@ void main() {
     await tester.tap(find.text('SHAPE'));
     await tester.pump();
     expect(home.sub.label, 'Shape');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Start menu closes with B, Start and Resume, and the '
+      'page works again where it was', (tester) async {
+    // (The owner got stuck in the menu with a controller.)
+    await pumpCreator(
+      tester,
+      cat: _cat('clothes'),
+      sub: _sub('clothes', 'Top'),
+    );
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    home.setInputMode(InputMode.pad);
+    await tester.pump();
+    Future<void> press(PadButton b) async {
+      home.handlePad(b);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+    }
+
+    await press(PadButton.down);
+    await press(PadButton.down);
+    final where = cursorAt(home);
+    for (final how in ['B', 'Start', 'Resume', 'mashed, then B']) {
+      await press(PadButton.start);
+      expect(find.text('MENU'), findsOneWidget, reason: how);
+      expect(padScopes, isNotEmpty, reason: how);
+      switch (how) {
+        case 'B':
+          await press(PadButton.east);
+        case 'Start':
+          await press(PadButton.start);
+        case 'Resume':
+          // (The cursor starts on Resume, the first item.)
+          expect(find.text('Resume'), findsOneWidget);
+          await press(PadButton.south);
+        default:
+          for (final b in [
+            ...List.filled(20, PadButton.down),
+            PadButton.left,
+            PadButton.right,
+            PadButton.l1,
+            PadButton.r2,
+            PadButton.select,
+            ...List.filled(20, PadButton.up),
+          ]) {
+            await press(b);
+          }
+          expect(find.text('MENU'), findsOneWidget, reason: how);
+          await press(PadButton.east);
+      }
+      expect(find.text('MENU'), findsNothing, reason: '$how closes it');
+      expect(padScopes, isEmpty, reason: '$how hands the pad back');
+      expect(home.sub.label, 'Top', reason: how);
+      expect(cursorAt(home), where, reason: '$how: the cursor is where it was');
+      // The page answers the d-pad and the bumpers again.
+      await press(PadButton.down);
+      expect(cursorAt(home).$1, isNot(where.$1), reason: how);
+      await press(PadButton.up);
+      expect(cursorAt(home), where, reason: how);
+      await press(PadButton.r1);
+      expect(home.sub.label, 'Jacket', reason: how);
+      await press(PadButton.l1);
+      expect(home.sub.label, 'Top', reason: how);
+      expect(cursorAt(home), where, reason: how);
+    }
     expect(tester.takeException(), isNull);
   });
 }

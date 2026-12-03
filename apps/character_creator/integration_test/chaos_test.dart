@@ -8,6 +8,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:character_creator/main.dart' as app;
 import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:flutter/services.dart';
@@ -120,7 +121,8 @@ void main() {
       }
     }
 
-    // 3. The menu (Start) opened and closed fast.
+    // 3. The menu (Start) opened and closed fast, then each way (B,
+    // Start, Resume, B after mashing inside): the owner got stuck in it.
     for (var i = 0; i < 6; i++) {
       _pad(tester, PadButton.start);
       await wait(60);
@@ -128,6 +130,69 @@ void main() {
       await wait(60);
     }
     await wait(500);
+    final clothes = categories.indexWhere((c) => c.id == 'clothes');
+    home.goCategory(clothes, subIndex: 0);
+    await wait(300);
+    _pad(tester, PadButton.down);
+    await wait(100);
+    int cursor() => home.panelNav.cursorIn(home.panelNav.rows());
+    final at = cursor();
+    for (final how in ['B', 'Start', 'Resume', 'mashed']) {
+      _pad(tester, PadButton.start);
+      await wait(400);
+      expect(find.text('MENU'), findsOneWidget, reason: how);
+      switch (how) {
+        case 'B':
+          _pad(tester, PadButton.east);
+        case 'Start':
+          _pad(tester, PadButton.start);
+        case 'Resume':
+          // (The cursor starts on Resume.)
+          _pad(tester, PadButton.south);
+        default:
+          for (var i = 0; i < 60; i++) {
+            _pad(tester, mash[rnd.nextInt(mash.length)]);
+            await wait(rnd.nextInt(3) == 0 ? 0 : 20);
+          }
+          // (Out of anything the mashing opened from the menu.)
+          for (var i = 0; i < 6 && padScopes.isNotEmpty; i++) {
+            _pad(tester, PadButton.east);
+            await wait(400);
+          }
+          // (And whatever it left on the page: help, camera mode, a grid.)
+          for (var i = 0; i < 4; i++) {
+            if (!home.helpOpen &&
+                !home.camMode &&
+                home.panelNav.layer == null) {
+              break;
+            }
+            _pad(tester, PadButton.east);
+            await wait(200);
+          }
+          // (The menu's "Make a ride" may have been pressed.)
+          if (find.byType(RideHome).evaluate().isNotEmpty) {
+            home.setSubject(SubjectKind.character);
+            await wait(1500);
+          }
+          home.goCategory(clothes, subIndex: 0);
+      }
+      await wait(500);
+      expect(find.text('MENU'), findsNothing, reason: '$how closes it');
+      expect(padScopes, isEmpty, reason: '$how hands the pad back');
+      if (how != 'mashed') {
+        expect(home.cat, clothes, reason: how);
+        expect(cursor(), at, reason: '$how: the cursor where it was');
+      }
+      // Pages and rows answer again.
+      final page = home.sub.label;
+      _pad(tester, PadButton.r1);
+      await wait(200);
+      expect(home.sub.label, isNot(page), reason: '$how: RB turns the page');
+      _pad(tester, PadButton.l1);
+      await wait(200);
+      expect(home.sub.label, page, reason: how);
+      debugPrint('menu closed by $how: ok');
+    }
 
     // 4. Rides: the same mashing.
     home.setSubject(SubjectKind.rides);

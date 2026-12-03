@@ -542,6 +542,7 @@ class CreatorHomeState extends State<CreatorHome>
             title: Text('MENU', style: Cc.head(22)),
             children: [
               for (final (id, icon, label) in [
+                ('resume', Icons.play_arrow_rounded, 'Resume'),
                 ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
                 ('save', Icons.save_outlined, 'Save character'),
                 ('saves', Icons.collections_bookmark_outlined, 'My saves'),
@@ -569,7 +570,13 @@ class CreatorHomeState extends State<CreatorHome>
                     children: [
                       Icon(icon, color: Cc.amber, size: 20),
                       const SizedBox(width: 12),
-                      Text(label, style: Cc.label(15)),
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: Cc.label(15),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ),
