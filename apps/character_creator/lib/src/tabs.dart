@@ -13,10 +13,9 @@ import 'mood_preview.dart';
 import 'mood_thumbs.dart';
 import 'moves_picker.dart';
 import 'render.dart';
+import 'rows.dart';
 import 'tabs_prints.dart';
 import 'tabs_wear.dart';
-import 'theme.dart';
-import 'widgets.dart';
 
 part 'tabs_face.dart';
 part 'tabs_mood.dart';
@@ -30,6 +29,8 @@ class TabCtx {
     this.onBackView,
     this.library,
     this.onLoaded,
+    this.onRename,
+    this.onRandomAll,
   });
   final CreatorController controller;
   final FacetLook look;
@@ -44,25 +45,31 @@ class TabCtx {
   /// name), so saving it again replaces it without asking.
   final ValueChanged<String>? onLoaded;
 
+  /// Asks for a new name (the on-screen keyboard with a controller).
+  final VoidCallback? onRename;
+
+  /// Shuffles the whole character.
+  final VoidCallback? onRandomAll;
+
   CharacterDesign get d => controller.design;
   void set(CharacterDesign next, {String? group}) =>
       controller.set(next, group: group);
 }
 
 /// One page of a category: what it is called, where the camera goes for
-/// it, and what is on it.
+/// it, and its rows.
 class SubTab {
   const SubTab(
     this.label,
     this.framing,
-    this.build, {
+    this.rows, {
     this.orbit = false,
     this.shuffle,
   });
   final String label;
   final Framing framing;
   final bool orbit;
-  final Widget Function(TabCtx ctx) build;
+  final List<PageRow> Function(TabCtx ctx) rows;
 
   /// What "randomise this" changes here.
   final Shuffle? shuffle;
@@ -112,20 +119,23 @@ final List<Category> categories = [
   ...printCategories,
   // (How the character is shown, not part of it: see moves_picker.dart.)
   Category('moves', 'Moves', Icons.directions_run, [
-    SubTab('Moves', Framing.full, (ctx) => const MovesPage()),
-    SubTab(
-      'Pose',
-      Framing.full,
-      (ctx) => PosePage(design: ctx.d, look: ctx.look),
-    ),
+    SubTab('Moves', Framing.full, (ctx) => movesRows()),
+    SubTab('Pose', Framing.full, (ctx) => poseRows(ctx.d, ctx.look)),
   ], Shuffle.all),
 ];
 
 // ------------------------------------------------------------ helpers
 
-/// An option of a grid: what choosing it makes, and whether it is on.
+/// An option of a row: what choosing it makes, and whether it is on.
 class Opt {
-  const Opt(this.label, this.result, this.selected, {this.art, this.tip});
+  const Opt(
+    this.label,
+    this.result,
+    this.selected, {
+    this.art,
+    this.tip,
+    this.swatch,
+  });
   final String label;
   final CharacterDesign result;
   final bool selected;
@@ -133,127 +143,137 @@ class Opt {
   /// A picture of its own (a print), in place of the character.
   final Widget? art;
   final String? tip;
+
+  /// A colour shown by its name (a colourway, a metal).
+  final int? swatch;
 }
 
-/// Options as a grid of pictures of the character wearing each one.
-class OptionGrid extends StatelessWidget {
-  const OptionGrid({
-    super.key,
-    required this.ctx,
-    required this.options,
-    required this.framing,
-    this.tile = 96,
-    this.group,
-    this.onPicked,
-  });
-  final TabCtx ctx;
-  final List<Opt> options;
-  final Framing framing;
-  final double tile;
-  final String? group;
-
-  /// Told after an option is chosen.
-  final ValueChanged<Opt>? onPicked;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final w = box.maxWidth;
-      final t = compactUi(context) ? tile * 0.7 : tile;
-      final cols = (w / t).floor().clamp(2, 12);
-      final size = (w - (cols - 1) * 6) / cols;
-      return Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final o in options)
-            OptionTile(
-              width: size,
-              selected: o.selected,
-              label: o.label,
-              tooltip: o.tip ?? o.label,
-              onTap: () {
-                ctx.set(o.result, group: group);
-                onPicked?.call(o);
-              },
-              onPreview: (on) => on
-                  ? ctx.controller.startPreview(o.result)
-                  : ctx.controller.endPreview(o.result),
-              child:
+/// A row choosing one of [opts]: left and right step through them, A
+/// opens a grid of pictures of the character wearing each ([framing]),
+/// and the cursor on a picture shows it on the big model. [pictures]
+/// false: a grid of names.
+ChoiceRow optRow(
+  TabCtx ctx,
+  String label,
+  List<Opt> opts, {
+  Framing framing = Framing.full,
+  bool pictures = true,
+  String? group,
+  double tile = 1,
+  String? id,
+  String? help,
+  String none = '—',
+  ChoiceKind kind = ChoiceKind.one,
+  ValueChanged<Opt>? onPicked,
+}) => ChoiceRow(
+  label,
+  [
+    for (final o in opts)
+      Choice(
+        o.label,
+        selected: o.selected,
+        tip: o.tip,
+        swatch: o.swatch,
+        pick: () {
+          ctx.set(o.result, group: group);
+          onPicked?.call(o);
+        },
+        preview: () => ctx.controller.startPreview(o.result),
+        picture: !pictures
+            ? null
+            : () =>
                   o.art ??
                   CharThumb(design: o.result, framing: framing, look: ctx.look),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-/// "‹ Label: value ›" for quick stepping through a list of options.
-Widget _stepper(TabCtx ctx, String label, List<Opt> options) {
-  final i = options.indexWhere((o) => o.selected);
-  void go(int dir) {
-    if (options.isEmpty) return;
-    final n = (i < 0 ? 0 : i + dir) % options.length;
-    ctx.set(options[n < 0 ? n + options.length : n].result);
-  }
-
-  return StepperRow(
-    label: label,
-    value: i < 0 ? '—' : options[i].label,
-    position: i < 0 ? null : '${i + 1}/${options.length}',
-    onStep: go,
-  );
-}
-
-/// Swatches for one colour channel of the design.
-Widget _channel(
-  TabCtx ctx,
-  String ch, {
-  List<int> palette = clothSwatches,
-  Map<int, String> names = const {},
-  bool allowNone = false,
-  String noneLabel = 'Auto',
-}) => Row(
-  children: [
-    SizedBox(
-      width: 70,
-      child: Text(
-        channelLabel(ch),
-        style: Cc.label(12, color: Cc.dim),
-        overflow: TextOverflow.ellipsis,
       ),
-    ),
-    Expanded(
-      child: SwatchRow(
-        value: ctx.d.colors[ch],
-        palette: palette,
-        names: names,
-        allowNone: allowNone,
-        noneLabel: noneLabel,
-        onPick: (c) => ctx.set(
-          c == null ? withoutColors(ctx.d, [ch]) : withColors(ctx.d, {ch: c}),
-        ),
-      ),
-    ),
   ],
+  id: id,
+  help: help,
+  none: none,
+  kind: kind,
+  tile: tile,
+  endPreview: ctx.controller.endPreview,
 );
 
+/// A row choosing a colour: [result] is the design with colour c (null:
+/// none).
+ColourRow colourRow(
+  TabCtx ctx,
+  String label,
+  int? value,
+  List<(String, int)> palette,
+  CharacterDesign Function(int? c) result, {
+  bool allowNone = false,
+  String noneLabel = 'Auto',
+  String? group,
+  String? id,
+  String? help,
+  List<int> others = const [],
+}) => ColourRow(
+  label,
+  value: value,
+  palette: palette,
+  allowNone: allowNone,
+  noneLabel: noneLabel,
+  others: others,
+  id: id,
+  help: help,
+  onPick: (c) => ctx.set(result(c), group: group),
+  onPreview: (c) => ctx.controller.startPreview(result(c)),
+  endPreview: ctx.controller.endPreview,
+);
+
+/// A row for one colour channel of the design.
+ColourRow channelRow(
+  TabCtx ctx,
+  String ch, {
+  String? label,
+  List<(String, int)>? palette,
+  bool allowNone = false,
+  String noneLabel = 'Auto',
+}) => colourRow(
+  ctx,
+  label ?? channelLabel(ch),
+  ctx.d.colors[ch],
+  palette ?? clothPalette,
+  (c) => c == null ? withoutColors(ctx.d, [ch]) : withColors(ctx.d, {ch: c}),
+  allowNone: allowNone,
+  noneLabel: noneLabel,
+  id: 'colour:$ch',
+);
+
+/// A row of ready-made colourings of [part] (null if it has none).
+ChoiceRow? colourwayRow(
+  TabCtx ctx,
+  FacetPart? part, {
+  String label = 'Colourway',
+  String? none,
+}) {
+  if (part == null || part.colorways.isEmpty) return null;
+  return optRow(
+    ctx,
+    label,
+    [
+      for (final c in part.colorways)
+        Opt(
+          c.name,
+          withColorway(ctx.d, c),
+          c.colors.entries.every((e) => ctx.d.colors[e.key] == e.value),
+          swatch: c.colors.values.firstOrNull,
+        ),
+    ],
+    pictures: false,
+    none: none ?? 'Your mix',
+    id: 'colourway:${part.id}',
+  );
+}
+
 /// The colour rows of [part], and its ready-made colourways.
-List<Widget> _partColours(TabCtx ctx, FacetPart? part) {
+List<PageRow> _partColours(TabCtx ctx, FacetPart? part) {
   if (part == null) return const [];
   return [
-    if (part.colorways.isNotEmpty) ...[
-      const SubLabel('Colourways'),
-      ColorwayChips(
-        colorways: part.colorways,
-        isOn: (c) =>
-            c.colors.entries.every((e) => ctx.d.colors[e.key] == e.value),
-        onPick: (c) => ctx.set(withColorway(ctx.d, c)),
-      ),
-    ],
+    ?colourwayRow(ctx, part),
     for (final ch in part.channels)
-      if (ch != ColorChannel.skin) _channel(ctx, ch),
+      if (ch != ColorChannel.skin) channelRow(ctx, ch),
   ];
 }
 
@@ -262,25 +282,25 @@ bool _hasFinish(FacetPart? p) =>
     p != null &&
     (wardrobeParts.contains(p) || p.defaultFinish != FabricFinish.painted);
 
-Widget _finish(TabCtx ctx, String slot) => Column(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  children: [
-    const SubLabel('Finish'),
-    ChoiceChips<FabricFinish>(
-      options: const [
-        (FabricFinish.painted, 'Painted'),
-        (FabricFinish.photo, 'Photo'),
-        (FabricFinish.redraw, 'Redraw'),
-      ],
-      selected: ctx.d.finishIn(slot),
-      onSelect: (f) =>
-          ctx.set(ctx.d.copyWith(finishes: {...ctx.d.finishes, slot: f})),
-    ),
+PageRow _finish(TabCtx ctx, String slot) => optRow(
+  ctx,
+  'Finish',
+  [
+    for (final (f, label) in const [
+      (FabricFinish.painted, 'Painted'),
+      (FabricFinish.photo, 'Photo'),
+      (FabricFinish.redraw, 'Redraw'),
+    ])
+      Opt(
+        label,
+        ctx.d.copyWith(finishes: {...ctx.d.finishes, slot: f}),
+        ctx.d.finishIn(slot) == f,
+      ),
   ],
+  pictures: false,
+  id: 'finish:$slot',
+  help: 'How the cloth is drawn: flat paint, a photo texture, or redrawn.',
 );
-
-Widget _page(List<Widget> children) =>
-    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
 
 FaceDesign _face(FaceDesign f, Map<String, Object?> changes) {
   final j = f.toJson();
@@ -307,8 +327,10 @@ List<Opt> _featureOpts(
 
 // ------------------------------------------------------------ start
 
-Widget _origins(TabCtx ctx) {
+List<PageRow> _origins(TabCtx ctx) {
   final d = ctx.d;
+  String key(CharacterDesign x) => jsonEncode(x.toJson());
+  final now = key(d);
   final opts = [
     for (final (name, base) in [
       ('Juno', junoDesign),
@@ -318,7 +340,7 @@ Widget _origins(TabCtx ctx) {
       Opt(
         name,
         base.copyWith(name: name),
-        d.toJson().toString() == base.copyWith(name: name).toJson().toString(),
+        now == key(base.copyWith(name: name)),
       ),
     for (var seed = 1; seed <= 9; seed++)
       Opt(
@@ -328,48 +350,57 @@ Widget _origins(TabCtx ctx) {
       ),
   ];
   final mine = ctx.library?.items ?? const <CharacterDesign>[];
-  return _page([
-    if (mine.isNotEmpty) ...[
-      const SectionTitle('My characters'),
-      OptionGrid(
-        ctx: ctx,
-        framing: Framing.full,
-        tile: 104,
-        onPicked: (o) => ctx.onLoaded?.call(o.result.name),
-        options: [
-          for (final c in mine)
-            Opt(c.name, c, d.toJson().toString() == c.toJson().toString()),
-        ],
+  return [
+    if (ctx.onRename != null)
+      ActionRow(
+        'Name',
+        icon: Icons.edit_outlined,
+        value: d.name,
+        key: const Key('nameRow'),
+        run: (_) => ctx.onRename!(),
       ),
-    ],
-    const SectionTitle('Origin characters'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.full, tile: 104),
-  ]);
+    if (mine.isNotEmpty)
+      optRow(
+        ctx,
+        'My characters',
+        [for (final c in mine) Opt(c.name, c, now == key(c))],
+        tile: 1.1,
+        none: 'Pick one…',
+        onPicked: (o) => ctx.onLoaded?.call(o.result.name),
+      ),
+    optRow(
+      ctx,
+      'Origin',
+      opts,
+      tile: 1.1,
+      none: 'Your own',
+      help: 'Start from a ready-made character, then change anything.',
+    ),
+    if (ctx.onRandomAll != null)
+      ActionRow(
+        'Randomise everything',
+        icon: Icons.casino_outlined,
+        run: (_) => ctx.onRandomAll!(),
+      ),
+  ];
 }
 
 // ------------------------------------------------------------ body
 
-Widget _bodyType(TabCtx ctx) {
+List<PageRow> _bodyType(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
     for (final b in FacetParts.inSlot(PartSlot.body))
       Opt(b.label, repair(d.copyWith(body: b.id)), d.body == b.id),
   ];
-  return _page([
-    _stepper(ctx, 'Body', opts),
-    const SectionTitle('Body type'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.full, tile: 120),
-    const SectionTitle('Skin'),
-    _skinRows(ctx),
-  ]);
+  return [optRow(ctx, 'Body', opts, tile: 1.2), ..._skinRows(ctx)];
 }
 
-Widget _bodyShape(TabCtx ctx) {
+List<PageRow> _bodyShape(TabCtx ctx) {
   final p = ctx.d.proportions;
   Proportions with_(String k, double v) =>
       Proportions.fromJson({...p.toJson(), k: v});
-  return _page([
-    const SectionTitle('Proportions'),
+  return [
     for (final (label, key, value) in [
       ('Height', 'height', p.height),
       ('Head', 'head', p.head),
@@ -377,8 +408,8 @@ Widget _bodyShape(TabCtx ctx) {
       ('Shoulders', 'shoulders', p.shoulders),
       ('Build', 'build', p.build),
     ])
-      SliderRow(
-        label: label,
+      NumberRow(
+        label,
         value: value,
         min: Proportions.min,
         max: Proportions.max,
@@ -388,81 +419,69 @@ Widget _bodyShape(TabCtx ctx) {
           group: 'prop.$key',
         ),
       ),
-    const SizedBox(height: 6),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: () =>
-            ctx.set(ctx.d.copyWith(proportions: const Proportions())),
-        icon: const Icon(Icons.restart_alt, size: 18),
-        label: const Text('As measured'),
-      ),
+    ActionRow(
+      'As measured',
+      icon: Icons.restart_alt,
+      run: (_) => ctx.set(ctx.d.copyWith(proportions: const Proportions())),
+      help: 'Every proportion back to the body type\'s own.',
     ),
-  ]);
+  ];
 }
 
-Widget _skinRows(TabCtx ctx) {
+List<PageRow> _skinRows(TabCtx ctx) {
   final natural = [
     for (final t in skinTones)
-      if (t.human) t,
+      if (t.human) (t.label, t.color),
   ];
   final odd = [
     for (final t in skinTones)
-      if (!t.human) t,
+      if (!t.human) (t.label, t.color),
   ];
+  CharacterDesign skin(int? c) =>
+      withColors(ctx.d, {ColorChannel.skin: c ?? natural.first.$2});
   final cur = ctx.d.colors[ColorChannel.skin];
-  final i = natural.indexWhere((t) => t.color == cur);
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SliderRow(
-        label: 'Tone',
-        value: (i < 0 ? 0 : i).toDouble(),
-        min: 0,
-        max: natural.length - 1.0,
-        format: (v) => natural[v.round()].label.split(' ').first,
-        onChanged: (v) => ctx.set(
-          withColors(ctx.d, {ColorChannel.skin: natural[v.round()].color}),
-          group: 'skin',
-        ),
-      ),
-      SwatchRow(
-        value: cur,
-        palette: [for (final t in natural) t.color],
-        alsoKnown: [for (final t in odd) t.color],
-        names: {for (final t in natural) t.color: t.label},
-        onPick: (c) => ctx.set(withColors(ctx.d, {ColorChannel.skin: c!})),
-      ),
-      const SubLabel('Fantasy'),
-      SwatchRow(
-        value: cur,
-        palette: [for (final t in odd) t.color],
-        alsoKnown: [for (final t in natural) t.color],
-        names: {for (final t in odd) t.color: t.label},
-        onPick: (c) => ctx.set(withColors(ctx.d, {ColorChannel.skin: c!})),
-      ),
-    ],
-  );
+  return [
+    colourRow(
+      ctx,
+      'Skin tone',
+      cur,
+      natural,
+      skin,
+      group: 'skin',
+      others: [for (final o in odd) o.$2],
+      id: 'skin',
+    ),
+    colourRow(
+      ctx,
+      'Fantasy skin',
+      cur,
+      odd,
+      skin,
+      others: [for (final n in natural) n.$2],
+      id: 'fantasy',
+    ),
+  ];
 }
 
-Widget _skin(TabCtx ctx) => _page([
-  const SectionTitle('Skin tone'),
-  _skinRows(ctx),
-  const SectionTitle('Blush'),
-  _channel(
+const _blushSwatches = <(String, int)>[
+  ('Pink', 0xFFFF8C9C),
+  ('Rose', 0xFFFF6E8A),
+  ('Coral', 0xFFE8705A),
+  ('Berry', 0xFFD8607A),
+  ('Peach pink', 0xFFFFA0B4),
+  ('Mauve', 0xFFC86A8C),
+];
+
+List<PageRow> _skin(TabCtx ctx) => [
+  ..._skinRows(ctx),
+  channelRow(
     ctx,
     ColorChannel.blush,
-    palette: const [
-      0xFFFF8C9C,
-      0xFFFF6E8A,
-      0xFFE8705A,
-      0xFFD8607A,
-      0xFFFFA0B4,
-      0xFFC86A8C,
-    ],
+    palette: _blushSwatches,
     allowNone: true,
+    noneLabel: 'From the skin',
   ),
-]);
+];
 
 // ------------------------------------------------------------ face
 // (The face's pages are in tabs_face.dart.)
@@ -473,7 +492,27 @@ String _words(String name) => name
 
 // ------------------------------------------------------------ hair
 
-Widget _hairStyle(TabCtx ctx) {
+List<(String, int)> get _hairPalette => [
+  for (final c in hairColorways) (c.name, c.colors[ColorChannel.hair]!),
+];
+
+/// The hair colour: picking one of the colourways' colours puts on that
+/// colourway (its light and roots too).
+ColourRow _hairColourRow(TabCtx ctx) => colourRow(
+  ctx,
+  'Hair colour',
+  ctx.d.colors[ColorChannel.hair],
+  _hairPalette,
+  (c) {
+    final way = hairColorways.where((w) => w.colors[ColorChannel.hair] == c);
+    return way.isEmpty
+        ? withColors(ctx.d, {ColorChannel.hair: c ?? 0xFF2A2226})
+        : withColorway(ctx.d, way.first);
+  },
+  id: 'hairColour',
+);
+
+List<PageRow> _hairStyle(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
     for (final h in partsFor(d, PartSlot.hair))
@@ -486,174 +525,152 @@ Widget _hairStyle(TabCtx ctx) {
         d.hair == h.id,
       ),
   ];
-  return _page([
-    _stepper(ctx, 'Hair', opts),
-    const SectionTitle('Colour'),
-    _hairSwatches(ctx),
-    const SectionTitle('Style'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.head),
-  ]);
+  return [
+    optRow(ctx, 'Hair', opts, framing: Framing.head),
+    _hairColourRow(ctx),
+  ];
 }
 
-Widget _hairSwatches(TabCtx ctx) => SwatchRow(
-  value: ctx.d.colors[ColorChannel.hair],
-  palette: [for (final c in hairColorways) c.colors[ColorChannel.hair]!],
-  names: {for (final c in hairColorways) c.colors[ColorChannel.hair]!: c.name},
-  onPick: (c) {
-    final way = hairColorways.where((w) => w.colors[ColorChannel.hair] == c);
-    ctx.set(
-      way.isEmpty
-          ? withColors(ctx.d, {ColorChannel.hair: c!})
-          : withColorway(ctx.d, way.first),
-    );
-  },
-);
-
-Widget _hairColour(TabCtx ctx) {
+List<PageRow> _hairColour(TabCtx ctx) {
   final d = ctx.d;
   final hair = d.colors[ColorChannel.hair] ?? 0xFF2A2226;
   final (h, s, v) = toHsv(hair);
-  return _page([
-    const SectionTitle('Colourways'),
-    ColorwayChips(
-      colorways: hairColorways,
-      isOn: (c) => c.colors.entries.every((e) => d.colors[e.key] == e.value),
-      onPick: (c) => ctx.set(withColorway(ctx.d, c)),
+  CharacterDesign mix(double h, double s, double v) =>
+      withColors(ctx.d, {ColorChannel.hair: fromHsv(h, s, v)});
+  return [
+    optRow(
+      ctx,
+      'Colourway',
+      [
+        for (final c in hairColorways)
+          Opt(
+            c.name,
+            withColorway(d, c),
+            c.colors.entries.every((e) => d.colors[e.key] == e.value),
+            swatch: c.colors[ColorChannel.hair],
+          ),
+      ],
+      pictures: false,
+      none: 'Your mix',
     ),
-    const SectionTitle('Mix your own'),
-    SliderRow(
-      label: 'Hue',
+    HeadingRow('Mix your own'),
+    NumberRow(
+      'Hue',
       value: h,
       min: 0,
       max: 359.9,
+      steps: 36,
       format: (x) => '${x.round()}°',
-      onChanged: (x) => ctx.set(
-        withColors(ctx.d, {ColorChannel.hair: fromHsv(x, s, v)}),
-        group: 'hair.h',
-      ),
+      onChanged: (x) => ctx.set(mix(x, s, v), group: 'hair.h'),
     ),
-    SliderRow(
-      label: 'Colour',
+    NumberRow(
+      'Colour',
       value: s,
       min: 0,
       max: 1,
       format: (x) => '${(x * 100).round()}%',
-      onChanged: (x) => ctx.set(
-        withColors(ctx.d, {ColorChannel.hair: fromHsv(h, x, v)}),
-        group: 'hair.s',
-      ),
+      onChanged: (x) => ctx.set(mix(h, x, v), group: 'hair.s'),
     ),
-    SliderRow(
-      label: 'Light',
+    NumberRow(
+      'Light',
       value: v,
       min: 0.05,
       max: 1,
       format: (x) => '${(x * 100).round()}%',
-      onChanged: (x) => ctx.set(
-        withColors(ctx.d, {ColorChannel.hair: fromHsv(h, s, x)}),
-        group: 'hair.v',
-      ),
+      onChanged: (x) => ctx.set(mix(h, s, x), group: 'hair.v'),
     ),
-    _channel(
+    channelRow(
       ctx,
       ColorChannel.hairLight,
       palette: const [
-        0xFFFFFFFF,
-        0xFFF2FF8A,
-        0xFFFF9CF0,
-        0xFFD8FFF0,
-        0xFF7CD8FF,
-        0xFFFFD84A,
+        ('White', 0xFFFFFFFF),
+        ('Lime', 0xFFF2FF8A),
+        ('Pink', 0xFFFF9CF0),
+        ('Mint', 0xFFD8FFF0),
+        ('Sky', 0xFF7CD8FF),
+        ('Gold', 0xFFFFD84A),
       ],
       allowNone: true,
+      noneLabel: 'None',
     ),
-    _channel(
+    channelRow(
       ctx,
       ColorChannel.hairRoots,
       palette: [
-        for (final c in hairColorways.take(8)) c.colors[ColorChannel.hair]!,
+        for (final c in hairColorways.take(8))
+          (c.name, c.colors[ColorChannel.hair]!),
       ],
       allowNone: true,
       noneLabel: 'No roots',
     ),
-  ]);
+  ];
 }
 
 // ------------------------------------------------------------ clothes
 
-Widget _top(TabCtx ctx) {
+List<PageRow> _top(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
     for (final t in partsFor(d, PartSlot.top))
       Opt(t.label, repair(d.copyWith(top: t.id)), d.top == t.id),
   ];
   final part = FacetParts.top(d.top);
-  return _page([
-    _stepper(ctx, 'Top', opts),
-    const SectionTitle('Colours'),
+  return [
+    optRow(ctx, 'Top', opts, framing: Framing.torso),
     ..._partColours(ctx, part),
-    const SectionTitle('Top'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.torso),
     if (_hasFinish(part)) _finish(ctx, 'top'),
-  ]);
+  ];
 }
 
-Widget _bottoms(TabCtx ctx) {
+List<PageRow> _bottoms(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
     for (final b in partsFor(d, PartSlot.bottom))
       Opt(b.label, repair(d.copyWith(bottom: b.id)), d.bottom == b.id),
   ];
   final part = FacetParts.bottom(d.bottom);
-  return _page([
-    _stepper(ctx, 'Bottoms', opts),
-    const SectionTitle('Colours'),
+  return [
+    optRow(ctx, 'Bottoms', opts, framing: Framing.legs),
     ..._partColours(ctx, part),
     if (part != null && !part.channels.contains(ColorChannel.bottom))
-      _channel(ctx, ColorChannel.bottom),
-    const SectionTitle('Bottoms'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.legs),
+      channelRow(ctx, ColorChannel.bottom),
     if (_hasFinish(part)) _finish(ctx, 'bottom'),
-  ]);
+  ];
 }
 
-Widget _shoes(TabCtx ctx) {
+List<PageRow> _shoes(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
     for (final s in partsFor(d, PartSlot.shoes))
       Opt(s.label, repair(d.copyWith(shoes: s.id)), d.shoes == s.id),
   ];
   final part = FacetParts.shoes(d.shoes);
-  return _page([
-    _stepper(ctx, 'Shoes', opts),
-    const SectionTitle('Colours'),
+  return [
+    optRow(ctx, 'Shoes', opts, framing: Framing.feet),
     ..._partColours(ctx, part),
     if (part != null && part.channels.isEmpty) ...[
-      _channel(ctx, ColorChannel.shoe),
-      _channel(ctx, ColorChannel.sole),
+      channelRow(ctx, ColorChannel.shoe),
+      channelRow(ctx, ColorChannel.sole),
     ],
-    const SectionTitle('Shoes'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.feet),
     if (_hasFinish(part)) _finish(ctx, 'shoes'),
-  ]);
+  ];
 }
 
-Widget _socks(TabCtx ctx) {
+List<PageRow> _socks(TabCtx ctx) {
   final d = ctx.d;
   final opts = [
     for (final s in partsFor(d, PartSlot.socks))
       Opt(s.label, d.copyWith(socks: s.id), d.socks == s.id),
   ];
-  return _page([
-    const SectionTitle('Socks'),
-    OptionGrid(ctx: ctx, options: opts, framing: Framing.feet),
-    _channel(ctx, ColorChannel.sock, allowNone: true),
-  ]);
+  return [
+    optRow(ctx, 'Socks', opts, framing: Framing.feet),
+    channelRow(ctx, ColorChannel.sock, allowNone: true),
+  ];
 }
 
 // ------------------------------------------------------------ outfits
 
-Widget _outfitGrid(TabCtx ctx, List<Outfit> list) {
+PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
   final d = ctx.d;
   final opts = <Opt>[];
   for (final o in list) {
@@ -671,22 +688,31 @@ Widget _outfitGrid(TabCtx ctx, List<Outfit> list) {
       ),
     );
   }
-  return OptionGrid(ctx: ctx, options: opts, framing: Framing.full, tile: 104);
+  return optRow(
+    ctx,
+    label,
+    opts,
+    tile: 1.1,
+    none: 'Your own',
+    help: 'A whole outfit in one go: top, bottoms, shoes and colours.',
+  );
 }
 
-Widget _outfits(TabCtx ctx) => _page([
-  const SectionTitle('One-tap looks'),
-  _outfitGrid(ctx, wardrobeOutfits),
-]);
+List<PageRow> _outfits(TabCtx ctx) => [
+  _outfitRow(ctx, 'Look', wardrobeOutfits),
+];
 
-Widget _ownerArt(TabCtx ctx) =>
-    _page([const SectionTitle('Owner Art'), _outfitGrid(ctx, ownerArtOutfits)]);
+List<PageRow> _ownerArt(TabCtx ctx) => [
+  _outfitRow(ctx, 'Owner Art', ownerArtOutfits),
+];
 
-Widget _streetJp(TabCtx ctx) =>
-    _page([const SectionTitle('Street JP'), _outfitGrid(ctx, streetJpOutfits)]);
+List<PageRow> _streetJp(TabCtx ctx) => [
+  _outfitRow(ctx, 'Street JP', streetJpOutfits),
+];
 
-Widget _parody(TabCtx ctx) =>
-    _page([const SectionTitle('Parody pack'), _outfitGrid(ctx, parodyOutfits)]);
+List<PageRow> _parody(TabCtx ctx) => [
+  _outfitRow(ctx, 'Parody pack', parodyOutfits),
+];
 
 // ------------------------------------------------------------ pictures
 

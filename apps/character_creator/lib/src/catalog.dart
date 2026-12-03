@@ -63,6 +63,21 @@ const clothSwatches = <int>[
   0xFF2A2A34, 0xFF14141C, 0xFF7A4A2C, 0xFFD9A441,
 ];
 
+/// The names of [clothSwatches], in the same order.
+const clothSwatchNames = <String>[
+  'Orange', 'Marigold', 'Lemon', 'Lime', 'Jade', //
+  'Cyan', 'Cobalt', 'Navy', 'Violet', 'Hot pink',
+  'Red', 'Wine', 'Teal', 'Olive', 'Lilac',
+  'Blush', 'Cream', 'White', 'Silver', 'Slate',
+  'Charcoal', 'Black', 'Brown', 'Mustard',
+];
+
+/// [clothSwatches] with their names.
+final clothPalette = <(String, int)>[
+  for (var i = 0; i < clothSwatches.length; i++)
+    (clothSwatchNames[i], clothSwatches[i]),
+];
+
 /// [d] with the colours [set] (ARGB by channel), and the shades of every
 /// base colour it changes dropped, plus the channels in [clear].
 CharacterDesign withColors(

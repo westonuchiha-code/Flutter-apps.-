@@ -60,6 +60,10 @@ class CreatorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tells the pages to read again (something beside the design, such
+  /// as which necklace a page works on, changed).
+  void refresh() => notifyListeners();
+
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 

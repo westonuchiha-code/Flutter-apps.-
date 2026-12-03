@@ -14,8 +14,8 @@ import 'moves/moves.dart';
 import 'moves/moves_dance.dart';
 import 'moves/rig.dart';
 import 'render.dart';
+import 'rows.dart';
 import 'theme.dart';
-import 'widgets.dart';
 
 /// A pose for a portrait: a move stopped [at] seconds in.
 class PortraitPose {
@@ -96,7 +96,36 @@ class StagePlay extends ChangeNotifier {
   bool posing = false;
 
   /// The pose the stage holds now (null: it plays [move]).
-  PortraitPose? get held => posing ? portrait : null;
+  PortraitPose? get held => posing
+      ? (_tryPose != null ? portraitPoseById(_tryPose!.$1) : portrait)
+      : null;
+
+  String? _tryMove;
+  (String?,)? _tryPose;
+
+  /// The move the stage plays now: one being tried in a grid, or [move].
+  String get shown => _tryMove ?? _move;
+
+  /// Plays [id] without choosing it (a grid's cursor on it).
+  void tryMove(String id) {
+    if (moveById(id) == null || id == _tryMove) return;
+    _tryMove = id;
+    notifyListeners();
+  }
+
+  /// Holds pose [id] without choosing it.
+  void tryPose(String? id) {
+    _tryPose = (portraitPoseById(id)?.id,);
+    notifyListeners();
+  }
+
+  /// Back to what is chosen.
+  void endTry() {
+    if (_tryMove == null && _tryPose == null) return;
+    _tryMove = null;
+    _tryPose = null;
+    notifyListeners();
+  }
 }
 
 final stagePlay = StagePlay();
@@ -167,215 +196,60 @@ void poseCharacter(FacetCharacter c, PortraitPose pose) {
 
 // ------------------------------------------------------------ pages
 
-/// A button at least 48 dp tall: orange when on, a cyan frame under the
-/// cursor.
-class _PickButton extends StatefulWidget {
-  const _PickButton({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    required this.width,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final double width;
-
-  @override
-  State<_PickButton> createState() => _PickButtonState();
-}
-
-class _PickButtonState extends State<_PickButton> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final sel = widget.selected;
-    return InkWell(
-      onTap: widget.onTap,
-      onFocusChange: (f) => setState(() => _focused = f),
-      focusColor: Colors.transparent,
-      child: Container(
-        width: widget.width,
-        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          color: sel ? Cc.orange : Cc.night,
-          border: Border.all(
-            color: _focused ? Cc.cyan : (sel ? Cc.amber : Cc.line),
-            width: _focused ? 3 : 1.5,
-          ),
-          boxShadow: [
-            if (_focused)
-              BoxShadow(color: Cc.cyan.withValues(alpha: 0.5), blurRadius: 10),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(
-              sel ? Icons.play_arrow : Icons.play_arrow_outlined,
-              size: 18,
-              color: sel ? Cc.ink : Cc.dim,
+/// The Moves page: a row per group of moves. Left and right play the
+/// next one there and then; A opens the group's list (the cursor in it
+/// plays each, B goes back to the one that was on).
+List<PageRow> movesRows() => [
+  for (final (name, list) in moveGroups)
+    if (list.isNotEmpty)
+      ChoiceRow(
+        name,
+        [
+          for (final m in list)
+            Choice(
+              m.label,
+              selected: m.id == stagePlay.move,
+              pick: () => stagePlay.move = m.id,
+              preview: () => stagePlay.tryMove(m.id),
             ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                widget.label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Cc.label(13, color: sel ? Cc.ink : Cc.text),
-              ),
-            ),
-          ],
-        ),
+        ],
+        id: 'moves-$name',
+        grid: true,
+        gridTitle: '$name (${list.length})',
+        endPreview: stagePlay.endTry,
+        help: 'Moves only play in the preview; they are not saved.',
       ),
-    );
-  }
-}
+];
 
-/// Every move and dance step: picking one plays it on the stage, on
-/// loop.
-class MovesPage extends StatelessWidget {
-  const MovesPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: stagePlay,
-    builder: (context, _) {
-      final groups = moveGroups;
-      final all = [for (final g in groups) ...g.$2];
-      final at = all.indexWhere((m) => m.id == stagePlay.move);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StepperRow(
-            label: 'Move',
-            value: at < 0 ? '—' : all[at].label,
-            position: at < 0 ? null : '${at + 1}/${all.length}',
-            onStep: (dir) => stagePlay.move =
-                all[((at < 0 ? 0 : at + dir) + all.length) % all.length].id,
+/// The Pose page: the pose of the saved thumbnail and the exported
+/// picture, as pictures of the character in each. The stage holds the
+/// pose while the page is on show.
+List<PageRow> poseRows(CharacterDesign design, FacetLook look) {
+  final all = <PortraitPose?>[null, ...portraitPoses];
+  String name(PortraitPose? p) => p?.label ?? 'As on stage';
+  return [
+    ChoiceRow(
+      'Pose',
+      [
+        for (final p in all)
+          Choice(
+            name(p),
+            selected: p?.id == stagePlay.pose,
+            pick: () => stagePlay.pose = p?.id,
+            preview: () => stagePlay.tryPose(p?.id),
+            picture: () => p == null
+                ? CharThumb(design: design, framing: Framing.full, look: look)
+                : PoseThumb(design: design, look: look, pose: p),
           ),
-          for (final (name, list) in groups) ...[
-            SectionTitle('$name (${list.length})'),
-            LayoutBuilder(
-              builder: (context, box) {
-                final cols = (box.maxWidth / 150).floor().clamp(2, 6);
-                final w = (box.maxWidth - (cols - 1) * 4) / cols;
-                return Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    for (final m in list)
-                      _PickButton(
-                        key: ValueKey('move-${m.id}'),
-                        width: w,
-                        label: m.label,
-                        selected: m.id == stagePlay.move,
-                        onTap: () => stagePlay.move = m.id,
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-          const SizedBox(height: 10),
-          Text(
-            'Moves only play in the preview; they are not saved.',
-            style: Cc.small(12, color: Cc.dim),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-/// The pose of the saved thumbnail and the exported picture: a grid of
-/// the character in each.
-class PosePage extends StatefulWidget {
-  const PosePage({super.key, required this.design, required this.look});
-  final CharacterDesign design;
-  final FacetLook look;
-
-  @override
-  State<PosePage> createState() => _PosePageState();
-}
-
-class _PosePageState extends State<PosePage> {
-  CharacterDesign get design => widget.design;
-  FacetLook get look => widget.look;
-
-  @override
-  void initState() {
-    super.initState();
-    stagePlay.posing = true;
-  }
-
-  @override
-  void dispose() {
-    stagePlay.posing = false;
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: stagePlay,
-    builder: (context, _) {
-      final all = <PortraitPose?>[null, ...portraitPoses];
-      final at = all.indexWhere((p) => p?.id == stagePlay.pose);
-      String name(PortraitPose? p) => p?.label ?? 'As on stage';
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StepperRow(
-            label: 'Pose',
-            value: name(all[at]),
-            position: '${at + 1}/${all.length}',
-            onStep: (dir) =>
-                stagePlay.pose = all[(at + dir + all.length) % all.length]?.id,
-          ),
-          const SectionTitle('Portrait pose'),
-          LayoutBuilder(
-            builder: (context, box) {
-              final t = compactUi(context) ? 68.0 : 96.0;
-              final cols = (box.maxWidth / t).floor().clamp(2, 12);
-              final size = (box.maxWidth - (cols - 1) * 6) / cols;
-              return Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final p in all)
-                    OptionTile(
-                      key: ValueKey('pose-${p?.id ?? 'stage'}'),
-                      width: size,
-                      selected: p?.id == stagePlay.pose,
-                      label: name(p),
-                      tooltip: name(p),
-                      onTap: () => stagePlay.pose = p?.id,
-                      child: p == null
-                          ? CharThumb(
-                              design: design,
-                              framing: Framing.full,
-                              look: look,
-                            )
-                          : PoseThumb(design: design, look: look, pose: p),
-                    ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'The saved thumbnail and the exported picture (.png) are taken '
-            'in this pose, from where the camera is. It is held on the '
-            'stage while this page is open.',
-            style: Cc.small(12, color: Cc.dim),
-          ),
-        ],
-      );
-    },
-  );
+      ],
+      id: 'pose',
+      gridTitle: 'Portrait pose',
+      endPreview: stagePlay.endTry,
+      help:
+          'The saved thumbnail and the exported picture are taken in this '
+          'pose, from where the camera is.',
+    ),
+  ];
 }
 
 // ------------------------------------------------------------ pictures

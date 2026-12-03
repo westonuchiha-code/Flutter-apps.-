@@ -138,18 +138,6 @@ class PadKeyboardState extends State<PadKeyboard> {
   late String text = widget.initial;
   late bool _caps = widget.upper || widget.initial.isEmpty;
 
-  @override
-  void initState() {
-    super.initState();
-    padCapture = _onPad;
-  }
-
-  @override
-  void dispose() {
-    if (padCapture == _onPad) padCapture = null;
-    super.dispose();
-  }
-
   bool _may(String c) => widget.allowed?.hasMatch(c) ?? true;
 
   void type(String c) {
@@ -208,6 +196,16 @@ class PadKeyboardState extends State<PadKeyboard> {
         ],
       ),
     );
+    // (It takes the controller while it is open: the d-pad moves over the
+    // keys, A presses one, B cancels.)
+    return PadScope(
+      onButton: _onPad,
+      autofocus: false,
+      child: _dialog(key, hint),
+    );
+  }
+
+  Widget _dialog(double key, Widget Function(PadButton, String) hint) {
     return Dialog(
       insetPadding: const EdgeInsets.all(8),
       backgroundColor: Cc.panel,
