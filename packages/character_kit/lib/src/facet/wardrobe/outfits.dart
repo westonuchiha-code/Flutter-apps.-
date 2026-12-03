@@ -16,6 +16,7 @@ class Outfit {
     this.backPrint,
     this.allOver,
     this.treatment,
+    this.sleevePrint,
     this.number,
     this.outer,
     this.outerOpen = true,
@@ -24,7 +25,7 @@ class Outfit {
     this.colors = const {},
   });
   final String id, label, top, bottom, shoes;
-  final String? print, backPrint, allOver, treatment, number;
+  final String? print, backPrint, allOver, treatment, sleevePrint, number;
 
   /// Socks (a `SockPart` id); the character's own if not given.
   final String? socks;
@@ -63,6 +64,7 @@ class Outfit {
     backPrint: backPrint,
     allOver: allOver,
     treatment: treatment,
+    sleevePrint: sleevePrint,
     number: number,
     outer: outer,
     outerOpen: outerOpen,
@@ -812,6 +814,60 @@ const wardrobeOutfits = [
     colors: {
       ColorChannel.top: 0xFF8AD0FF,
       ColorChannel.accent: 0xFFF2E03A,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  // Merch hoodies: two-tone, a chest mark, a framed back panel, a
+  // print down the sleeves.
+  Outfit(
+    id: 'hoodie_merch_juno',
+    label: 'JUNO merch hoodie, black with hot pink hood and sleeves',
+    top: 'hoodie_two_tone',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'juno_kana_mark',
+    backPrint: 'juno_panel_back',
+    sleevePrint: 'sleeve_juno_kana',
+    colors: {
+      ColorChannel.top: 0xFF1C1C22,
+      ColorChannel.under: 0xFFFF3E9A,
+      ColorChannel.accent: 0xFFF4F2EA,
+      ColorChannel.bottom: 0xFF7C9CC2,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'hoodie_merch_gao',
+    label: 'GAO monster hoodie, forest with cream hood and sleeves',
+    top: 'hoodie_two_tone',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    backPrint: 'monster_burst_back',
+    colors: {
+      ColorChannel.top: 0xFF1F4A38,
+      ColorChannel.under: 0xFFEFE6CC,
+      ColorChannel.accent: 0xFFEFE6CC,
+      ColorChannel.bottom: 0xFF26262E,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'hoodie_merch_gao_grape',
+    label: 'GAO monster hoodie, grape with lemon hood and sleeves',
+    top: 'hoodie_two_tone',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'juno_kana_mark',
+    backPrint: 'monster_burst_back',
+    sleevePrint: 'sleeve_juno_kana',
+    colors: {
+      ColorChannel.top: 0xFF5A2AC8,
+      ColorChannel.under: 0xFFF2E03A,
+      ColorChannel.accent: 0xFFFF3E9A,
       ColorChannel.bottom: 0xFF26262E,
       ColorChannel.shoe: 0xFFF4F4F0,
       ColorChannel.sole: 0xFFE9E5DA,

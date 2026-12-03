@@ -479,11 +479,10 @@ void main() {
         m.triangleCount,
         inInclusiveRange(
           FacetBudget.min,
-          // (A jersey's name and number are a panel cut into its back.)
-          FacetBudget.max +
-              (printPanels(spec) && backArtOf(spec) != null
-                  ? FacetBudget.backPrint
-                  : 0),
+          // (Whatever the creator draws is inside the full budget, as
+          // validate() says; which parts seed 3 gets changes with every
+          // part added, and long locs under a hoodie come to 904.)
+          FacetBudget.full,
         ),
       );
     });

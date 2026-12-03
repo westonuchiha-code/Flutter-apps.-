@@ -288,6 +288,7 @@ void _longArm(Painter p, FacetSpec s) {
   _jersey(p, s, h);
   paintAllOver(p, s, 0, h, c.top);
   paintTreatment(p, s, 0, cuff, torso: false, hem: cuff);
+  paintSleevePrint(p, s, 4, c.top);
   paintSideShade(p, af, 0, cuff, c.topShade, inner: true, both: false);
   paintWrapped(p, (o) {
     p.rect(o, 3.2, o + w, 4, c.topShade, opacity: 0.5);

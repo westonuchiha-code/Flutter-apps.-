@@ -278,6 +278,7 @@ class CharacterDesign {
     this.backPrint,
     this.allOver,
     this.treatment,
+    this.sleevePrint,
     this.backName,
     this.number,
     this.outer,
@@ -319,6 +320,11 @@ class CharacterDesign {
   /// What has been done to the top's cloth (a `Treatment`: distressed,
   /// tie-dye), on tops that take one.
   final String? treatment;
+
+  /// The print down the outside of long sleeves (a print of kind
+  /// `sleeve`), on tops that take one. The two arms share one picture,
+  /// mirrored: it reads the right way round on the wearer's left sleeve.
+  final String? sleevePrint;
 
   /// The name and number across a jersey's back (the back print
   /// `name_number`): the character's own name, and the number the chest
@@ -376,6 +382,7 @@ class CharacterDesign {
     backPrint: backPrint,
     allOver: allOver,
     treatment: treatment,
+    sleevePrint: sleevePrint,
     backName: backName,
     number: number,
     finishes: finishes,
@@ -398,6 +405,7 @@ class CharacterDesign {
     String? backPrint,
     String? allOver,
     String? treatment,
+    String? sleevePrint,
     String? backName,
     String? number,
     String? outer,
@@ -421,6 +429,7 @@ class CharacterDesign {
     backPrint: backPrint ?? this.backPrint,
     allOver: allOver ?? this.allOver,
     treatment: treatment ?? this.treatment,
+    sleevePrint: sleevePrint ?? this.sleevePrint,
     backName: backName ?? this.backName,
     number: number ?? this.number,
     outer: outer ?? this.outer,
@@ -488,6 +497,7 @@ class CharacterDesign {
     if (backPrint != null) 'backPrint': backPrint,
     if (allOver != null) 'allOver': allOver,
     if (treatment != null) 'treatment': treatment,
+    if (sleevePrint != null) 'sleevePrint': sleevePrint,
     if (backName != null) 'backName': backName,
     if (number != null) 'number': number,
     if (outer != null) 'outer': outer,
@@ -544,6 +554,9 @@ class CharacterDesign {
       backPrint: j['backPrint'] is String ? j['backPrint'] as String : null,
       allOver: j['allOver'] is String ? j['allOver'] as String : null,
       treatment: j['treatment'] is String ? j['treatment'] as String : null,
+      sleevePrint: j['sleevePrint'] is String
+          ? j['sleevePrint'] as String
+          : null,
       backName: j['backName'] is String ? j['backName'] as String : null,
       number: j['number'] is String ? j['number'] as String : null,
       outer: j['outer'] is String ? j['outer'] as String : null,
@@ -940,6 +953,7 @@ class CharacterDesign {
       backPrint: backPrint ?? topP.prints?.defaultBack,
       allOver: allOver,
       treatment: treatment,
+      sleevePrint: sleevePrint,
       backName: backName,
       number: number,
       sockPart: sockP is SockPart && sockP.build != null ? socks : null,
@@ -1169,6 +1183,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     backPrint: s.backPrint,
     allOver: s.allOver,
     treatment: s.treatment,
+    sleevePrint: s.sleevePrint,
     backName: s.backName,
     number: s.number,
     accessories: s.accessories,

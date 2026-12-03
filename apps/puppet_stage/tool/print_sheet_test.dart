@@ -285,6 +285,13 @@ const _sheets = <String, List<_Look>>{
     ('juno', 'tee_firecracker', null, null, 0, ''),
     ('kei', 'tee_firecracker_sky', null, null, 0, ''),
   ],
+  // Batch 14: merch hoodies (two-tone, sleeve prints, back panels).
+  'merch': [
+    ('juno', 'hoodie_merch_juno', null, null, 0, ''),
+    ('kei', 'hoodie_merch_gao', null, null, 0, ''),
+    ('bo', 'hoodie_merch_gao_grape', null, null, 0, ''),
+    ('kei', 'hoodie_merch_juno', null, null, 0, 'move'),
+  ],
   // Batch 11: the rooster parody and two hoodie prints.
   'hoodies': [
     ('bo', 'parody_cluckle_fudge', null, null, 0, ''),

@@ -347,6 +347,7 @@ class FacetSpec {
     this.backPrint,
     this.allOver,
     this.treatment,
+    this.sleevePrint,
     this.backName,
     this.number,
     this.outerPart,
@@ -385,6 +386,9 @@ class FacetSpec {
 
   /// What has been done to the top's cloth (a `Treatment`), if anything.
   final String? treatment;
+
+  /// The print down the outside of the long sleeves, if any.
+  final String? sleevePrint;
 
   /// The name and number on a jersey's back (`jerseyBack`): its own
   /// name, and the number its chest print ends in, if not given.

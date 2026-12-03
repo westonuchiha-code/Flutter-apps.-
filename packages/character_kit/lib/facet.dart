@@ -72,6 +72,8 @@ export 'src/facet/wardrobe/print_panel.dart'
         printArt,
         printArtIds,
         allOverIds,
+        sleeveArtOf,
+        sleevePrintIds,
         allOverArtOf,
         printPanels,
         wordPrint;
