@@ -199,6 +199,32 @@ void main() {
       });
     }
 
+    test('a face painted elsewhere is taken as it is', () async {
+      final c = await buildFacet(juno);
+      final head = c.root.children.firstWhere((n) => n.name == 'skin:head');
+      final state = Mood.rage.face;
+      // (As a background isolate would: the model paints, not the
+      // character.)
+      final pixels = c.model.paintState(state);
+      expect(c.hasFace(state), isFalse);
+      await c.adoptFace(state, pixels);
+      expect(c.hasFace(state), isTrue);
+      expect(c.showFace(state), isTrue);
+      final adopted = head.material!.texture;
+      // The same picture as one painted here.
+      final d = await buildFacet(juno);
+      await d.setFaceState(state);
+      final own = d.root.children
+          .firstWhere((n) => n.name == 'skin:head')
+          .material!
+          .texture!;
+      final a = (await adopted!.toByteData())!.buffer.asUint8List();
+      final b = (await own.toByteData())!.buffer.asUint8List();
+      expect(a, b);
+      c.dispose();
+      d.dispose();
+    });
+
     test('faces are painted once and then kept', () async {
       final c = await buildFacet(juno);
       final head = c.root.children.firstWhere((n) => n.name == 'skin:head');

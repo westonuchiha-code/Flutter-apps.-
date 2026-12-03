@@ -209,13 +209,13 @@ class FacetCharacter {
   /// Whether [state]'s picture is ready ([showFace] would be exact).
   bool hasFace(FaceState state) => _stateImages.containsKey(state.key);
 
-  Future<ui.Image> _bake(FaceState state) {
+  Future<ui.Image> _bake(FaceState state, [Uint32List? painted]) {
     final key = state.key;
     final ready = _stateImages[key];
     if (ready != null) return Future.value(ready);
     return _baking[key] ??= () async {
       final image = await imageFromArgb(
-        model.paintState(state),
+        painted ?? model.paintState(state),
         model.faceSize,
         model.faceSize,
       );
@@ -238,6 +238,12 @@ class FacetCharacter {
       return image;
     }();
   }
+
+  /// Takes [state]'s picture painted somewhere else: [pixels] from
+  /// [FacetModel.paintState] of the same model (in a background isolate,
+  /// say, for a whole page of faces), so nothing is painted here.
+  Future<void> adoptFace(FaceState state, Uint32List pixels) =>
+      _bake(state, pixels);
 
   /// Paints the pictures for [states] ahead of time (a cutscene's faces,
   /// the steps of a blend), so [showFace] finds them ready.

@@ -9,12 +9,16 @@ import 'package:material_ui/material_ui.dart';
 import 'catalog.dart';
 import 'controller.dart';
 import 'library.dart';
+import 'mood_preview.dart';
+import 'mood_thumbs.dart';
+import 'moves_picker.dart';
 import 'render.dart';
 import 'tabs_wear.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 part 'tabs_face.dart';
+part 'tabs_mood.dart';
 
 /// What a tab's page needs: the character, how to change it, the look
 /// its pictures are drawn in.
@@ -73,7 +77,7 @@ final List<Category> categories = [
   ], Shuffle.body),
   Category('face', 'Face', Icons.face_retouching_natural, [
     ...faceSubTabs,
-    SubTab('Mood', Framing.face, _mood),
+    SubTab('Mood', Framing.face, _moodPage),
   ], Shuffle.face),
   Category('hair', 'Hair', Icons.content_cut, [
     SubTab('Style', Framing.head, _hairStyle, orbit: true),
@@ -93,6 +97,15 @@ final List<Category> categories = [
   ], Shuffle.clothes),
   // (New categories go after these: tests and shots count from the left.)
   ...wearCategories,
+  // (How the character is shown, not part of it: see moves_picker.dart.)
+  Category('moves', 'Moves', Icons.directions_run, [
+    SubTab('Moves', Framing.full, (ctx) => const MovesPage()),
+    SubTab(
+      'Pose',
+      Framing.full,
+      (ctx) => PosePage(design: ctx.d, look: ctx.look),
+    ),
+  ], Shuffle.all),
 ];
 
 // ------------------------------------------------------------ helpers
@@ -436,49 +449,6 @@ Widget _skin(TabCtx ctx) => _page([
 String _words(String name) => name
     .replaceAllMapped(RegExp('([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
     .replaceFirstMapped(RegExp('^.'), (m) => m[0]!.toUpperCase());
-
-Widget _mood(TabCtx ctx) {
-  final c = ctx.controller;
-  final m = c.mood;
-  return _page([
-    const SectionTitle('Mood preview'),
-    Text(
-      m == null ? 'Neutral' : _words(m.name),
-      style: Cc.head(20, color: Cc.cyan),
-    ),
-    SliderRow(
-      label: 'Mood',
-      value: (m?.index ?? 0).toDouble(),
-      min: 0,
-      max: Mood.values.length - 1.0,
-      format: (v) => '${v.round() + 1}/${Mood.values.length}',
-      onChanged: (v) => c.showMood(Mood.values[v.round()], c.moodStrength),
-    ),
-    SliderRow(
-      label: 'Strength',
-      value: c.moodStrength,
-      min: 0,
-      max: 1,
-      format: (v) => '${(v * 100).round()}%',
-      onChanged: (v) => c.showMood(m ?? Mood.values.first, v),
-    ),
-    const SectionTitle('Expressions'),
-    ChoiceChips<FacetFace?>(
-      options: [
-        for (final f in FacetFace.expressions) (f, _words(f.name)),
-        for (final f in FacetFace.visemes)
-          (f, 'Mouth ${f.name.replaceFirst('mouth', '')}'),
-      ],
-      selected: c.expression,
-      onSelect: c.showExpression,
-    ),
-    const SizedBox(height: 10),
-    Text(
-      'Moods only show in the preview; they are not saved.',
-      style: Cc.small(12, color: Cc.dim),
-    ),
-  ]);
-}
 
 // ------------------------------------------------------------ hair
 
