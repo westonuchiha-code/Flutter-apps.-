@@ -713,6 +713,8 @@ List<PageRow> _marksPage(TabCtx ctx) {
       clothPalette,
       noneLabel: 'Accent colour',
     ),
+    if (f.marks.isEmpty)
+      NoteRow('The paint colour shows once a mark or face paint is on.'),
   ];
 }
 
@@ -731,6 +733,7 @@ List<PageRow> _shapePage(TabCtx ctx) {
       value: f.ears,
       onChanged: (v) => ctx.set(_withFace(ctx.d, {'ears': v})),
     ),
-    _place(ctx, 'Ear size', 'earSize', f.earSize, 0.6, 1.5),
+    // (The size only shows on ears that show.)
+    if (f.ears) _place(ctx, 'Ear size', 'earSize', f.earSize, 0.6, 1.5),
   ];
 }

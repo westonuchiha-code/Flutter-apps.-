@@ -202,10 +202,15 @@ class ColourRow extends PageRow {
     this.noneLabel = 'Auto',
     this.custom = true,
     this.others = const [],
+    this.noneShows,
     super.id,
     super.help,
   });
   final int? value;
+
+  /// The colour on show while the value is "none" (taken from elsewhere),
+  /// if known: left and right step over a cell that would look the same.
+  final int? noneShows;
 
   /// Colours another row offers (the value is one of those: not custom).
   final List<int> others;
@@ -240,7 +245,10 @@ class ColourRow extends PageRow {
       if (c == v && name.isNotEmpty) return name;
     }
     if (others.contains(v)) return '—';
-    return isCustom ? 'Custom' : colourWords(v);
+    // (A colour off the swatches, the preset's own or one mixed, is named
+    // in words, as a console names what's on screen: "Custom" on every
+    // row of a preset read as if something had been changed.)
+    return colourWords(v);
   }
 
   String? get position => at < 0 ? null : '${at + 1}/${cells.length}';
@@ -253,9 +261,18 @@ class ColourRow extends PageRow {
     final c = cells;
     if (c.length < 2) return false;
     final i = at;
-    final next = i < 0
-        ? (dir > 0 ? 0 : c.length - 1)
+    final looks = value ?? noneShows;
+    // (From a colour off the swatches, a preset's own, "none" is skipped
+    // too: it is most likely what is on already.)
+    var next = i < 0
+        ? (dir > 0 ? (allowNone && c.length > 2 ? 1 : 0) : c.length - 1)
         : ((i + dir) % c.length + c.length) % c.length;
+    // (A cell that would look just as it does now is stepped over: the
+    // press always shows a change.)
+    for (var k = 0; k < c.length && looks != null; k++) {
+      if ((c[next] ?? noneShows) != looks) break;
+      next = ((next + dir) % c.length + c.length) % c.length;
+    }
     if (next == i) return false;
     onPick(c[next]);
     return true;

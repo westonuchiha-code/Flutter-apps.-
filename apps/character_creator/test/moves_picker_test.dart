@@ -215,4 +215,39 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('the Pose page keeps holding its pose after the character is '
+      'built again', (t) async {
+    final moves = categories.indexWhere((c) => c.id == 'moves');
+    await _pumpCreator(t, cat: moves, sub: 1);
+    final home = t.state<CreatorHomeState>(find.byType(CreatorHome));
+    final stage = t.state<CharacterStageState>(find.byType(CharacterStage));
+    Future<void> settle() async {
+      for (var i = 0; i < 40; i++) {
+        await t.runAsync(() async {
+          stage.flushRebuild();
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        });
+        await t.pump(const Duration(milliseconds: 30));
+      }
+    }
+
+    String arm() => stage.character!.joints['upperArmR']!.rotation.storage
+        .map((v) => v.toStringAsFixed(3))
+        .join(',');
+    await settle();
+    final rest = arm();
+    // A pose with a raised arm, picked on the page.
+    stagePlay.pose = 'point';
+    await t.pump();
+    await settle();
+    final posed = arm();
+    expect(posed, isNot(rest));
+    // Something else changes: a new character is built, still posed.
+    final d = home.ctl.design;
+    home.ctl.set(d.copyWith(hair: d.hair == 'bob' ? 'spikes' : 'bob'));
+    await settle();
+    expect(arm(), posed, reason: 'the pose is held on the new build');
+    expect(t.takeException(), isNull);
+  });
 }

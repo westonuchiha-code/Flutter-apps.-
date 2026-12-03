@@ -103,7 +103,8 @@ class StageCam extends OrbitCam {
       y: close ? sh.y - s.head.height * 0.07 : sh.y,
       dist: sh.span * (close ? 0.7 : 1) * spanScale / 2 / _k,
       pitch: sh.pitch,
-      yaw: close ? 0.1 : sh.yaw,
+      // (Eyes and brows in a small preview: face on, so both show.)
+      yaw: close || (_small && f == Framing.eyes) ? 0.1 : sh.yaw,
     );
   }
 
@@ -208,7 +209,10 @@ class StageCam extends OrbitCam {
 
   Camera get camera {
     final c = Camera(yaw: yaw, pitch: pitch, fov: fov);
-    final d = dist * math.max(1.0, 0.8 / aspect);
+    // (The eyes' and the face's shots must show both sides of the face:
+    // a narrow view moves back further for them.)
+    final wide = shot == Framing.eyes || shot == Framing.face ? 1.15 : 0.8;
+    final d = dist * math.max(1.0, wide / aspect);
     c.position = Vector3(0, y, 0) - c.forward * d;
     return c;
   }
@@ -290,6 +294,9 @@ class CharacterStageState extends State<CharacterStage>
 
   bool get _stale =>
       !identical(widget.controller.shown, _built) || widget.look != _builtLook;
+
+  /// The design the character on show was built from.
+  CharacterDesign? get built => _built;
 
   /// The character on show (null until the first is built).
   FacetCharacter? get character => _char;
@@ -476,6 +483,9 @@ class CharacterStageState extends State<CharacterStage>
     );
     final from = _anim?.time ?? 0;
     _anim = null;
+    // (A pose held on the Pose page is built again for the new rig: the
+    // new animator has none of the old one's clips.)
+    _holding = null;
     _play(from: from);
     _applyFace();
     if (mounted) setState(() {});

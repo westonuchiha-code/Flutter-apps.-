@@ -199,9 +199,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('coming back to a page restores its cursor and its grid cell', (
-    tester,
-  ) async {
+  testWidgets('coming back to a page restores its cursor; a grid opens on '
+      'the chosen cell', (tester) async {
     await pumpCreator(tester, cat: _cat('face'), sub: _sub('face', 'Eyes'));
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
     for (var i = 0; i < 4; i++) {
@@ -226,7 +225,7 @@ void main() {
     await tester.pump();
     expect(home.sub.label, 'Eyes');
     expect(cursorAt(home), eyes);
-    // A grid opens on the cell it was left on.
+    // A grid opens on the chosen cell, even after browsing and B.
     await goToRow(tester, home, 'Eye shape');
     home.handlePad(PadButton.south);
     await tester.pump();
@@ -244,7 +243,8 @@ void main() {
     expect(cursorAt(home).$2, 'Eye shape');
     home.handlePad(PadButton.south);
     await tester.pump();
-    expect((home.nav.layer! as GridLayer).at, left);
+    expect(left, isNot(start));
+    expect((home.nav.layer! as GridLayer).at, start);
     // B on the list harms nothing.
     home.handlePad(PadButton.east);
     final before = home.ctl.design.toJson().toString();
@@ -253,6 +253,39 @@ void main() {
     await tester.pump();
     expect(home.ctl.design.toJson().toString(), before);
     expect(home.sub.label, 'Eyes');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('LB and RB jump three lines in a long grid', (tester) async {
+    await pumpCreator(tester, cat: _cat('hair'));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    final before = home.ctl.design.toJson().toString();
+    home.handlePad(PadButton.south);
+    await tester.pump();
+    final grid = home.nav.layer! as GridLayer;
+    final n = PanelNav.cellCount(home.nav.rowOf(home.nav.rows(), grid)!);
+    expect(n, greaterThan(grid.cols * 6));
+    final start = grid.at;
+    final page = home.sub.label;
+    home.handlePad(PadButton.r1);
+    await tester.pump();
+    expect(grid.at, (start + grid.cols * 3).clamp(0, n - 1));
+    expect(home.sub.label, page, reason: 'the page stays put');
+    for (var i = 0; i < n; i++) {
+      home.handlePad(PadButton.r1);
+    }
+    await tester.pump();
+    expect(grid.at, n - 1);
+    for (var i = 0; i < n; i++) {
+      home.handlePad(PadButton.l1);
+    }
+    await tester.pump();
+    expect(grid.at, 0);
+    expect(home.legendItems.any((it) => it.label == 'Jump'), isTrue);
+    home.handlePad(PadButton.east);
+    await tester.pump();
+    expect(home.nav.layer, isNull);
+    expect(home.ctl.design.toJson().toString(), before);
     expect(tester.takeException(), isNull);
   });
 

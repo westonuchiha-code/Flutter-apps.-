@@ -134,7 +134,7 @@ class RideCam extends OrbitCam {
 
   Camera get camera {
     final c = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.02);
-    final d = dist * math.max(1.0, 1.05 / aspect);
+    final d = dist * math.max(1.0, 0.9 / aspect);
     c.position = at - c.forward * d;
     return c;
   }
@@ -175,6 +175,12 @@ class RideStageState extends State<RideStage>
   bool _building = false;
   double _time = 0;
   Duration _last = Duration.zero;
+
+  /// The design the ride on show was built from.
+  ItemDesign? get built => _built;
+
+  /// True while a new ride is on its way (or waiting for input to stop).
+  bool get busy => _building || _settle.pending;
 
   /// The ride on show (null until the first is built).
   Ride? get ride => _ride;

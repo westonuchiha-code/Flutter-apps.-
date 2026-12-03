@@ -207,8 +207,11 @@ class PanelNav extends ChangeNotifier {
       ColourRow() => r.isCustom ? 0 : r.colourCell(r.at),
       _ => 0,
     };
-    var at = remembered ?? chosen;
-    if (at < 0 || at >= n) at = chosen < 0 ? 0 : chosen;
+    // The cursor starts on what is chosen (a cell browsed and cancelled
+    // with B is not shown again); where nothing is, on the cell it was
+    // left on.
+    var at = chosen >= 0 && chosen < n ? chosen : (remembered ?? 0);
+    if (at < 0 || at >= n) at = 0;
     layers.add(GridLayer(key, at));
     _play(Blip.select);
     _previewCell(r, at);
@@ -285,6 +288,21 @@ class PanelNav extends ChangeNotifier {
       if (to >= n && (l.at ~/ l.cols) < ((n - 1) ~/ l.cols)) to = n - 1;
     }
     if (to < 0 || to >= n) return false;
+    setCell(to);
+    _play(Blip.move);
+    return true;
+  }
+
+  /// LB / RB in a grid: three lines up or down at once, stopping at the
+  /// first and last cells (long grids, such as the hair, are many lines).
+  bool _jumpCells(int dir) {
+    final l = layer;
+    if (l is! GridLayer) return false;
+    final r = rowOf(rows(), l);
+    if (r == null) return false;
+    final n = cellCount(r);
+    final to = (l.at + dir * l.cols * 3).clamp(0, n - 1);
+    if (to == l.at) return false;
     setCell(to);
     _play(Blip.move);
     return true;
@@ -441,6 +459,8 @@ class PanelNav extends ChangeNotifier {
         _moveCell(dir * l.cols);
       } else if (side != 0) {
         _moveCell(side);
+      } else if (b == PadButton.l1 || b == PadButton.r1) {
+        _jumpCells(b == PadButton.l1 ? -1 : 1);
       } else if (b == PadButton.south) {
         pickCell(l.at);
       } else if (b == PadButton.east) {
@@ -506,6 +526,12 @@ class PanelNav extends ChangeNotifier {
           keys: 'Arrows',
           label: 'Move',
         ),
+        if (r != null && cellCount(r) > l.cols * 3)
+          (
+            buttons: const [PadButton.l1, PadButton.r1],
+            keys: 'Q E',
+            label: 'Jump',
+          ),
         (
           buttons: const [PadButton.south],
           keys: 'Enter',
@@ -1175,12 +1201,29 @@ class _ValueBox extends StatelessWidget {
     final r = row;
     final size = compact ? 15.0 : 18.0;
     final ink = cursor ? Cc.text : const Color(0xFFD8D6FF);
-    Widget text(String s) => Text(
-      s,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-      style: Cc.head(size, color: ink),
+    // A value too long for one line ("Cropped track jacket" on a
+    // Retroid) goes on two in a smaller size rather than losing its end.
+    Widget text(String s) => LayoutBuilder(
+      builder: (context, box) {
+        final style = Cc.head(size, color: ink);
+        final fits =
+            !box.hasBoundedWidth ||
+            !(TextPainter(
+              text: TextSpan(text: s, style: style),
+              maxLines: 1,
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout(maxWidth: box.maxWidth)).didExceedMaxLines;
+        return Text(
+          s,
+          maxLines: fits ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: fits
+              ? style
+              : Cc.head(size * 0.74, color: ink).copyWith(height: 1.05),
+        );
+      },
     );
     Widget? sub;
     late Widget main;

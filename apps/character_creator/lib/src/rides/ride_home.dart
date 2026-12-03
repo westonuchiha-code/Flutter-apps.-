@@ -472,7 +472,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
             children: [
               for (final (id, icon, label) in [
                 ('resume', Icons.play_arrow_rounded, 'Resume'),
-                // (A controller has no undo button: it is here.)
+                // (Undo on a controller: a shuffle or a wrong pick can be
+                // taken back without a keyboard.)
                 if (ctl.canUndo) ('undo', Icons.undo, 'Undo'),
                 if (ctl.canRedo) ('redo', Icons.redo, 'Redo'),
                 ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
@@ -522,8 +523,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     switch (choice) {
       case 'undo':
         ctl.undo();
+        sfx.play(Blip.back);
       case 'redo':
         ctl.redo();
+        sfx.play(Blip.select);
       case 'name':
         await rename();
       case 'save':
