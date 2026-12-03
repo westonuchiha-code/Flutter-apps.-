@@ -139,8 +139,11 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Whether [key] came from a controller (not the keyboard).
-  bool isPadKey(LogicalKeyboardKey key) => _padKeys.buttonFor(key) != null;
+  /// Whether [key] came from a controller (not the keyboard). Windows
+  /// sends every controller press as a game-button key too; taking that
+  /// for the keyboard flipped the layout and lost the cursor each press.
+  bool isPadKey(LogicalKeyboardKey key) =>
+      _padKeys.buttonFor(key) != null || isGameButtonKey(key);
 
   /// Each frame: the right stick and triggers steer the camera.
   void _steer(Duration _) {

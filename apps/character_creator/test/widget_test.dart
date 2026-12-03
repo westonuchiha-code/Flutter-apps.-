@@ -136,6 +136,35 @@ void main() {
     expect(find.text('ORIGINS'), findsOneWidget);
   });
 
+  testWidgets('a controller edits on Windows (each press also sent as a '
+      'game-button key)', (tester) async {
+    await _pumpCreator(tester, cat: 1, size: const Size(1920, 1080));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    Future<void> press(PadButton b, LogicalKeyboardKey windowsKey) async {
+      home.handlePad(b);
+      await tester.pump();
+      // (What Windows sends on top: VK_GAMEPAD_* as gameButton8 and up;
+      // the d-pad is gameButton16-19.)
+      await tester.sendKeyDownEvent(windowsKey);
+      await tester.sendKeyUpEvent(windowsKey);
+      await tester.pump();
+    }
+
+    for (final cat in [1, 2, 5]) {
+      home.goCategory(cat);
+      await tester.pump();
+      final before = home.ctl.design.toJson().toString();
+      await press(PadButton.down, const LogicalKeyboardKey(0x00200000311));
+      await press(PadButton.down, const LogicalKeyboardKey(0x00200000311));
+      await press(PadButton.right, const LogicalKeyboardKey(0x00200000313));
+      await press(PadButton.south, LogicalKeyboardKey.gameButton8);
+      expect(home.inputMode, InputMode.pad);
+      expect(home.ctl.design.toJson().toString(), isNot(before));
+      home.handlePad(PadButton.east);
+      await tester.pump();
+    }
+  });
+
   testWidgets('the legend shows the pad\'s symbols and hides for fingers', (
     tester,
   ) async {

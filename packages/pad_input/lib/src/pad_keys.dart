@@ -7,6 +7,14 @@ import 'gamepad.dart';
 /// on it now ([fire]; false for a release, or a held key between repeats).
 typedef PadKey = ({PadButton button, bool fire});
 
+/// Whether [key] is one of the "game button" keys. Windows sends a key
+/// like this (VK_GAMEPAD_A, d-pad...: gameButton8 and up) for every
+/// controller press, on top of what [GamepadInput] reads, so an app must
+/// not take one for the keyboard.
+bool isGameButtonKey(LogicalKeyboardKey key) =>
+    key.keyId >= LogicalKeyboardKey.gameButton1.keyId &&
+    key.keyId <= LogicalKeyboardKey.gameButtonZ.keyId;
+
 /// Controller buttons that arrive as key presses. Android delivers every
 /// controller this way (the Retroid Pocket's built-in one too): the face,
 /// shoulder, Start and Select buttons as game-button keys, the d-pad as
