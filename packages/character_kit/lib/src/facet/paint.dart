@@ -57,9 +57,10 @@ Uint32List paintBody(FacetSpec s, int scale) {
   }
   // Dyed hair's own roots (a colourway "over roots", or the Roots row):
   // a dark band at the crown that thins into the hair, over any style's
-  // picture (each one's top edge is the crown).
+  // picture (each one's top edge is the crown). A fade shows its roots
+  // as the clipped sides instead, under a top dyed to the tips.
   final roots = c.hairRoots;
-  if (roots != null) {
+  if (roots != null && FacetParts.hairOf(s).sideCut != 'fade') {
     p.region(Tex.hair);
     p.rect(0, 0, p.w, p.h * 0.08, roots);
     p.rect(0, p.h * 0.08, p.w, p.h * 0.15, roots, dither: 0.5);

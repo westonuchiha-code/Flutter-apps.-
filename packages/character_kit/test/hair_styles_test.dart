@@ -642,6 +642,28 @@ void main() {
       );
     });
 
+    test('roots show at the crown of a style that is not a fade', () {
+      Uint32List page(Map<String, int> more) => FacetModel.build(
+        on(
+          junoDesign,
+          'bob',
+        ).copyWith(colors: {...junoDesign.colors, ...more}).toSpec(),
+      ).bodyPage;
+      List<int> crown(Uint32List px) => [
+        for (var y = Tex.hair.y.round(); y < Tex.hair.y + 2; y++)
+          for (var x = Tex.hair.x.round(); x < Tex.hair.x + Tex.hair.w; x++)
+            px[y * 128 + x],
+      ];
+      final plain = crown(page({ColorChannel.hair: 0xFFF4E6B0}));
+      final roots = crown(
+        page({
+          ColorChannel.hair: 0xFFF4E6B0,
+          ColorChannel.hairRoots: 0xFF40281C,
+        }),
+      );
+      expect(roots, isNot(plain));
+    });
+
     test('each tucks under a hat: nothing of it stands above the edge', () {
       final hat =
           FacetParts.find(PartSlot.head, 'hat_beanie_cuff') as AccessoryPart;
