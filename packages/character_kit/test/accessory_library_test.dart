@@ -463,6 +463,47 @@ void main() {
       }
     });
 
+    test('hoops and drops turn their front out: none cuts into the cheek', () {
+      // In front of the ear (ahead of the lobe) nothing may sit inside the
+      // head's outline: that is the cheek and jaw. Behind the ear the hair
+      // covers what clips, so it may.
+      FaceDesign f(CharacterDesign d, Map<String, Object?> m) =>
+          FaceDesign.fromJson({...d.face.toJson(), ...m});
+      final heads = [
+        for (final base in facetBaseDesigns) ...[
+          base,
+          base.copyWith(face: f(base, {'width': 1.15, 'jaw': 1.15})),
+          base.copyWith(face: f(base, {'width': 0.85, 'jaw': 0.85})),
+          base.copyWith(face: f(base, {'ears': true, 'earSize': 1.3})),
+        ],
+      ];
+      for (final p in earringParts) {
+        for (final d in heads) {
+          final m = FacetModel.build(_wear(d, p).toSpec());
+          final s = m.spec, hh = s.head.height;
+          final lobeZ = earLobe(s, 1).z;
+          for (final fm in [
+            ?m.parts['gear'],
+            for (final (_, x) in m.movers) x,
+          ]) {
+            final q = fm.mesh.positions;
+            for (var i = 0; i < q.length; i += 3) {
+              final x = q[i].abs(), y = (q[i + 1] - s.chinY) / hh, z = q[i + 2];
+              if (z <= lobeZ + 0.004 || y < 0.02) continue;
+              final (w, _, _) = headOutline(s, y);
+              expect(
+                x,
+                greaterThan(w - 0.002),
+                reason:
+                    '${p.id} on ${d.name}: (${q[i]}, ${q[i + 1]}, $z) '
+                    'is inside the cheek (half width $w at $y)',
+              );
+            }
+          }
+        }
+      }
+    });
+
     test(
       'hoops and drops swing on springs; studs and cuffs are fixed',
       () async {
