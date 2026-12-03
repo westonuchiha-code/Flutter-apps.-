@@ -56,8 +56,16 @@ abstract final class ColorChannel {
   static const frame = 'frame', frame2 = 'frame2';
   static const lens = 'lens', lens2 = 'lens2', frameMetal = 'frameMetal';
 
+  /// A necklace's own colour (a strap, beads, enamel, plastic).
+  static const necklace = 'necklace';
+
+  /// A necklace set's second metal (a pendant's, another layer's).
+  static const pendant = 'pendant';
+
   /// The small accessories' own channels (kept in `FacetPalette.gear`).
-  static const gear = [frame, frame2, lens, lens2, frameMetal];
+  static const gear = [
+    frame, frame2, lens, lens2, frameMetal, necklace, pendant, //
+  ];
 
   static const all = [
     skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //

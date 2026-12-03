@@ -1,3 +1,5 @@
+import 'necklace.dart';
+
 /// One level of the torso: half width, depth to the front and to the back
 /// of the body's centre line, at height [y] (metres).
 class TorsoRing {
@@ -309,6 +311,7 @@ class FacetSpec {
     this.accessories = const {},
     this.sockPart,
     this.finishes = const {},
+    this.necklaces = const [],
   });
 
   final String name;
@@ -355,6 +358,10 @@ class FacetSpec {
   /// painted: 'photo' or 'redraw' by the slot's name ('top', 'outer',
   /// 'bottom', 'shoes', 'head', 'neck'). See `wardrobe/fabric.dart`.
   final Map<String, String> finishes;
+
+  /// Its own necklaces (worn by the part `neck_necklaces`), layered in
+  /// this order.
+  final List<Necklace> necklaces;
 
   // Joints (metres above the ground / from the centre line).
   final double neckY, neckR, shoulderY, shoulderX, chestY, spineY, hipsY;

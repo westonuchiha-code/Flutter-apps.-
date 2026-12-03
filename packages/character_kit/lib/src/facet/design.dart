@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'necklace.dart';
+import 'wardrobe/necklaces.dart';
 import 'face_parts.dart';
 import 'fit.dart';
 import 'layer.dart';
@@ -247,6 +249,7 @@ class CharacterDesign {
     this.outer,
     this.outerOpen = true,
     this.finishes = const {},
+    this.necklaces = const [],
   });
 
   static const kind = 'character';
@@ -291,6 +294,10 @@ class CharacterDesign {
   /// takes its part's own ([FacetPart.defaultFinish]).
   final Map<String, FabricFinish> finishes;
 
+  /// Its own necklaces, layered in this order (up to [Necklace.most]).
+  /// They take the neck slot (as the part `neck_necklaces`).
+  final List<Necklace> necklaces;
+
   /// This design with every slot's cloth finished as [f].
   CharacterDesign withFinish(FabricFinish f) =>
       copyWith(finishes: {for (final slot in FabricFinish.slots) slot: f});
@@ -328,6 +335,7 @@ class CharacterDesign {
     backName: backName,
     number: number,
     finishes: finishes,
+    necklaces: necklaces,
   );
 
   CharacterDesign copyWith({
@@ -349,7 +357,9 @@ class CharacterDesign {
     String? outer,
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
+    List<Necklace>? necklaces,
   }) => CharacterDesign(
+    necklaces: necklaces ?? this.necklaces,
     name: name ?? this.name,
     body: body ?? this.body,
     proportions: proportions ?? this.proportions,
@@ -434,6 +444,8 @@ class CharacterDesign {
     if (outer != null) 'outerOpen': outerOpen,
     if (finishes.isNotEmpty)
       'finishes': {for (final e in finishes.entries) e.key: e.value.name},
+    if (necklaces.isNotEmpty)
+      'necklaces': [for (final n in necklaces) n.toJson()],
   };
 
   /// Reads [toJson]'s map (of this version, or a later one: what it does
@@ -490,6 +502,10 @@ class CharacterDesign {
             if (e.key is String && FabricFinish.named(e.value) != null)
               e.key as String: FabricFinish.named(e.value)!,
       },
+      necklaces: [
+        if (j['necklaces'] case final List l)
+          for (final n in l) Necklace.fromJson(n),
+      ],
     );
   }
 
@@ -550,6 +566,11 @@ class CharacterDesign {
       } else {
         part(e.key, e.value, FacetParts.find(e.key, e.value));
       }
+    }
+    out.addAll(validateNecklaces(necklaces));
+    final atNeck = accessories[PartSlot.neck];
+    if (necklaces.isNotEmpty && atNeck != null && atNeck != necklacesPartId) {
+      out.add('Its own necklaces and "$atNeck" are both for the neck');
     }
     for (final slot in finishes.keys) {
       if (!FabricFinish.slots.contains(slot)) {
@@ -859,7 +880,11 @@ class CharacterDesign {
       },
       outerPart: shell.isEmpty ? null : outer,
       outer: shell,
-      accessories: {for (final e in accessories.entries) e.key.name: e.value},
+      accessories: {
+        for (final e in accessories.entries) e.key.name: e.value,
+        if (necklaces.isNotEmpty) PartSlot.neck.name: necklacesPartId,
+      },
+      necklaces: necklaces,
       neckY: b.neckY,
       neckR: b.neckR,
       shoulderY: b.shoulderY,

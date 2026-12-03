@@ -36,6 +36,10 @@ abstract final class Tex {
   /// mirror image, or the second picture), then the arms and the bridge.
   static const eyewear = TexRect(0, 0, 48, 16);
 
+  /// Necklaces, on the gear page: three pendants' pictures over three
+  /// chains' (see `wardrobe/necklaces.dart`).
+  static const necklaces = TexRect(0, 16, 48, 24);
+
   /// Socks worn as a part of their own (a tube round the ankle).
   static const sock = TexRect(32, 104, 16, 12);
 
