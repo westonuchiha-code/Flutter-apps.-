@@ -732,6 +732,14 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - Outfits `hoodie_merch_juno` (black, hot pink hood and sleeves: mark, panel, sleeve print), `hoodie_merch_gao` (forest and cream: the monster), `hoodie_merch_gao_grape` (grape and lemon: mark, monster, sleeve print).
 - Not built from these references: the long tall back panel (ours is the 40 x 24 back print), a mascot on one sleeve only, the outlined (hollow) words.
 
+### Chunky patterned knits, the "ugly sweaters" (batch 15, built)
+
+- **`knit_crewneck_chunky`** (`wardrobe/sweats.dart`, on the raglan sweatshirt's cut): plain stitches in the body colour (each a small V), a zigzag yoke under the collar and a row of diamonds above the rib, worked in two more colours (the accent and the `under` channel) and round the sleeves too; ribbed collar, cuffs and hem in the accent. The bands are laid by the cloth's measure, so the teeth are the same width all the way round. Room on the chest for a knitted-in picture (a chest print), a back print, a sleeve print. Colourways cranberry, cream and forest (the faithful one); cobalt, lemon and hot pink; mint, grape and tangerine; black, lime and magenta.
+- The stitches are painted: the Fabric Lab has a rib tile but no plain-knit tile yet (`rib_navy` only), so there is no photo or redraw finish for the body.
+- `knit_knight_beat` (`tool/prints/lib/src/designs/tees_q.dart`): a stitch a dot (the clean version is the same grid as the PS1 one): a knight in a bucket helm with red headphones over it, arms up in a Y with a drumstick in each fist, a sun with rays behind him, PRAISE / THE BEAT under him. Our own knight and words (the reference is a game's knight and its slogan). Outfits `knit_praise_the_beat`, `knit_praise_the_beat_cobalt`.
+- `knit_dragon_crest`: a cream-edged shield with our own dragon's face head on (cream horns, heavy brows, gold slit eyes, a green snout, two fangs), a snowflake each side. Outfits `knit_dragon_crest_mint`, `knit_dragon_crest_black`.
+- The seven knit tile patterns planned above (patchwork ridge, shard intarsia, diamond grey, fair isle, jacquard drift, chevron, burst) are still to do; this garment and its band painter are the base for them.
+
 ### Queue (from the later references; all our own, none built)
 
 - A small chest mark (pocket-sized, with a big back print). (Built: the pocket long-sleeve tee.)
@@ -741,8 +749,16 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - (Built: the tee finishes, distressed and tie-dye.)
 - Anime and game merch (references 54 to 59; licensed characters there, so the look only: our own cast, words and monsters), after the punk tees:
   - (Built: the two-tone merch hoodie with sleeve prints, the Juno back panel, the monster in a burst.)
-  - Two "ugly Christmas" knit sweaters: knitted-stitch texture, band rows of zigzags and diamonds, a big middle motif (our own dragon-crest monster; a knight with raised arms in a sun halo over a slogan in knit letters, ours, e.g. "PRAISE THE BEAT"). Uses the Fabric Lab's knit texture and the patterned-knits plan above.
+  - (Built: the two ugly-sweater knits.)
   - An oversized white tee look: drop shoulders, a small patch on a chest pocket, black wide trousers, canvas sneakers, a black bucket hat with embroidered kanji-style text (our own), a face mask.
+- Shoes (14 references in the moodboard's shoes1.txt; real brands' marks there, so our own side marks only, e.g. a double arrow or a star), after the white tee look. Each with contrast panels as colour channels (upper, accent panel, heel, sole, laces), bold colourways, fitting under the jeans and track pants like the built sneakers; a checkerboard heel trim as an option:
+  - A puffy 90s skate shoe: fat padded tongue and collar, chunky cupsole, suede toe and panels, perforated toe.
+  - A 90s grind shoe: a big midsole with a recessed plastic grind plate in the arch.
+  - A heel-wheel shoe: a wheel showing in the heel.
+  - A suede skate low: vulcanized sole with a stripe line, contrast heel and tongue, mesh panels.
+  - A skate mid / hi-top: padded collar, contrast panels.
+  - A chunky 2000s runner: curved sole, stitched layered overlays.
+  - A padded platform hi-top: quilted ribs and a fat lace.
 - For whoever builds outerwear and casual tops (moodboard batch 5, lines 48 to 50; shapes and styling only, our own colours):
   - A rumpled oversized button shirt with rolled sleeves worn open over a tee, wide cargo trousers with toggled hems, penny loafers, a canvas tote.
   - An 18-look grid of layered Japanese casual outfits: striped knits, oversized coats, waistcoats over long shirts, wide skirts and trousers, flat caps and berets, totes and baskets.

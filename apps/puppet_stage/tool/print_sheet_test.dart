@@ -292,6 +292,13 @@ const _sheets = <String, List<_Look>>{
     ('bo', 'hoodie_merch_gao_grape', null, null, 0, ''),
     ('kei', 'hoodie_merch_juno', null, null, 0, 'move'),
   ],
+  // Batch 15: chunky patterned knits with a picture knitted in.
+  'knits': [
+    ('juno', 'knit_praise_the_beat', null, null, 0, ''),
+    ('kei', 'knit_praise_the_beat_cobalt', null, null, 0, ''),
+    ('bo', 'knit_dragon_crest_mint', null, null, 0, ''),
+    ('juno', 'knit_dragon_crest_black', null, null, 0, ''),
+  ],
   // Batch 11: the rooster parody and two hoodie prints.
   'hoodies': [
     ('bo', 'parody_cluckle_fudge', null, null, 0, ''),

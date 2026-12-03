@@ -103,7 +103,13 @@ bool _fleece(
 
 /// The body both share: fleece, folds, the ribbed hem. Returns the rows
 /// of the hem and the chest.
-(double, double) _body(Painter p, FacetSpec s, int ribColor, int ribShade) {
+(double, double) _body(
+  Painter p,
+  FacetSpec s,
+  int ribColor,
+  int ribShade, {
+  void Function(double hem, double chest)? cloth,
+}) {
   final c = s.palette;
   p.region(Tex.torso);
   final w = p.w, h = p.h;
@@ -119,7 +125,12 @@ bool _fleece(
   paintSeatOf(p, s, hem + 1.8);
   final light = mixColor(c.top, _white, 0.42);
   p.rect(0, 0, w, hem, c.top);
-  _fleece(p, s, 0, hem, c.top, c.topShade);
+  // (Its own cloth, a knit's stitches and bands, or fleece.)
+  if (cloth != null) {
+    cloth(hem, chest);
+  } else {
+    _fleece(p, s, 0, hem, c.top, c.topShade);
+  }
   paintSideShade(p, tf, 0, hem, c.topShade);
   paintWrapped(p, (o) {
     for (final d in [-1.0, 1.0]) {
@@ -171,8 +182,9 @@ void _sleeve(
   int color,
   int shade,
   int ribColor,
-  int ribShade,
-) {
+  int ribShade, {
+  void Function(double cuff)? cloth,
+}) {
   final c = s.palette;
   p.region(Tex.arm);
   final w = p.w, h = p.h;
@@ -181,7 +193,11 @@ void _sleeve(
   final cuff = _cuff / 2 * h;
   final light = mixColor(color, _white, 0.42);
   p.fill(color);
-  _fleece(p, s, 0, h, color, shade);
+  if (cloth != null) {
+    cloth(cuff);
+  } else {
+    _fleece(p, s, 0, h, color, shade);
+  }
   paintSleevePrint(p, s, 4, color);
   paintSideShade(p, af, 0, cuff, shade, inner: true, both: false);
   paintWrapped(p, (o) {
@@ -555,6 +571,169 @@ const hoodiePulloverKangaroo = TopPart(
     Colorway('Heather grey', {
       ColorChannel.top: 0xFFB9BCC4,
       ColorChannel.accent: 0xFFF4F2EA,
+    }),
+  ],
+);
+
+// ---------------------------------------------------------------- knit
+
+/// Plain knitting over the rows [y0] to [y1]: each stitch a small V, a
+/// shade darker at its foot, lit on one side.
+void _stitches(Painter p, double y0, double y1, int shade, int light) {
+  p.shape(
+    0,
+    y0,
+    p.w,
+    y1,
+    (x, y) => (x.floor() + y.floor()).isEven,
+    shade,
+    opacity: 0.2,
+  );
+  p.shape(
+    0,
+    y0,
+    p.w,
+    y1,
+    (x, y) => x.floor().isEven && y.floor().isOdd,
+    light,
+    opacity: 0.16,
+  );
+}
+
+/// A knitted band over the rows [y0] to [y1] of the current region: a
+/// ground of [ground] with a zigzag ([diamonds]: a row of diamonds) of
+/// [figure] worked into it, a line of [figure] along each edge. It is
+/// laid by the cloth's measure, so the teeth are the same width all the
+/// way round the body ([teeth] to a span).
+void _band(
+  Painter p,
+  FacetSpec s,
+  double y0,
+  double y1,
+  int ground,
+  int figure, {
+  required bool torso,
+  bool diamonds = false,
+  int teeth = 4,
+}) {
+  final m = clothMeasure(p, s, torso: torso);
+  p.plotEach(0, y0, p.w, y1, (x, y) {
+    final r = (y - y0) / (y1 - y0);
+    if (r < 0.14 || r > 0.86) return figure;
+    final u = m.at(x, y).$1 * teeth;
+    final t = ((u - u.floorToDouble()) - 0.5).abs() * 2;
+    final q = (r - 0.14) / 0.72;
+    if (diamonds) {
+      final d = t + (q - 0.5).abs() * 2;
+      return d < 0.3 ? ground : (d < 0.82 ? figure : ground);
+    }
+    return (q - (0.18 + t * 0.64)).abs() < 0.2 ? figure : ground;
+  });
+}
+
+void _knitTorso(Painter p, FacetSpec s) {
+  final c = s.palette;
+  final light = mixColor(c.top, _white, 0.4);
+  final (_, chest) = _body(
+    p,
+    s,
+    c.accent,
+    c.accentShade,
+    cloth: (hem, chest) {
+      _stitches(p, 0, hem, c.topShade, light);
+      // Bands: a zigzag yoke under the collar, diamonds above the rib.
+      _band(p, s, 5, 10.5, c.under, c.accent, torso: true);
+      _band(
+        p,
+        s,
+        hem - _rib - 8.5,
+        hem - _rib - 2,
+        c.accent,
+        c.under,
+        torso: true,
+        diamonds: true,
+      );
+      _stitches(p, 5, 10.5, c.topShade, light);
+      _stitches(p, hem - _rib - 8.5, hem - _rib - 2, c.topShade, light);
+    },
+  );
+  final w = p.w;
+  // The crew collar: dark inside, a ribbed band, its shadow.
+  p.rect(0, 0, w, 1.1, mixColor(c.accentShade, c.line, 0.4));
+  p.rect(0, 1.1, w, 3.8, c.accent);
+  ribKnit(p, 1.1, 3.8, c.accentShade);
+  p.rect(0, 3.8, w, 4.4, c.accentShade);
+  paintCast(p, 4.4, 1.6, c.topShade, max: 0.4);
+  // (A big print is knitted in: a panel of its own, or under an open
+  // jacket painted here, small.)
+  final big = frontArtOf(s);
+  if (big != null && !printPanels(s)) {
+    paintPrintSmall(p, big, Tex.torsoFront * w, chest + 3, c.top);
+  }
+}
+
+void _knitArm(Painter p, FacetSpec s) {
+  final c = s.palette;
+  final light = mixColor(c.top, _white, 0.4);
+  _sleeve(
+    p,
+    s,
+    c.top,
+    c.topShade,
+    c.accent,
+    c.accentShade,
+    cloth: (cuff) {
+      _stitches(p, 0, cuff, c.topShade, light);
+      _band(p, s, 7, 12.5, c.under, c.accent, torso: false);
+      _band(
+        p,
+        s,
+        cuff - 8.5,
+        cuff - 2.5,
+        c.accent,
+        c.under,
+        torso: false,
+        diamonds: true,
+      );
+      _stitches(p, 7, 12.5, c.topShade, light);
+      _stitches(p, cuff - 8.5, cuff - 2.5, c.topShade, light);
+    },
+  );
+}
+
+/// `knit_crewneck_chunky`: a boxy hand-knit crewneck, the "ugly
+/// sweater": plain stitches in the body colour, a zigzag yoke and a row
+/// of diamonds above the rib in two more colours (round the sleeves
+/// too), a ribbed collar, cuffs and hem, and room on the chest for a
+/// big knitted-in picture (a chest print).
+const knitCrewneckChunky = TopPart(
+  id: 'knit_crewneck_chunky',
+  label: 'Chunky patterned knit',
+  fit: _crewFit,
+  paintTorso: _knitTorso,
+  paintArm: _knitArm,
+  prints: PrintPlacement(frontY: -0.1, frontHalf: 0.52, backY: -0.06),
+  channels: [ColorChannel.top, ColorChannel.accent, ColorChannel.under],
+  colorways: [
+    Colorway('Cranberry, cream and forest', {
+      ColorChannel.top: 0xFFB0283A,
+      ColorChannel.accent: 0xFFF4EBD2,
+      ColorChannel.under: 0xFF1F5A41,
+    }),
+    Colorway('Cobalt, lemon and hot pink', {
+      ColorChannel.top: 0xFF2440D0,
+      ColorChannel.accent: 0xFFF2E03A,
+      ColorChannel.under: 0xFFFF3E9A,
+    }),
+    Colorway('Mint, grape and tangerine', {
+      ColorChannel.top: 0xFF8FE8C4,
+      ColorChannel.accent: 0xFF5A2AC8,
+      ColorChannel.under: 0xFFFF8A2A,
+    }),
+    Colorway('Black, lime and magenta', {
+      ColorChannel.top: 0xFF1C1C22,
+      ColorChannel.accent: 0xFFB6FF3A,
+      ColorChannel.under: 0xFFE83AC0,
     }),
   ],
 );

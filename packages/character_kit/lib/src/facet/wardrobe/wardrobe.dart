@@ -40,6 +40,7 @@ final List<FacetPart> wardrobeParts = [
   sweatCrewneckRaglan,
   hoodiePulloverKangaroo,
   hoodieTwoTone,
+  knitCrewneckChunky,
   shirtShootingWarmup,
   shirtChambrayButton,
   ...funHats,
