@@ -1648,6 +1648,36 @@ void sweatsTests() {
     }
   });
 
+  test('the tee look: a pocket patch, an embroidered hat, a face mask', () {
+    for (final id in ['look_white_tee_bucket', 'look_lilac_tee_bucket']) {
+      final o = wardrobeOutfit(id)!;
+      for (final who in [junoDesign, keiDesign, boDesign]) {
+        final d = o.on(who);
+        expect(d.validate(), isEmpty, reason: id);
+        expect(d.accessories[PartSlot.head], 'hat_bucket_script');
+        expect(d.accessories[PartSlot.face], 'mask_face_pleated');
+        final m = FacetModel.build(d.toSpec());
+        // The mask is 24 triangles more than going without it.
+        final bare = FacetModel.build(
+          d
+              .copyWith(accessories: {PartSlot.head: 'hat_bucket_script'})
+              .toSpec(),
+        );
+        expect(m.triangleCount - bare.triangleCount, 24);
+      }
+    }
+    // The embroidery is on the hat's picture: it differs from the plain
+    // bucket hat's.
+    final d = wardrobeOutfit('look_white_tee_bucket')!.on(keiDesign);
+    final plain = d.copyWith(
+      accessories: {...d.accessories, PartSlot.head: 'hat_bucket_soft'},
+    );
+    expect(
+      FacetModel.build(d.toSpec()).bodyPage,
+      isNot(FacetModel.build(plain.toSpec()).bodyPage),
+    );
+  });
+
   test('all-over prints: a tile over the torso and the sleeves', () {
     expect(allOverIds, containsAll(['bug_swarm_tile', 'ball_game_tile']));
     for (final id in allOverIds) {

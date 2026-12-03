@@ -133,13 +133,46 @@ void paintCrownBase(Painter p, FacetPalette c, {int panels = 6}) {
   }
 }
 
-void _paintBucket(Painter p, FacetSpec s) {
+void _paintBucket(Painter p, FacetSpec s) => _paintBucketWith(p, s, null);
+
+/// 山川 ("mountains and rivers"), five dots square each: the embroidered
+/// bucket hat's own words.
+const _yamaKawa = [
+  ['..#..', '..#..', '#.#.#', '#.#.#', '#####'],
+  ['#.#.#', '#.#.#', '#.#.#', '#.#.#', '#...#'],
+];
+
+void _paintBucketScript(Painter p, FacetSpec s) =>
+    _paintBucketWith(p, s, _yamaKawa);
+
+/// The bucket hat's picture: a woven label on its front, or [script]
+/// embroidered there, big, one sign beside the next, a stitched rule
+/// under them.
+void _paintBucketWith(Painter p, FacetSpec s, List<List<String>>? script) {
   final c = s.palette;
   p.region(Tex.extra);
   final w = p.w, h = p.h;
   final fx = hatFront * w, band = hatVBand * h;
   paintCrownBase(p, c);
   denimSpeckle(p, 0, 0, w, h * 0.9, mixColor(c.hat, _white, 0.4));
+  if (script != null) {
+    final wide = script.length * 6 - 1.0;
+    // (The crown's texels are wider than they are tall: a sign's dots
+    // are a texel wide and one and a half tall.)
+    final x0 = (fx - wide / 2).roundToDouble(), y0 = band - 10.5;
+    for (final (n, sign) in script.indexed) {
+      for (final (y, row) in sign.indexed) {
+        for (var x = 0; x < row.length; x++) {
+          if (row[x] != '#') continue;
+          final px = x0 + n * 6 + x, py = y0 + y * 1.5;
+          p.rect(px, py, px + 1, py + 1.5, c.hatAccent);
+        }
+      }
+    }
+    paintStitch(p, x0 - 1, y0 + 8.4, x0 + wide + 1, y0 + 8.4, c.hatAccent);
+    _bucketBrim(p, c, band);
+    return;
+  }
   // A woven label on the front.
   p.rect(
     fx - 3.4,
@@ -156,6 +189,13 @@ void _paintBucket(Painter p, FacetSpec s) {
     band - 6.5,
     mixColor(c.hatAccent, _white, 0.85),
   );
+  _bucketBrim(p, c, band);
+}
+
+/// The bucket hat's brim: where it is sewn on, the rows of stitching
+/// round it, its under side.
+void _bucketBrim(Painter p, FacetPalette c, double band) {
+  final w = p.w, h = p.h;
   // Where the brim is sewn on; rows of stitching round the brim.
   p.rect(0, band - 1, w, band + 0.4, c.hatShade);
   paintCast(p, band + 0.4, 3, c.hatShade, max: 0.6);
@@ -173,6 +213,36 @@ void _paintBucket(Painter p, FacetSpec s) {
   // The under side: the cloth again, a shade down (not a dark hole).
   p.rect(0, h * hatVBrim1, w, h, mixColor(c.hat, c.hatShade, 0.6));
 }
+
+/// `hat_bucket_script`: the bucket hat with two signs embroidered big on
+/// its front in the accent colour (山川, our own words).
+const hatBucketScript = AccessoryPart(
+  id: 'hat_bucket_script',
+  slot: PartSlot.head,
+  label: 'Bucket hat, embroidered',
+  build: _buildBucket,
+  paint: _paintBucketScript,
+  hatLine: _bucketLine,
+  channels: [ColorChannel.hat, ColorChannel.hatAccent],
+  colorways: [
+    Colorway('Black, white thread', {
+      ColorChannel.hat: 0xFF22222A,
+      ColorChannel.hatAccent: 0xFFF4F2EA,
+    }),
+    Colorway('Cobalt, lemon thread', {
+      ColorChannel.hat: 0xFF2440D0,
+      ColorChannel.hatAccent: 0xFFF2E03A,
+    }),
+    Colorway('Tangerine, violet thread', {
+      ColorChannel.hat: 0xFFFF8A2A,
+      ColorChannel.hatAccent: 0xFF5A2AC8,
+    }),
+    Colorway('Mint, hot pink thread', {
+      ColorChannel.hat: 0xFF8FE8C4,
+      ColorChannel.hatAccent: 0xFFFF3E9A,
+    }),
+  ],
+);
 
 const hatBucketSoft = AccessoryPart(
   id: 'hat_bucket_soft',

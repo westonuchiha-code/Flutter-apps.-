@@ -938,6 +938,52 @@ const wardrobeOutfits = [
       ColorChannel.sole: 0xFFE9E5DA,
     },
   ),
+  // The oversized tee look: a pocket patch, wide trousers, an
+  // embroidered bucket hat, a face mask.
+  Outfit(
+    id: 'look_white_tee_bucket',
+    label: 'White pocket tee, black wide trousers, black embroidered bucket hat, white mask',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'pocket_patch_mark',
+    accessories: {
+      PartSlot.head: 'hat_bucket_script',
+      PartSlot.face: 'mask_face_pleated',
+    },
+    colors: {
+      ColorChannel.top: 0xFFF6F4EE,
+      ColorChannel.bottom: 0xFF1E1E24,
+      ColorChannel.hat: 0xFF22222A,
+      ColorChannel.hatAccent: 0xFFF4F2EA,
+      ColorChannel.frame: 0xFFF2F4F6,
+      ColorChannel.frame2: 0xFFC9D2DC,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
+  Outfit(
+    id: 'look_lilac_tee_bucket',
+    label: 'Lilac pocket tee, tangerine wide trousers, cobalt bucket hat in lemon thread, hot pink mask',
+    top: 'tee_boxy_oversized',
+    bottom: 'jeans_baggy_wide',
+    shoes: 'shoe_sneaker_white_chunky',
+    print: 'pocket_patch_mark',
+    accessories: {
+      PartSlot.head: 'hat_bucket_script',
+      PartSlot.face: 'mask_face_pleated',
+    },
+    colors: {
+      ColorChannel.top: 0xFFC9B2F4,
+      ColorChannel.bottom: 0xFFFF8A2A,
+      ColorChannel.hat: 0xFF2440D0,
+      ColorChannel.hatAccent: 0xFFF2E03A,
+      ColorChannel.frame: 0xFFFF3E9A,
+      ColorChannel.frame2: 0xFFB6FF3A,
+      ColorChannel.shoe: 0xFFF4F4F0,
+      ColorChannel.sole: 0xFFE9E5DA,
+    },
+  ),
   // Hoodie prints: a stencil emblem, a pixel title screen.
   Outfit(
     id: 'hoodie_stencil_bolt',

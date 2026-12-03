@@ -760,6 +760,15 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - `knit_dragon_crest`: a cream-edged shield with our own dragon's face head on (cream horns, heavy brows, gold slit eyes, a green snout, two fangs), a snowflake each side. Outfits `knit_dragon_crest_mint`, `knit_dragon_crest_black`.
 - The seven knit tile patterns planned above (patchwork ridge, shard intarsia, diamond grey, fair isle, jacquard drift, chevron, burst) are still to do; this garment and its band painter are the base for them.
 
+### The oversized tee look: pocket patch, embroidered bucket hat, face mask (batch 16, built)
+
+- `pocket_patch_mark` (`tool/prints/lib/src/designs/tees_r.dart`): a chest print that is only a pocket (stitched in the cloth's own colour, on the wearer's left) with a small woven patch sewn on it, orange with a white four-point star. The rest of the chest is bare.
+- **`hat_bucket_script`** (`wardrobe/hats.dart`): the bucket hat with two signs embroidered big on its front in the hat's accent colour, 山川 ("mountains and rivers": our own words, drawn here five dots square), a stitched rule under them. Colourways black with white thread (the faithful one), cobalt with lemon, tangerine with violet, mint with hot pink.
+- **`mask_face_pleated`** (`wardrobe/face_mask.dart`; the face slot, on the gear page like glasses): a pleated cloth mask from under the eyes to under the chin, bowed out over the nose and mouth, a bound top edge, an elastic loop to each ear. 24 triangles. Colours: the cloth (`frame`) and its binding (`frame2`); white, black, hot pink with lime binding, cobalt with lemon binding. It shares the face slot with glasses: one or the other.
+  - Limit: the loops are thin flat strips and there is no depth buffer, so from behind they show as a line each side of the neck.
+- Outfits `look_white_tee_bucket` (white tee, black wide trousers, black hat, white mask: the faithful one) and `look_lilac_tee_bucket` (lilac tee, tangerine trousers, cobalt hat in lemon thread, hot pink mask).
+- Not built here: the canvas sneakers (the shoes batch is next).
+
 ### Queue (from the later references; all our own, none built)
 
 - A small chest mark (pocket-sized, with a big back print). (Built: the pocket long-sleeve tee.)
@@ -770,7 +779,7 @@ Big prints are in: `wardrobe/print_panel.dart`, data in `wardrobe/print_data.g.d
 - Anime and game merch (references 54 to 59; licensed characters there, so the look only: our own cast, words and monsters), after the punk tees:
   - (Built: the two-tone merch hoodie with sleeve prints, the Juno back panel, the monster in a burst.)
   - (Built: the two ugly-sweater knits.)
-  - An oversized white tee look: drop shoulders, a small patch on a chest pocket, black wide trousers, canvas sneakers, a black bucket hat with embroidered kanji-style text (our own), a face mask.
+  - (Built: the oversized white tee look.)
 - Shoes (14 references in the moodboard's shoes1.txt; real brands' marks there, so our own side marks only, e.g. a double arrow or a star), after the white tee look. Each with contrast panels as colour channels (upper, accent panel, heel, sole, laces), bold colourways, fitting under the jeans and track pants like the built sneakers; a checkerboard heel trim as an option:
   - A puffy 90s skate shoe: fat padded tongue and collar, chunky cupsole, suede toe and panels, perforated toe.
   - A 90s grind shoe: a big midsole with a recessed plastic grind plate in the arch.
