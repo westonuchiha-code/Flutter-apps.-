@@ -164,7 +164,10 @@ class ThumbCache {
   final _waiting = <String, _Job>{};
   final _order = <String>[];
   int _running = 0;
-  static const _parallel = 2;
+  // One at a time: fewer texture uploads in flight. The owner's NVIDIA
+  // driver (RTX 5070, D3D11 via ANGLE) crashed on a worker thread while
+  // pictures and the preview were being built together.
+  static const _parallel = 1;
   final _renderer = Renderer();
 
   static String keyOf(CharacterDesign d, Framing f, FacetLook look) =>
