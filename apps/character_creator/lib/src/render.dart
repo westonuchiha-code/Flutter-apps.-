@@ -63,6 +63,7 @@ enum Framing {
   ears,
   wrist,
   hands,
+  backTorso,
 }
 
 /// How [f] frames [s]: the height looked at, the height of the view
@@ -97,6 +98,12 @@ enum Framing {
       (s.neckY - s.hipsY) * 1.12,
       -0.04,
       0.3,
+    ),
+    Framing.backTorso => (
+      (s.neckY + s.hipsY) / 2,
+      (s.neckY - s.hipsY) * 2.0,
+      -0.05,
+      math.pi + 0.3,
     ),
     Framing.ears => (chin + head * 0.42, head * 1.2, -0.03, 1.15),
     Framing.wrist => (wrist, head * 1.5, -0.12, 1.5),

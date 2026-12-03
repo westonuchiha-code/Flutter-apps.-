@@ -201,3 +201,106 @@ CharacterDesign shuffleWear(
   }
   return out;
 }
+
+// ------------------------------------------------------------ prints
+
+/// The top [d] wears.
+TopPart? topOf(CharacterDesign d) => FacetParts.top(d.top);
+
+bool _family(String id, List<String> families) =>
+    families.any((f) => id.startsWith('${f}_'));
+
+/// Whether the top [id] shows an all-over pattern (tees and knits paint
+/// one; the kit keeps no flag for it, so this goes by the family in the
+/// id).
+bool topTakesAllOver(String id) => _family(id, const ['tee', 'knit']);
+
+/// Whether the top [id] shows a print down its sleeves (the long-sleeved
+/// tee, sweats, hoodies and knits).
+bool topTakesSleevePrint(String id) =>
+    id.startsWith('tee_long') || _family(id, const ['sweat', 'hoodie', 'knit']);
+
+/// Whether the top [id] takes a treatment (the tees so far).
+bool topTakesTreatment(String id) => _family(id, const ['tee']);
+
+/// Whether [id] is a pattern knitted in, not printed on.
+bool isKnitPattern(String id) => id.startsWith('knit_');
+
+/// The groups the chest prints come in, by the family in their ids.
+const printGroups = <(String, String)>[
+  ('small', 'Small marks'),
+  ('graphic', 'Graphics'),
+  ('crest', 'Team crests'),
+  ('knit', 'Knitted in'),
+  ('owner', 'Owner art'),
+  ('parody', 'Parody'),
+];
+
+/// The group of [printGroups] the chest print [id] is in.
+String printGroup(String id) {
+  if (chestPrint(id) != null) return 'small';
+  for (final g in const ['crest', 'knit', 'owner', 'parody']) {
+    if (id.startsWith('${g}_')) return g;
+  }
+  return 'graphic';
+}
+
+/// What a treatment is called.
+String treatmentLabel(String id) => switch (id) {
+  Treatment.distressed => 'Distressed',
+  Treatment.tieDye => 'Tie-dye',
+  _ => wearChannelLabel(id.replaceAll('_', ' ')),
+};
+
+/// The word of a word print ("COMETS" of `word:COMETS`), or null.
+String? wordOf(String? print) => print != null && print.startsWith(wordPrint)
+    ? print.substring(wordPrint.length)
+    : null;
+
+/// [d] with [text] across the chest (what there are letters for, in
+/// capitals; nothing left: no print).
+CharacterDesign withWord(CharacterDesign d, String text) {
+  final t = pixelText(text);
+  return withField(d, 'print', t.isEmpty ? null : '$wordPrint$t');
+}
+
+/// Whether [d]'s top can show under an open jacket (bulky ones cannot:
+/// a jacket over them is zipped).
+bool topGoesUnderOpen(CharacterDesign d) => topOf(d)?.fit != null;
+
+/// [d] with the jacket [id] over its top (null: none), zipped where the
+/// top cannot show under an open one.
+CharacterDesign withJacket(CharacterDesign d, String? id) => id == null
+    ? d.withoutOuter
+    : d.copyWith(outer: id, outerOpen: d.outerOpen && topGoesUnderOpen(d));
+
+/// [d] with other prints (the same for the same [seed]), where its top
+/// takes them.
+CharacterDesign shufflePrints(CharacterDesign d, int seed) {
+  final rnd = math.Random(seed);
+  String? pick(List<String> ids, int noneIn) =>
+      ids.isEmpty || rnd.nextInt(noneIn) == 0
+      ? null
+      : ids[rnd.nextInt(ids.length)];
+  final prints = takesPrints(d);
+  var out = withPrints(
+    d,
+    print: prints ? pick(frontPrintsFor(d), 6) : d.print,
+    backPrint: prints && !isJersey(d)
+        ? pick([
+            for (final id in backPrintIds())
+              if (id != jerseyBack) id,
+          ], 2)
+        : d.backPrint,
+    allOver: topTakesAllOver(d.top) && rnd.nextInt(4) == 0
+        ? pick(allOverIds, 99)
+        : null,
+    treatment: topTakesTreatment(d.top) ? pick(Treatment.all, 2) : null,
+  );
+  out = withField(
+    out,
+    'sleevePrint',
+    topTakesSleevePrint(d.top) ? pick(sleevePrintIds, 2) : null,
+  );
+  return out;
+}

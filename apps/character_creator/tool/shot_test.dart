@@ -80,17 +80,25 @@ void main() {
   const land = (Size(2340, 1080), 2.77);
   final extras = categories.indexWhere((c) => c.id == 'extras');
   final jewels = categories.indexWhere((c) => c.id == 'jewels');
+  final prints = categories.indexWhere((c) => c.id == 'prints');
   // What each Extras shot puts on first (so its colours show).
   const taps = {
-    'hats': 'Bucket hat',
-    'glasses': 'Round wood glasses',
-    'masks': 'Pleated face mask',
-    'neck': 'Dog tags',
-    'own': '+ Add a necklace',
-    'ears': 'Big hoops',
-    'wrists': 'Slap bracelet',
-    'rings': 'Mood ring',
-    'hairjewels': 'Beads on the ends',
+    'hats': ['Bucket hat'],
+    'glasses': ['Round wood glasses'],
+    'masks': ['Pleated face mask'],
+    'neck': ['Dog tags'],
+    'own': ['+ Add a necklace'],
+    'ears': ['Big hoops'],
+    'wrists': ['Slap bracelet'],
+    'rings': ['Mood ring'],
+    'hairjewels': ['Beads on the ends'],
+    'chest': ['Oversized tee', 'Tiger with'],
+    'words': ['Oversized tee', 'RIVER RATS'],
+    'backprint': ['Oversized tee', 'Name and number'],
+    'sleeve': ['Pocket long', 'Sleeve print'],
+    'allover': ['Chunky pattern', 'Firework'],
+    'treatment': ['Oversized tee', 'Tie-dye'],
+    'jacket': ['Stripe track'],
   };
   for (final (name, screen, cat, sub) in [
     ('desk_start', desk, 0, 0),
@@ -99,8 +107,8 @@ void main() {
     ('desk_mouth', desk, 2, 4),
     ('desk_hair', desk, 3, 0),
     ('desk_top', desk, 4, 0),
-    ('desk_prints', desk, 4, 1),
-    ('desk_shoes', desk, 4, 4),
+    ('desk_prints', desk, prints, 0),
+    ('desk_shoes', desk, 4, 3),
     ('desk_outfits', desk, 5, 0),
     ('retroid_hair', retroid, 3, 0),
     ('retroid_eyes', retroid, 2, 1),
@@ -160,6 +168,13 @@ void main() {
         ('wrists', jewels, 3),
         ('rings', jewels, 4),
         ('hairjewels', jewels, 5),
+        ('chest', prints, 0),
+        ('words', prints, 1),
+        ('backprint', prints, 2),
+        ('sleeve', prints, 3),
+        ('allover', prints, 4),
+        ('treatment', prints, 5),
+        ('jacket', 4, 1),
       ])
         ('${size}_$page', screen, c, i),
   ]) {
@@ -228,14 +243,17 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
       }
-      final tap = taps[name.split('_').last];
-      if (tap != null && cat >= extras) {
-        final tile = find.text(tap);
+      final page = name.split('_').last;
+      for (final tap
+          in cat >= extras || page == 'jacket'
+              ? taps[page] ?? const <String>[]
+              : const <String>[]) {
+        final tile = find.textContaining(tap);
         if (tile.evaluate().isNotEmpty) {
           await tester.ensureVisible(tile.first);
           await tester.tap(tile.first, warnIfMissed: false);
         }
-        for (var i = 0; i < 300; i++) {
+        for (var i = 0; i < 600; i++) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 12)),
           );
