@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../body.dart';
 import '../painter.dart';
 import '../spec.dart';
+import 'print_panel.dart';
 
 /// What jackets share: where their rings are, and painting their bodies
 /// on either of the two pictures they can be on.
@@ -70,6 +71,20 @@ class JacketLay {
     int color, {
     double width = 1,
   }) => each((x) => p.line(x(a0), y0, x(a1), y1, color, width: width));
+
+  /// Paints the back print of [s] on the middle of the jacket's back
+  /// about the row [cy], on cloth of the colour [ground], if it is one
+  /// that is the same either way round ([jacketBackArtOf]: the open
+  /// shell is one half of the jacket and its mirror image). [wide]: how
+  /// much of the way round it takes.
+  void backPrint(FacetSpec s, double cy, int ground, {double wide = 0.24}) {
+    final art = jacketBackArtOf(s);
+    if (art == null) return;
+    each((x) {
+      final w = (x(0.5 + wide / 2) - x(0.5 - wide / 2)).abs();
+      paintPrintSmall(p, art, x(0.5), cy, ground, w: w);
+    });
+  }
 
   void tint(
     double y0,

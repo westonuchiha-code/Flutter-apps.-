@@ -250,6 +250,45 @@ const _sheets = <String, List<_Look>>{
       'black',
     ),
   ],
+  // Owner Art (a group of its own): tees, all-overs, hoodies, jackets.
+  'owner_tees_a': [
+    ('juno', 'owner_art_tee_crown_head', null, null, 0, ''),
+    ('kei', 'owner_art_tee_crown_head_riso', null, null, 0, ''),
+    ('bo', 'owner_art_tee_stitch_skull', null, null, 0, ''),
+    ('juno', 'owner_art_tee_stitch_skull_dots', null, null, 0, ''),
+    ('kei', 'owner_art_tee_marble_face', null, null, 0, ''),
+    ('bo', 'owner_art_tee_marble_toxic', null, null, 0, ''),
+    ('juno', 'owner_art_tee_cone_hat', null, null, 0, ''),
+  ],
+  'owner_tees_b': [
+    ('juno', 'owner_art_tee_cone_hat_pop', null, null, 0, ''),
+    ('kei', 'owner_art_tee_spray_frown', null, null, 0, ''),
+    ('bo', 'owner_art_tee_spring_head', null, null, 0, ''),
+    ('juno', 'owner_art_tee_x_eyes_ember', null, null, 0, ''),
+    ('kei', 'owner_art_tee_bar_teeth_candy', null, null, 0, ''),
+    ('bo', 'owner_art_tee_scribble_neon', null, null, 0, ''),
+    ('juno', 'owner_art_tee_step_eyes_glitch', null, null, 0, ''),
+  ],
+  'owner_allover': [
+    ('juno', 'owner_art_tee_confetti', null, null, 0, ''),
+    ('kei', 'owner_art_tee_confetti_rave', null, null, 0, ''),
+    ('bo', 'owner_art_tee_splatter', null, null, 0, ''),
+    ('juno', 'owner_art_long_x_eyes', null, null, 0, ''),
+    ('kei', 'owner_art_long_bar_teeth', null, null, 0, ''),
+    ('bo', 'owner_art_long_scribble', null, null, 0, ''),
+  ],
+  'owner_hoodies': [
+    ('juno', 'owner_art_hoodie_skull_acid', null, null, 0, ''),
+    ('kei', 'owner_art_hoodie_spring_teal', null, null, 0, ''),
+    ('bo', 'owner_art_hoodie_spray_gum', null, null, 0, ''),
+    ('juno', 'owner_art_hoodie_marble_sherbet', null, null, 0, ''),
+  ],
+  'owner_jackets': [
+    ('juno', 'owner_art_track_skull_twins', null, null, 0, ''),
+    ('kei', 'owner_art_track_marble_stare', null, null, 0, ''),
+    ('bo', 'owner_art_wind_x_eyes', null, null, 0, ''),
+    ('juno', 'owner_art_wind_confetti', null, null, 0, ''),
+  ],
   // The Parody Pack (a group of its own).
   'parody': [
     ('juno', 'parody_starbugs', null, null, 0, ''),

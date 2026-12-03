@@ -50,7 +50,7 @@ class ModelFactory {
 }
 
 /// How a picture of a character is framed.
-enum Framing { full, head, face, eyes, torso, legs, feet, back }
+enum Framing { full, head, face, eyes, torso, legs, feet, back, neck }
 
 /// How [f] frames [s]: the height looked at, the height of the view
 /// there, the camera's pitch and its turn round the character (0: from
@@ -76,6 +76,13 @@ enum Framing { full, head, face, eyes, torso, legs, feet, back }
     ),
     Framing.legs => (s.legTopY * 0.5, s.legTopY * 1.25, -0.1, 0.42),
     Framing.feet => (0.12, 0.62, -0.42, 0.65),
+    // (Chin to stomach: a choker and a long chain both show.)
+    Framing.neck => (
+      s.neckY - (s.neckY - s.hipsY) * 0.3,
+      (s.neckY - s.hipsY) * 1.12,
+      -0.04,
+      0.3,
+    ),
   };
   return (y: y, span: span, pitch: pitch, yaw: yaw);
 }

@@ -17,6 +17,7 @@ import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/tabs.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,27 +47,66 @@ Future<void> _fonts() async {
   }
 }
 
+const _keys = {
+  'down': LogicalKeyboardKey.arrowDown,
+  'up': LogicalKeyboardKey.arrowUp,
+  'left': LogicalKeyboardKey.arrowLeft,
+  'right': LogicalKeyboardKey.arrowRight,
+};
+
+/// What to do on a page before its picture is taken.
+const _steps = <String, List<String>>{
+  // (The keys are a controller's d-pad: the cursor lands on a row and
+  // right nudges it.)
+  'desk_eyes_place': [
+    'tap:face-eyes-position',
+    'key:down',
+    'key:down',
+    'key:right',
+    'key:right',
+    'key:right',
+  ],
+  'desk_brows_pierce': ['txt:Brow barbell'],
+  'desk_mouth_colour': ['tap:face-mouth-colour'],
+  'retroid_eyes_place': ['tap:face-eyes-position', 'key:down', 'key:right'],
+  'retroid_mouth_place': ['tap:face-mouth-position'],
+  'retroid_brows_colour': ['tap:face-brows-colour'],
+  'phone_eyes_place': ['tap:face-eyes-position'],
+  'phone_brows_pierce': ['txt:Brow barbell'],
+  'phone_mouth_colour': ['tap:face-mouth-colour'],
+  'land_eyes_place': ['tap:face-eyes-position'],
+};
+
 void main() {
   const desk = (Size(1920, 1080), 1.0);
   const retroid = (Size(1240, 1080), 2.75);
   const phone = (Size(1080, 2340), 2.77);
-  const widePhone = (Size(2340, 1080), 2.77);
+  const land = (Size(2340, 1080), 2.77);
+  final extras = categories.indexWhere((c) => c.id == 'extras');
+  // What each Extras shot puts on first (so its colours show).
+  const taps = {
+    'hats': 'Bucket hat',
+    'glasses': 'Round wood glasses',
+    'masks': 'Pleated face mask',
+    'neck': 'Dog tags',
+    'own': '+ Add a necklace',
+  };
   for (final (name, screen, cat, sub) in [
     ('desk_start', desk, 0, 0),
     ('desk_body', desk, 1, 0),
-    ('desk_eyes', desk, 2, 0),
-    ('desk_mouth', desk, 2, 3),
+    ('desk_eyes', desk, 2, 1),
+    ('desk_mouth', desk, 2, 4),
     ('desk_hair', desk, 3, 0),
     ('desk_top', desk, 4, 0),
     ('desk_prints', desk, 4, 1),
     ('desk_shoes', desk, 4, 4),
     ('desk_outfits', desk, 5, 0),
     ('retroid_hair', retroid, 3, 0),
-    ('retroid_eyes', retroid, 2, 0),
+    ('retroid_eyes', retroid, 2, 1),
     ('retroid_top', retroid, 4, 0),
     ('retroid_body', retroid, 1, 1),
     ('phone_hair', phone, 3, 0),
-    ('phone_eyes', phone, 2, 0),
+    ('phone_eyes', phone, 2, 1),
     ('phone_top', phone, 4, 0),
     ('desk_ride_start', desk, 0, 0),
     ('desk_ride_shape', desk, 1, 0),
@@ -93,8 +133,38 @@ void main() {
     ('retroid_pad_hair', retroid, 3, 0),
     ('retroid_ps_ride_wheels', retroid, 5, 0),
     ('phone_pad_top', phone, 4, 0),
-    ('wide_phone_hair', widePhone, 3, 0),
-    ('wide_phone_ride_graphic', widePhone, 2, 0),
+    ('land_hair', land, 3, 0),
+    ('land_ride_graphic', land, 2, 0),
+    ('desk_faces', desk, 2, 0),
+    ('retroid_faces', retroid, 2, 0),
+    ('phone_faces', phone, 2, 0),
+    // The face's Type / Position / Colour pages (see [_steps]).
+    ('desk_eyes_place', desk, 2, 1),
+    ('desk_brows_pierce', desk, 2, 2),
+    ('desk_mouth_colour', desk, 2, 4),
+    ('desk_beard', desk, 2, 5),
+    ('desk_marks', desk, 2, 6),
+    ('desk_shape', desk, 2, 7),
+    ('retroid_eyes_place', retroid, 2, 1),
+    ('retroid_mouth_place', retroid, 2, 4),
+    ('retroid_brows_colour', retroid, 2, 2),
+    ('phone_eyes_place', phone, 2, 1),
+    ('phone_brows_pierce', phone, 2, 2),
+    ('phone_mouth_colour', phone, 2, 4),
+    ('land_eyes_place', land, 2, 1),
+    for (final (size, screen) in [
+      ('desk', desk),
+      ('retroid', retroid),
+      ('phone', phone),
+    ])
+      for (final (page, i) in [
+        ('hats', 0),
+        ('glasses', 1),
+        ('masks', 2),
+        ('neck', 3),
+        ('own', 4),
+      ])
+        ('${size}_$page', screen, extras, i),
   ]) {
     if (only.isNotEmpty && !only.split(',').contains(name)) continue;
     testWidgets(name, (tester) async {
@@ -148,6 +218,43 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 12)),
         );
         await tester.pump(const Duration(milliseconds: 16));
+      }
+      // Taps ("tap:<key>", "txt:<label>") and keys ("key:<name>") before the picture.
+      for (final step in _steps[name] ?? const <String>[]) {
+        final arg = step.substring(4);
+        if (step.startsWith('tap:')) {
+          final f = find.byKey(ValueKey(arg));
+          await tester.ensureVisible(f);
+          await tester.pump();
+          await tester.tap(f);
+        } else if (step.startsWith('txt:')) {
+          final f = find.text(arg).first;
+          await tester.ensureVisible(f);
+          await tester.pump();
+          await tester.tap(f);
+        } else {
+          await tester.sendKeyEvent(_keys[arg]!);
+        }
+        for (var i = 0; i < 150; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 12)),
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+      final tap = taps[name.split('_').last];
+      if (tap != null && cat == extras) {
+        final tile = find.text(tap);
+        if (tile.evaluate().isNotEmpty) {
+          await tester.ensureVisible(tile.first);
+          await tester.tap(tile.first, warnIfMissed: false);
+        }
+        for (var i = 0; i < 300; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 12)),
+          );
+          await tester.pump(const Duration(milliseconds: 16));
+        }
       }
       final b = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const Key('s')),

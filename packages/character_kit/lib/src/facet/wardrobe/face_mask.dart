@@ -126,6 +126,23 @@ void _paint(Painter p, FacetSpec s) {
   p.rect(0, 5, 16, 8, shadeColor(bind, 0.85));
 }
 
+/// The barred grin (Owner Art: the stitched skull's teeth) printed
+/// across the pleated mask in the `lens` colour, a line along the gum in
+/// the binding's.
+void _paintGrin(Painter p, FacetSpec s) {
+  _paint(p, s);
+  final c = s.palette;
+  final ink = c.gearColor(ColorChannel.lens, 0xFF16141A);
+  final bind = c.gearColor(ColorChannel.frame2, 0xFFC9D2DC);
+  p.region(_clothT);
+  p.rect(0, 4.2, 12.4, 5, ink);
+  p.rect(0, 12.4, 12.4, 13.2, ink);
+  for (var x = 0.0; x < 12; x += 2) {
+    p.rect(x, 5, x + 1, 12.4, ink);
+  }
+  p.rect(0, 8.3, 12.4, 9.1, bind);
+}
+
 /// Face masks.
 const List<AccessoryPart> faceMaskParts = [
   AccessoryPart(
@@ -153,6 +170,38 @@ const List<AccessoryPart> faceMaskParts = [
       Colorway('Cobalt, lemon binding', {
         ColorChannel.frame: 0xFF2440D0,
         ColorChannel.frame2: 0xFFF2E03A,
+      }),
+    ],
+  ),
+  AccessoryPart(
+    id: 'mask_face_grin',
+    slot: PartSlot.face,
+    label: 'Face mask, barred grin (Owner Art)',
+    gear: true,
+    build: _build,
+    paint: _paintGrin,
+    channels: [ColorChannel.frame, ColorChannel.frame2, ColorChannel.lens],
+    triangles: 24,
+    colorways: [
+      Colorway('Bone, gold gum', {
+        ColorChannel.frame: 0xFFF4F2EA,
+        ColorChannel.frame2: 0xFFE0B43A,
+        ColorChannel.lens: 0xFF16141A,
+      }),
+      Colorway('Candy pink, lime gum', {
+        ColorChannel.frame: 0xFFFF9AD0,
+        ColorChannel.frame2: 0xFFB8F02A,
+        ColorChannel.lens: 0xFF2A1ED0,
+      }),
+      Colorway('Black, hot pink gum', {
+        ColorChannel.frame: 0xFF22222A,
+        ColorChannel.frame2: 0xFFFF3E9A,
+        ColorChannel.lens: 0xFFF2E03A,
+      }),
+      Colorway('Ember, crimson bars', {
+        ColorChannel.frame: 0xFFFFC83A,
+        ColorChannel.frame2: 0xFFFF5A2A,
+        ColorChannel.lens: 0xFF7A1420,
       }),
     ],
   ),

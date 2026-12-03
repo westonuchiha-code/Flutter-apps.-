@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart';
 
+import 'catalog_wear.dart';
+
 /// The shades worked out from each base colour: when a base colour is
 /// changed its shades are dropped, so they are worked out again.
 const shadesOf = <String, List<String>>{
@@ -49,7 +51,7 @@ const channelLabels = <String, String>{
   ColorChannel.pendant: 'Pendant',
 };
 
-String channelLabel(String ch) => channelLabels[ch] ?? ch;
+String channelLabel(String ch) => channelLabels[ch] ?? wearChannelLabel(ch);
 
 /// A swatch palette for clothes: bold era colours first, then the quiet
 /// ones (the owner likes inventive colour over muted copies).
@@ -242,7 +244,7 @@ CharacterDesign withOuter(CharacterDesign d, String? id) =>
     id == null ? d.withoutOuter : d.copyWith(outer: id);
 
 /// What the randomiser can change: everything, or one tab's worth.
-enum Shuffle { all, body, face, hair, clothes }
+enum Shuffle { all, body, face, hair, clothes, extras }
 
 /// [d] with the parts of [what] taken from a random character (the same
 /// for the same [seed]); repaired so it can be built.
@@ -259,6 +261,7 @@ CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
   final rnd = math.Random(seed);
   final CharacterDesign out = switch (what) {
     Shuffle.all => r.copyWith(name: d.name),
+    Shuffle.extras => shuffleWear(d, seed),
     Shuffle.body => withColors(
       d.copyWith(body: r.body, proportions: r.proportions),
       pick([ColorChannel.skin]),

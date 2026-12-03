@@ -78,6 +78,7 @@ export 'src/facet/wardrobe/print_panel.dart'
         jerseyBack,
         printArt,
         printArtIds,
+        jacketBackArtOf,
         allOverIds,
         sleeveArtOf,
         sleevePrintIds,
@@ -112,5 +113,6 @@ export 'src/facet/wardrobe/necklaces.dart'
         validateNecklaces;
 export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/treatments.dart' show Treatment;
+export 'src/facet/wardrobe/owner_art.dart';
 export 'src/facet/wardrobe/parody_pack.dart';
 export 'src/facet/wardrobe/wardrobe.dart';

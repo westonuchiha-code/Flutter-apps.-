@@ -93,6 +93,32 @@ void main() {
     },
   );
 
+  test('Owner Art is a group of its own, every kind of print in it', () {
+    final own = allPrints.where((d) => d.catalog == 'owner_art').toList();
+    expect(own.length, greaterThan(40));
+    for (final d in allPrints) {
+      expect(d.id.startsWith('owner_'), d.catalog == 'owner_art', reason: d.id);
+    }
+    expect(own.map((d) => d.kind).toSet(), {'front', 'back', 'tile', 'sleeve'});
+    // The back prints that also go on jackets are the same either way
+    // round (a jacket's shell is one half and its mirror image).
+    for (final id in [
+      'owner_stitch_skull_twins',
+      'owner_marble_stare',
+      'owner_x_eyes_wide',
+    ]) {
+      final d = own.firstWhere((d) => d.id == id);
+      final px = d.sprite(clean: false).flatten(0);
+      var same = 0;
+      for (var y = 0; y < d.height; y++) {
+        for (var x = 0; x < d.width; x++) {
+          if (px[y * d.width + x] == px[y * d.width + d.width - 1 - x]) same++;
+        }
+      }
+      expect(same / px.length, greaterThan(.97), reason: id);
+    }
+  });
+
   for (final d in allPrints) {
     group(d.id, () {
       final lo = d.sprite(clean: false), hi = d.sprite(clean: true);

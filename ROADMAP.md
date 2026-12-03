@@ -182,6 +182,15 @@ Status key: ⬜ not started · 🔨 in progress · ✅ done · ⏸ on hold
     Milestone 1 done (start/body/face/hair/clothes/outfits). Next: beard,
     hats, glasses, the necklace system, moves and dances in the preview.
     Will feed the music video maker.
+    Ride mode (2026-12-03): skateboards via `packages/ride_kit` (deck,
+    graphic, grip, trucks, wheels, extras, stickers; Locker kind `ride`).
+    Next (owner approved 2026-12-03, after the controller/TV controls): a
+    **Paint page** inside the creator to paint your own deck graphic and
+    tee prints (front/back), with Pixel Forge / Comic Maker tools (pixel_kit:
+    pencil, fill, brush art, crayon, spray, stamps, palettes, undo) on a
+    deck-shaped / print-area template, live on the 3D model; touch, mouse
+    and a stick cursor; saved to the Locker (Pixel Forge opens them); any
+    Locker sprite/picture can be loaded as art.
 
 ## Phase 4 · XMB Frontend for Android
 

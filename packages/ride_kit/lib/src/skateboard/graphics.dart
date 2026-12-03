@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import '../pix.dart';
+import 'graphics_art.dart';
 
 /// The colours a graphic is drawn in.
 class GraphicInk {
@@ -488,6 +489,27 @@ const deckGraphics = <DeckGraphic>[
     ('Jet', GraphicInk(0xFF19B5C8, 0xFFFF3B6B, 0xFFFFD21F, _w)),
     ('Grape', GraphicInk(0xFF7A3FE0, 0xFFB6F032, _w, 0xFFFF7A1A)),
   ], note: 'The first colourway is the period one.'),
+  // Owner Art: after the owner's own pictures (see `graphics_art.dart`).
+  DeckGraphic('ownerSkull', 'Stitched skull (Owner Art)', ownerSkullArt, [
+    ('Paint-splashed', GraphicInk(_k, 0xFFD8322E, 0xFF7A3A9E, 0xFFE0B43A)),
+    ('Acid', GraphicInk(0xFFC8F03A, 0xFFFF3E9A, 0xFF2440D0, 0xFFFF8A2A)),
+    ('Ice', GraphicInk(0xFF5A2AC8, 0xFF3AC8E8, 0xFFFF7AC0, 0xFFF2E03A)),
+  ]),
+  DeckGraphic('ownerMarble', 'Marbled face (Owner Art)', ownerMarbleArt, [
+    ('Cobalt', GraphicInk(0xFFF2E6C4, 0xFF1E3FC0, 0xFF1FA79A, 0xFFF2C81E)),
+    ('Sherbet', GraphicInk(0xFFBFF2D8, 0xFFFF3E9A, 0xFFFF8A2A, 0xFFB9A2F2)),
+    ('Toxic', GraphicInk(0xFFB8F02A, 0xFF6A2AD8, _k, 0xFFFF5A2A)),
+  ]),
+  DeckGraphic('ownerSpray', 'Sprayed frown (Owner Art)', ownerSprayArt, [
+    ('Yellow haze', GraphicInk(_w, 0xFFF2DC3A, 0xFF3A6AD8, _k)),
+    ('Bubblegum', GraphicInk(0xFFFFF6C8, 0xFFFF7AC0, 0xFF2AD8E8, 0xFF1C2FB0)),
+    ('Night', GraphicInk(_k, 0xFF5A2AC8, 0xFFFF3E9A, 0xFFC8F03A)),
+  ]),
+  DeckGraphic('ownerSpring', 'Spring head (Owner Art)', ownerSpringArt, [
+    ('Marker red', GraphicInk(_w, 0xFFD8262E, 0xFF8E1420, 0xFFD8262E)),
+    ('Teal', GraphicInk(0xFFF2E86A, 0xFF14B8A6, 0xFF0C6E78, 0xFFFF7AC0)),
+    ('Grape', GraphicInk(0xFFFF8A2A, 0xFF8A4AF0, 0xFF4A1E9E, 0xFFB8F8D8)),
+  ]),
 ];
 
 DeckGraphic? deckGraphic(String id) {

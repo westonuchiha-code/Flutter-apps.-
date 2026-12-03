@@ -46,25 +46,46 @@ Uint8List renderBlip(Blip b, {int sampleRate = 44100}) {
   return encodeWav16(out, sampleRate);
 }
 
-/// Plays the blips (quietly does nothing if sound cannot start).
+/// The menu's sounds and music. The UI sounds and the menu loop were made
+/// with the album tool (`tool/album/bin/creator_theme.dart`: soft mallets
+/// and vibes in the loop's key, with chip glints) and ship as assets; the
+/// chip blips above stand in if an asset cannot load. Quietly does nothing
+/// if sound cannot start.
 class Sfx {
-  Sfx({this.enabled = true});
+  /// An Sfx made with [enabled] false (as the tests do) never plays music.
+  Sfx({this.enabled = true}) : _silent = !enabled;
   bool enabled;
+  final bool _silent;
   final _sources = <Blip, AudioSource>{};
-  bool _starting = false, _ready = false;
+  AudioSource? _theme;
+  SoundHandle? _music;
+  bool _starting = false, _ready = false, _failed = false;
+  bool _musicOn = false, _paused = false;
+  double _musicVolume = 0.5;
 
   Future<void> _start() async {
-    if (_ready || _starting) return;
+    if (_ready || _starting || _failed) return;
     _starting = true;
     try {
       final s = SoLoud.instance;
       if (!s.isInitialized) await s.init(bufferSize: 512);
       for (final b in Blip.values) {
-        _sources[b] = await s.loadMem('blip_${b.name}.wav', renderBlip(b));
+        try {
+          _sources[b] = await s.loadAsset('assets/sound/sfx_${b.name}.wav');
+        } catch (_) {
+          _sources[b] = await s.loadMem('blip_${b.name}.wav', renderBlip(b));
+        }
       }
+      try {
+        _theme = await s.loadAsset(
+          'assets/sound/creator_theme.mp3',
+          mode: LoadMode.disk,
+        );
+      } catch (_) {}
       _ready = true;
+      _syncMusic();
     } catch (_) {
-      enabled = false;
+      _failed = true;
     } finally {
       _starting = false;
     }
@@ -80,6 +101,46 @@ class Sfx {
     if (src == null) return;
     try {
       SoLoud.instance.play(src, volume: 0.6);
+    } catch (_) {}
+  }
+
+  /// Turns the menu loop on or off and sets its volume (0..1).
+  void setMusic(bool on, double volume) {
+    if (_silent) return;
+    _musicOn = on;
+    _musicVolume = volume;
+    if (!_ready) {
+      if (on) _start();
+      return;
+    }
+    _syncMusic();
+  }
+
+  /// Pauses the loop while the app is in the background.
+  void setPaused(bool paused) {
+    _paused = paused;
+    if (_ready) _syncMusic();
+  }
+
+  void _syncMusic() {
+    final theme = _theme;
+    if (theme == null) return;
+    try {
+      final s = SoLoud.instance;
+      final want = _musicOn && _musicVolume > 0;
+      final h = _music;
+      if (!want) {
+        if (h != null) s.stop(h);
+        _music = null;
+        return;
+      }
+      final vol = _musicVolume * 0.7;
+      if (h == null || !s.getIsValidVoiceHandle(h)) {
+        _music = s.play(theme, volume: vol, looping: true, paused: _paused);
+      } else {
+        s.setVolume(h, vol);
+        s.setPause(h, _paused);
+      }
     } catch (_) {}
   }
 }

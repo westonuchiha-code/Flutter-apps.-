@@ -62,6 +62,19 @@ class PrintArt {
 
   static const cleanScale = 4;
 
+  /// Whether the picture is the same either way round (all but a few
+  /// texels of it): one that can go on the back of a jacket, whose
+  /// shell is one half and its mirror image.
+  late final bool mirrored = () {
+    var same = 0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (ps1[y * w + x] == ps1[y * w + w - 1 - x]) same++;
+      }
+    }
+    return same >= w * h * 0.97;
+  }();
+
   /// The palette index at ([u], [v]) (0..1 across and down), from the
   /// clean picture if [fine].
   int at(double u, double v, bool fine) {
@@ -456,6 +469,14 @@ PrintArt _backArt(String name, String number, int fill, int edge) {
     'iid',
     [(digits, 0, 1, 1, 3), (letters, 0, 2, 0, 1)],
   );
+}
+
+/// The back print of [s] if it is one a jacket can wear on its own back:
+/// a drawn back print that is the same either way round
+/// ([PrintArt.mirrored]).
+PrintArt? jacketBackArtOf(FacetSpec s) {
+  final a = _panelArt(s.backPrint);
+  return a != null && a.kind == 'back' && a.mirrored ? a : null;
 }
 
 /// Every big print's id (chest prints and crests, then back prints).

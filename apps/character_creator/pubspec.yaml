@@ -72,6 +72,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Menu loop and UI sounds (made with tool/album/bin/creator_theme.dart).
+  assets:
+    - assets/sound/
+
   # SIL Open Font License fonts (assets/fonts/OFL.txt, OFL-PixelifySans.txt).
   fonts:
     - family: Barlow

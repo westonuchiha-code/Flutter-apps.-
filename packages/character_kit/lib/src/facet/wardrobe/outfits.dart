@@ -1,5 +1,6 @@
 import '../design.dart';
 import '../parts.dart';
+import 'owner_art.dart';
 import 'parody_pack.dart';
 
 /// A whole look from the wardrobe: a part per slot with its colours, to
@@ -1588,8 +1589,9 @@ const _tealSuit = {
 
 /// The look called [id].
 Outfit? wardrobeOutfit(String id) {
-  // (The Parody Pack is a list of its own: see `parody_pack.dart`.)
-  for (final o in [...wardrobeOutfits, ...parodyOutfits]) {
+  // (The Parody Pack and Owner Art are lists of their own: see
+  // `parody_pack.dart` and `owner_art.dart`.)
+  for (final o in [...wardrobeOutfits, ...parodyOutfits, ...ownerArtOutfits]) {
     if (o.id == id) return o;
   }
   return null;

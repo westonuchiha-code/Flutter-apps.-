@@ -384,6 +384,8 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     final mode = eye.open < 0.15
         ? EyeMode.shut
         : (eye.smile >= 0.5 ? EyeMode.cheeks : EyeMode.open);
+    // (Tilted eyes: turned about their middle, mirrored side to side.)
+    if (h.eyeTilt != 0) p.place(ex, ey, -d * h.eyeTilt * 0.35);
     paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: true);
     if (eye.happy >= 0.5) {
       // Shut in a happy arch.
@@ -425,33 +427,40 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     }
     paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: false);
     paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
+    if (h.eyeTilt != 0) p.place();
     if (look.tears >= 2.5) {
       paintWaterfall(p, ex, ey, ew, eh, d, row(0.07));
     } else if (look.tears >= 0.5) {
       _tears(p, s, look, ex, ey, ew, eh, d, row(0.07));
     }
     // Brow: thicker at the nose, lifting (or frowning) to the outside.
-    final by = ey - eh * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) - brow.raise;
+    // (Placed brows: lifted, moved apart, longer or shorter.)
+    final bx = ex + d * h.browGap * _page, bw = ew * h.browSize;
+    final by =
+        ey -
+        eh * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) -
+        brow.raise -
+        h.browY * _page;
     final t = h.browThick;
-    final inX = ex - d * ew * 0.48, outX = ex + d * ew * 0.56;
-    final lift = (h.browTilt + brow.tilt) * ew * 0.3;
+    final inX = bx - d * bw * 0.48, outX = bx + d * bw * 0.56;
+    final lift = (h.browTilt + brow.tilt) * bw * 0.3;
     final arch = brow.arch * 1.4;
     final browInk =
         h.browColor ??
         (h.eyes == EyeStyle.tall
             ? c.hairShade
             : mixColor(c.hairShade, c.line, 0.5));
-    if (!paintBrow(p, s, d, ex, by, ew, lift, arch, browInk)) {
+    if (!paintBrow(p, s, d, bx, by, bw, lift, arch, browInk)) {
       p.poly([
         (inX, by + lift - 0.8 * t),
-        (ex + d * ew * 0.1, by - 1.0 * t - lift * 0.2 - arch),
+        (bx + d * bw * 0.1, by - 1.0 * t - lift * 0.2 - arch),
         (outX, by - lift + 0.1),
         (outX, by - lift + 0.9),
-        (ex + d * ew * 0.1, by + 0.5 * t - lift * 0.2 - arch),
+        (bx + d * bw * 0.1, by + 0.5 * t - lift * 0.2 - arch),
         (inX, by + lift + 0.9 * t),
       ], browInk);
     }
-    paintBrowPiercing(p, s, d, ex, by, ew, lift, arch);
+    paintBrowPiercing(p, s, d, bx, by, bw, lift, arch);
   }
 
   // Nose: only a hint, where the model's own nose stands out: shade
@@ -494,6 +503,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     wide,
     (y) => headOutline(s, (_page - y) / _page).$1 / h.height * _page,
   );
+  if (h.mouthSize != 1) p.place(cx, my, 0, h.mouthSize);
   if (paintGagMouth(p, s, look, cx, my, wide, mouthLine)) {
     // (A gag mouth is the same on every mouth style.)
   } else if (!paintMouthBase(p, s, look, cx, my, wide, mouthLine)) {
@@ -749,6 +759,7 @@ Uint32List paintFaceState(FacetSpec s, FaceState look, int scale) {
     }
   }
   paintMouthOver(p, s, look, cx, my, wide, mouthLine);
+  if (h.mouthSize != 1) p.place();
   _marks(p, s, look, row);
   paintGagOver(
     p,

@@ -248,7 +248,7 @@ Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a 
 | `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
 | `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
 
-Queued (owner's order): A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
+Queued (owner's order): the `street_jp` tees, then A6 bags and belts. (A2 earrings and A3, the necklace system, are built: see below.)
 
 #### Accessories library, batch A2: earrings (**BUILT**)
 
@@ -898,6 +898,21 @@ Seven tiles for `knit_crewneck_chunky` (`tool/prints/lib/src/designs/tees_s.dart
 - **A small chest mark** (a pocket-sized front print with a big back print), and more prints from the later references: our own city-corner back print, a drink-label print with invented text, a one-ink collage; a long-sleeve pocket variant of the tee.
 
 ---
+
+### Owner Art (built)
+Prints redrawn by us with the pen (pixel_kit; `tool/prints/lib/src/designs/tees_owner_art.dart`) after seven of the owner's own pictures. Nothing is sampled or traced from the photos, and the photos are not in the repo. A group of its own: print ids `owner_*`, catalogue `owner_art`; looks `ownerArtOutfits` and `isOwnerArtPrint` in `wardrobe/owner_art.dart` (look ids `owner_art_*`, not in `wardrobeOutfits`). Each picture has one colourway near its original (the first) and the rest are new. A colourway is a print of its own: the id ends in its name.
+
+- **Whole pictures (chest):** `owner_crown_head` (crayon head, struck-out almond eyes, block teeth, a crown; chalk / `_hot` / `_riso`), `owner_stitch_skull` (skull in profile, stitched eye band, lashes, runs of paint, barred teeth, paint thrown over the bone; / `_acid` / `_ice`), `owner_marble_face` (combed paint, two swirled eyes, a yellow grille; / `_sherbet` / `_toxic`), `owner_cone_hat` (ink bust under a striped cone hat; / `_pop` / `_melon`), `owner_spray_frown` (brush and spray face over a haze of spray dots; / `_gum` / `_mint`), `owner_spring_head` (marker blob head with step eyes and a spring; / `_teal` / `_grape`).
+- **Back prints:** `owner_spring_head_pet` (the head, its string wandering to the ladybug robot; / `_teal`), and three that are the same either way round: `owner_stitch_skull_twins` (two skulls nose to nose, the scribble cloud between; / `_acid`), `owner_marble_stare` (the eyes and grille, wide; / `_sherbet`), `owner_x_eyes_wide` (struck-out eyes and the frown; / `_duo`).
+- **Crops and remixes (chest):** `owner_x_eyes` (just the eyes in spray blots; / `_duo` / `_ember`), `owner_bar_teeth` (just the teeth, as a grin; / `_candy` / `_rust`), `owner_scribble_cloud` (just the cloud; chalk / `_neon`), `owner_step_eyes` (the step eyes big on a block; / `_volt`), `owner_step_eyes_glitch` (rows slid sideways: a bad signal; ultraviolet / `_tape`), `owner_stitch_skull_dots` (the skull through a halftone screen in two inks; cyan-magenta / `_gold`).
+- **All-over tiles:** `owner_confetti` (watercolour dabs; / `_rave` / `_own`, which takes the garment's accent and third colour), `owner_splatter` (/ `_acid`), `owner_x_eyes_tile`, `owner_bar_teeth_tile`, `owner_scribble_tile` (these three take the garment's accent).
+- **Sleeve hits:** `owner_sleeve_drips` (/ `_pink`), `owner_sleeve_ladybug` (/ `_teal`), `owner_sleeve_marks`, `owner_sleeve_tag` (a small woven tag with W.W.: the only place the signature is used, and optional).
+- **On jackets (new):** a back print that is the same either way round (`PrintArt.mirrored`, `jacketBackArtOf`) is painted on the back of `jacket_track_stripe` and `jacket_windbreaker_colourblock` (`JacketLay.backPrint`), open or zipped. Only mirrored ones: an open jacket's shell is one half and its mirror image. It is 15 texels wide there, so at PS1 size it is a badge, not a picture. No older look changes (none had a mirrored back print).
+- **Hat and mask:** `hat_bucket_x_eyes` (the bucket hat with two struck-out eyes and a w of a nose embroidered; 4 colourways), `mask_face_grin` (the pleated mask with the barred grin printed on it, bars in the `lens` colour; 4 colourways).
+- **Looks (28):** 14 tees, 6 all-overs (tees and long sleeves), 4 hoodies (chest, back and sleeve prints; one with the mask, one with the hat), 4 jackets over tees (2 track suits, 2 windbreakers).
+- **Deck graphics (ride_kit):** `ownerSkull`, `ownerMarble`, `ownerSpray`, `ownerSpring` in `packages/ride_kit/lib/src/skateboard/graphics_art.dart`, tall versions with the picture between the trucks, 3 colourways each. Every print is also usable as a ride decal by its id.
+- **Known limits:** `owner_scribble_tile` and the scribble cloud are thin lines: clear on the clean page, a texture at PS1 size. The sleeve prints are backwards on one arm (the two sleeves share a picture), so the tag's letters only read on one side.
+- Sheets: `flutter test tool/print_sheet_test.dart --dart-define=NAME=OA --dart-define=ONLY=owner_tees_a` (also `owner_tees_b`, `owner_allover`, `owner_hoodies`, `owner_jackets`) in `apps/puppet_stage`; decks: `packages/ride_kit/tool/ride_sheet_test.dart` (`graphics_3_*.png`).
 
 ## 4. Environment props and set dressing
 
