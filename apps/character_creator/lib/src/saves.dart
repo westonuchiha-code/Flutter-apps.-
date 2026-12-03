@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show CharacterDesign;
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_kit/ride_kit.dart' show ItemDesign;
 
 import 'library.dart';
+import 'pad_core.dart';
 import 'rides/ride_controller.dart';
 import 'theme.dart';
 
@@ -37,31 +39,35 @@ Future<SaveOver> askReplace(BuildContext context, String name) async =>
       context: context,
       builder: (context) => Theme(
         data: Cc.theme(),
-        child: SimpleDialog(
-          title: Text('"$name" IS SAVED ALREADY', style: Cc.head(20)),
-          children: [
-            for (final (v, icon, label) in [
-              (SaveOver.replace, Icons.save_outlined, 'Replace it'),
-              (SaveOver.keepBoth, Icons.copy_outlined, 'Keep both'),
-              (SaveOver.cancel, Icons.close, 'Cancel'),
-            ])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, v),
-                child: Row(
-                  children: [
-                    Icon(icon, color: Cc.amber, size: 20),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: Cc.label(15),
-                        overflow: TextOverflow.ellipsis,
+        // (A controller: the cursor on "Replace it", B cancels.)
+        child: PadScope(
+          focusFirst: true,
+          child: SimpleDialog(
+            title: Text('"$name" IS SAVED ALREADY', style: Cc.head(20)),
+            children: [
+              for (final (v, icon, label) in [
+                (SaveOver.replace, Icons.save_outlined, 'Replace it'),
+                (SaveOver.keepBoth, Icons.copy_outlined, 'Keep both'),
+                (SaveOver.cancel, Icons.close, 'Cancel'),
+              ])
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, v),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: Cc.amber, size: 20),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: Cc.label(15),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     ) ??
@@ -99,10 +105,14 @@ Future<SavePick?> showSaves(
   context: context,
   builder: (context) => Theme(
     data: Cc.theme(),
-    child: SavesDialog(
-      characters: characters,
-      rides: rides,
-      ridesFirst: ridesFirst,
+    // (The first save has the cursor already.)
+    child: PadScope(
+      autofocus: false,
+      child: SavesDialog(
+        characters: characters,
+        rides: rides,
+        ridesFirst: ridesFirst,
+      ),
     ),
   ),
 );
@@ -128,18 +138,22 @@ class _SavesDialogState extends State<SavesDialog> {
       context: context,
       builder: (context) => Theme(
         data: Cc.theme(),
-        child: SimpleDialog(
-          title: Text('DELETE "$name"?', style: Cc.head(20)),
-          children: [
-            for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, v),
-                child: Text(
-                  label,
-                  style: Cc.label(15, color: v ? Cc.pink : Cc.text),
+        // (A controller: the cursor on "Keep it".)
+        child: PadScope(
+          focusFirst: true,
+          child: SimpleDialog(
+            title: Text('DELETE "$name"?', style: Cc.head(20)),
+            children: [
+              for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, v),
+                  child: Text(
+                    label,
+                    style: Cc.label(15, color: v ? Cc.pink : Cc.text),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -274,15 +288,18 @@ class _SaveTile extends StatefulWidget {
     required this.icon,
     required this.picture,
     required this.onPick,
-    required this.onDelete,
+    this.onDelete,
     this.autofocus = false,
+    this.focusNode,
   });
   final double size;
   final String name;
   final IconData icon;
   final Future<Uint8List?> picture;
-  final VoidCallback onPick, onDelete;
+  final VoidCallback onPick;
+  final VoidCallback? onDelete;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   State<_SaveTile> createState() => _SaveTileState();
@@ -310,6 +327,7 @@ class _SaveTileState extends State<_SaveTile> {
         children: [
           InkWell(
             autofocus: widget.autofocus,
+            focusNode: widget.focusNode,
             onTap: widget.onPick,
             onFocusChange: (f) {
               setState(() => _focused = f);
@@ -371,37 +389,205 @@ class _SaveTileState extends State<_SaveTile> {
               ),
             ),
           ),
-          InkWell(
-            onTap: widget.onDelete,
-            onFocusChange: (f) => setState(() => _binFocused = f),
-            focusColor: Colors.transparent,
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: _binFocused ? Cc.pink : Colors.transparent,
-                  width: 3,
+          if (widget.onDelete != null)
+            InkWell(
+              onTap: widget.onDelete,
+              onFocusChange: (f) => setState(() => _binFocused = f),
+              focusColor: Colors.transparent,
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: _binFocused ? Cc.pink : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.delete_outline,
+                      size: 18,
+                      color: _binFocused ? Cc.pink : Cc.dim,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Delete',
+                      style: Cc.label(
+                        12,
+                        color: _binFocused ? Cc.pink : Cc.dim,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Whether [info] is a character or a ride the creator saved (or another
+/// app put in the Locker as one).
+bool isCreation(AssetInfo info) {
+  if (info.type != AssetType.preset) return false;
+  final kind = info.extra['kind'];
+  if (kind == CharacterDesign.kind || kind == ItemDesign.kind) return true;
+  return kind == null &&
+      info.extension == 'json' &&
+      info.tags.contains('character creator');
+}
+
+/// Picks a character or a ride from the Asset Locker (its Presets), newest
+/// first, with their pictures. Unlike the Locker's own browser (a search
+/// box first, long presses), a controller drives it: the d-pad moves, A
+/// opens, B closes; fingers tap.
+Future<AssetInfo?> pickCreation(BuildContext context, AssetLocker locker) =>
+    showDialog<AssetInfo>(
+      context: context,
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        child: PadScope(
+          autofocus: false,
+          child: LockerPickDialog(locker: locker),
+        ),
+      ),
+    );
+
+class LockerPickDialog extends StatefulWidget {
+  const LockerPickDialog({super.key, required this.locker});
+  final AssetLocker locker;
+
+  @override
+  State<LockerPickDialog> createState() => _LockerPickDialogState();
+}
+
+class _LockerPickDialogState extends State<LockerPickDialog> {
+  List<AssetInfo>? _items;
+  Object? _error;
+  // (The list comes after the dialog: the cursor goes on its first
+  // thing then, or on Close when there is nothing.)
+  final _first = FocusNode(debugLabel: 'first in the Locker');
+  final _close = FocusNode(debugLabel: 'close the Locker');
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _close.dispose();
+    super.dispose();
+  }
+
+  void _focus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    (_items?.isNotEmpty ?? false)
+        ? _first.requestFocus()
+        : _close.requestFocus();
+  });
+
+  Future<void> _read() async {
+    try {
+      final all = await widget.locker.list(type: AssetType.preset);
+      final mine = all.where(isCreation).toList()
+        ..sort((a, b) => b.created.compareTo(a.created));
+      if (mounted) setState(() => _items = mine);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+    _focus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final big = size.width >= 1400;
+    final tile = big
+        ? 190.0
+        : size.width < 500
+        ? 100.0
+        : 132.0;
+    final items = _items;
+    final Widget body;
+    if (_error != null) {
+      body = Text(
+        'Could not read the Asset Locker: $_error',
+        style: Cc.label(13, color: Cc.pink),
+      );
+    } else if (items == null) {
+      body = const Padding(
+        padding: EdgeInsets.all(20),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (items.isEmpty) {
+      body = Text(
+        'No characters or rides in the Asset Locker yet.',
+        style: Cc.label(13, color: Cc.dim),
+      );
+    } else {
+      body = Flexible(
+        child: SingleChildScrollView(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, a) in items.indexed)
+                _SaveTile(
+                  key: ValueKey('l ${a.id}'),
+                  size: tile,
+                  name: a.name,
+                  icon: a.extra['kind'] == ItemDesign.kind
+                      ? Icons.skateboarding
+                      : Icons.person,
+                  focusNode: i == 0 ? _first : null,
+                  picture: a.hasThumbnail
+                      ? widget.locker.thumbnail(a)
+                      : Future.value(),
+                  onPick: () => Navigator.pop(context, a),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Dialog(
+      insetPadding: const EdgeInsets.all(10),
+      backgroundColor: Cc.panel,
+      shape: const RoundedRectangleBorder(
+        side: BorderSide(color: Cc.bevelHi, width: 2),
+      ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: big ? 1300 : 760),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Icon(
-                    Icons.delete_outline,
-                    size: 18,
-                    color: _binFocused ? Cc.pink : Cc.dim,
+                  Expanded(
+                    child: Text('ASSET LOCKER', style: Cc.head(big ? 30 : 22)),
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Delete',
-                    style: Cc.label(12, color: _binFocused ? Cc.pink : Cc.dim),
+                  IconButton(
+                    tooltip: 'Close',
+                    focusNode: _close,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close, color: Cc.text),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 8),
+              body,
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

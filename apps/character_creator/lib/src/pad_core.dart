@@ -563,10 +563,19 @@ class _PadScopeState extends State<PadScope> {
     android: defaultTargetPlatform == TargetPlatform.android,
   );
 
+  PadHandle? _onTop;
+
   @override
   void initState() {
     super.initState();
     padScopes.add(_on);
+    // (Its PadListener goes quiet while a route is on top of this one: a
+    // drop-down it opened, which has no listener of its own, still gets
+    // the controller through this.)
+    _onTop = PadInput.instance.attach(
+      onButton: _on,
+      enabled: () => mounted && !(ModalRoute.of(context)?.isCurrent ?? true),
+    );
     if (widget.focusFirst) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _enter();
@@ -577,6 +586,7 @@ class _PadScopeState extends State<PadScope> {
   @override
   void dispose() {
     padScopes.remove(_on);
+    _onTop?.detach();
     _node.dispose();
     super.dispose();
   }
@@ -592,6 +602,12 @@ class _PadScopeState extends State<PadScope> {
 
   void _on(PadButton b) {
     if (!mounted) return;
+    // (A menu this opened on top of itself, a setting's drop-down: the
+    // buttons drive that.)
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      driveFocus(b, context);
+      return;
+    }
     if (widget.onButton?.call(b) ?? false) return;
     final f = FocusManager.instance.primaryFocus;
     final inside = f != null && f != _node && _node.descendants.contains(f);
@@ -649,6 +665,38 @@ class _PadScopeState extends State<PadScope> {
       child: widget.child,
     ),
   );
+}
+
+/// [b] on whatever has the keyboard focus in a route on top of [context]
+/// that has no [PadScope] of its own (a drop-down's list): the d-pad
+/// moves the focus, A presses, B and Start close it.
+void driveFocus(PadButton b, BuildContext context) {
+  final f = FocusManager.instance.primaryFocus;
+  switch (b) {
+    case PadButton.up:
+    case PadButton.down:
+    case PadButton.left:
+    case PadButton.right:
+      final dir = switch (b) {
+        PadButton.up => TraversalDirection.up,
+        PadButton.down => TraversalDirection.down,
+        PadButton.left => TraversalDirection.left,
+        _ => TraversalDirection.right,
+      };
+      if (f == null || f.context == null || !f.focusInDirection(dir)) {
+        // (Nothing focused yet: the first thing.)
+        if (f?.context case final c?) FocusScope.of(c).nextFocus();
+      }
+    case PadButton.south:
+      if (f?.context case final c?) {
+        Actions.maybeInvoke(c, const ActivateIntent());
+      }
+    case PadButton.east:
+    case PadButton.start:
+      Navigator.of(context).maybePop();
+    default:
+      break;
+  }
 }
 
 /// A keyboard key as a little key cap.
