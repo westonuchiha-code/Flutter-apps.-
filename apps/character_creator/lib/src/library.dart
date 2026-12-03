@@ -4,6 +4,8 @@ import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter/foundation.dart';
 
+import 'saves.dart' show savedThumbFile;
+
 /// The characters saved on this device (the Asset Locker has them too,
 /// for other apps): newest first, one per name.
 class CharacterLibrary extends ChangeNotifier {
@@ -35,19 +37,30 @@ class CharacterLibrary extends ChangeNotifier {
     'characters': [for (final d in items) d.toJson()],
   });
 
-  /// Keeps [d] (replacing one with the same name).
-  Future<void> save(CharacterDesign d) async {
+  /// Keeps [d] (replacing one with the same name), with its picture
+  /// ([thumb]: a PNG) for the saves screen.
+  Future<void> save(CharacterDesign d, {List<int>? thumb}) async {
     items
       ..removeWhere((x) => x.name == d.name)
       ..insert(0, d);
     notifyListeners();
     await _write();
+    if (thumb != null) {
+      await storage.writeBytes(savedThumbFile('c', d.name), thumb);
+    }
   }
+
+  /// The picture [name] was saved with, if it has one.
+  Future<Uint8List?> thumb(String name) =>
+      storage.readBytes(savedThumbFile('c', name));
+
+  bool has(String name) => items.any((x) => x.name == name);
 
   Future<void> delete(String name) async {
     items.removeWhere((x) => x.name == name);
     notifyListeners();
     await _write();
+    await storage.delete(savedThumbFile('c', name));
   }
 }
 

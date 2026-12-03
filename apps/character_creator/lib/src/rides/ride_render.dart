@@ -18,6 +18,9 @@ typedef RideJob = (Map<String, Object?>, int);
 RideModel buildRideJob(RideJob job) =>
     buildRideModel(ItemDesign.fromJson(job.$1), FacetLook.values[job.$2]);
 
+/// A ride's .glb file, built and written off the UI thread.
+Uint8List rideGlbJob(RideJob job) => exportRideGlb(buildRideJob(job));
+
 /// Builds ride models in the background ([inline] in tests: on this
 /// thread), keeping the last few: an option's thumbnail and its preview
 /// on the big model share one build.

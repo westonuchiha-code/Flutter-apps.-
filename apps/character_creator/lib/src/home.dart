@@ -18,10 +18,12 @@ import 'rides/ride_controller.dart';
 import 'rides/ride_render.dart';
 import 'rides/ride_stage.dart';
 import 'rides/ride_tabs.dart';
+import 'saves.dart';
 import 'sfx.dart';
 import 'stage.dart';
 import 'subject.dart';
 import 'tabs.dart';
+import 'text_entry.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -301,7 +303,7 @@ class CreatorHomeState extends State<CreatorHome>
 
   // ------------------------------------------------------------ actions
 
-  Future<Uint8List?> _png(int size) async {
+  Future<Uint8List?> picture(int size) async {
     final st = _stageKey.currentState;
     if (st == null) return null;
     final img = await st.snapshot(
@@ -312,11 +314,29 @@ class CreatorHomeState extends State<CreatorHome>
     return bytes?.buffer.asUint8List();
   }
 
+  /// The name the character was last saved or loaded under: saving it
+  /// again replaces that save without asking.
+  String? savedAs;
+
   Future<void> save() async {
+    final lib = _library!;
+    if (lib.has(ctl.design.name) && savedAs != ctl.design.name) {
+      switch (await askReplace(context, ctl.design.name)) {
+        case SaveOver.cancel:
+          return;
+        case SaveOver.keepBoth:
+          ctl.rename(freeName(ctl.design.name, lib.items.map((c) => c.name)));
+          _name.text = ctl.design.name;
+        case SaveOver.replace:
+          break;
+      }
+      if (!mounted) return;
+    }
     final d = ctl.design;
     final services = Shell.of(context);
-    await _library!.save(d);
-    final thumb = await _png(256);
+    final thumb = await picture(256);
+    await lib.save(d, thumb: thumb);
+    savedAs = d.name;
     final locker = services.locker;
     if (!locker.ready && !await locker.connect()) {
       sfx.play(Blip.save);
@@ -362,6 +382,32 @@ class CreatorHomeState extends State<CreatorHome>
     }
   }
 
+  /// The saves screen: load or delete what is saved on this device, or
+  /// go on to the Asset Locker.
+  Future<void> openSaves() async {
+    final pick = await showSaves(
+      context,
+      characters: _library,
+      rides: rides.library,
+    );
+    if (!mounted) return;
+    switch (pick) {
+      case PickCharacter(:final design):
+        ctl.load(design);
+        savedAs = design.name;
+        _name.text = design.name;
+        sfx.play(Blip.select);
+      case PickRide(:final design):
+        rides.ctl.load(design);
+        rides.savedAs = design.name;
+        setSubject(SubjectKind.rides);
+      case PickLocker():
+        await loadFromLocker();
+      case null:
+        break;
+    }
+  }
+
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
@@ -380,7 +426,7 @@ class CreatorHomeState extends State<CreatorHome>
         bytes: glb,
         extension: 'glb',
         tags: const ['character', 'character creator'],
-        thumbnail: await _png(256),
+        thumbnail: await picture(256),
       );
     }
     if (msg != null) _snack(msg);
@@ -388,7 +434,7 @@ class CreatorHomeState extends State<CreatorHome>
 
   Future<void> exportPng() async {
     final services = Shell.of(context);
-    final png = await _png(1024);
+    final png = await picture(1024);
     if (png == null) return;
     final msg = await services.exporter.exportFile(
       '${_fileName(ctl.design.name)}.png',
@@ -403,6 +449,20 @@ class CreatorHomeState extends State<CreatorHome>
     return f.isEmpty ? 'character' : f;
   }
 
+  /// Asks for the character's name (a controller: on the on-screen keyboard).
+  Future<void> rename() async {
+    final name = await askText(
+      context,
+      title: 'Name',
+      initial: ctl.design.name,
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    ctl.rename(name);
+    _name.text = ctl.design.name;
+    sfx.play(Blip.select);
+  }
+
   Future<void> _menu() async {
     final choice = await showDialog<String>(
       context: context,
@@ -412,7 +472,9 @@ class CreatorHomeState extends State<CreatorHome>
           title: Text('MENU', style: Cc.head(22)),
           children: [
             for (final (id, icon, label) in [
+              ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
               ('save', Icons.save_outlined, 'Save character'),
+              ('saves', Icons.collections_bookmark_outlined, 'My saves'),
               ('load', Icons.folder_open_outlined, 'Load from Asset Locker'),
               ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
               ('png', Icons.image_outlined, 'Export picture (.png)'),
@@ -447,8 +509,12 @@ class CreatorHomeState extends State<CreatorHome>
     );
     if (!mounted) return;
     switch (choice) {
+      case 'name':
+        await rename();
       case 'save':
         await save();
+      case 'saves':
+        await openSaves();
       case 'load':
         await loadFromLocker();
       case 'glb':
@@ -483,8 +549,10 @@ class CreatorHomeState extends State<CreatorHome>
         session: rides,
         sfx: sfx,
         onCharacter: () => setSubject(SubjectKind.character),
+        characters: _library,
         onLoadCharacter: (d) {
           ctl.load(d);
+          savedAs = d.name;
           setSubject(SubjectKind.character);
         },
       );
@@ -646,11 +714,7 @@ class CreatorHomeState extends State<CreatorHome>
         const SizedBox(width: 6),
         if (!compact) ...[
           _iconButton(Icons.save_outlined, 'Save (Ctrl+S)', save),
-          _iconButton(
-            Icons.folder_open_outlined,
-            'Load from Asset Locker',
-            loadFromLocker,
-          ),
+          _iconButton(Icons.folder_open_outlined, 'My saves', openSaves),
         ],
         _iconButton(Icons.menu, 'Menu', _menu),
       ],
@@ -665,18 +729,39 @@ class CreatorHomeState extends State<CreatorHome>
           child: Text('NAME', style: Cc.label(12, color: Cc.amber)),
         ),
       Expanded(
-        child: TextField(
-          key: const Key('name'),
-          controller: _name,
-          style: Cc.head(17, color: Cc.text),
-          maxLength: 24,
-          decoration: const InputDecoration(counterText: ''),
-          onSubmitted: ctl.rename,
-          onTapOutside: (_) {
-            ctl.rename(_name.text);
-            FocusManager.instance.primaryFocus?.unfocus();
-          },
-        ),
+        // (A controller types on the on-screen keyboard.)
+        child: inputMode == InputMode.pad
+            ? InkWell(
+                key: const Key('nameButton'),
+                onTap: rename,
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: Cc.ink,
+                    border: Border.all(color: Cc.line),
+                  ),
+                  child: Text(
+                    ctl.design.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Cc.head(17, color: Cc.text),
+                  ),
+                ),
+              )
+            : TextField(
+                key: const Key('name'),
+                controller: _name,
+                style: Cc.head(17, color: Cc.text),
+                maxLength: 24,
+                decoration: const InputDecoration(counterText: ''),
+                onSubmitted: ctl.rename,
+                onTapOutside: (_) {
+                  ctl.rename(_name.text);
+                  FocusManager.instance.primaryFocus?.unfocus();
+                },
+              ),
       ),
     ],
   );

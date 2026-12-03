@@ -8,6 +8,7 @@ import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/tabs.dart';
+import 'package:character_creator/src/text_entry.dart';
 import 'package:character_creator/src/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,13 @@ List<String> tooSmallToTap(WidgetTester tester) {
     }
   }
   return small;
+}
+
+/// A few frames (the preview never stops moving, so nothing settles).
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
 }
 
 void main() {
@@ -277,4 +285,66 @@ void main() {
       expect(r.right, lessThanOrEqualTo(panel.right), reason: label);
     }
   });
+
+  testWidgets('a controller names the character on the on-screen keyboard', (
+    tester,
+  ) async {
+    await _pumpCreator(tester);
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+    home.handlePad(PadButton.down);
+    await tester.pump();
+    final old = home.ctl.design.name;
+    home.rename();
+    await settle(tester);
+    final keys = tester.state<PadKeyboardState>(find.byType(PadKeyboard));
+    expect(keys.text, old);
+    for (var i = 0; i < old.length; i++) {
+      home.handlePad(PadButton.west);
+    }
+    await tester.pump();
+    expect(keys.text, '');
+    // The cursor starts on Q; the d-pad walks the keys.
+    home.handlePad(PadButton.south);
+    await tester.pump();
+    home.handlePad(PadButton.right);
+    await tester.pump();
+    home.handlePad(PadButton.south);
+    await tester.pump();
+    home.handlePad(PadButton.north);
+    home.handlePad(PadButton.down);
+    await tester.pump();
+    home.handlePad(PadButton.south);
+    await tester.pump();
+    expect(keys.text, 'Qw S');
+    home.handlePad(PadButton.start);
+    await settle(tester);
+    expect(find.byType(PadKeyboard), findsNothing);
+    expect(home.ctl.design.name, 'Qw S');
+    // East cancels: the name stays.
+    home.rename();
+    await settle(tester);
+    home.handlePad(PadButton.south);
+    home.handlePad(PadButton.east);
+    await settle(tester);
+    expect(find.byType(PadKeyboard), findsNothing);
+    expect(home.ctl.design.name, 'Qw S');
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [const Size(450, 390), const Size(1920, 1080)]) {
+    testWidgets('the on-screen keyboard fits ${size.width.round()} wide', (
+      tester,
+    ) async {
+      await _pumpCreator(tester, size: size);
+      final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+      home.handlePad(PadButton.down);
+      home.rename();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      final r = tester.getRect(find.byType(Dialog));
+      expect(r.left, greaterThanOrEqualTo(0));
+      expect(r.right, lessThanOrEqualTo(size.width));
+      expect(r.bottom, lessThanOrEqualTo(size.height));
+    });
+  }
 }

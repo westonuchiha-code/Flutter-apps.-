@@ -6,6 +6,7 @@
 library;
 
 export 'src/design.dart';
+export 'src/glb_export.dart';
 export 'src/model.dart'
     show
         Ride,

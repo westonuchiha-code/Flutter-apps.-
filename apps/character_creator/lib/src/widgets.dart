@@ -1,6 +1,7 @@
 import 'package:character_kit/facet.dart' show Colorway;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadKind;
 
 import 'catalog.dart';
 import 'theme.dart';
@@ -449,12 +450,25 @@ bool compactUi(BuildContext context) {
 
 /// Tells the widgets below whether fingers are in use.
 class TouchUi extends InheritedWidget {
-  const TouchUi({super.key, required this.touch, required super.child});
+  const TouchUi({
+    super.key,
+    required this.touch,
+    this.pad,
+    required super.child,
+  });
   final bool touch;
 
+  /// The controller in use, if one is.
+  final PadKind? pad;
+
   @override
-  bool updateShouldNotify(TouchUi oldWidget) => touch != oldWidget.touch;
+  bool updateShouldNotify(TouchUi oldWidget) =>
+      touch != oldWidget.touch || pad != oldWidget.pad;
 }
+
+/// The controller the creator is being driven with (null: keys, fingers).
+PadKind? padUi(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<TouchUi>()?.pad;
 
 /// The least a thing to tap may measure, each way, for a finger.
 const double fingerSize = 48;
