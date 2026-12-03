@@ -134,7 +134,7 @@ class RideCam extends OrbitCam {
 
   Camera get camera {
     final c = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.02);
-    final d = dist * math.max(1.0, 1.05 / aspect);
+    final d = dist * math.max(1.0, 0.9 / aspect);
     c.position = at - c.forward * d;
     return c;
   }
