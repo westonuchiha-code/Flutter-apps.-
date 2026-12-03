@@ -18,6 +18,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
+  // Draw with Skia, not Impeller (the default on Windows since Flutter
+  // 3.4x). The creator draws hundreds of textured triangles a frame and
+  // renders thumbnails off screen; under Impeller its window froze or
+  // closed on the owner's PC while switching outfits and textures.
+  project.set_impeller_switch(flutter::DartProject::ImpellerSwitch::Disabled);
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
