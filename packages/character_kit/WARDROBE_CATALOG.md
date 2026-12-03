@@ -254,7 +254,7 @@ Queued (owner's order): piercings as mouth / nose / brow style variants with a m
 
 `wardrobe/earrings.dart` (`earringParts`), a new `ears` slot (a pair; budget 48 triangles), on the gear page (`Tex.earrings`). Sheets: `accessory_sheet_test.dart` with `NAME=A2` (close / ways / cast / bodies, and `A2_swing`: the drops on their springs as the head turns).
 
-Hoops and drops are moving parts on springs (`FacetMover` with `gear: true`: on the gear page, drawn under the hair), one a lobe, out of step with each other; huggies, studs and cuffs are fixed. They hang turned a little outward, so they show from in front and from the side. Long hair covers them, as it would. Colourways: one faithful at most, the rest our own (lacquered and anodised metals, odd pairings).
+Hoops and drops are moving parts on springs (`FacetMover` with `gear: true`: on the gear page, drawn under the hair), one a lobe, out of step with each other; huggies, studs and cuffs are fixed. Each hangs from its ear's lobe (`earLobe`: the lowest point of that head's own ear, a little behind the jaw's corner; where the ear would be on a head drawn without ears), in a plane mostly fore and aft, turned out enough to show from in front (A2b: re-anchored after the owner's note; sheets `NAME=A2b`, with back views). Long hair covers them, as it would. Colourways: one faithful at most, the rest our own (lacquered and anodised metals, odd pairings).
 
 | id | Earrings | Triangles | Moves | Status |
 |---|---|---|---|---|

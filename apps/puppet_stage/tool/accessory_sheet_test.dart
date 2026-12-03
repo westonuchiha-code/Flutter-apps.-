@@ -136,6 +136,11 @@ final _batches = <String, _Batch>{
     items: [for (final p in earringParts) p.id],
     view: 'ear',
   ),
+  'A2b': (
+    slot: PartSlot.ears,
+    items: [for (final p in earringParts) p.id],
+    view: 'ear',
+  ),
   'A3': (
     slot: PartSlot.neck,
     items: [
@@ -471,9 +476,15 @@ void main() {
     if (name == 'A3') await _necklaceSheets(out, r, cleanO, ps1Close);
     // (Earrings: on a Juno whose hair shows her ears.)
     final closeBase = batch.view == 'ear'
-        ? junoDesign.copyWith(hair: 'highPonytail')
+        ? junoDesign.copyWith(
+            hair: 'highPonytail',
+            face: FaceDesign.fromJson({
+              ...junoDesign.face.toJson(),
+              'ears': true,
+            }),
+          )
         : junoDesign;
-    if (name == 'A2') {
+    if (batch.view == 'ear') {
       // The drops on their springs: the head shakes, a frame a column.
       const frames = 8;
       final ids = [
@@ -516,13 +527,13 @@ void main() {
         }
         c.dispose();
       }
-      await s.save('$out/A2_swing.png');
+      await s.save('$out/${name}_swing.png');
     }
 
     // Close up on Juno.
     {
       final s = _Sheet(
-        5,
+        batch.view == 'ear' ? 7 : 5,
         batch.items.length,
         250,
         250,
@@ -543,6 +554,10 @@ void main() {
           (2, 90.0, clean, cleanO, 'side'),
           (3, 35.0, ps1, ps1Close, '3/4, PS1'),
           (4, 0.0, ps1, ps1Close, 'front, PS1'),
+          if (batch.view == 'ear') ...[
+            (5, 180.0, clean, cleanO, 'back'),
+            (6, 140.0, clean, cleanO, 'from behind'),
+          ],
         ]) {
           _aPose(c);
           _turn(c, turn);
@@ -584,29 +599,56 @@ void main() {
 
     // On the others; under hats; with other hair and eyes.
     {
-      final cast = <(String, CharacterDesign)>[
-        ('Kei', keiDesign),
-        ('Bo', boDesign),
-        (
-          'Juno, bucket hat',
-          junoDesign.copyWith(accessories: {PartSlot.head: 'hat_bucket_soft'}),
-        ),
-        (
-          'Kei, snapback',
-          keiDesign.copyWith(accessories: {PartSlot.head: 'hat_snapback_flat'}),
-        ),
-        ('Juno, afro', junoDesign.copyWith(hair: 'afro')),
-        ('Juno, hime cut', junoDesign.copyWith(hair: 'himeCut')),
-        ('Kei, 80s mane', keiDesign.copyWith(hair: 'mane80s')),
-        (
-          'Juno, sharp eyes',
-          junoDesign.copyWith(face: _eyes(junoDesign.face, 'sharp')),
-        ),
-        (
-          'Bo, round eyes',
-          boDesign.copyWith(face: _eyes(boDesign.face, 'round')),
-        ),
-      ];
+      FaceDesign eared(CharacterDesign d) =>
+          FaceDesign.fromJson({...d.face.toJson(), 'ears': true});
+      final deep = junoDesign.copyWith(
+        hair: 'buzzCut',
+        face: eared(junoDesign),
+        colors: {
+          ...junoDesign.colors,
+          ColorChannel.skin: 0xFF5E3A24,
+          ColorChannel.skinShade: 0xFF452818,
+        },
+      );
+      final cast = batch.view == 'ear'
+          ? <(String, CharacterDesign)>[
+              ('Juno, her bob over the ears', junoDesign),
+              ('Kei', keiDesign),
+              ('Bo', boDesign),
+              ('Deep skin, buzz cut', deep),
+              ('Kei, slicked back', keiDesign.copyWith(hair: 'slickedBack')),
+              ('Juno, hime cut', junoDesign.copyWith(hair: 'himeCut')),
+              ('Bo, mullet', boDesign.copyWith(hair: 'mullet')),
+              ('Random 3', CharacterDesign.random(3)),
+              ('Random 8', CharacterDesign.random(8)),
+            ]
+          : <(String, CharacterDesign)>[
+              ('Kei', keiDesign),
+              ('Bo', boDesign),
+              (
+                'Juno, bucket hat',
+                junoDesign.copyWith(
+                  accessories: {PartSlot.head: 'hat_bucket_soft'},
+                ),
+              ),
+              (
+                'Kei, snapback',
+                keiDesign.copyWith(
+                  accessories: {PartSlot.head: 'hat_snapback_flat'},
+                ),
+              ),
+              ('Juno, afro', junoDesign.copyWith(hair: 'afro')),
+              ('Juno, hime cut', junoDesign.copyWith(hair: 'himeCut')),
+              ('Kei, 80s mane', keiDesign.copyWith(hair: 'mane80s')),
+              (
+                'Juno, sharp eyes',
+                junoDesign.copyWith(face: _eyes(junoDesign.face, 'sharp')),
+              ),
+              (
+                'Bo, round eyes',
+                boDesign.copyWith(face: _eyes(boDesign.face, 'round')),
+              ),
+            ];
       final s = _Sheet(
         cast.length,
         batch.items.length,

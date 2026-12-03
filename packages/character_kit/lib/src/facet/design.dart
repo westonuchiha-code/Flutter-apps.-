@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'jewel.dart';
 import 'necklace.dart';
 import 'wardrobe/necklaces.dart';
 import 'face_parts.dart';
@@ -80,6 +81,9 @@ class FaceDesign {
     this.noseStyle,
     this.browStyle,
     this.mouthStyle,
+    this.mouthJewel,
+    this.noseJewel,
+    this.browJewel,
     this.lips,
     this.lipColor,
     this.blushStyle,
@@ -103,6 +107,10 @@ class FaceDesign {
   /// The mouth's shape and the lips' make-up (ids of [mouthStyles] and
   /// [lipStyles]; null: plain), and the lips' colour (null: a rose).
   final String? mouthStyle, lips;
+
+  /// What the piercing of a mouth, nose or brow style that has one is
+  /// made of, and its colour (null: surgical steel).
+  final Jewel? mouthJewel, noseJewel, browJewel;
   final int? lipColor;
 
   /// The cheeks' blush at rest (an id of [blushStyles]; null: soft
@@ -133,6 +141,9 @@ class FaceDesign {
     noseStyle: h.noseStyle,
     browStyle: h.browStyle,
     mouthStyle: h.mouthStyle,
+    mouthJewel: h.mouthJewel,
+    noseJewel: h.noseJewel,
+    browJewel: h.browJewel,
     lips: h.lips,
     lipColor: h.lipColor,
     blushStyle: h.blushStyle,
@@ -184,6 +195,9 @@ class FaceDesign {
     if (noseStyle != null) 'noseStyle': noseStyle,
     if (browStyle != null) 'browStyle': browStyle,
     if (mouthStyle != null) 'mouthStyle': mouthStyle,
+    if (mouthJewel != null) 'mouthJewel': mouthJewel!.toJson(),
+    if (noseJewel != null) 'noseJewel': noseJewel!.toJson(),
+    if (browJewel != null) 'browJewel': browJewel!.toJson(),
     if (lips != null) 'lips': lips,
     if (lipColor != null) 'lipColor': lipColor,
     if (blushStyle != null) 'blushStyle': blushStyle,
@@ -223,6 +237,9 @@ class FaceDesign {
       noseStyle: j['noseStyle'] is String ? j['noseStyle'] as String : null,
       browStyle: j['browStyle'] is String ? j['browStyle'] as String : null,
       mouthStyle: j['mouthStyle'] is String ? j['mouthStyle'] as String : null,
+      mouthJewel: Jewel.fromJson(j['mouthJewel']),
+      noseJewel: Jewel.fromJson(j['noseJewel']),
+      browJewel: Jewel.fromJson(j['browJewel']),
       lips: j['lips'] is String ? j['lips'] as String : null,
       lipColor: j['lipColor'] is int ? j['lipColor'] as int : null,
       blushStyle: j['blushStyle'] is String ? j['blushStyle'] as String : null,
@@ -893,6 +910,9 @@ class CharacterDesign {
         noseStyle: face.noseStyle,
         browStyle: face.browStyle,
         mouthStyle: face.mouthStyle,
+        mouthJewel: face.mouthJewel,
+        noseJewel: face.noseJewel,
+        browJewel: face.browJewel,
         lips: face.lips,
         lipColor: face.lipColor,
         blushStyle: face.blushStyle,
@@ -1024,9 +1044,9 @@ class CharacterDesign {
         eyes: part(PartSlot.eyes),
         under: maybe(underEyeStyles, 2) ?? 'none',
         highlight: maybe(highlightStyles, 3),
-        noseStyle: maybe(noseStyles, 2),
-        browStyle: maybe(browStyles, 2),
-        mouthStyle: maybe(mouthStyles, 3),
+        noseStyle: maybe(plainNoseStyles, 2),
+        browStyle: maybe(plainBrowStyles, 2),
+        mouthStyle: maybe(plainMouthStyles, 3),
         lips: maybe(lipStyles, 4),
         blushStyle: maybe(blushStyles, 3),
         // (Eye shadow is the loudest of them: it comes up rarely.)
@@ -1121,6 +1141,9 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
       noseStyle: h.noseStyle,
       browStyle: h.browStyle,
       mouthStyle: h.mouthStyle,
+      mouthJewel: h.mouthJewel,
+      noseJewel: h.noseJewel,
+      browJewel: h.browJewel,
       lips: h.lips,
       lipColor: h.lipColor,
       blushStyle: h.blushStyle,

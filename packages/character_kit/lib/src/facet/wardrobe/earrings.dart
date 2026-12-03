@@ -62,21 +62,31 @@ const _Shape _boot = [
   (0.05, 0.45),
 ];
 
-/// Where an ear lobe is on [s] (metres), on the side [side].
+/// Where an ear lobe is on [s] (metres), on the side [side]: the
+/// lowest point of its ear (as `buildHead` makes it: a flap [earSize]
+/// tall about 0.44 of the head's height, swept back), a little behind
+/// the jaw's corner. A head drawn without ears has it where its ear
+/// would be, on the skin.
 Vector3 earLobe(FacetSpec s, double side) {
   final hh = s.head.height;
   final k = s.head.ears ? s.head.earSize : 1.0;
+  final y = 0.44 - 0.1 * k - 0.006;
+  final flap = headOutline(s, 0.46).$1 - 0.014 * hh;
   return Vector3(
-    side * (headOutline(s, 0.46).$1 - 0.004 * hh),
-    s.chinY + (0.44 - 0.105 * k) * hh,
-    s.headZ - 0.005 * hh,
+    side *
+        (s.head.ears
+            ? flap
+            : math.min(flap, headOutline(s, y).$1 + 0.004 * hh)),
+    s.chinY + y * hh,
+    s.headZ - 0.035 * k * hh,
   );
 }
 
-/// What hangs on one ear: its place, and the plane it hangs in (across:
-/// outward and a little back; down).
+/// What hangs on one ear: its place, and the plane it hangs in: down
+/// from the lobe, and across it mostly fore and aft (as an earring
+/// hangs), turned out enough to show from in front.
 class _Hang {
-  _Hang(this.b, this.s, this.side, [double turn = 0.6])
+  _Hang(this.b, this.s, this.side, [double turn = 0.95])
     : lobe = earLobe(s, side),
       across = Vector3(side * math.cos(turn), 0, -math.sin(turn)),
       hh = s.head.height;
@@ -547,9 +557,9 @@ final List<AccessoryPart> earringParts = [
       ('Lemon, red label', _Colours(_lemon, _red, _gold)),
     ],
     drop: (h) => h
-      ..hook(0.03)
-      ..charm(const [(-1, 1), (1, 1), (1, -1), (-1, -1)], 0.1, 0.068, 0.098),
-    length: 0.13,
+      ..hook(0.045)
+      ..charm(const [(-1, 1), (1, 1), (1, -1), (-1, -1)], 0.1, 0.068, 0.113),
+    length: 0.145,
   ),
   _part(
     'ear_drop_cube',
@@ -562,9 +572,9 @@ final List<AccessoryPart> earringParts = [
       ('Lime cube, ink', _Colours(0xFF5A8A10, _ink, _gun)),
     ],
     drop: (h) => h
-      ..hook(0.03)
-      ..cube(0.055, 0.085),
-    length: 0.11,
+      ..hook(0.045)
+      ..cube(0.055, 0.1),
+    length: 0.125,
   ),
   _part(
     'ear_drop_bolt',
@@ -578,9 +588,9 @@ final List<AccessoryPart> earringParts = [
       ('White, orange edge', _Colours(_bone, _orange, _gold)),
     ],
     drop: (h) => h
-      ..hook(0.025)
-      ..charm(_bolt, 0.075, 0.13, 0.155),
-    length: 0.2,
+      ..hook(0.04)
+      ..charm(_bolt, 0.075, 0.13, 0.17),
+    length: 0.215,
   ),
   _part(
     'ear_drop_skate',
@@ -594,12 +604,12 @@ final List<AccessoryPart> earringParts = [
       ('Orange, white', _Colours(_orange, _bone, _gold)),
     ],
     drop: (h) => h
-      ..hook(0.025)
+      ..hook(0.04)
       // The boot, then its two wheels.
-      ..charm(_boot, 0.1, 0.085, 0.11, v1: 0.65)
-      ..charm(_round(6), 0.037, 0.034, 0.2, cx: -0.054, u1: 0.5, v0: 0.65)
-      ..charm(_round(6), 0.037, 0.034, 0.2, cx: 0.052, u0: 0.5, v0: 0.65),
-    length: 0.17,
+      ..charm(_boot, 0.1, 0.085, 0.125, v1: 0.65)
+      ..charm(_round(6), 0.037, 0.034, 0.215, cx: -0.054, u1: 0.5, v0: 0.65)
+      ..charm(_round(6), 0.037, 0.034, 0.215, cx: 0.052, u0: 0.5, v0: 0.65),
+    length: 0.185,
   ),
   _part(
     'ear_drop_peace',
@@ -613,9 +623,9 @@ final List<AccessoryPart> earringParts = [
       ('Orange on teal', _Colours(_teal, _orange, _gold)),
     ],
     drop: (h) => h
-      ..hook(0.025)
-      ..charm(_round(8), 0.08, 0.08, 0.105, mirror: false),
-    length: 0.13,
+      ..hook(0.04)
+      ..charm(_round(8), 0.08, 0.08, 0.12, mirror: false),
+    length: 0.145,
   ),
   _part('ear_critter_stud', 'Critter studs', _paintCritter, const [
     ('Leaf green', _Colours(0xFF5AC040, _hotPink, _gold)),
