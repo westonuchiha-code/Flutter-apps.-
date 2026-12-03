@@ -64,6 +64,8 @@ const facetMaterialOf = {
   'hat': 'body',
   'under': 'body',
   'acc': 'hair',
+  // (Its own page, if anything worn is on it.)
+  'gear': 'gear',
   // (Moving parts, at rest on their joints.)
   'movers': 'hair',
   // (Two-sided, on the body's page: the hair's material.)
@@ -191,7 +193,12 @@ FacetGlbInfo exportFacetGlbInfo(
     material('face', 1),
     material('hair', 0, twoSided: true),
   ];
-  final materialIndex = {'body': 0, 'face': 1, 'hair': 2};
+  final gearPage = model.gearPage;
+  final gearImage = gearPage == null
+      ? null
+      : b.view(_png(gearPage, model.gearSize, model.gearSize));
+  if (gearImage != null) materials.add(material('gear', 2, twoSided: true));
+  final materialIndex = {'body': 0, 'face': 1, 'hair': 2, 'gear': 3};
 
   // ---- meshes: one skinned mesh node per part (own name, shared skin).
   final meshes = <Map<String, Object?>>[];
@@ -367,6 +374,7 @@ FacetGlbInfo exportFacetGlbInfo(
     'textures': [
       {'sampler': 0, 'source': 0, 'name': 'body'},
       {'sampler': 0, 'source': 1, 'name': 'face_neutral'},
+      if (gearImage != null) {'sampler': 0, 'source': 2, 'name': 'gear'},
     ],
     'images': [
       {'name': 'body', 'mimeType': 'image/png', 'bufferView': bodyImage},
@@ -375,6 +383,8 @@ FacetGlbInfo exportFacetGlbInfo(
         'mimeType': 'image/png',
         'bufferView': faceImage,
       },
+      if (gearImage != null)
+        {'name': 'gear', 'mimeType': 'image/png', 'bufferView': gearImage},
     ],
     'samplers': [
       {

@@ -70,6 +70,7 @@ export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'
     show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
+export 'src/facet/wardrobe/glasses.dart' show glassesParts, tortoiseshell;
 export 'src/facet/wardrobe/outfits.dart';
 export 'src/facet/wardrobe/parody_pack.dart';
 export 'src/facet/wardrobe/wardrobe.dart';

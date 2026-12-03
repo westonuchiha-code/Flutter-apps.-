@@ -142,6 +142,7 @@ class FacetPalette {
     this.hatAccentColor,
     this.hatAccentShadeColor,
     this.hatTrimColor,
+    this.gear = const {},
   });
   final int skin, skinShade, hair, hairShade, hairLight, eye;
   final int top, topShade, accent, accentShade, under;
@@ -162,6 +163,14 @@ class FacetPalette {
   int get hatAccent => hatAccentColor ?? accent;
   int get hatAccentShade =>
       hatAccentShadeColor ?? (hatAccentColor == null ? accentShade : accent);
+
+  /// The colours of the small accessories (glasses, earrings...), by
+  /// their own channels (`ColorChannel.gear`); a part paints its own
+  /// default for one that is not set.
+  final Map<String, int> gear;
+
+  /// The accessory colour [channel], or [orElse] if it is not set.
+  int gearColor(String channel, int orElse) => gear[channel] ?? orElse;
 
   /// A hat's third colour: its own, or the outerwear's trim.
   int get hatTrim => hatTrimColor ?? trim;

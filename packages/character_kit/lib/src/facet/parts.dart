@@ -50,11 +50,21 @@ abstract final class ColorChannel {
   static const hatAccent = 'hatAccent', hatAccentShade = 'hatAccentShade';
   static const hatTrim = 'hatTrim';
 
+  /// Glasses: the frame, its second colour (the arms' wood, the foot of
+  /// a gradient, a print), the lenses (the second one where the two
+  /// differ), and its metal (bridge, hinges, arms).
+  static const frame = 'frame', frame2 = 'frame2';
+  static const lens = 'lens', lens2 = 'lens2', frameMetal = 'frameMetal';
+
+  /// The small accessories' own channels (kept in `FacetPalette.gear`).
+  static const gear = [frame, frame2, lens, lens2, frameMetal];
+
   static const all = [
     skin, skinShade, hair, hairShade, hairLight, eye, top, topShade, //
     accent, accentShade, under, bottom, bottomShade, shoe, shoeShade, sole,
     blush, line, sock, sockShade, outer, outerShade, trim, trimShade, //
     hat, hatShade, metal, metalShade, hatAccent, hatAccentShade, hatTrim,
+    ...gear,
   ];
 }
 
@@ -458,6 +468,7 @@ class AccessoryPart extends FacetPart {
     this.hatLine,
     this.pressHair,
     this.movers,
+    this.gear = false,
     super.fits,
     super.channels,
     super.triangles,
@@ -478,6 +489,11 @@ class AccessoryPart extends FacetPart {
   /// Something on the head that is not a hat (a band): moves each point
   /// of the hair that would come through it to under it.
   final Vector3 Function(FacetSpec s, Vector3 p)? pressHair;
+
+  /// Whether it is built and painted on the gear page ([Tex.gearPage]: a
+  /// small page of its own for glasses and other small things, since
+  /// the body page is full) and not on the body page.
+  final bool gear;
 
   /// Its moving parts (a propeller, bobbles on springs), if it has any.
   final List<FacetMover> Function(FacetSpec s)? movers;

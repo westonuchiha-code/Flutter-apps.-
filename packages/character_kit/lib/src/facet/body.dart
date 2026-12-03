@@ -28,6 +28,14 @@ abstract final class Tex {
   /// [extra].
   static const neckwear = TexRect(104, 104, 24, 24);
 
+  /// The gear page: a small page of its own for the small accessories
+  /// (`AccessoryPart.gear`), made only for a character that wears one.
+  static const gearPage = 64;
+
+  /// Glasses, on the gear page: a lens and its frame (the other is its
+  /// mirror image, or the second picture), then the arms and the bridge.
+  static const eyewear = TexRect(0, 0, 48, 16);
+
   /// Socks worn as a part of their own (a tube round the ankle).
   static const sock = TexRect(32, 104, 16, 12);
 

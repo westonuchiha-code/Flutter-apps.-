@@ -227,6 +227,29 @@ Lenses are flat quads with painted frame and gloss; no transparency (the engine 
 | `face_makeup_dark_lip` | Dark lip and heavy liner | B1-10, B2-8, B3-8 | Painted on the face page (lip colour/eye shadow channel). | Wine `#6A1B2F`, black liner | A paint layer, not mesh | B / E |
 | `face_tattoos` | Arm/neck tattoo decals | B1-2 | Painted on arm skin page; original small designs (flower, banner). | Black ink | Decal on skin | C / E |
 
+#### Accessories library, batch A1: glasses (**BUILT**)
+
+Source: the owner's accessories references (`REFERENCE_INBOX.md`, 80s/90s accessories). `wardrobe/glasses.dart` (`glassesParts`), all in the `face` slot. Sheets: `apps/puppet_stage/tool/accessory_sheet_test.dart` (`NAME=A1`).
+
+Tech done: the **gear page** (`Tex.gearPage`, 64 texels square, made only for a character that wears something on it: the body page is full, and a character without glasses is byte for byte as before), `AccessoryPart.gear`, the `gear` piece (depth bias over the face, under hair and hats; its own material in the .glb), colour channels `frame`, `frame2`, `lens`, `lens2`, `frameMetal` (`FacetPalette.gear`). Glasses are sized from the wearer's own eyes, so they fit every eye style and head. Clear glasses are open frames (nothing see-through: no depth buffer); shades and novelty lenses are painted.
+
+| id | Glasses | Triangles (on Juno) | Colourways | Status |
+|---|---|---|---|---|
+| `face_round_wood` | Thick round wooden frames, thin metal bridge with rivets, striped wooden arms bent at the ear (the owner's three-view reference) | 44 | Ebony / walnut arms, walnut / maple arms, bone / rosewood arms, matte black; frame, grain and metal are channels | **BUILT** (A1) |
+| `face_flip_shades` | Round wire glasses, round shades flipped up on a top hinge | 56 | Black wire smoke, gold wire green, silver wire rose | **BUILT** (A1) |
+| `face_spiral_nerd` | Swirl-lens nerd glasses | 28 | Sky blue, black, bubblegum | **BUILT** (A1) |
+| `face_tiny_oval` | Tiny 90s oval shades, low on the nose (covers `face_tiny_round_tint`) | 28 | Silver smoke, gold rose, silver ice blue, gold amber | **BUILT** (A1) |
+| `face_chunky_gold_arm` | Chunky flat-top shades, fat link-cut gold arms | 20 | Black / gold, crystal / gold, black / silver | **BUILT** (A1) |
+| `face_soft_square_fade` | Oversized soft-square see-through frames, one colour fading to another, thin gold arms with coloured tips | 44 | Royal to aqua, plum to rose, smoke to clear | **BUILT** (A1) |
+| `face_hex_tortoise` | Six-sided acetate frames, keyhole bridge, gold hinge pins | 44 | Tortoiseshell, black, clear honey | **BUILT** (A1) |
+| `face_3d_paper` | Card anaglyph 3D glasses, hooked card arms | 14 | White or black card; red/cyan, red/blue, magenta/green, red/green lenses | **BUILT** (A1) |
+| `face_3d_paper_stripe` | The same, our own slanted stripes | 14 | Blue and charcoal, red and white, black and yellow | **BUILT** (A1) |
+| `face_3d_paper_stars` | The same, a starry print | 14 | Navy gold stars, black silver stars, purple pink stars | **BUILT** (A1) |
+| `face_3d_rainbow` | Card glasses with holographic rainbow lenses | 14 | Black, white, hot pink | **BUILT** (A1) |
+| `face_3d_shutter` | Chunky plastic shutter 3D visor with a cable | 22 | Black LCD green, grey amber, black ice blue | **BUILT** (A1) |
+
+Queued (owner's order): A2 earrings; piercings as mouth / nose / brow style variants with a material choice; material tiles (plastic, rubber, acrylic, enamel) from the owner's photo textures; A3 necklace system (chain types x thickness x length x metal, pendants, layering, chokers); A4 wrists and rings; A5 hair accessories; A6 bags and belts.
+
 ### 2.4 Neck (slot `neck`; 20-80 tris)
 
 | id | Name | Photos | Build | Look | Layer/fit | P/D |

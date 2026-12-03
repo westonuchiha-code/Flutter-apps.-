@@ -10,6 +10,24 @@ import 'wardrobe/print_panel.dart';
 
 const _white = 0xFFFFFFFF;
 
+/// Paints the gear page of [s] (see [Tex.gearPage]), or null if nothing
+/// it wears is on it.
+Uint32List? paintGear(FacetSpec s, int scale) {
+  final worn = [
+    for (final a in FacetParts.accessoriesOf(s))
+      if (a.gear) a,
+  ];
+  if (worn.isEmpty) return null;
+  final p = Painter(Tex.gearPage, scale)
+    ..region(TexRect(0, 0, Tex.gearPage.toDouble(), Tex.gearPage.toDouble()))
+    ..fill(s.palette.line);
+  for (final a in worn) {
+    a.paint?.call(p, s);
+  }
+  if (scale == 1) p.to15Bit();
+  return p.px;
+}
+
 /// Paints the body page of [s] ([scale] device pixels per PS1 texel).
 Uint32List paintBody(FacetSpec s, int scale) {
   final p = Painter(Tex.page, scale);
@@ -36,7 +54,7 @@ Uint32List paintBody(FacetSpec s, int scale) {
   if (hat == null) FacetParts.hairOf(s).paintExtra?.call(p, s);
   FacetParts.sockOf(s)?.paint?.call(p, s);
   for (final a in FacetParts.accessoriesOf(s)) {
-    a.paint?.call(p, s);
+    if (!a.gear) a.paint?.call(p, s);
   }
   if (s.head.sidePaint) _side(p, s);
   paintPrints(p, s);

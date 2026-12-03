@@ -735,6 +735,10 @@ class CharacterDesign {
           ? shade(ColorChannel.hatAccentShade, ColorChannel.hatAccent)
           : null,
       hatTrimColor: colors[ColorChannel.hatTrim],
+      gear: {
+        for (final ch in ColorChannel.gear)
+          if (colors.containsKey(ch)) ch: colors[ch]!,
+      },
       trim: colors[ColorChannel.trim] ?? d.trim,
       trimShade: colors.containsKey(ColorChannel.trim)
           ? shade(ColorChannel.trimShade, ColorChannel.trim)
