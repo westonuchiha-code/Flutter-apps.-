@@ -1407,7 +1407,7 @@ void p3Tests() {
   });
 
   test('the parody pack is a group of its own', () {
-    expect(parodyPrints.length, 7);
+    expect(parodyPrints.length, 8);
     for (final id in parodyPrints) {
       expect(isParodyPrint(id), isTrue);
       expect(printArt(id), isNotNull, reason: id);
