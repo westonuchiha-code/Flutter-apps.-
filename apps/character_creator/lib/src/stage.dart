@@ -459,6 +459,9 @@ class CharacterStageState extends State<CharacterStage>
     );
     final from = _anim?.time ?? 0;
     _anim = null;
+    // (A pose held on the Pose page is built again for the new rig: the
+    // new animator has none of the old one's clips.)
+    _holding = null;
     _play(from: from);
     _applyFace();
     if (mounted) setState(() {});
