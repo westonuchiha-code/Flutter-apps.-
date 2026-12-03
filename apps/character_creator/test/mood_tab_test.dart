@@ -129,7 +129,7 @@ void main() {
     // Strength: an arrow is a small step down from full.
     await t.tap(find.byKey(const ValueKey('prev:mood-strength')));
     await t.pump();
-    expect(h.ctl.moodStrength, closeTo(1 - 1 / placeSteps, 1e-9));
+    expect(h.ctl.moodStrength, closeTo(0.9, 1e-9));
     expect(h.ctl.mood, Mood.sharkRage);
     // Talk and blink are switches of the preview.
     addTearDown(() {

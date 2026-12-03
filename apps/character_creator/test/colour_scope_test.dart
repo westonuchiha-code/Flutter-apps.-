@@ -132,9 +132,9 @@ void main() {
                   slot == PartSlot.socks && (part as SockPart).paint == null
                   ? PartSlot.bottom
                   : slot;
-              // (Overalls paint their bib over the torso: still the bottom.)
-              final bib =
-                  slot == PartSlot.bottom && part.id.startsWith('overalls');
+              // (A bottom's seat, below the top's hem, and overalls' bib are
+              // painted on the torso: still the bottom.)
+              final bib = slot == PartSlot.bottom;
               final outside = hit.where(
                 (r) => regions[r]!.$2 != own && !(bib && r == 'torso'),
               );

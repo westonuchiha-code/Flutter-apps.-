@@ -12,10 +12,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 const _names = [
-  'Ash', 'Bree', 'Cato', 'Dex', 'Elio', 'Fern', 'Gus', 'Hana', 'Iggy',
-  'Jules', 'Kit', 'Lark', 'Milo', 'Nova', 'Otis', 'Pip', 'Quinn', 'Rue',
-  'Sol', 'Tavi', 'Uma', 'Vex', 'Wren', 'Xan', 'Yuki', 'Zed', 'Bo', 'Cass',
-  'Dot', 'Ezra', 'Fitz', 'Gem', 'Hux', 'Ivy', 'Jax', 'Kai', 'Lux', 'Moss',
+  'Ash',
+  'Bree',
+  'Cato',
+  'Dex',
+  'Elio',
+  'Fern',
+  'Gus',
+  'Hana',
+  'Iggy',
+  'Jules',
+  'Kit',
+  'Lark',
+  'Milo',
+  'Nova',
+  'Otis',
+  'Pip',
+  'Quinn',
+  'Rue',
+  'Sol',
+  'Tavi',
+  'Uma',
+  'Vex',
+  'Wren',
+  'Xan',
+  'Yuki',
+  'Zed',
+  'Bo',
+  'Cass',
+  'Dot',
+  'Ezra',
+  'Fitz',
+  'Gem',
+  'Hux',
+  'Ivy',
+  'Jax',
+  'Kai',
+  'Lux',
+  'Moss',
 ];
 
 void main() {
@@ -35,17 +69,22 @@ void main() {
       } while (d.validate().isNotEmpty);
       final name = _names[i % _names.length];
       d = d.copyWith(name: name);
-      final file = '${(i + 1).toString().padLeft(2, '0')}_${name.toLowerCase()}';
+      final file =
+          '${(i + 1).toString().padLeft(2, '0')}_${name.toLowerCase()}';
       final glb = facetGlbJob((d.toJson(), FacetLook.ps1.index));
       File(p.join(out.path, '$file.glb')).writeAsBytesSync(glb);
       File(p.join(out.path, '$file.character.json')).writeAsStringSync(
         const JsonEncoder.withIndent('  ').convert(d.toJson()),
       );
-      index.add({'name': name, 'glb': '$file.glb', 'seed': s, 'bytes': glb.length});
+      index.add({
+        'name': name,
+        'glb': '$file.glb',
+        'seed': s,
+        'bytes': glb.length,
+      });
     }
-    File(p.join(out.path, 'index.json')).writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(index),
-    );
+    File(p.join(out.path, 'index.json'))
+        .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(index));
     expect(index.length, count);
   });
 }

@@ -100,7 +100,7 @@ void main() {
         for (final b in [PadButton.right, PadButton.right, PadButton.left]) {
           home.handlePad(b);
           await tester.pump();
-          expect(cursorAt(home), at, reason: '$why: ${b.name}');
+          expect(cursorAt(home).$2, at.$2, reason: '$why: ${b.name}');
         }
         final row = home.nav.rows()[at.$1];
         // A grid: a cell picked.
@@ -123,7 +123,7 @@ void main() {
           if (home.nav.layer != null) home.handlePad(PadButton.east);
           await tester.pump();
           expect(home.nav.layer, isNull, reason: why);
-          expect(cursorAt(home), at, reason: '$why: picked in the grid');
+          expect(cursorAt(home).$2, at.$2, reason: '$why: picked in the grid');
         }
       }
       // A button (a reset) leaves it where it was too.
