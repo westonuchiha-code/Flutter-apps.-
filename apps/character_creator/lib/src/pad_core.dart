@@ -506,9 +506,11 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
               ),
             ),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [for (final it in items) item(it)]),
+            child: EdgeFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [for (final it in items) item(it)]),
+              ),
             ),
           ),
         ],

@@ -791,3 +791,57 @@ class _ColorDialogState extends State<_ColorDialog> {
     ],
   );
 }
+
+/// A horizontal scroller whose cut-off ends fade out, so half a tab or
+/// half a word at the edge ("ROWS" of "BROWS") isn't read as a whole one
+/// and it's plain there is more. [child] is the scroll view; the ends
+/// are read from its scroll notifications.
+class EdgeFade extends StatefulWidget {
+  const EdgeFade({super.key, required this.child, this.width = 28});
+  final Widget child;
+  final double width;
+
+  @override
+  State<EdgeFade> createState() => _EdgeFadeState();
+}
+
+class _EdgeFadeState extends State<EdgeFade> {
+  bool _left = false, _right = false;
+
+  bool _metrics(ScrollMetrics m) {
+    if (m.axis != Axis.horizontal || !m.hasContentDimensions) return false;
+    final l = m.pixels > m.minScrollExtent + 0.5;
+    final r = m.pixels < m.maxScrollExtent - 0.5;
+    if (l != _left || r != _right) {
+      setState(() {
+        _left = l;
+        _right = r;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const on = Color(0xFF000000), off = Color(0x00000000);
+    // (Always a mask, opaque without fades: the scroller keeps its place
+    // in the tree, and so its scroll.)
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _metrics(n.metrics),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => n.depth == 0 && _metrics(n.metrics),
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) {
+            final f = r.width > widget.width * 3 ? widget.width / r.width : 0.0;
+            return LinearGradient(
+              colors: [_left ? off : on, on, on, _right ? off : on],
+              stops: [0, f, 1 - f, 1],
+            ).createShader(r);
+          },
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
