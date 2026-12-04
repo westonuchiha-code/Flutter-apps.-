@@ -1,0 +1,69 @@
+# To-do list (the owner's, kept up to date)
+
+Last updated 2026-12-04. Work is paused until **Saturday 2026-12-05 after
+4 pm Mountain**; nothing gets built before the owner says go. A reminder fires
+in the Character Creator session on Saturday at 5 pm.
+
+**Owner's rule: Fable does all the art** (Opus isn't good at it). Items marked
+**[FABLE]** wait for Fable; other models do only the unmarked items.
+
+## Character Creator
+
+1. **Research controller-only UIs first**: console character creators, console
+   dashboards, TV apps (menus, focus, page switching, button prompts, text size
+   for TVs). Bring the owner a short summary and a plan before changing
+   anything.
+2. **UI overhaul**: every button big, legible, in a readable font and
+   reachable with the controller. Move most of the many small on-screen
+   buttons into menus you flip through. No hint helpers or glowing pointers:
+   fix the layout itself.
+3. **PS1 / Clean switch** easy to use with the controller, as part of the
+   overhaul. The PS1 look doesn't hold up on the owner's 4K TV.
+4. **Randomise**: the kid body comes up about a fifth as often as each adult
+   body. Keep the kid option.
+5. **Clipping in the dance moves** (not perfect, just less jarring). Sheet of
+   the worst clothes and moves first, then a before/after.
+   - Waist (shirt vs pants) and ankles (baggy pants vs shoes).
+   - Not art: skin weights (hem bends with the pants or the shin), draw order
+     (depth bias). [FABLE]: reshaping hems, overlap, flare, cuffs.
+6. **Body sliders**: the body type becomes a starting shape, with sliders for
+   every part (torso, arms, hands, legs, feet, head, neck, hips). Slider
+   plumbing is not art; the body shapes are [FABLE].
+7. [FABLE] **Colours**: up to 16 colours per piece of clothing (authentic
+   PS1), with more and better swatches.
+8. [FABLE] **Leg shading with shorts**: shading taken from each skin tone,
+   softer, no hard band under the shorts. Sheet of every skin tone.
+9. **Option builder run**: finish the input-driven test that builds many
+   different characters and flags options that don't visibly work. Its work
+   is on branch `wt-options-wip`; the fixes so far are shipped.
+10. **NVIDIA crash**: the PC session runs the self-test on the owner's PC to
+    check the randomise fix (build ca2e14f). It needs the owner's OK to use
+    the PC, and a yes/no on installing WinDbg.
+
+## Animations
+
+11. [FABLE] Improve the early, basic Puppet Stage moves (ideally from motion
+    capture of reference videos; our own tools only).
+12. Fix the Roger Rabbit step's glitchy legs.
+
+## Other apps
+
+13. **Waveform Painter and Ambience Machine** close on their own (while
+    drawing; while using the menus). Every app now reports Android's reason
+    and trace: wait for the next report, then fix the cause.
+14. **Save Manager**: Switch, Switch 2 and Xbox 360 saves as folders (the PC
+    session does this; the owner has a Switch 2 emulator), then the same in
+    the Android save_kit / XMB, then PC game saves.
+
+## Later
+
+15. Exports for games: one written standard for what an export contains,
+    plus attach points (hand grip for weapons, seats for rides).
+16. Weapons and vehicle creator, plus a small test yard to try things out.
+17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
+    scooters and bikes.
+18. itch.io: remove the parody tees before the Character Creator goes up;
+    fix Waveform Painter's crash before it goes up.
+19. Triage the owner's photo-model repo for Dreamcast-style conversion.
+20. Room Creator and Building Creator.
+21. Clean the Claude stamps out of old commit history (planned cleanup).
