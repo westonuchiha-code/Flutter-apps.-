@@ -67,3 +67,12 @@ in the Character Creator session on Saturday at 5 pm.
 19. Triage the owner's photo-model repo for Dreamcast-style conversion.
 20. Room Creator and Building Creator.
 21. Clean the Claude stamps out of old commit history (planned cleanup).
+22. **Movie/cutscene maker** (a separate project, last on the list; Saturday
+    or Sunday at the earliest): a full program for building environments and
+    cutscenes and making short movies, even stop-motion style (build a room,
+    put characters in it, pose and shoot). It takes every model the Character
+    Creator makes: the Creator makes the assets, this tool puts them
+    together. Start from what exists: Puppet Stage (sets, camera shots,
+    stop-motion posing, music → MP4, Creator people from the Locker), its
+    music video pipeline, and Rat-Quest's cutscene maker (another repo:
+    read-only, copy what's useful). Pitch the plan to the owner first.
