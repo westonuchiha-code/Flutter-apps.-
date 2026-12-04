@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter/widgets.dart';
 
 /// The setting (Settings page): Normal or Gentle graphics.
@@ -128,7 +129,24 @@ abstract final class GraphicsSafety {
   /// recovery file goes to its storage.
   static void attach(ShellServices services) {
     bind(services.settings);
+    _bigGpuCache();
     CreatorRecovery.storage ??= services.storage;
+  }
+
+  static bool _cacheSet = false;
+
+  /// A bigger cache of the graphics engine's own textures and render
+  /// targets on Windows: fewer freed and remade while the character
+  /// changes (each new character and option picture needs some), which the
+  /// owner's NVIDIA driver crashed on.
+  static void _bigGpuCache() {
+    if (_cacheSet || !Platform.isWindows) return;
+    _cacheSet = true;
+    unawaited(
+      SystemChannels.skia
+          .invokeMethod<void>('Skia.setResourceCacheMaxBytes', 768 << 20)
+          .catchError((Object _) {}),
+    );
   }
 
   /// Follows [settings]' Graphics choice (the app calls this whenever its
@@ -289,6 +307,7 @@ abstract final class GraphicsSafety {
   /// The preview starts (true) or stops (false) building a character:
   /// option pictures wait until it is done (the preview comes first).
   static void stageBusy(bool busy) {
+    if (busy) _lastBuild = DateTime.now();
     _stageBusy = (_stageBusy + (busy ? 1 : -1)).clamp(0, 1 << 20);
     if (_stageBusy == 0) {
       for (final c in _stageIdle) {
@@ -300,7 +319,24 @@ abstract final class GraphicsSafety {
 
   /// Waits before an option picture is made: while the preview is
   /// building, and in Gentle mode a little more (pictures come slowly).
+  /// When the preview last started building a character.
+  static DateTime? _lastBuild;
+
+  /// How long the preview must have been still before option pictures
+  /// are made (randomise pressed again and again: one set of pictures for
+  /// the character that stays, not one per press). The owner's NVIDIA
+  /// driver crashed while pictures were remade on every randomise.
+  static const quietBeforeThumbs = Duration(milliseconds: 900);
+
   static Future<void> beforeThumb() async {
+    // (Bounded: pictures still come after 30 s of non-stop changes.)
+    for (var i = 0; i < 100; i++) {
+      final last = _lastBuild;
+      if (last == null) break;
+      final wait = quietBeforeThumbs - DateTime.now().difference(last);
+      if (wait <= Duration.zero) break;
+      await Future<void>.delayed(wait);
+    }
     if (_stageBusy > 0) {
       final c = Completer<void>();
       _stageIdle.add(c);

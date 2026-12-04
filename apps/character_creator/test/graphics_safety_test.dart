@@ -165,4 +165,26 @@ void main() {
     expect(GraphicsSafety.gentle, isTrue);
     expect(busy.notes, [GraphicsSafety.frozeNote]);
   });
+
+  test('option pictures wait until randomising stops', () async {
+    final watch = Stopwatch()..start();
+    // A burst of new characters, 300 ms apart.
+    var done = false;
+    GraphicsSafety.stageBusy(true);
+    GraphicsSafety.stageBusy(false);
+    final waiting = GraphicsSafety.beforeThumb().then((_) => done = true);
+    for (var i = 0; i < 3; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(done, isFalse, reason: 'press $i');
+      GraphicsSafety.stageBusy(true);
+      GraphicsSafety.stageBusy(false);
+    }
+    await waiting;
+    expect(
+      watch.elapsed,
+      greaterThanOrEqualTo(
+        const Duration(milliseconds: 900) + GraphicsSafety.quietBeforeThumbs,
+      ),
+    );
+  });
 }
