@@ -1,4 +1,4 @@
-package com.westonuchiha.character_creator
+package com.westonuchiha.app_shell
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
@@ -15,8 +15,7 @@ import io.flutter.plugin.common.MethodChannel
  * the trace of a native crash (its readable strings: the tombstone is
  * binary) or an ANR (text). Older Android answers an empty list.
  *
- * Copy this file into another app's package and call [ExitInfo.register]
- * from its MainActivity's configureFlutterEngine.
+ * Registered for every app by [AppShellPlugin].
  */
 object ExitInfo {
     private const val MAX_EXITS = 3

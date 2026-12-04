@@ -1,5 +1,5 @@
 name: app_shell
-description: "A new Flutter package project."
+description: "The shared app foundation (theme, settings, storage, crash catcher)."
 version: 0.1.0
 publish_to: 'none'
 
@@ -31,6 +31,12 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # (Android: why the app last closed, for the crash catcher.)
+  plugin:
+    platforms:
+      android:
+        package: com.westonuchiha.app_shell
+        pluginClass: AppShellPlugin
 
   # To add assets to your package, add an assets section, like this:
   # assets:

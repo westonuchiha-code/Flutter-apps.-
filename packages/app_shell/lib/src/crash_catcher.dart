@@ -19,6 +19,10 @@ import 'frame_watchdog.dart';
 /// that are worth a report even when the app was not in front.
 const _androidCrashReasons = {4, 5, 6}; // CRASH, CRASH_NATIVE, ANR
 
+/// Android's reasons for a process ending that the user chose (swiped away
+/// from recents, or force-stopped): not a crash, whatever the marker says.
+const _androidUserReasons = {10, 11}; // USER_REQUESTED, USER_STOPPED
+
 /// Catches what Dart's error handlers can't: the app dying below Dart (a
 /// native crash, a hard exit) or its picture freezing.
 ///
@@ -30,8 +34,9 @@ const _androidCrashReasons = {4, 5, 6}; // CRASH, CRASH_NATIVE, ANR
 ///   (native-*.txt + .dmp) into the same folder; it tells Dart where with
 ///   the APP_SHELL_CRASH_DIR environment variable. With no native report,
 ///   the Windows Event Log's "Application Error" entry is read instead.
-/// * On Android, the app's MainActivity may answer `app_shell/exit_info`
-///   with ApplicationExitInfo's reasons (crash, native crash, ANR...).
+/// * On Android, app_shell's plugin answers `app_shell/exit_info` with
+///   ApplicationExitInfo's reasons (crash, native crash, ANR...); an app
+///   the user swiped away is not reported.
 /// * A [FrameWatchdog] notes when the picture freezes (flag file
 ///   "frozen.txt", and on Windows a native hang report of every thread).
 ///
@@ -104,7 +109,7 @@ class CrashCatcher with WidgetsBindingObserver {
     await dir.create(recursive: true);
     final now = _clock();
     final marker = _file(markerName);
-    final unclean = marker.existsSync();
+    var unclean = marker.existsSync();
     DateTime? lastStart;
     if (unclean) {
       lastStart = DateTime.tryParse(_read(marker)?.trim() ?? '');
@@ -123,6 +128,11 @@ class CrashCatcher with WidgetsBindingObserver {
       try {
         exit = await _androidExit(unclean);
       } catch (_) {}
+      // (Swiped away: the marker was left, but nothing went wrong.)
+      if (_userClosed) {
+        unclean = false;
+        exit = null;
+      }
     }
     String? events;
     if (unclean && natives.isEmpty && eventLog != null) {
@@ -210,6 +220,8 @@ class CrashCatcher with WidgetsBindingObserver {
     }
   }
 
+  bool _userClosed = false;
+
   Future<String?> _androidExit(bool unclean) async {
     final list = await exitInfo!();
     if (list.isEmpty) return null;
@@ -222,6 +234,10 @@ class CrashCatcher with WidgetsBindingObserver {
     } catch (_) {}
     if (seen != null && at <= seen) return null;
     final reason = (newest['reason'] as num?)?.toInt() ?? 0;
+    if (_androidUserReasons.contains(reason)) {
+      _userClosed = true;
+      return null;
+    }
     // A crash while in the background (no marker then) still counts, but
     // not on the very first start (an old exit, never seen before).
     if (!unclean && (seen == null || !_androidCrashReasons.contains(reason))) {

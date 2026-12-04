@@ -30,8 +30,6 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pad = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "character_creator/pad")
-        // Why the app last closed, for app_shell's crash catcher.
-        ExitInfo.register(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {

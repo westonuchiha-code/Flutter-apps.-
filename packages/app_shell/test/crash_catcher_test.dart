@@ -284,6 +284,12 @@ void main() {
       ];
       final r2 = (await make().start())!;
       expect(r2.headline, startsWith('Android: LOW_MEMORY'));
+      Breadcrumbs.detach();
+      // Swiped away while in front (the marker stayed): no report at all.
+      exits = [
+        {'timestamp': 5000, 'reason': 10, 'reasonName': 'USER_REQUESTED'},
+      ];
+      expect(await make().start(), isNull);
     });
   });
 
