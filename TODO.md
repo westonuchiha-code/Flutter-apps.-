@@ -9,7 +9,8 @@ in the Character Creator session on Saturday at 5 pm.
 
 ## Character Creator
 
-1. **Research controller-only UIs first**: console character creators, console
+1. ✅ (2026-12-05, plan in `apps/character_creator/UI_PLAN.md`, waiting for
+   the owner's go) **Research controller-only UIs first**: console character creators, console
    dashboards, TV apps (menus, focus, page switching, button prompts, text size
    for TVs). Bring the owner a short summary and a plan before changing
    anything.
@@ -45,6 +46,14 @@ in the Character Creator session on Saturday at 5 pm.
 11. [FABLE] Improve the early, basic Puppet Stage moves (ideally from motion
     capture of reference videos; our own tools only).
 12. Fix the Roger Rabbit step's glitchy legs.
+12a. **Rename the dance moves "Dance 1, Dance 2, …"** instead of real-world
+     names (the mocap isn't exact; numbers are easier to refine and talk
+     about, and allow several versions of one dance and our own chained
+     dances). Not art.
+12b. [FABLE] New and improved dance steps from the owner's reference video
+     "Hip-Hop Middle School Dictionary" (YouTube YKZaTupQC0w). Reference
+     only: never commit the video. Steps that lead into each other can be
+     chained into our own dances.
 
 ## Other apps
 
