@@ -71,7 +71,9 @@ in the Character Creator session on Saturday at 5 pm.
 
 ## Later
 
-15. Exports for games: one written standard for what an export contains,
+15. ✅ part (2026-12-05: written in `apps/character_creator/EXPORTS.md`,
+    checked by a test; the attach points and the design inside the .glb are
+    proposed there, waiting for the owner's OK) Exports for games: one written standard for what an export contains,
     plus attach points (hand grip for weapons, seats for rides).
 16. Weapons and vehicle creator, plus a small test yard to try things out.
 17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
