@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'dart:ui' as ui;
 
 import 'package:character_kit/facet.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'frame_cap.dart';
 import 'controller.dart';
 import 'graphics_safety.dart';
 import 'mood_preview.dart';
@@ -516,6 +518,7 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   void _tick(Duration now) {
+    if (skipFrame(now, _last)) return;
     final dt = _last == Duration.zero
         ? 1 / 60
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);

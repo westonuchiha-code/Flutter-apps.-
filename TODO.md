@@ -46,11 +46,15 @@ in the Character Creator session on Saturday at 5 pm.
 9a. [FABLE] Eyelashes: redo them all, or remove the option if they can't
     look good (FABLE_LIST.md).
 9b. **Undo**: the first change can't be undone until a second change is
-    made (owner, 2026-12-05).
+    made (owner, 2026-12-05). Seen on the PC with a controller. Every path
+    tried in tests (d-pad, grids, colours, shuffle, Undo button, Start menu)
+    undoes the first change, so it's in the PC's controller input; look
+    there next.
 9c. **Shirts change under a jacket**: a mid-cut shirt gets longer when a
     jacket goes on. Find why; if it's the fit code, fix it, if it needs
     reshaping, [FABLE].
-9d. **Android battery**: look for easy savings (background work, frame
+9d. ✅ part (2026-12-05: the 3D preview is capped at 60 fps on Android,
+    half the drawing on 90/120 Hz phones; Windows unchanged) **Android battery**: look for easy savings (background work, frame
     rate when idle) without losing quality. Android only: nothing that
     changes Windows. Not a big priority.
 
