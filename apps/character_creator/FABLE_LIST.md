@@ -95,6 +95,9 @@ committed; the uploads don't last, so find them again by YouTube id):
   `G9qzPEviH5g`, 1080p): inspiration for movement. Not these exact
   moves: our own versions, reimagined for our skeleton, of the ones that
   would suit PS1 characters.
+- **"Dance MoCap 06 UE4"** (YouTube `50SD2hLjCzo`, 1080p, 2.5 min;
+  owner, 2026-12-05: "Another dance vid for mocap"). Track it and turn
+  its best loops into steps.
 - Also the first two dance references (2026-12-02): "15 Old School Hip Hop
   Dance Steps With Names" (YouTube `82L37zmXjU4`) and "Hip-Hop Old School
   Dictionary" (YouTube `RxHj0QMXYL4`).
