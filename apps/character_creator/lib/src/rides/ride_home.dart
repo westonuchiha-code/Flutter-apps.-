@@ -17,6 +17,7 @@ class RideSession {
   int category;
   final pages = <int, int>{};
   FacetLook look = FacetLook.ps1;
+  bool lookRead = false;
   bool light = false;
 
   /// The name the ride was last saved or loaded under.
@@ -94,6 +95,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       final studio = Studio.of(context);
       s.factory = RideFactory(inline: studio.factory.inline);
       s.thumbs = RideThumbs(s.factory!, enabled: studio.thumbs.enabled);
+    }
+    if (!s.lookRead) {
+      s.lookRead = true;
+      s.look = savedLook(Shell.of(context).settings);
     }
     if (s.library == null) {
       s.library = RideLibrary(Shell.of(context).storage);
@@ -218,9 +223,12 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   void _cycleView() => _goShot(_shot + 1);
 
   @override
-  void toggleLook() => setState(
-    () => s.look = s.look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
-  );
+  void toggleLook() {
+    setState(
+      () => s.look = s.look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
+    );
+    saveLook(Shell.of(context).settings, s.look);
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {

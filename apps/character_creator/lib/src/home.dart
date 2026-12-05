@@ -12,6 +12,7 @@ import 'catalog.dart';
 import 'controller.dart';
 import 'exports.dart';
 import 'library.dart';
+import 'look_setting.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
 import 'render.dart';
@@ -143,6 +144,10 @@ class CreatorHomeState extends State<CreatorHome>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_lookRead) {
+      _lookRead = true;
+      look = savedLook(Shell.of(context).settings);
+    }
     if (_library == null) {
       _library = widget.library ?? CharacterLibrary(Shell.of(context).storage);
       if (!_library!.loaded) _library!.load();
@@ -283,10 +288,15 @@ class CreatorHomeState extends State<CreatorHome>
 
   void _cycleView() => _goShot(_shot + 1);
 
+  bool _lookRead = false;
+
   @override
-  void toggleLook() => setState(
-    () => look = look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
-  );
+  void toggleLook() {
+    setState(
+      () => look = look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
+    );
+    saveLook(Shell.of(context).settings, look);
+  }
 
   bool _inText() => _editingName;
 

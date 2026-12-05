@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'src/controller.dart';
 import 'src/graphics_safety.dart';
+import 'src/look_setting.dart';
 import 'src/home.dart';
 import 'src/render.dart';
 import 'src/rides/ride_controller.dart';
@@ -57,6 +58,7 @@ const appConfig = AppShellConfig(
     musicSetting,
     musicVolumeSetting,
     graphicsSetting,
+    lookSetting,
   ],
 );
 

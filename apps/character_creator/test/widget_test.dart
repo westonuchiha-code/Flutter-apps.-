@@ -5,6 +5,7 @@ import 'package:character_creator/main.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/look_setting.dart';
 import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/row_panel.dart';
@@ -258,9 +259,14 @@ void main() {
       home.handlePad(PadButton.select);
       await tester.pump();
       expect(home.look, FacetLook.clean);
+      // (Remembered for the next run.)
+      final settings = Shell.of(tester.element(find.byType(CreatorHome)))
+          .settings;
+      expect(savedLook(settings), FacetLook.clean);
       home.handlePad(PadButton.select);
       await tester.pump();
       expect(home.look, FacetLook.ps1);
+      expect(savedLook(settings), FacetLook.ps1);
       expect(home.helpOpen, isFalse);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
       await tester.pump();
