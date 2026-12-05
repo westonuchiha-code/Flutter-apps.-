@@ -40,7 +40,7 @@ const danceOrder = [
   'alleyBounce', 'riverSweep', 'riverTurn', 'riverReach', 'riverBow',
   'riverSpell', 'riverKnees', 'partyMachine', 'butterfly', 'butterflyB',
   'bartTwo', 'pepperSeed', 'pepperSeedB', 'brooklyn', 'brooklynB',
-  'chainAlley', 'chainRiver', 'chainBlock',
+  'chainAlley', 'chainRiver', 'chainBlock', 'nodPoint', 'nodRoll', 'nodSway',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].
@@ -116,7 +116,8 @@ _Quat _quat((double, double, double) e) {
 final dancePlants = <String, List<(bool, bool)>>{};
 
 Move _decode(String id) {
-  final (_, beats, text) = danceData[id]!;
+  final mix = danceMixes[id];
+  final (_, beats, text) = danceData[mix?.$1 ?? id]!;
   final label = danceLabel(id);
   final lines = [
     for (final l in text.split('\n'))
@@ -136,6 +137,7 @@ Move _decode(String id) {
         name: (v[3 + j * 3], v[4 + j * 3], v[5 + j * 3]),
     };
     if (polish != null) pose = polish(i / n, pose);
+    if (mix != null) pose = {...pose, ...mix.$2(beats * i / n)};
     keys.add((duration * i / n, pose));
     plants.add((l.last[0] == '1', l.last[1] == '1'));
   }
@@ -152,6 +154,120 @@ Move _decode(String id) {
   dancePlants[id] = plants;
   return Move(id, label, duration, keys);
 }
+
+/// Arms by hand, at a time in beats.
+typedef ArmFigure = Pose Function(double beat);
+
+// Arm poses for the figures below (left, right: upper and lower arm).
+const _hipL = {'upperArmL': (8.0, 0.0, 50.0), 'lowerArmL': (-20.0, 0.0, -80.0)};
+const _hipR = {'upperArmR': (8.0, 0.0, -50.0), 'lowerArmR': (-20.0, 0.0, 80.0)};
+const _lowL = {'upperArmL': (0.0, 0.0, 38.0), 'lowerArmL': (0.0, 0.0, 10.0)};
+const _lowR = {'upperArmR': (0.0, 0.0, -38.0), 'lowerArmR': (0.0, 0.0, -10.0)};
+const _sideL = {'upperArmL': (0.0, 0.0, 96.0), 'lowerArmL': (0.0, 0.0, 6.0)};
+const _sideR = {'upperArmR': (0.0, 0.0, -96.0), 'lowerArmR': (0.0, 0.0, -6.0)};
+const _slantL = {'upperArmL': (0.0, 0.0, 140.0), 'lowerArmL': (0.0, 0.0, 8.0)};
+const _slantR = {
+  'upperArmR': (0.0, 0.0, -140.0),
+  'lowerArmR': (0.0, 0.0, -8.0),
+};
+const _earL = {'upperArmL': (-10.0, 0.0, 92.0), 'lowerArmL': (0.0, 0.0, 128.0)};
+const _earR = {
+  'upperArmR': (-10.0, 0.0, -92.0),
+  'lowerArmR': (0.0, 0.0, -128.0),
+};
+
+/// A finger held up beside the head, drawing a little circle: [turn] is
+/// how far round the circle (in turns).
+Pose _fingerUp(bool left, double turn) {
+  final a = turn * 2 * math.pi, k = left ? 1.0 : -1.0;
+  return {
+    'upperArm${left ? 'L' : 'R'}': (-8 + 7 * math.sin(a), 0, k * 84),
+    'lowerArm${left ? 'L' : 'R'}': (
+      12 * math.cos(a),
+      0,
+      k * (98 + 10 * math.sin(a)),
+    ),
+  };
+}
+
+/// Both fore arms rolled round each other in front of the chest.
+Pose _roll(double turn) {
+  final a = turn * 2 * math.pi;
+  return {
+    'upperArmL': (-48 + 14 * math.sin(a), 0, 22),
+    'lowerArmL': (-92 + 24 * math.cos(a), 0, -52),
+    'upperArmR': (-48 - 14 * math.sin(a), 0, -22),
+    'lowerArmR': (-92 - 24 * math.cos(a), 0, 52),
+  };
+}
+
+/// The arm pose at [beat] of a list of (beat, pose) keys round a loop of
+/// [length] beats: held, then eased into the next over its last [ease]
+/// beats.
+Pose _keyed(
+  List<(double, Pose)> keys,
+  double beat,
+  double length, {
+  double ease = 0.5,
+}) {
+  for (final (i, k) in keys.indexed) {
+    final next = keys[(i + 1) % keys.length];
+    final end = i + 1 < keys.length ? next.$1 : length + keys.first.$1;
+    final b = beat < keys.first.$1 ? beat + length : beat;
+    if (b < k.$1 || b >= end) continue;
+    final t = ((b - (end - ease)) / ease).clamp(0.0, 1.0);
+    return _mix(k.$2, next.$2, t * t * (3 - 2 * t));
+  }
+  return keys.first.$2;
+}
+
+/// Our own steps: the legs, hips and body of a measured step with an arm
+/// figure made by hand on top (a nod to an animated dance the owner likes:
+/// only the kind of move, in our own timing).
+final danceMixes = <String, (String, ArmFigure)>{
+  // A finger circling by the head, the other hand on the hip; then the
+  // other side.
+  'nodPoint': (
+    'butterflyB',
+    (b) => _keyed(
+      [
+        (0, {..._fingerUp(false, b), ..._hipL}),
+        (2, {..._fingerUp(true, b), ..._hipR}),
+      ],
+      b,
+      4,
+    ),
+  ),
+  // Fore arms rolling, then one arm thrown out to the side.
+  'nodRoll': (
+    'smurf',
+    (b) => _keyed(
+      [
+        (0, _roll(b)),
+        (2, {..._sideR, ..._hipL}),
+        (3, {..._sideL, ..._hipR}),
+      ],
+      b,
+      4,
+      ease: 0.4,
+    ),
+  ),
+  // Hands by the ears with the sway, then an arm up at a slant each way.
+  'nodSway': (
+    'riverSway',
+    (b) => _keyed(
+      [
+        (0, {..._earL, ..._earR}),
+        (4, {..._slantR, ..._lowL}),
+        (5, _roll(b * 2)),
+        (6, {..._slantL, ..._lowR}),
+        (7, _roll(b * 2)),
+      ],
+      b,
+      8,
+    ),
+  ),
+};
 
 /// Our own dances: steps played one after another as one loop. Each step
 /// is crossfaded into the next over [_chainFade] keys either side of the
@@ -243,6 +359,7 @@ Move _chain(String id, Map<String, Move> steps) {
 /// How many beats each hip hop step lasts.
 final danceBeats = <String, int>{
   for (final e in danceData.entries) e.key: e.value.$2,
+  for (final e in danceMixes.entries) e.key: danceData[e.value.$1]!.$2,
   for (final e in danceChains.entries)
     e.key: [for (final p in e.value) danceData[p]!.$2].reduce((a, b) => a + b),
 };
@@ -251,7 +368,8 @@ final danceBeats = <String, int>{
 final danceMoves = () {
   final steps = {
     for (final id in danceOrder)
-      if (danceData.containsKey(id)) id: _decode(id),
+      if (danceData.containsKey(id) || danceMixes.containsKey(id))
+        id: _decode(id),
   };
   return <Move>[
     for (final id in danceOrder)
