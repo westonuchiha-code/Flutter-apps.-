@@ -60,7 +60,13 @@ in the Character Creator session on Saturday at 5 pm.
     "layers: a jacket over a top" tests guard (top rings at the shell's
     levels; the covered part built front-only and drawn first). A first
     try that kept all the top's rings broke those three tests and was
-    undone. Not art: code.
+    undone. Also ruled out: the general torso painter's hem search
+    (paint.dart, rings < 0.012 apart): passing it the tee's own hem height
+    changed no pixels, so the tee is painted by its wardrobe part's own
+    painter (look there, and at torsoRows/_hemRows in body.dart). Test
+    picture: Juno + top_crop_tee alone vs under jacket_crop_bomber,
+    jacket_track_stripe, jacket_windbreaker_colourblock (cast_harness
+    renderViews, front view). Not art: code.
 9d. ✅ part (2026-12-05: the 3D preview is capped at 60 fps on Android,
     half the drawing on 90/120 Hz phones; Windows unchanged) **Android battery**: look for easy savings (background work, frame
     rate when idle) without losing quality. Android only: nothing that
