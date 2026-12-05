@@ -49,5 +49,141 @@
    523,
    368
   ]
+ },
+ "partyMachine": {
+  "file": "m_pm1",
+  "dancer": "pm",
+  "start": 10.62,
+  "period": 4.383561643835616,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 110,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   175,
+   1,
+   527,
+   353
+  ]
+ },
+ "butterfly": {
+  "file": "m_bf2",
+  "dancer": "bfR",
+  "start": 254.18,
+  "period": 2.1260273972602737,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 53,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   191,
+   9,
+   531,
+   349
+  ]
+ },
+ "butterflyB": {
+  "file": "m_bf2L",
+  "dancer": "bfL",
+  "start": 245.86,
+  "period": 2.1479452054794517,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 54,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   61,
+   29,
+   377,
+   345
+  ]
+ },
+ "bartTwo": {
+  "file": "m_bart",
+  "dancer": "full",
+  "start": 142.78,
+  "period": 2.191780821917808,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 55,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   158,
+   14,
+   509,
+   365
+  ]
+ },
+ "pepperSeed": {
+  "file": "m_pep2",
+  "dancer": "full",
+  "start": 176.51999999999998,
+  "period": 2.191780821917808,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 55,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   159,
+   12,
+   513,
+   366
+  ]
+ },
+ "pepperSeedB": {
+  "file": "m_pep3",
+  "dancer": "full",
+  "start": 182.66,
+  "period": 2.2356164383561645,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 56,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   162,
+   7,
+   532,
+   377
+  ]
+ },
+ "brooklyn": {
+  "file": "m_bk1",
+  "dancer": "full",
+  "start": 202.42,
+  "period": 2.0602739726027393,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   172,
+   -7,
+   554,
+   375
+  ]
+ },
+ "brooklynB": {
+  "file": "m_bk3",
+  "dancer": "full",
+  "start": 212.08,
+  "period": 2.1479452054794517,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 54,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   125,
+   15,
+   475,
+   365
+  ]
  }
 }

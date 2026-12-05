@@ -38,7 +38,8 @@ const danceOrder = [
   'smurf', 'prep', 'reebok', 'happyFeet',
   'riverWave', 'riverSway', 'riverTwist', 'alleyCombo', 'alleyStrut',
   'alleyBounce', 'riverSweep', 'riverTurn', 'riverReach', 'riverBow',
-  'riverSpell', 'riverKnees',
+  'riverSpell', 'riverKnees', 'partyMachine', 'butterfly', 'butterflyB',
+  'bartTwo', 'pepperSeed', 'pepperSeedB', 'brooklyn', 'brooklynB',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].

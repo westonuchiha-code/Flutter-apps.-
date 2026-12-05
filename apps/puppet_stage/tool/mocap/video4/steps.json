@@ -1,7 +1,7 @@
 {
  "video": "ref.mp4",
  "bpm": 138,
- "bias": "estimate",
+ "bias": "bias.json",
  "biasRange": [
   5,
   300
@@ -143,5 +143,9 @@
     "arms": 1.0
    }
   }
+ ],
+ "size": [
+  320,
+  240
  ]
 }

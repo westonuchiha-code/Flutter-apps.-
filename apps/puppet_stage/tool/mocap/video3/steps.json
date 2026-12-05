@@ -9,6 +9,27 @@
  "tracks": {
   "full": {
    "file": "raw_full.npz"
+  },
+  "pm": {
+   "file": "raw_pm.npz",
+   "x": [
+    240,
+    480
+   ]
+  },
+  "bfL": {
+   "file": "raw_bfL.npz",
+   "x": [
+    100,
+    320
+   ]
+  },
+  "bfR": {
+   "file": "raw_bfR.npz",
+   "x": [
+    320,
+    560
+   ]
   }
  },
  "steps": [
@@ -67,6 +88,150 @@
     "bounce": 1.4,
     "step": 1.3
    }
+  },
+  {
+   "id": "partyMachine",
+   "label": "Party Machine",
+   "file": "m_pm1",
+   "start": 10.2,
+   "end": 16.5,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "pm",
+   "dancers": [
+    "pm"
+   ],
+   "gain": {
+    "slide": 0.7
+   }
+  },
+  {
+   "id": "butterfly",
+   "label": "Butterfly",
+   "file": "m_bf2",
+   "start": 244,
+   "end": 256.4,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "bfR",
+   "dancers": [
+    "bfR"
+   ],
+   "gain": {
+    "hips": 1.4,
+    "bounce": 1.5,
+    "arms": 1.3
+   }
+  },
+  {
+   "id": "butterflyB",
+   "label": "Butterfly B",
+   "file": "m_bf2L",
+   "start": 244,
+   "end": 256.4,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "bfL",
+   "dancers": [
+    "bfL"
+   ],
+   "gain": {
+    "hips": 1.4,
+    "bounce": 1.5,
+    "arms": 1.3
+   }
+  },
+  {
+   "id": "bartTwo",
+   "label": "Bart Two",
+   "file": "m_bart",
+   "start": 142.54,
+   "end": 147.54,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "arms": 1.25
+   }
+  },
+  {
+   "id": "pepperSeed",
+   "label": "Pepper Seed",
+   "file": "m_pep2",
+   "start": 176.5,
+   "end": 178.86,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "step": 1.6,
+    "arms": 1.35,
+    "bounce": 1.6
+   }
+  },
+  {
+   "id": "pepperSeedB",
+   "label": "Pepper Seed B",
+   "file": "m_pep3",
+   "start": 182.46,
+   "end": 185.78,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "step": 1.6,
+    "arms": 1.35,
+    "bounce": 1.6
+   }
+  },
+  {
+   "id": "brooklyn",
+   "label": "Brooklyn",
+   "file": "m_bk1",
+   "start": 201.26,
+   "end": 205.18,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "spread": 0.6,
+    "arms": 1.3,
+    "bounce": 1.5
+   }
+  },
+  {
+   "id": "brooklynB",
+   "label": "Brooklyn B",
+   "file": "m_bk3",
+   "start": 211.7,
+   "end": 214.3,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "spread": 0.6,
+    "arms": 1.3,
+    "bounce": 1.5
+   }
   }
+ ],
+ "size": [
+  640,
+  360
  ]
 }
