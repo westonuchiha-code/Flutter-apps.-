@@ -45,7 +45,12 @@ in the Character Creator session on Saturday at 5 pm.
 
 11. [FABLE] Improve the early, basic Puppet Stage moves (ideally from motion
     capture of reference videos; our own tools only).
-12. Fix Dance 2's glitchy legs (the old Roger Rabbit step).
+12. ✅ part (2026-12-05) Dance 2's glitchy legs (the old Roger Rabbit step):
+    the one-frame tracker slip (both legs jerking) is smoothed out. What's
+    left is the step's motion itself: the feet pass close over each other
+    and the planted foot slides (about 0.7 m/s); reworking it is [FABLE],
+    together with 12b. The original tracking data isn't in this repo, so
+    re-running the mocap tool needs the PC.
 12a. ✅ (2026-12-05) **Rename the dance moves "Dance 1, Dance 2, …"** instead of real-world
      names (the mocap isn't exact; numbers are easier to refine and talk
      about, and allow several versions of one dance and our own chained
