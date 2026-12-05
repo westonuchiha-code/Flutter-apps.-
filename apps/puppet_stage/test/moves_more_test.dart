@@ -21,7 +21,13 @@ const ids = [
   'jumpBig',
   'jumpBigForward',
   'selectIdle',
+  'joyHop',
+  'shyTwist',
+  'startled',
+  'taunt',
+  'bigWave',
 ];
+const reactions = ['joyHop', 'shyTwist', 'startled', 'taunt', 'bigWave'];
 const loops = ['idleLong', 'fidget', 'angryFists', 'selectIdle'];
 
 /// Every joint's rotation and the hips' position, flattened.
@@ -91,7 +97,7 @@ void main() {
         }
       }
       // A move that does not loop begins and ends standing.
-      for (final id in ['pushUp', 'jumpBig', 'jumpBigForward']) {
+      for (final id in ['pushUp', 'jumpBig', 'jumpBigForward', ...reactions]) {
         restPose(c);
         clips[id]!.apply(0);
         final a = _state(c);

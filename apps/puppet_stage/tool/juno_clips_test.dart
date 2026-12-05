@@ -343,6 +343,21 @@ final danceClips = <ClipSpec>[
     ),
 ];
 
+/// The cartoon reactions (SET=reactions), a little from the side.
+final reactionClips = <ClipSpec>[
+  for (final id in ['joyHop', 'shyTwist', 'startled', 'taunt', 'bigWave'])
+    ClipSpec(
+      'r_$id',
+      [Seg(id, moveById(id)!.duration)],
+      yaw: 0.3,
+      distance: 3.4,
+      size: 360,
+      target: const [0, 0.8, 0],
+      faces: const [(0.0, FacetFace.smile)],
+      loops: false,
+    ),
+];
+
 // ------------------------------------------------------------------ stage
 
 Mesh _quads(List<(double, double)> cells, double size) {
@@ -563,7 +578,12 @@ void main() {
   const sheetsOnly = bool.fromEnvironment('SHEETS_ONLY');
 
   const set = String.fromEnvironment('SET');
-  for (final spec in set == 'dances' ? danceClips : clips) {
+  for (final spec
+      in set == 'dances'
+          ? danceClips
+          : set == 'reactions'
+          ? reactionClips
+          : clips) {
     if (only.isNotEmpty &&
         !only.split(',').any((o) => spec.file.startsWith(o))) {
       continue;

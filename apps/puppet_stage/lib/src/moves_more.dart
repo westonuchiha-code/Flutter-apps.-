@@ -383,7 +383,7 @@ Move _pushUps() {
   at(2.0, _squatHands());
   // Kicks both feet back into the plank.
   at(2.1, mixPose(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}));
-  at(2.3, mixPose(top, {'lift': (0.06, 0, 0)}));
+  at(2.3, mixPose(top, {'lift': (0.085, 0, 0)}));
   at(2.6, top);
   // Four push-ups: down, a beat at the bottom, up.
   var t = 3.0;
@@ -404,7 +404,7 @@ Move _pushUps() {
   }
   at(t + 0.4, top);
   // Hops the feet in, rises, shakes out the arms.
-  at(t + 0.52, mixPose(top, {'lift': (0.06, 0, 0)}));
+  at(t + 0.52, mixPose(top, {'lift': (0.085, 0, 0)}));
   at(
     t + 0.7,
     mixPose(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}),
@@ -978,6 +978,266 @@ final _selectIdle = Move(
   ],
 );
 
+// ------------------------------------------------------------ reactions
+//
+// Big, readable reactions for low-poly characters, in the manner of a
+// cartoon: each begins and ends standing.
+
+const _handsUp = <String, (double, double, double)>{
+  'upperArmL': (-10, 0, 150),
+  'upperArmR': (-10, 0, -150),
+  'lowerArmL': (0, 0, 12),
+  'lowerArmR': (0, 0, -12),
+};
+
+/// A jump for joy: fists pulled in, a hop with the heels kicked up and the
+/// arms thrown high, then two little bounces.
+Move _joyHop() {
+  final keys = <(double, Pose)>[];
+  void at(double t, Pose p) => keys.add((t, p));
+  const tucked = <String, (double, double, double)>{
+    'spine': (14, 0, 0),
+    'head': (8, 0, 0),
+    'upperArmL': (-28, 0, 14),
+    'upperArmR': (-28, 0, -14),
+    'lowerArmL': (-118, 0, 0),
+    'lowerArmR': (-118, 0, 0),
+  };
+  const pump = <String, (double, double, double)>{
+    'spine': (4, 0, 0),
+    'upperArmL': (-20, 0, 96),
+    'upperArmR': (-20, 0, -96),
+    'lowerArmL': (0, 0, 84),
+    'lowerArmR': (0, 0, -84),
+  };
+  at(0, standPose);
+  _crouchPath([
+    (0.0, 0, 0, standPose),
+    (0.26, -40, 74, tucked),
+    (
+      0.4,
+      0,
+      0,
+      {
+        ..._handsUp,
+        'spine': (-6, 0, 0),
+        'head': (-10, 0, 0),
+        'footL': (30, 0, 0),
+        'footR': (30, 0, 0),
+        'lift': (0.1, 0, 0),
+      },
+    ),
+  ], at);
+  const air = 0.42;
+  for (var i = 1; i < 10; i++) {
+    final a = i / 10, up = 4 * a * (1 - a);
+    at(0.4 + air * a, {
+      ..._handsUp,
+      'lift': (0.1 + 0.2 * up, 0, 0),
+      'upperLegL': (8 * up, 0, 6 * up),
+      'upperLegR': (8 * up, 0, -6 * up),
+      'lowerLegL': (82 * up, 0, 0),
+      'lowerLegR': (70 * up, 0, 0),
+      'footL': (30, 0, 0),
+      'footR': (30, 0, 0),
+      'spine': (-6 - 6 * up, 0, 0),
+      'head': (-10 - 6 * up, 0, 0),
+    });
+  }
+  _crouchPath([
+    (
+      0.4 + air,
+      0,
+      0,
+      {
+        ..._handsUp,
+        'spine': (-6, 0, 0),
+        'head': (-10, 0, 0),
+        'footL': (30, 0, 0),
+        'footR': (30, 0, 0),
+        'lift': (0.1, 0, 0),
+      },
+    ),
+    (0.96, -32, 60, {...pump, 'spine': (10, 0, 0)}),
+    (1.14, 0, 0, {..._handsUp, 'head': (-8, 0, 0)}),
+    (1.3, -16, 30, pump),
+    (1.46, 0, 0, {..._handsUp, 'head': (-8, 0, 0)}),
+    (1.62, -16, 30, pump),
+    (1.78, 0, 0, {..._handsUp, 'head': (-6, 0, 0)}),
+    (2.2, 0, 0, standPose),
+  ], at);
+  return Move('joyHop', 'Jump for joy', 2.2, loop: false, keys);
+}
+
+/// Shy: hands behind the back, the body twisting from side to side with
+/// the head turned down and away, then a peek up.
+Pose _shy(double side) => mixPose(
+  {
+    'upperArmL': (26, 0, 4),
+    'upperArmR': (26, 0, -4),
+    'lowerArmL': (-12, 0, -22),
+    'lowerArmR': (-12, 0, 22),
+    'spine': (4, 0, 0),
+  },
+  side > 0 ? _onRight(side) : _onLeft(-side),
+  {
+    'chest': (0, 16 * side, 0),
+    'hips': (0, -8 * side, 0),
+    'neck': (6, -10 * side, 0),
+    'head': (12, -16 * side, 7 * side),
+  },
+);
+
+final _shyTwist = Move('shyTwist', 'Shy', 3.0, loop: false, levelFeet: true, [
+  (0, standPose),
+  (0.5, _shy(1)),
+  (0.75, _shy(0.9)),
+  (1.2, _shy(-1)),
+  (1.45, _shy(-0.9)),
+  (1.9, _shy(1)),
+  (2.15, mixPose(_shy(0.8), {'head': (-18, 10, 0), 'neck': (-6, 4, 0)})),
+  (2.5, mixPose(_shy(0.8), {'head': (-16, 12, 0), 'neck': (-6, 4, 0)})),
+  (3.0, standPose),
+]);
+
+/// Startled: a little hop on the spot with the arms flung out, landing in
+/// a guarded crouch that leans away, then straightening up.
+Move _startled() {
+  final keys = <(double, Pose)>[];
+  void at(double t, Pose p) => keys.add((t, p));
+  const flung = <String, (double, double, double)>{
+    'spine': (-14, 0, 0),
+    'chest': (-6, 0, 0),
+    'head': (-8, 0, 0),
+    'upperArmL': (-24, 0, 112),
+    'upperArmR': (-24, 0, -112),
+    'lowerArmL': (0, 0, 48),
+    'lowerArmR': (0, 0, -48),
+  };
+  const guard = <String, (double, double, double)>{
+    'spine': (-8, 0, 0),
+    'head': (4, 0, 0),
+    'upperArmL': (-46, 0, 34),
+    'upperArmR': (-52, 0, -30),
+    'lowerArmL': (-112, 0, 0),
+    'lowerArmR': (-106, 0, 0),
+  };
+  at(0, standPose);
+  _crouchPath([
+    (0.0, 0, 0, standPose),
+    (0.07, -10, 20, standPose),
+    (
+      0.14,
+      0,
+      0,
+      {
+        ...flung,
+        'footL': (26, 0, 0),
+        'footR': (26, 0, 0),
+        'lift': (0.085, 0, 0),
+      },
+    ),
+  ], at);
+  for (var i = 1; i < 5; i++) {
+    final a = i / 5, up = 4 * a * (1 - a);
+    at(0.14 + 0.2 * a, {
+      ...flung,
+      'lift': (0.085 + 0.06 * up, 0, 0),
+      'upperLegL': (-10 * up, 0, 9 * up),
+      'upperLegR': (-10 * up, 0, -9 * up),
+      'lowerLegL': (24 * up, 0, 0),
+      'lowerLegR': (24 * up, 0, 0),
+      'footL': (26, 0, 0),
+      'footR': (26, 0, 0),
+    });
+  }
+  _crouchPath([
+    (
+      0.34,
+      0,
+      0,
+      {
+        ...flung,
+        'footL': (26, 0, 0),
+        'footR': (26, 0, 0),
+        'lift': (0.085, 0, 0),
+      },
+    ),
+    (0.5, -34, 66, guard),
+    (0.62, -28, 54, mixPose(guard, {'head': (0, 10, 0)})),
+    (0.9, -30, 58, mixPose(guard, {'head': (0, -12, 0)})),
+    (1.2, -26, 50, mixPose(guard, {'head': (0, 6, 0)})),
+    (
+      1.5,
+      -8,
+      16,
+      {
+        'upperArmL': (-20, 0, 16),
+        'upperArmR': (-20, 0, -16),
+        'lowerArmL': (-50, 0, 0),
+        'lowerArmR': (-50, 0, 0),
+      },
+    ),
+    (1.8, 0, 0, standPose),
+  ], at);
+  return Move('startled', 'Startled', 1.8, loop: false, keys);
+}
+
+/// A taunt: weight on one leg, a hand on the hip, chin up, the other hand
+/// held out and beckoning twice.
+Pose _tauntPose(double curl, [double nod = 0]) => mixPose(_onLeft(1), {
+  'upperArmL': (20, 0, 40),
+  'lowerArmL': (-80, 0, -45),
+  'upperArmR': (-62, 0, -14),
+  'lowerArmR': (-24 - 84 * curl, 0, 0),
+  'spine': (10, 0, 0),
+  'chest': (0, -12, 0),
+  'neck': (-4, 6, 0),
+  'head': (-10 + 8 * nod, 8, -6),
+});
+
+final _taunt = Move('taunt', 'Taunt', 2.6, loop: false, levelFeet: true, [
+  (0, standPose),
+  (0.45, _tauntPose(0)),
+  (0.7, _tauntPose(0)),
+  (0.9, _tauntPose(1, 1)),
+  (1.15, _tauntPose(0)),
+  (1.35, _tauntPose(1, 1)),
+  (1.6, _tauntPose(0)),
+  (2.1, _tauntPose(0.1)),
+  (2.6, standPose),
+]);
+
+/// A big wave: one arm high, the whole arm and the body swinging with it.
+Pose _wavePose(double swing) => mixPose(_onRight(0.6), {
+  'upperArmR': (-6, 0, -158 + 16 * swing),
+  'lowerArmR': (0, 0, -6 + 26 * swing),
+  'upperArmL': (0, 0, 24),
+  'lowerArmL': (-10, 0, 0),
+  'spine': (0, 0, -3 * swing),
+  'chest': (-4, 0, -4 * swing),
+  'head': (-8, -6, -6 * swing),
+});
+
+final _bigWave = Move(
+  'bigWave',
+  'Big wave',
+  2.8,
+  loop: false,
+  levelFeet: true,
+  [
+    (0, standPose),
+    (0.4, _wavePose(-1)),
+    (0.7, _wavePose(1)),
+    (1.0, _wavePose(-1)),
+    (1.3, _wavePose(1)),
+    (1.6, _wavePose(-1)),
+    (1.9, _wavePose(1)),
+    (2.2, _wavePose(0)),
+    (2.8, standPose),
+  ],
+);
+
 /// The human moves added after the first set.
 final moreMoves = <Move>[
   _longIdle,
@@ -988,4 +1248,9 @@ final moreMoves = <Move>[
   _selectIdle,
   _bigJump('jumpBig', 'Big jump', forward: false),
   _bigJump('jumpBigForward', 'Big jump (forward)', forward: true),
+  _joyHop(),
+  _shyTwist,
+  _startled(),
+  _taunt,
+  _bigWave,
 ];
