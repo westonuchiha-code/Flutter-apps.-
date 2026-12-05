@@ -49,5 +49,107 @@
    175,
    189
   ]
+ },
+ "riverSweep": {
+  "file": "ba9",
+  "dancer": "L",
+  "start": 209.73333333333332,
+  "period": 3.3391304347826085,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 100,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   47,
+   65,
+   164,
+   182
+  ]
+ },
+ "riverTurn": {
+  "file": "ba2",
+  "dancer": "L",
+  "start": 28.516666666666666,
+  "period": 3.3739130434782605,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 101,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   54,
+   62,
+   178,
+   186
+  ]
+ },
+ "riverReach": {
+  "file": "ba8",
+  "dancer": "L",
+  "start": 77.55,
+  "period": 1.7565217391304346,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 53,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   47,
+   64,
+   167,
+   184
+  ]
+ },
+ "riverBow": {
+  "file": "ba6",
+  "dancer": "L",
+  "start": 299.3333333333333,
+  "period": 3.408695652173913,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 102,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   49,
+   40,
+   190,
+   181
+  ]
+ },
+ "riverSpell": {
+  "file": "ba1",
+  "dancer": "L",
+  "start": 15.883333333333333,
+  "period": 3.269565217391304,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 98,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   62,
+   68,
+   182,
+   188
+  ]
+ },
+ "riverKnees": {
+  "file": "ba3",
+  "dancer": "L",
+  "start": 148.75,
+  "period": 3.269565217391304,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 98,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   42,
+   60,
+   168,
+   186
+  ]
  }
 }

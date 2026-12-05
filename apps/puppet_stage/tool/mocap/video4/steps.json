@@ -1,7 +1,7 @@
 {
  "video": "ref.mp4",
  "bpm": 138,
- "bias": "bias.json",
+ "bias": "estimate",
  "biasRange": [
   5,
   300
@@ -66,10 +66,82 @@
     "arms": 1.2,
     "step": 1.3
    }
+  },
+  {
+   "id": "riverSweep",
+   "label": "River Sweep",
+   "file": "ba9",
+   "start": 207,
+   "end": 215,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L"
+  },
+  {
+   "id": "riverTurn",
+   "label": "River Turn",
+   "file": "ba2",
+   "start": 25.5,
+   "end": 34.5,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "slide": 0.6
+   }
+  },
+  {
+   "id": "riverReach",
+   "label": "River Reach",
+   "file": "ba8",
+   "start": 76,
+   "end": 80.5,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "slide": 0.6
+   }
+  },
+  {
+   "id": "riverBow",
+   "label": "River Bow",
+   "file": "ba6",
+   "start": 296.5,
+   "end": 305,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "arms": 0.9
+   }
+  },
+  {
+   "id": "riverSpell",
+   "label": "River Spell",
+   "file": "ba1",
+   "start": 14.5,
+   "end": 23,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "slide": 0.6
+   }
+  },
+  {
+   "id": "riverKnees",
+   "label": "River Knees",
+   "file": "ba3",
+   "start": 144,
+   "end": 152.5,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "slide": 0.6,
+    "arms": 1.0
+   }
   }
- ],
- "size": [
-  320,
-  240
  ]
 }

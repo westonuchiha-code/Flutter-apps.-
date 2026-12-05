@@ -107,7 +107,7 @@ void main() {
 
   test('hip hop steps: on the beat, looping, in the catalogue', () {
     expect(danceMoves.length, danceOrder.length);
-    expect(danceMoves.length, 26);
+    expect(danceMoves.length, 32);
     final c = buildCharacter(Kind.woman, defaultLooks[Kind.woman]!);
     final clips = clipsFor(c);
     for (final m in danceMoves) {
