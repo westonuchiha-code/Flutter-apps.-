@@ -1,5 +1,7 @@
-// Old-school hip hop steps (Running Man, Roger Rabbit, the Wop, ...) as
-// loops on the beat.
+// Hip hop dance steps as loops on the beat, shown as "Dance 1", "Dance 2",
+// ... (owner's call: the motion capture isn't exact, so the steps don't
+// carry real dance names; numbers are easier to refine and talk about).
+// The ids below are internal only (saved projects use them).
 //
 // The motion was measured from reference videos of dancers (pose tracking
 // on every frame) and fitted to our skeleton: hips that bounce, slide and
@@ -32,6 +34,9 @@ const danceOrder = [
   'smurf', 'prep', 'reebok', 'happyFeet',
 ];
 
+/// The name a step is shown by: "Dance n", n being its place in [danceOrder].
+String danceLabel(String id) => 'Dance ${danceOrder.indexOf(id) + 1}';
+
 /// A change to one key of a step, by hand: [phase] is 0..1 round the loop.
 typedef Polish = Pose Function(double phase, Pose pose);
 
@@ -44,7 +49,8 @@ final _polish = <String, Polish>{};
 final dancePlants = <String, List<(bool, bool)>>{};
 
 Move _decode(String id) {
-  final (label, beats, text) = danceData[id]!;
+  final (_, beats, text) = danceData[id]!;
+  final label = danceLabel(id);
   final lines = [
     for (final l in text.split('\n'))
       if (l.trim().isNotEmpty) l.trim().split(' '),

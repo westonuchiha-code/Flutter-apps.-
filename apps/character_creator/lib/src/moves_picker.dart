@@ -52,7 +52,7 @@ const portraitPoses = <PortraitPose>[
   PortraitPose('mic', 'On the mic', 'rapMic', 0.35),
   PortraitPose('sword', 'Sword stance', 'swordStance', 1.4),
   PortraitPose('dance', 'Dance', 'dance', 0.4),
-  PortraitPose('runningMan', 'Running man', 'runningMan', 0.3),
+  PortraitPose('runningMan', 'Dance 1', 'runningMan', 0.3),
 ];
 
 PortraitPose? portraitPoseById(String? id) {
