@@ -1541,7 +1541,7 @@ void _glossy(
         (ex + d * rx * (k - 0.16), y - ry * (1.02 - k * 0.5)),
         (ex + d * (rx * k + len), y - ry * (1.25 - k * 0.55) - 1),
         (ex + d * rx * (k + 0.1), y - ry * (0.8 - k * 0.5)),
-      ], c.line);
+      ], s.head.lashOr(c.line));
     }
   }
 
@@ -1563,7 +1563,7 @@ void _glossy(
           ey + ry * 0.3,
           ex + d * (rx * k + 1.4),
           ey + ry * 0.75,
-          c.line,
+          s.head.lashOr(c.line),
         );
       }
     }
@@ -1621,7 +1621,7 @@ void _glossy(
         ey + ry * 0.92,
         ex + d * (rx * k + 1),
         ey + ry * 0.92 + 1.6,
-        c.line,
+        s.head.lashOr(c.line),
       );
     }
   }
@@ -1654,13 +1654,13 @@ void _narrow(
       (outX - d * 1.5, ey - ry * 0.9),
       (outX + d * 3.2, ey - ry * 1.7 - 1),
       (outX + d * 0.6, ey - ry * 0.1),
-    ], c.line);
+    ], s.head.lashOr(c.line));
     p.line(
       outX - d * 0.3,
       ey + ry * 0.3,
       outX + d * 2.2,
       ey + ry * 0.1,
-      c.line,
+      s.head.lashOr(c.line),
     );
   }
 
@@ -1804,7 +1804,7 @@ void _dot(
       ey - ry * 0.8,
       ex + d * (rx * 1.7 + 1.6),
       ey - ry * 1.15,
-      c.line,
+      s.head.lashOr(c.line),
     );
   }
 }
@@ -1879,7 +1879,13 @@ void _heavy(
     (inX, lid + 0.7),
   ], c.line);
   if (s.head.ownLashes && !_lidDown(eye)) {
-    p.line(outX + d * 1.2, lid - 0.6, outX + d * 3, lid - 1.8, c.line);
+    p.line(
+      outX + d * 1.2,
+      lid - 0.6,
+      outX + d * 3,
+      lid - 1.8,
+      s.head.lashOr(c.line),
+    );
   }
   p.path(
     [
@@ -1978,7 +1984,7 @@ void _innocent(
         ey - ry * (1.1 - k * 0.5),
         ex + d * (r * k + 1.6),
         ey - ry * (1.35 - k * 0.5),
-        c.line,
+        s.head.lashOr(c.line),
       );
     }
   }

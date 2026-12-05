@@ -864,7 +864,7 @@ void _tallEye(
       (ex + d * rx * 0.55, ey - ry * 0.75),
       (ex + d * (rx + 2.6), ey - ry * 0.95),
       (ex + d * (rx + 0.6), ey - ry * 0.05),
-    ], c.line);
+    ], s.head.lashOr(c.line));
   }
   p.shape(ex - rx, ey - ry, ex + rx, ey + ry + 1, white, 0xFFFFFFFF);
   p.shape(ex - rx, ey - ry, ex + rx, ey - ry * 0.42, white, 0xFFC4CAE4);

@@ -81,6 +81,17 @@ YKZaTupQC0w). Reference only: never commit it. Steps are named Dance 1,
 Dance 2, ... (several versions of one dance are fine), and steps that
 lead into each other can be chained into our own dances.
 
+More reference videos from the owner (2026-12-05; reference only, never
+committed; the uploads don't last, so find them again by YouTube id):
+- **"Bad Apple!!" dance** (YouTube `_rXJjhA1bvM`, 240p): one long dance,
+  not cut up and not labelled. Goal: find sections that loop well and
+  turn each into a step. It doesn't have to be the whole dance exactly,
+  as long as it looks good.
+- **"The Melancholy of Haruhi Suzumiya" ending dance** (YouTube
+  `A9yyX1bb3lw`, 360p). Mix and match its moves with our other dances
+  into steps of our own that nod to the show a little. Only the moves:
+  no characters, names or logos from the show.
+
 ## 17. Art to add
 
 Gloves, elf ears, tunic, armour, vest, more bodies, scooters and bikes.

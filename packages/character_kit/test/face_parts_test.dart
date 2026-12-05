@@ -433,7 +433,8 @@ void main() {
       expect(f.lashColor, isNull);
       final h = junoDesign.toSpec().head;
       expect(h.ownLashes, h.lashes);
-      // An unknown style is dropped; colour alone changes nothing.
+      // An unknown style is dropped. A colour alone tints the eyes' own
+      // lashes (and nothing where the eyes have none).
       expect(FaceDesign.fromJson({...old, 'lashStyle': 'x'}).lashStyle, isNull);
       for (final e in eyes) {
         final plain = paintFaceState(
@@ -446,7 +447,19 @@ void main() {
           FaceState.neutral,
           1,
         );
-        expect(_differ(plain, tinted), 0, reason: e);
+        final own = _differ(
+          plain,
+          paintFaceState(
+            _face(junoDesign, {'eyes': e, 'lashes': false}).toSpec(),
+            FaceState.neutral,
+            1,
+          ),
+        );
+        if (own == 0) {
+          expect(_differ(plain, tinted), 0, reason: e);
+        } else {
+          expect(_differ(plain, tinted), greaterThan(0), reason: e);
+        }
         // 'None' is the same as switching the eye's own lashes off.
         expect(
           _differ(

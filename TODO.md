@@ -61,6 +61,9 @@ in the Character Creator session on Saturday at 5 pm.
      "Hip-Hop Middle School Dictionary" (YouTube YKZaTupQC0w). Reference
      only: never commit the video. Steps that lead into each other can be
      chained into our own dances.
+     More references (2026-12-05): "Bad Apple!!" dance (YouTube
+     _rXJjhA1bvM: loopable sections) and the Haruhi Suzumiya dance (YouTube
+     A9yyX1bb3lw: mix its moves with ours). Details in FABLE_LIST.md.
 
 ## Other apps
 

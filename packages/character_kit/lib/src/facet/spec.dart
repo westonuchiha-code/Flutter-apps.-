@@ -270,6 +270,9 @@ class FacetHead {
   /// Whether the eye shape draws its own lashes (no style chosen).
   bool get ownLashes => lashes && lashStyle == null;
 
+  /// The lashes' colour: the picked one, or [line] (the face's lines).
+  int lashOr(int line) => lashColor ?? line;
+
   /// Placement of the painted parts (see `FaceDesign`): the eyes turned,
   /// the brows lifted, moved apart and scaled, the mouth scaled.
   final double eyeTilt, browY, browGap, browSize, mouthSize;
