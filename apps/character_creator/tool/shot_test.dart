@@ -65,6 +65,8 @@ final _toMixer = [..._pad('up', 8), ..._pad('left', 12), 'south'];
 /// buttons, or "menu", "rename" and "help".
 final _steps = <String, List<String>>{
   'tv_pad_body': ['down'],
+  // Select / View: the clean look.
+  'tv_pad_clean': ['select'],
   'tv_pad_shape': [..._pad('down', 2), ..._pad('right', 3)],
   // Juno (slim, long legs) at the shortest and the tallest, the ruler up.
   'tv_pad_height_short': _pad('left', 30),
@@ -153,6 +155,7 @@ void main() {
     ...pages,
     ...touch,
     ('tv_pad_body', tv, cat('body'), 0),
+    ('tv_pad_clean', tv, cat('body'), 0),
     ('tv_keys_body', tv, cat('body'), 0),
     ('tv_pad_shape', tv, cat('body'), sub('body', 'Shape')),
     ('tv_pad_height_short', tv, cat('body'), sub('body', 'Shape')),

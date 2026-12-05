@@ -283,7 +283,8 @@ class CreatorHomeState extends State<CreatorHome>
 
   void _cycleView() => _goShot(_shot + 1);
 
-  void _toggleLook() => setState(
+  @override
+  void toggleLook() => setState(
     () => look = look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
   );
 
@@ -325,8 +326,8 @@ class CreatorHomeState extends State<CreatorHome>
       return KeyEventResult.handled;
     }
     switch (k) {
-      case LogicalKeyboardKey.keyP:
-        _toggleLook();
+      case LogicalKeyboardKey.keyH || LogicalKeyboardKey.f1:
+        setState(() => helpOpen = true);
       case LogicalKeyboardKey.keyA:
         cam.drag(-40, 0);
       case LogicalKeyboardKey.keyD:
@@ -576,6 +577,7 @@ class CreatorHomeState extends State<CreatorHome>
                   Icons.contrast,
                   light ? 'Dark backdrop' : 'Light backdrop',
                 ),
+                ('help', Icons.sports_esports_outlined, 'Controls'),
                 ('settings', Icons.settings_outlined, 'Settings'),
                 ('about', Icons.info_outline, 'About'),
               ])
@@ -626,9 +628,11 @@ class CreatorHomeState extends State<CreatorHome>
       case 'ride':
         setSubject(SubjectKind.rides);
       case 'look':
-        _toggleLook();
+        toggleLook();
       case 'backdrop':
         setState(() => light = !light);
+      case 'help':
+        setState(() => helpOpen = true);
       case 'settings':
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -1053,8 +1057,8 @@ class CreatorHomeState extends State<CreatorHome>
                 children: [
                   _Toggle(
                     label: look == FacetLook.ps1 ? 'PS1' : 'CLEAN',
-                    tip: 'PS1 or clean look (P)',
-                    onTap: _toggleLook,
+                    tip: 'PS1 or clean look (Select / View, or P)',
+                    onTap: toggleLook,
                   ),
                   const SizedBox(width: 4),
                   _Toggle(

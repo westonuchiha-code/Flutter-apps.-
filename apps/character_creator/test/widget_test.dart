@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/pad_core.dart';
@@ -243,64 +244,73 @@ void main() {
     expect(find.byType(KeyGlyph), findsWidgets);
   });
 
-  testWidgets('RB steps pages, Select is the help; camera mode steers', (
-    tester,
-  ) async {
-    await pumpCreator(tester, cat: 2);
-    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
-    final second = categories[2].subs[1].label.toUpperCase();
-    home.handlePad(PadButton.r1);
-    await tester.pump();
-    expect(home.sub, categories[2].subs[1]);
-    expect(find.text(second), findsWidgets);
-    home.handlePad(PadButton.select);
-    await tester.pump();
-    expect(home.helpOpen, isTrue);
-    expect(find.byType(PadHelp), findsOneWidget);
-    // (Any button closes it, and does nothing else.)
-    home.handlePad(PadButton.r1);
-    await tester.pump();
-    expect(home.helpOpen, isFalse);
-    expect(home.sub, categories[2].subs[1]);
-    // Camera mode: the d-pad turns the model, it doesn't move the cursor.
-    home.handlePad(PadButton.north);
-    await tester.pump();
-    expect(home.camMode, isTrue);
-    final yaw = home.cam.yaw;
-    final row = home.nav.current;
-    home.handlePad(PadButton.left);
-    home.handlePad(PadButton.down);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(home.cam.yaw, isNot(yaw));
-    expect(home.nav.current?.id, row?.id);
-    home.handlePad(PadButton.east);
-    await tester.pump();
-    expect(home.camMode, isFalse);
-    // In camera mode a held trigger zooms until it is let go.
-    home.handlePad(PadButton.north);
-    home.handlePad(PadButton.r2);
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(home.cam.zoomRate, greaterThan(0));
-    expect(home.category, categories[2], reason: 'no category step');
-    home.onPadRelease(PadButton.r2);
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(home.cam.zoomRate, 0);
-    home.handlePad(PadButton.east);
-    // R3 steps the shots; L3 goes back to the page's own.
-    home.handlePad(PadButton.r3);
-    home.handlePad(PadButton.r3);
-    await tester.pump();
-    expect(home.cam.shot, Framing.full);
-    home.handlePad(PadButton.r3);
-    await tester.pump();
-    expect(home.cam.shot, Framing.face);
-    home.handlePad(PadButton.l3);
-    await tester.pump();
-    expect(home.cam.shot, home.sub.framing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'RB steps pages, Select switches the look, H is the help; camera mode steers',
+    (tester) async {
+      await pumpCreator(tester, cat: 2);
+      final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+      final second = categories[2].subs[1].label.toUpperCase();
+      home.handlePad(PadButton.r1);
+      await tester.pump();
+      expect(home.sub, categories[2].subs[1]);
+      expect(find.text(second), findsWidgets);
+      expect(home.look, FacetLook.ps1);
+      home.handlePad(PadButton.select);
+      await tester.pump();
+      expect(home.look, FacetLook.clean);
+      home.handlePad(PadButton.select);
+      await tester.pump();
+      expect(home.look, FacetLook.ps1);
+      expect(home.helpOpen, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+      await tester.pump();
+      expect(home.helpOpen, isTrue);
+      expect(find.byType(PadHelp), findsOneWidget);
+      // (Any button closes it, and does nothing else.)
+      home.handlePad(PadButton.r1);
+      await tester.pump();
+      expect(home.helpOpen, isFalse);
+      expect(home.sub, categories[2].subs[1]);
+      // Camera mode: the d-pad turns the model, it doesn't move the cursor.
+      home.handlePad(PadButton.north);
+      await tester.pump();
+      expect(home.camMode, isTrue);
+      final yaw = home.cam.yaw;
+      final row = home.nav.current;
+      home.handlePad(PadButton.left);
+      home.handlePad(PadButton.down);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(home.cam.yaw, isNot(yaw));
+      expect(home.nav.current?.id, row?.id);
+      home.handlePad(PadButton.east);
+      await tester.pump();
+      expect(home.camMode, isFalse);
+      // In camera mode a held trigger zooms until it is let go.
+      home.handlePad(PadButton.north);
+      home.handlePad(PadButton.r2);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(home.cam.zoomRate, greaterThan(0));
+      expect(home.category, categories[2], reason: 'no category step');
+      home.onPadRelease(PadButton.r2);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(home.cam.zoomRate, 0);
+      home.handlePad(PadButton.east);
+      // R3 steps the shots; L3 goes back to the page's own.
+      home.handlePad(PadButton.r3);
+      home.handlePad(PadButton.r3);
+      await tester.pump();
+      expect(home.cam.shot, Framing.full);
+      home.handlePad(PadButton.r3);
+      await tester.pump();
+      expect(home.cam.shot, Framing.face);
+      home.handlePad(PadButton.l3);
+      await tester.pump();
+      expect(home.cam.shot, home.sub.framing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('Android stick and trigger values become camera axes', () {
     final a = AndroidPadAxes.read([1.0, 1.0, 0.0, 1.0]);

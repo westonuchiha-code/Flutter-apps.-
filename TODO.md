@@ -18,7 +18,8 @@ in the Character Creator session on Saturday at 5 pm.
    reachable with the controller. Move most of the many small on-screen
    buttons into menus you flip through. No hint helpers or glowing pointers:
    fix the layout itself.
-3. **PS1 / Clean switch** easy to use with the controller, as part of the
+3. ✅ part (2026-12-05: Select / View switches it; Help moved to the menu
+   ("Controls") and the H key) **PS1 / Clean switch** easy to use with the controller, as part of the
    overhaul. The PS1 look doesn't hold up on the owner's 4K TV.
 4. ✅ (2026-12-05) **Randomise**: the kid body comes up about a fifth as often as each adult
    body. Keep the kid option.
@@ -34,7 +35,7 @@ in the Character Creator session on Saturday at 5 pm.
    PS1), with more and better swatches.
 8. [FABLE] **Leg shading with shorts**: shading taken from each skin tone,
    softer, no hard band under the shorts. Sheet of every skin tone.
-9. **Option builder run**: finish the input-driven test that builds many
+9. [FABLE] (owner, 2026-12-05) **Option builder run**: finish the input-driven test that builds many
    different characters and flags options that don't visibly work. Its work
    is on branch `wt-options-wip`; the fixes so far are shipped.
 10. **NVIDIA crash**: the PC session runs the self-test on the owner's PC to

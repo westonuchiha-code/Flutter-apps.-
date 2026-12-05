@@ -130,6 +130,9 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
   bool get canShuffle => true;
   void openMenu();
 
+  /// Select / View: the PS1 or the clean look.
+  void toggleLook();
+
   /// R3: the next camera shot. L3: back to the page's own.
   void nextShot();
   void pageShot();
@@ -277,7 +280,8 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
         case PadButton.start:
           openMenu();
         case PadButton.select:
-          setState(() => helpOpen = true);
+          toggleLook();
+          inputSfx.play(Blip.tab);
         default:
           break;
       }
@@ -306,8 +310,8 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       case PadButton.start:
         openMenu();
       case PadButton.select:
-        setState(() => helpOpen = true);
-        inputSfx.play(Blip.select);
+        toggleLook();
+        inputSfx.play(Blip.tab);
       default:
         break;
     }
@@ -317,7 +321,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
 
   /// The keyboard's stand-ins for the controller: arrows, Enter or
   /// Space, Escape or Backspace, Q/E for pages, Z/C (and Page Up/Down)
-  /// for categories, H for the help. Null: not one of them.
+  /// for categories, H for the help (H opens it). Null: not one of them.
   PadButton? keyButton(LogicalKeyboardKey k) => switch (k) {
     LogicalKeyboardKey.arrowUp => PadButton.up,
     LogicalKeyboardKey.arrowDown => PadButton.down,
@@ -331,7 +335,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     LogicalKeyboardKey.keyE || LogicalKeyboardKey.bracketRight => PadButton.r1,
     LogicalKeyboardKey.keyZ || LogicalKeyboardKey.pageUp => PadButton.l2,
     LogicalKeyboardKey.keyC || LogicalKeyboardKey.pageDown => PadButton.r2,
-    LogicalKeyboardKey.keyH || LogicalKeyboardKey.f1 => PadButton.select,
+    LogicalKeyboardKey.keyP => PadButton.select,
     LogicalKeyboardKey.keyM => PadButton.start,
     LogicalKeyboardKey.keyR => PadButton.west,
     LogicalKeyboardKey.keyV => PadButton.r3,
@@ -419,7 +423,8 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       label: 'Camera mode: the d-pad turns, triggers zoom',
     ),
     (buttons: [PadButton.start], keys: 'M', label: 'Menu: save, load, export'),
-    (buttons: [PadButton.select], keys: 'H', label: 'This help'),
+    (buttons: [PadButton.select], keys: 'P', label: 'PS1 or clean look'),
+    (buttons: [], keys: 'H', label: 'This help (also in the menu)'),
   ];
 
   /// The symbol for [button] on the controller in use, or the [key] that
@@ -467,7 +472,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       if (!layer) ...[
         if (!pad) (buttons: const <PadButton>[], keys: 'Drag', label: 'Turn'),
         (buttons: const [PadButton.start], keys: 'M', label: 'Menu'),
-        (buttons: const [PadButton.select], keys: 'H', label: 'Help'),
+        (buttons: const [PadButton.select], keys: 'P', label: 'Look'),
       ],
     ];
   }
