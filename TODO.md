@@ -19,7 +19,7 @@ in the Character Creator session on Saturday at 5 pm.
    fix the layout itself.
 3. **PS1 / Clean switch** easy to use with the controller, as part of the
    overhaul. The PS1 look doesn't hold up on the owner's 4K TV.
-4. **Randomise**: the kid body comes up about a fifth as often as each adult
+4. ✅ (2026-12-05) **Randomise**: the kid body comes up about a fifth as often as each adult
    body. Keep the kid option.
 5. **Clipping in the dance moves** (not perfect, just less jarring). Sheet of
    the worst clothes and moves first, then a before/after.

@@ -1135,6 +1135,24 @@ class CharacterDesign {
     return proportions.isIdentity ? spec : _proportioned(spec, proportions);
   }
 
+  /// How often each body comes up at random, against 1 for the others:
+  /// the kid a fifth as often (the owner mostly makes adults; the kid
+  /// stays a choice).
+  static const randomBodyWeights = {'kid': 0.2};
+
+  static BodyPart _pickBody(math.Random r) {
+    final bodies = [
+      for (final b in FacetParts.inSlot(PartSlot.body)) b as BodyPart,
+    ];
+    double w(BodyPart b) => randomBodyWeights[b.id] ?? 1;
+    var x = r.nextDouble() * bodies.fold(0.0, (t, b) => t + w(b));
+    for (final b in bodies) {
+      x -= w(b);
+      if (x < 0) return b;
+    }
+    return bodies.last;
+  }
+
   /// A character put together at random from parts that fit each other
   /// (the same every time for the same [seed]); it always [validate]s.
   factory CharacterDesign.random(int seed) {
@@ -1142,7 +1160,7 @@ class CharacterDesign {
     T pick<T>(List<T> l) => l[r.nextInt(l.length)];
     double around(double v, double by) =>
         v * (1 + (r.nextDouble() * 2 - 1) * by);
-    final body = pick(FacetParts.inSlot(PartSlot.body)) as BodyPart;
+    final body = _pickBody(r);
     String part(PartSlot slot) => pick(FacetParts.fitting(slot, body.id)).id;
     final hair = FacetParts.hair(part(PartSlot.hair))!;
     final f = FaceDesign.of(body.base.head);
