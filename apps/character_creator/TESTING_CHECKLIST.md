@@ -8,6 +8,9 @@ Everything here should work with the controller alone.
 - [ ] Left stick zooms and turns; right stick moves the camera; R3 changes the view
 - [ ] The skin tone bar and every colour bar move with the d-pad
 - [ ] Start opens the menu and B always gets you out (never stuck)
+- [ ] Select / View switches PS1 and Clean; the app starts in the one you left it on
+- [ ] Menu > Controls (or H on a keyboard) shows the button help
+- [ ] Undo your very first change from the Start menu (if it isn't offered, note the page and button you used)
 - [ ] Undo / Redo from the Start menu
 - [ ] The on-screen keyboard (naming) starts on DONE
 - [ ] Grids reopen on the item you picked; LB / RB in a grid don't jump
@@ -22,7 +25,7 @@ Everything here should work with the controller alone.
 - [ ] Hem shade under short tops: no see-through gap at the waist
 
 ## Face
-- [ ] Lash styles and lash colour
+- [ ] Lash styles and lash colour (colour now shows on eyes with their own lashes too)
 - [ ] Earrings hang the right way round
 - [ ] Brows, freckles, blush: step through them quickly (this is where the NVIDIA crash happened)
 
@@ -35,9 +38,16 @@ Everything here should work with the controller alone.
 - [ ] Export (.glb / PNG) to Documents/Character Creator with the controller
 - [ ] After a crash: the character is recovered and the QR report shows
 
+## Moves
+- [ ] The dance steps are called Dance 1, Dance 2, ... (key: Dance 1 Running Man, 2 Roger Rabbit, 8 the Wop, 13 Cabbage Patch, 17 the Smurf)
+- [ ] Dance 2's legs: no twitch at the start of the loop
+
 ## Rides
 - [ ] Skateboard pages work like the character pages (scooters and bikes come later)
 - [ ] Colours, decals and add-ons change only what they say
+
+## Phone
+- [ ] Battery: the preview looks as smooth as before (it now draws at most 60 frames a second on Android)
 
 ## Graphics
 - [ ] Settings shows Graphics: Normal. If it says Gentle, note when it switched
