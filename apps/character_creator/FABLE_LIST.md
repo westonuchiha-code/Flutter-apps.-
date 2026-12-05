@@ -91,6 +91,21 @@ committed; the uploads don't last, so find them again by YouTube id):
   `A9yyX1bb3lw`, 360p). Mix and match its moves with our other dances
   into steps of our own that nod to the show a little. Only the moves:
   no characters, names or logos from the show.
+- **"How a Mocap Actress Plays Characters in Different Styles"** (YouTube
+  `G9qzPEviH5g`, 1080p): inspiration for movement. Not these exact
+  moves: our own versions, reimagined for our skeleton, of the ones that
+  would suit PS1 characters.
+- Also the first two dance references (2026-12-02): "15 Old School Hip Hop
+  Dance Steps With Names" (YouTube `82L37zmXjU4`) and "Hip-Hop Old School
+  Dictionary" (YouTube `RxHj0QMXYL4`).
+
+## Eyelashes (owner, 2026-12-05)
+
+The owner wants all the eyelashes redone: none of them read well yet.
+If they can't be made to look good at this size, remove the lash option
+(style and colour). Code: `packages/character_kit/lib/src/facet/lashes.dart`
+(the lash styles) and the eyes' own lashes in `face_parts.dart` / `face.dart`
+(look for `ownLashes`). Lash colour now reaches both (2026-12-05).
 
 ## 17. Art to add
 
