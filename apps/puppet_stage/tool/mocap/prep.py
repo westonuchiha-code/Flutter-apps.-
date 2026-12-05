@@ -74,7 +74,9 @@ elif cfg.get('bias'):
 
 tracks = {}
 vid = cv2.VideoCapture(os.path.join(base, cfg['video']))
+# Without the video (only the kept tracks): its size from steps.json.
 size = [int(vid.get(cv2.CAP_PROP_FRAME_WIDTH)), int(vid.get(cv2.CAP_PROP_FRAME_HEIGHT))]
+if not size[0]: size = cfg['size']
 mincut, beta = cfg.get('smooth', [2.2, 5.0])
 for name, tr in cfg['tracks'].items():
     d = np.load(os.path.join(base, tr['file']))

@@ -1,0 +1,76 @@
+{
+ "video": "ref.mp4",
+ "bpm": 109.5,
+ "bias": "bias.json",
+ "smooth": [
+  1.8,
+  4.0
+ ],
+ "tracks": {
+  "full": {
+   "file": "raw_full.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "alleyCombo",
+   "label": "Alley Combo",
+   "file": "m_r2",
+   "start": 361.5,
+   "end": 367.9,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "arms": 1.15,
+    "bounce": 1.3
+   }
+  },
+  {
+   "id": "alleyStrut",
+   "label": "Alley Strut",
+   "file": "m_sm2",
+   "start": 113.1,
+   "end": 119.14,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "arms": 1.3,
+    "chest": 1.3,
+    "bounce": 1.5,
+    "step": 1.4,
+    "hips": 1.2
+   }
+  },
+  {
+   "id": "alleyBounce",
+   "label": "Alley Bounce",
+   "file": "m_r3",
+   "start": 371.02000000000004,
+   "end": 376.94,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full",
+   "dancers": [
+    "full"
+   ],
+   "gain": {
+    "arms": 1.25,
+    "chest": 1.3,
+    "bounce": 1.4,
+    "step": 1.3
+   }
+  }
+ ],
+ "size": [
+  640,
+  360
+ ]
+}

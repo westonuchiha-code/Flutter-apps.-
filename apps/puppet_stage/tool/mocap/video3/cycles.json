@@ -1,0 +1,53 @@
+{
+ "alleyCombo": {
+  "file": "m_r2",
+  "dancer": "full",
+  "start": 363.26,
+  "period": 4.427397260273972,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 111,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   173,
+   11,
+   526,
+   364
+  ]
+ },
+ "alleyStrut": {
+  "file": "m_sm2",
+  "dancer": "full",
+  "start": 114.7,
+  "period": 4.33972602739726,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 108,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   110,
+   -12,
+   505,
+   382
+  ]
+ },
+ "alleyBounce": {
+  "file": "m_r3",
+  "dancer": "full",
+  "start": 371.62,
+  "period": 2.191780821917808,
+  "count": 1,
+  "fps": 25.0,
+  "frames": 55,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   161,
+   6,
+   523,
+   368
+  ]
+ }
+}

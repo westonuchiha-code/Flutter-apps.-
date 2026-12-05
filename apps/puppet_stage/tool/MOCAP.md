@@ -102,8 +102,28 @@ the same check for every clip it renders, crossfades included.
 ## Scripts in the repo
 
 The Python scripts live in `tool/mocap/` (`track.py`, `prep.py`, `shots.py`,
-`compare.py`), and each reference video's step list and cycle choices in
-`tool/mocap/video1/` (Old-School Hip-Hop Dance Steps) and `tool/mocap/video2/`
-(Hip Hop Old School Dictionary). The videos and tracked landmarks are not
-committed; run MediaPipe in a scratch venv (`pip install mediapipe`, model
-`pose_landmarker_heavy.task`) with `python -I`.
+`compare.py`, `pack.py`), and each reference video's step list and cycle
+choices in its own folder:
+
+| Folder | Reference (YouTube id) | Tracks kept |
+|--------|------------------------|-------------|
+| `video1/` | Old-School Hip-Hop Dance Steps (`82L37zmXjU4`) | `A`, `B` (left and right half) |
+| `video2/` | Hip Hop Old School Dictionary (`RxHj0QMXYL4`) | `full` (2 poses, whole picture) |
+| `video3/` | Hip-Hop Middle School Dictionary (`YKZaTupQC0w`), 109.5 BPM | `full` (2 poses) |
+| `video4/` | the long uncut riverside dance (`_rXJjhA1bvM`), 138 BPM | `L`, `R` (one dancer each) |
+| `video5/` | the animated ending dance (`A9yyX1bb3lw`) | `full` (3 poses; drawn figures track poorly) |
+| `video6/` | mocap actress, styles of movement (`G9qzPEviH5g`) | `front` (left half: the front view) |
+
+The videos are not committed. The tracked landmarks are: they are our own
+measurements, packed small by `pack.py` into `videoN/tracks/*.npz` (mm and
+1/5 pixel, as differences between frames). To work on a video again
+without it:
+
+    python -I pack.py unpack video4/tracks/L.npz /scratch/v4/rawL.npz
+
+and point `steps.json`'s `tracks` at the unpacked files (`prep.py` only
+opens the video for `--sheets`; without it, it takes the picture's size
+from `size` in `steps.json`). Run MediaPipe in a scratch venv (`pip install
+mediapipe`, model `pose_landmarker_heavy.task`) with `python -I`.
+`NOTES_2026-12-05.md` lists, per video, the sections that loop well and
+what is still to make from them.

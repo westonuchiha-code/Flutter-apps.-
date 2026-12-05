@@ -329,7 +329,7 @@ Attach things to a joint by adding children to the bone:
   looping clip is its end, which is the same pose as its first key, so
   `LoopRepeat` is seamless (one exception, as in the app: `clapHigh` ends
   15 degrees away from its first pose, so it pops at the loop point).
-- **Dances:** the 20 steps are whole numbers of beats at **100 BPM** (0.6 s a
+- **Dances:** the 26 steps are whole numbers of beats at **100 BPM** (0.6 s a
   beat): `extras.beats`, `extras.bpm`, `extras.beatSeconds`. For another song
   set `action.timeScale = songBpm / 100`.
 - **Jumps** (`jumpBig`, `jumpBigForward`; also the small `hop`): the

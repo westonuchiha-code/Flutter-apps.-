@@ -1,0 +1,75 @@
+{
+ "video": "ref.mp4",
+ "bpm": 138,
+ "bias": "bias.json",
+ "biasRange": [
+  5,
+  300
+ ],
+ "tracks": {
+  "L": {
+   "file": "rawL.npz",
+   "x": [
+    0,
+    160
+   ]
+  },
+  "R": {
+   "file": "rawR.npz",
+   "x": [
+    160,
+    320
+   ]
+  }
+ },
+ "steps": [
+  {
+   "id": "riverWave",
+   "label": "River Wave",
+   "file": "ba4",
+   "start": 154.5,
+   "end": 163,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "bounce": 1.6,
+    "hips": 1.2,
+    "arms": 1.1
+   }
+  },
+  {
+   "id": "riverSway",
+   "label": "River Sway",
+   "file": "ba5",
+   "start": 240.5,
+   "end": 251,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "bounce": 1.2,
+    "arms": 1.1
+   }
+  },
+  {
+   "id": "riverTwist",
+   "label": "River Twist",
+   "file": "ba7",
+   "start": 6.5,
+   "end": 11,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "L",
+   "gain": {
+    "bounce": 1.5,
+    "arms": 1.2,
+    "step": 1.3
+   }
+  }
+ ],
+ "size": [
+  320,
+  240
+ ]
+}

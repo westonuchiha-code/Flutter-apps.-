@@ -36,6 +36,8 @@ const danceOrder = [
   'roboCop', 'rooftop', 'wop', 'baseballBat', 'houseParty', 'creep',
   'bartSimpson', 'cabbagePatch', 'fila', 'newSchoolShake', 'oldSchoolShake',
   'smurf', 'prep', 'reebok', 'happyFeet',
+  'riverWave', 'riverSway', 'riverTwist', 'alleyCombo', 'alleyStrut',
+  'alleyBounce',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].

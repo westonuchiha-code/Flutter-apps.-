@@ -1,0 +1,53 @@
+{
+ "riverWave": {
+  "file": "ba4",
+  "dancer": "L",
+  "start": 158.95,
+  "period": 3.5130434782608693,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 105,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   43,
+   53,
+   177,
+   187
+  ]
+ },
+ "riverSway": {
+  "file": "ba5",
+  "dancer": "L",
+  "start": 240.53333333333333,
+  "period": 3.269565217391304,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 98,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   59,
+   57,
+   191,
+   188
+  ]
+ },
+ "riverTwist": {
+  "file": "ba7",
+  "dancer": "L",
+  "start": 8.85,
+  "period": 1.7391304347826086,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   50,
+   64,
+   175,
+   189
+  ]
+ }
+}
