@@ -40,6 +40,7 @@ const danceOrder = [
   'alleyBounce', 'riverSweep', 'riverTurn', 'riverReach', 'riverBow',
   'riverSpell', 'riverKnees', 'partyMachine', 'butterfly', 'butterflyB',
   'bartTwo', 'pepperSeed', 'pepperSeedB', 'brooklyn', 'brooklynB',
+  'chainAlley', 'chainRiver', 'chainBlock',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].
@@ -152,13 +153,111 @@ Move _decode(String id) {
   return Move(id, label, duration, keys);
 }
 
+/// Our own dances: steps played one after another as one loop. Each step
+/// is crossfaded into the next over [_chainFade] keys either side of the
+/// join (both steps keep playing as loops while one fades into the other),
+/// and no foot counts as planted during a fade.
+const danceChains = <String, List<String>>{
+  'chainAlley': ['alleyCombo', 'alleyBounce', 'alleyBounce'],
+  'chainRiver': ['riverKnees', 'riverWave'],
+  'chainBlock': ['bartTwo', 'pepperSeed', 'brooklyn', 'alleyBounce'],
+};
+
+const _chainFade = 3;
+
+/// The pose [t] of the way from [a] to [b].
+Pose _mix(Pose a, Pose b, double t) => {
+  for (final e in a.entries)
+    e.key: e.key == 'lift' || e.key == 'slide'
+        ? (
+            e.value.$1 + (b[e.key]!.$1 - e.value.$1) * t,
+            e.value.$2 + (b[e.key]!.$2 - e.value.$2) * t,
+            0.0,
+          )
+        : _slerp(e.value, b[e.key]!, t),
+};
+
+(double, double, double) _slerp(
+  (double, double, double) a,
+  (double, double, double) b,
+  double t,
+) {
+  final p = _quat(a);
+  var q = _quat(b);
+  var dot = p.$1 * q.$1 + p.$2 * q.$2 + p.$3 * q.$3 + p.$4 * q.$4;
+  if (dot < 0) {
+    q = (-q.$1, -q.$2, -q.$3, -q.$4);
+    dot = -dot;
+  }
+  var (u, v) = (1 - t, t);
+  if (dot < 0.9995) {
+    final w = math.acos(dot), k = math.sin(w);
+    u = math.sin((1 - t) * w) / k;
+    v = math.sin(t * w) / k;
+  }
+  final m = (
+    p.$1 * u + q.$1 * v,
+    p.$2 * u + q.$2 * v,
+    p.$3 * u + q.$3 * v,
+    p.$4 * u + q.$4 * v,
+  );
+  final n = math.sqrt(m.$1 * m.$1 + m.$2 * m.$2 + m.$3 * m.$3 + m.$4 * m.$4);
+  return _euler((m.$1 / n, m.$2 / n, m.$3 / n, m.$4 / n));
+}
+
+Move _chain(String id, Map<String, Move> steps) {
+  final parts = [for (final p in danceChains[id]!) steps[p]!];
+  final poses = <Pose>[];
+  final plants = <(bool, bool)>[];
+  final starts = <int>[];
+  for (final m in parts) {
+    starts.add(poses.length);
+    poses.addAll([for (final k in m.keys.take(m.keys.length - 1)) k.$2]);
+    plants.addAll(dancePlants[m.id]!);
+  }
+  final n = poses.length;
+  for (var s = 0; s < parts.length; s++) {
+    final a = parts[(s + parts.length - 1) % parts.length], b = parts[s];
+    if (a.id == b.id) continue;
+    final na = a.keys.length - 1, nb = b.keys.length - 1;
+    for (var j = -_chainFade; j < _chainFade; j++) {
+      final w = (j + _chainFade + 0.5) / (2 * _chainFade);
+      poses[(starts[s] + j + n) % n] = _mix(
+        a.keys[(j + na) % na].$2,
+        b.keys[(j + nb) % nb].$2,
+        w * w * (3 - 2 * w),
+      );
+    }
+    for (var j = -_chainFade - 1; j <= _chainFade; j++) {
+      plants[(starts[s] + j + n) % n] = (false, false);
+    }
+  }
+  final step = danceBeat / 8;
+  dancePlants[id] = plants;
+  return Move(id, danceLabel(id), n * step, [
+    for (final (i, p) in poses.indexed) (i * step, p),
+    (n * step, poses.first),
+  ]);
+}
+
 /// How many beats each hip hop step lasts.
 final danceBeats = <String, int>{
   for (final e in danceData.entries) e.key: e.value.$2,
+  for (final e in danceChains.entries)
+    e.key: [for (final p in e.value) danceData[p]!.$2].reduce((a, b) => a + b),
 };
 
 /// The hip hop steps.
-final danceMoves = <Move>[
-  for (final id in danceOrder)
-    if (danceData.containsKey(id)) _decode(id),
-];
+final danceMoves = () {
+  final steps = {
+    for (final id in danceOrder)
+      if (danceData.containsKey(id)) id: _decode(id),
+  };
+  return <Move>[
+    for (final id in danceOrder)
+      if (steps.containsKey(id))
+        steps[id]!
+      else if (danceChains.containsKey(id))
+        _chain(id, steps),
+  ];
+}();

@@ -107,7 +107,7 @@ void main() {
 
   test('hip hop steps: on the beat, looping, in the catalogue', () {
     expect(danceMoves.length, danceOrder.length);
-    expect(danceMoves.length, 40);
+    expect(danceMoves.length, 43);
     final c = buildCharacter(Kind.woman, defaultLooks[Kind.woman]!);
     final clips = clipsFor(c);
     for (final m in danceMoves) {
@@ -116,7 +116,12 @@ void main() {
       final beats = m.duration / danceBeat;
       expect(beats, closeTo(beats.round(), 1e-6), reason: '${m.id} beats');
       expect(beats.round(), danceBeats[m.id], reason: m.id);
-      expect(beats.round(), inInclusiveRange(1, 8), reason: m.id);
+      // A step is at most 8 beats; a chain of steps can be longer.
+      expect(
+        beats.round(),
+        inInclusiveRange(1, danceChains.containsKey(m.id) ? 24 : 8),
+        reason: m.id,
+      );
       var last = -1.0;
       for (final k in m.keys) {
         expect(k.$1, greaterThan(last), reason: '${m.id} key times rise');
