@@ -99,6 +99,42 @@ committed; the uploads don't last, so find them again by YouTube id):
   Dance Steps With Names" (YouTube `82L37zmXjU4`) and "Hip-Hop Old School
   Dictionary" (YouTube `RxHj0QMXYL4`).
 
+### The owner's own words about the videos (2026-12-05)
+
+- Middle School Dictionary (YKZaTupQC0w): "This is a video of some more
+  dance steps some of them are the ones that we already have but you could
+  always use them to improve or make separate dance steps that are similar.
+  I'd also like to stop labeling all the damn steps as their actual real
+  world names because the motion capture isn't perfect so some of the
+  dances aren't entirely correct but they still look okay so I want to keep
+  them but we're just going to have to start labeling everything like dance
+  one dance two Dance 3 Dance 4 and then that way we can refine them they're
+  easier to talk about and we can technically have multiple versions of the
+  same dance that are different or we can have even take these steps and
+  some of them that lead into each other naturally we can like make up our
+  own dance steps with."
+- Bad Apple (_rXJjhA1bvM): "Another video to motion capture some dance
+  moves, this one isn't nearly as cut up as the previous ones and doesn't
+  label the dance moves but if you can find sections of the dance to turn
+  into Looping dance sections that would be the main goal, even if you
+  don't get technically get the whole dance correct as long as it looks
+  good we can work with it."
+- Haruhi (A9yyX1bb3lw): "This is an anime op with a great dance it would
+  be cool to mix an match some of the moves in this dance with some of the
+  other dances we have to make some cool steps that also have references to
+  the show a little bit."
+- Mocap actress (G9qzPEviH5g): "This is another inspiration video from
+  movement I wouldn't want to use any of these exact movements but the ones
+  that fit or would look okay with PlayStation 1 characters I think we can
+  do our own versions of them just sort of reimagined for our skeleton."
+- "Keep the uploads, or cut them up frame by frame for fable, do not let
+  them go away." (The tracked landmarks of videos 3-6 are committed in
+  apps/puppet_stage/tool/mocap/video3..6; the videos are in the session's
+  scratchpad references/ folder.)
+- Eyelashes: "I want Fable to redo the eyelashes cuz they all suck right
+  now, if we can't get them to read in a way that looks good we should just
+  remove the option."
+
 ## Eyelashes (owner, 2026-12-05)
 
 The owner wants all the eyelashes redone: none of them read well yet.
