@@ -4,7 +4,8 @@ Last updated 2026-12-04. Work is paused until **Saturday 2026-12-05 after
 4 pm Mountain**; nothing gets built before the owner says go. A reminder fires
 in the Character Creator session on Saturday at 5 pm.
 
-**Owner's rule: Fable does all the art** (Opus isn't good at it). Items marked
+**Owner's rule: Fable does all the art** (Opus isn't good at it); details for each in
+`apps/character_creator/FABLE_LIST.md`. Items marked
 **[FABLE]** wait for Fable; other models do only the unmarked items.
 
 ## Character Creator
