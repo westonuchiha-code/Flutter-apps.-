@@ -134,6 +134,60 @@ List<TorsoRing> clearShell(
     return best;
   }
 
+  // A crop top's hem (see [underShell]) keeps its own height, so it can
+  // fall between two of the shell's rings, or just under the shell's hem.
+  // The shell keeps its rings (its painters place things by them): the
+  // two round such a hem are let out until the shell clears it between
+  // them, and a shell hem close to the top's (just over or just under
+  // it) is put just under it, so it covers it and leaves no strip of
+  // waist inside the jacket.
+  const apart = 0.016;
+  final fold = foldedHemY(inner);
+  if (shell.length >= 2 && inner.isNotEmpty) {
+    shell = [...shell];
+    if (fold != null &&
+        (fold - shell.first.y).abs() < apart &&
+        fold - 0.004 < shell[1].y - 0.008) {
+      final h = shell.first;
+      shell[0] = TorsoRing(
+        fold - 0.004,
+        h.w,
+        h.front,
+        h.back,
+        square: h.square,
+        z: h.z,
+        v: h.v,
+      );
+    }
+    for (final r in inner) {
+      if (r.y <= shell.first.y || r.y >= inner.last.y - 1e-6) continue;
+      final k = shell.indexWhere((s) => s.y > r.y);
+      if (k < 1) continue;
+      final lo = shell[k - 1], hi = shell[k];
+      final o = _outlineAt([lo, hi], r.y)!;
+      double short(double own, double at) {
+        final d = own + gap - at;
+        return d > 0 ? d : 0;
+      }
+
+      final dw = short(r.w, o.w),
+          df = short(r.front, o.front),
+          db = short(r.back, o.back);
+      if (dw == 0 && df == 0 && db == 0) continue;
+      TorsoRing out(TorsoRing s) => TorsoRing(
+        s.y,
+        s.w + dw,
+        s.front + df,
+        s.back + db,
+        square: s.square,
+        z: s.z,
+        v: s.v,
+      );
+      shell[k - 1] = out(lo);
+      shell[k] = out(hi);
+    }
+  }
+
   double most(double a, double b) => a > b ? a : b;
   // Above the torso's top (a jacket's collar standing higher than the
   // top's) the collar stands clear of the top's opening.
@@ -164,7 +218,38 @@ List<TorsoRing> clearShell(
 /// the shell's heights: what is below the shell's hem stays as it is, then
 /// a ring at each of the shell's levels (on the torso's own outline), then
 /// the torso's top.
+///
+/// A top with a hem (one that stops above the hips: a crop top, or a top
+/// shorter than the jacket) keeps it, even where the shell's hem is at or
+/// below it: the bare waist below it keeps its own rings as they are (the
+/// body's own width) and only the top's cloth above it is moved to the
+/// shell's heights, so the hem fold stays where it was and the midriff is
+/// never the cloth's outline tapering down to the waist ([clearShell] then
+/// lets the shell out over the hem, or brings its hem down over it).
 List<TorsoRing> underShell(List<TorsoRing> inner, List<TorsoRing> shell) {
+  if (shell.isEmpty) return inner;
+  // (Rings closer together than this would read as a hem.)
+  const apart = 0.016;
+  // The top's own hem: its last fold (as [foldedHemY] finds it).
+  var fold = 0;
+  for (var i = 1; i < inner.length; i++) {
+    if ((inner[i].y - inner[i - 1].y).abs() < 0.012) fold = i;
+  }
+  if (fold > 1 && fold < inner.length - 1) {
+    // (The waist keeps its own rings: it is the body's own shape.)
+    final waist = inner.sublist(0, fold), cloth = inner.sublist(fold);
+    return [
+      ...waist,
+      ..._underShell(cloth, [
+        for (final r in shell)
+          if (r.y > cloth.first.y + apart) r,
+      ]),
+    ];
+  }
+  return _underShell(inner, shell);
+}
+
+List<TorsoRing> _underShell(List<TorsoRing> inner, List<TorsoRing> shell) {
   if (shell.isEmpty) return inner;
   final hem = shell.first.y, top = inner.last;
   TorsoRing at(double y) => _outlineAt(inner, y) ?? top;
