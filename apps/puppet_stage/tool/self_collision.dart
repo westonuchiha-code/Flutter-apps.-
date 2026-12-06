@@ -249,9 +249,17 @@ class BodyShape {
 
   /// Every pair of parts that overlap by more than [over] in the pose
   /// [worlds] ([jointWorlds]), deepest first.
-  List<Hit> check(Map<String, Matrix4> worlds, {double over = 0}) {
+  ///
+  /// With [pad] every pair must also keep that much room between them
+  /// (metres): what comes closer counts as overlapping by the missing
+  /// room.
+  List<Hit> check(
+    Map<String, Matrix4> worlds, {
+    double over = 0,
+    double pad = 0,
+  }) {
     final out = <Hit>[];
-    for (final h in _raw(worlds)) {
+    for (final h in _raw(worlds, pad)) {
       final d = h.depth - _allowed(h);
       if (d > over) out.add(Hit(h.a, h.b, d, h.normal, h.at, h.local));
     }
@@ -259,7 +267,7 @@ class BodyShape {
     return out;
   }
 
-  List<Hit> _raw(Map<String, Matrix4> worlds) {
+  List<Hit> _raw(Map<String, Matrix4> worlds, [double pad = 0]) {
     final out = <Hit>[];
     for (final (ga, gb) in pairs) {
       for (final a in parts) {
@@ -270,7 +278,9 @@ class BodyShape {
           if (b.group != gb) continue;
           final wb = worlds[b.joint];
           if (wb == null) continue;
-          final h = b.rx != null ? _oval(a, wa, b, wb) : _round(a, wa, b, wb);
+          final h = b.rx != null
+              ? _oval(a, wa, b, wb, pad)
+              : _round(a, wa, b, wb, pad);
           if (h != null) out.add(h);
         }
       }
@@ -278,13 +288,13 @@ class BodyShape {
     return out;
   }
 
-  static Hit? _round(Part a, Matrix4 wa, Part b, Matrix4 wb) {
+  static Hit? _round(Part a, Matrix4 wa, Part b, Matrix4 wb, double pad) {
     final a0 = wa.transformed3(a.a), a1 = wa.transformed3(a.b);
     final b0 = wb.transformed3(b.a), b1 = wb.transformed3(b.b);
     final (p, q) = closestOnSegments(a0, a1, b0, b1);
     final d = p - q;
     final dist = d.length;
-    final depth = a.radius + b.radius - dist;
+    final depth = a.radius + b.radius + pad - dist;
     if (depth <= 0) return null;
     final n = dist < 1e-6 ? Vector3(1, 0, 0) : d / dist;
     return Hit(
@@ -299,7 +309,7 @@ class BodyShape {
 
   /// [a] (round) against the oval [b], in b's own frame with the width
   /// squeezed to a circle.
-  static Hit? _oval(Part a, Matrix4 wa, Part b, Matrix4 wb) {
+  static Hit? _oval(Part a, Matrix4 wa, Part b, Matrix4 wb, double pad) {
     final inv = Matrix4.inverted(wb);
     final k = b.radius / b.rx!;
     Vector3 local(Vector3 v) {
@@ -310,7 +320,7 @@ class BodyShape {
     final (p, q) = closestOnSegments(local(a.a), local(a.b), b.a, b.b);
     final d = p - q;
     final dist = d.length;
-    final depth = a.radius + b.radius - dist;
+    final depth = a.radius + b.radius + pad - dist;
     if (depth <= 0) return null;
     // Back out of the squeeze: the way out is steeper across the width.
     final nl = dist < 1e-6 ? Vector3(0, 0, 1) : Vector3(d.x * k, d.y, d.z);
