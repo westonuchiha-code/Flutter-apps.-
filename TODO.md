@@ -118,9 +118,10 @@ in the Character Creator session on Saturday at 5 pm.
     block, parry), Shield (block, bash, walk guarded), Skate (push, ollie,
     kickflip, grind, bail). Each move says what it holds.
     Unique weapons with their own moves (owner, 2026-12-06): first a giant
-    fork and a giant spoon, like the big carved wooden wall-hanging pairs
-    (long handle carved with a stack of tiki faces, plain wooden head; our
-    own design). They borrow the sword and spear moves (cuts, thrusts,
+    fork and a giant spoon (the owner's photo of big wooden wall-hanging
+    ones only showed the idea: no tiki carving or wood decoration). Style
+    them like a Dreamcast-era JRPG weapon to match the Character Creator:
+    a proper weapon with a grip, guard and bold shapes and colours. They borrow the sword and spear moves (cuts, thrusts,
     blocks) and get some unique ones of their own (scoop, twirl, fork jab).
 17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
     scooters and bikes.
