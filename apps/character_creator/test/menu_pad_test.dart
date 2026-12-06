@@ -308,18 +308,57 @@ void main() {
     expect(find.byType(SavesDialog), findsNothing);
     expect(home.ctl.design.toJson(), first.toJson());
     expect(first.toJson(), anyOf(equals(saved), equals(second)));
-    // Delete one: down to its bin, A, then the question (cursor on
-    // "Keep it"; down, A deletes).
+    // The bumpers flip its tabs: rides, the Asset Locker, round again.
     await choose('saves');
-    await press(PadButton.down);
-    expect(focusedText(), 'Delete');
-    await press(PadButton.south);
+    final saves = tester.state<SavesDialogState>(find.byType(SavesDialog));
+    expect(saves.tab, 0);
+    await press(PadButton.r1);
+    expect(saves.tab, 1);
+    expect(find.text('No rides saved yet.'), findsOneWidget);
+    await press(PadButton.r1);
+    expect(saves.tab, 2);
+    expect(focusedText(), 'Open the Asset Locker');
+    await press(PadButton.r1);
+    expect(saves.tab, 0);
+    await press(PadButton.l1);
+    await press(PadButton.l1);
+    expect(saves.tab, 1);
+    await press(PadButton.l1);
+    expect(focusedText(), library.items.first.name);
+    // Nothing on it but the saves: no bins, no Close button to step over.
+    expect(find.text('Delete'), findsOneWidget, reason: "X's prompt only");
+    expect(find.byKey(const Key('pickClose')), findsNothing);
+    // Delete one: X, then the question (cursor on "Keep it"; B keeps it;
+    // down, A deletes).
+    await press(PadButton.west);
+    await idle(5);
+    expect(find.textContaining('DELETE "'), findsOneWidget);
+    await press(PadButton.east);
+    await idle(5);
+    expect(find.textContaining('DELETE "'), findsNothing);
+    expect(library.items.length, 2);
+    await press(PadButton.west);
     await idle(5);
     expect(find.textContaining('DELETE "'), findsOneWidget);
     expect(focusedText(), 'Keep it');
     await press(PadButton.down);
     await press(PadButton.south);
     await until(() => library.items.length == 1, 'deleted');
+    await idle(5);
+    expect(focusedText(), library.items.first.name, reason: 'cursor kept');
+    // The Asset Locker tab goes on to the Locker's picker.
+    await press(PadButton.l1);
+    await press(PadButton.south);
+    await until(
+      () => find.byType(LockerPickDialog).evaluate().isNotEmpty,
+      'the Locker picker from My saves',
+    );
+    await idle(5);
+    expect(find.byType(SavesDialog), findsNothing);
+    await press(PadButton.east);
+    await idle(5);
+    expect(find.byType(LockerPickDialog), findsNothing);
+    await choose('saves');
     await press(PadButton.east);
     await idle(5);
     expect(find.byType(SavesDialog), findsNothing);

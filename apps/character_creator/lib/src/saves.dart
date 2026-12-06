@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show CharacterDesign;
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
 import 'package:ride_kit/ride_kit.dart' show ItemDesign;
 
 import 'library.dart';
@@ -45,7 +46,11 @@ class QuestionOption extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.color = Cc.text,
+    this.focusNode,
+    this.autofocus = false,
   });
+  final FocusNode? focusNode;
+  final bool autofocus;
   final String label;
   final IconData? icon;
   final Color color;
@@ -64,6 +69,8 @@ class _QuestionOptionState extends State<QuestionOption> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
       child: InkWell(
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
         onTap: widget.onPressed,
         onFocusChange: (f) => setState(() => _focused = f),
         focusColor: Colors.transparent,
@@ -149,26 +156,27 @@ class PickLocker extends SavePick {
   const PickLocker();
 }
 
-/// The characters and rides saved on this device, with their pictures:
-/// pick one to load it, or delete it. Works with a controller (d-pad,
-/// south, east to close) and fingers.
+/// The characters and rides saved on this device, with their pictures, a
+/// tab each (and one that goes on to the Asset Locker): pick one to load
+/// it, or delete it. With a controller ([pad]: its kind) the bumpers flip
+/// the tabs, the d-pad moves, A loads, X deletes and B closes; nothing
+/// else is on screen. Fingers and the mouse get a Delete under each
+/// picture and a Close button.
 Future<SavePick?> showSaves(
   BuildContext context, {
   required CharacterLibrary? characters,
   required RideLibrary? rides,
   bool ridesFirst = false,
+  PadKind? pad,
 }) => showDialog<SavePick>(
   context: context,
   builder: (context) => Theme(
     data: Cc.theme(),
-    // (The first save has the cursor already.)
-    child: PadScope(
-      autofocus: false,
-      child: SavesDialog(
-        characters: characters,
-        rides: rides,
-        ridesFirst: ridesFirst,
-      ),
+    child: SavesDialog(
+      characters: characters,
+      rides: rides,
+      ridesFirst: ridesFirst,
+      pad: pad,
     ),
   ),
 );
@@ -179,16 +187,59 @@ class SavesDialog extends StatefulWidget {
     required this.characters,
     required this.rides,
     this.ridesFirst = false,
+    this.pad,
   });
   final CharacterLibrary? characters;
   final RideLibrary? rides;
   final bool ridesFirst;
+  final PadKind? pad;
 
   @override
-  State<SavesDialog> createState() => _SavesDialogState();
+  State<SavesDialog> createState() => SavesDialogState();
 }
 
-class _SavesDialogState extends State<SavesDialog> {
+class SavesDialogState extends State<SavesDialog> {
+  /// The tab on show: 0 characters, 1 rides, 2 the Asset Locker.
+  late int tab = widget.ridesFirst ? 1 : 0;
+
+  // (The cursor goes on a tab's first thing when it opens.)
+  final _first = FocusNode(debugLabel: 'first save');
+
+  /// What the cursor is on (a save's key), for X.
+  String? _at;
+
+  @override
+  void initState() {
+    super.initState();
+    // (Nothing of the kind asked for, but some of the other: that tab.)
+    if (_names(tab).isEmpty && _names(1 - tab).isNotEmpty) tab = 1 - tab;
+    _focus();
+  }
+
+  @override
+  void dispose() {
+    _first.dispose();
+    super.dispose();
+  }
+
+  List<String> _names(int t) => switch (t) {
+    0 => [for (final c in widget.characters?.items ?? const []) c.name],
+    1 => [for (final r in widget.rides?.items ?? const []) r.name],
+    _ => const [],
+  };
+
+  void _focus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _first.context != null) _first.requestFocus();
+  });
+
+  void goTab(int t) {
+    setState(() {
+      tab = t % 3;
+      _at = null;
+    });
+    _focus();
+  }
+
   Future<void> _delete(String name, Future<void> Function() remove) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -213,7 +264,33 @@ class _SavesDialogState extends State<SavesDialog> {
     );
     if (yes != true) return;
     await remove();
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() => _at = null);
+    _focus();
+  }
+
+  void _deleteAt() {
+    final name = _at;
+    if (name == null) return;
+    if (tab == 0 && (widget.characters?.has(name) ?? false)) {
+      _delete(name, () => widget.characters!.delete(name));
+    } else if (tab == 1 && (widget.rides?.has(name) ?? false)) {
+      _delete(name, () => widget.rides!.delete(name));
+    }
+  }
+
+  bool _onPad(PadButton b) {
+    switch (b) {
+      case PadButton.l1:
+        goTab(tab + 2);
+      case PadButton.r1:
+        goTab(tab + 1);
+      case PadButton.west:
+        _deleteAt();
+      default:
+        return false;
+    }
+    return true;
   }
 
   @override
@@ -224,118 +301,338 @@ class _SavesDialogState extends State<SavesDialog> {
   );
 
   Widget _build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
     final big = !compactUi(context);
     final chars = widget.characters, rides = widget.rides;
-    final tile = big
-        ? 176.0
-        : size.width < 500
-        ? 100.0
-        : 132.0;
-    Widget section(String title, List<Widget> tiles) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 6),
-          child: Text(
-            title.toUpperCase(),
-            style: Cc.head(big ? 19 : 14, color: Cc.amber),
-          ),
+    final pad = widget.pad;
+    final Widget body;
+    if (tab == 2) {
+      body = Align(
+        alignment: Alignment.topCenter,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+              child: Text(
+                'Everything this app and the others have saved to the '
+                'Asset Locker: characters and rides are under Presets.',
+                style: Cc.label(big ? 19 : 14, color: Cc.dim),
+              ),
+            ),
+            QuestionOption(
+              key: const Key('savesLocker'),
+              focusNode: _first,
+              icon: Icons.folder_open_outlined,
+              label: 'Open the Asset Locker',
+              onPressed: () => Navigator.pop(context, const PickLocker()),
+            ),
+          ],
         ),
-        if (tiles.isEmpty)
-          Text(
-            'Nothing saved yet.',
-            style: Cc.label(big ? 18 : 14, color: Cc.dim),
-          )
-        else
-          Wrap(spacing: 8, runSpacing: 8, children: tiles),
-      ],
+      );
+    } else if (_names(tab).isEmpty) {
+      body = Padding(
+        padding: const EdgeInsets.all(14),
+        child: Text(
+          tab == 0 ? 'No characters saved yet.' : 'No rides saved yet.',
+          style: Cc.label(big ? 20 : 15, color: Cc.dim),
+        ),
+      );
+    } else {
+      body = SaveGrid(
+        tiles: (size) => [
+          if (tab == 0)
+            for (final (i, c) in chars!.items.indexed)
+              _SaveTile(
+                key: ValueKey('c ${c.name}'),
+                size: size,
+                name: c.name,
+                icon: Icons.person,
+                focusNode: i == 0 ? _first : null,
+                picture: chars.thumb(c.name),
+                onPick: () => Navigator.pop(context, PickCharacter(c)),
+                onFocus: () => _at = c.name,
+                onDelete: pad != null
+                    ? null
+                    : () => _delete(c.name, () => chars.delete(c.name)),
+              )
+          else
+            for (final (i, r) in rides!.items.indexed)
+              _SaveTile(
+                key: ValueKey('r ${r.name}'),
+                size: size,
+                name: r.name,
+                icon: Icons.skateboarding,
+                focusNode: i == 0 ? _first : null,
+                picture: rides.thumb(r.name),
+                onPick: () => Navigator.pop(context, PickRide(r)),
+                onFocus: () => _at = r.name,
+                onDelete: pad != null
+                    ? null
+                    : () => _delete(r.name, () => rides.delete(r.name)),
+              ),
+        ],
+      );
+    }
+    return PadScope(
+      autofocus: false,
+      onButton: _onPad,
+      child: PickFrame(
+        title: 'MY SAVES',
+        pad: pad,
+        tabs: [
+          'Characters ${_names(0).length}',
+          'Rides ${_names(1).length}',
+          'Asset Locker',
+        ],
+        tab: tab,
+        onTab: goTab,
+        prompts: [
+          (PadButton.south, tab == 2 ? 'Open' : 'Load'),
+          if (tab != 2 && _names(tab).isNotEmpty) (PadButton.west, 'Delete'),
+          (PadButton.east, 'Close'),
+        ],
+        child: body,
+      ),
     );
-    final charTiles = [
-      for (final (i, c) in (chars?.items ?? const <CharacterDesign>[]).indexed)
-        _SaveTile(
-          key: ValueKey('c ${c.name}'),
-          size: tile,
-          name: c.name,
-          icon: Icons.person,
-          autofocus: i == 0 && !widget.ridesFirst,
-          picture: chars!.thumb(c.name),
-          onPick: () => Navigator.pop(context, PickCharacter(c)),
-          onDelete: () => _delete(c.name, () => chars.delete(c.name)),
-        ),
-    ];
-    final rideTiles = [
-      for (final (i, r) in (rides?.items ?? const <ItemDesign>[]).indexed)
-        _SaveTile(
-          key: ValueKey('r ${r.name}'),
-          size: tile,
-          name: r.name,
-          icon: Icons.skateboarding,
-          autofocus: i == 0 && (widget.ridesFirst || charTiles.isEmpty),
-          picture: rides!.thumb(r.name),
-          onPick: () => Navigator.pop(context, PickRide(r)),
-          onDelete: () => _delete(r.name, () => rides.delete(r.name)),
-        ),
-    ];
-    final sections = [
-      section('Characters', charTiles),
-      section('Rides', rideTiles),
-    ];
+  }
+}
+
+/// The frame of a screen to pick a save on: it fills the screen inside
+/// the safe area, with a title, tabs the bumpers flip ([tabs]), what is
+/// to pick, and the controller's prompts along the bottom. Without a
+/// controller it has a Close button instead.
+class PickFrame extends StatelessWidget {
+  const PickFrame({
+    super.key,
+    required this.title,
+    required this.child,
+    required this.prompts,
+    this.pad,
+    this.tabs = const [],
+    this.tab = 0,
+    this.onTab,
+    this.closeNode,
+    this.maxWidth,
+  });
+
+  /// The widest it gets (null: the screen's width on a big one).
+  final double? maxWidth;
+  final String title;
+  final Widget child;
+  final PadKind? pad;
+  final List<String> tabs;
+  final int tab;
+  final ValueChanged<int>? onTab;
+  final List<(PadButton, String)> prompts;
+  final FocusNode? closeNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final big = !compactUi(context);
+    final sx = big ? (size.width * 0.04).clamp(12.0, 64.0) : 6.0;
+    final sy = big ? (size.height * 0.03).clamp(6.0, 28.0) : 6.0;
+    final pad = this.pad;
+    Widget bumper(PadButton b, int step) => pad == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: PadGlyph(b, pad, size: big ? 30 : 22),
+          );
+    final close = pad != null
+        ? null
+        : InkWell(
+            key: const Key('pickClose'),
+            focusNode: closeNode,
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              constraints: const BoxConstraints(
+                minHeight: fingerSize,
+                minWidth: fingerSize,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.close, color: Cc.text, size: big ? 28 : 24),
+                  if (big) ...[
+                    const SizedBox(width: 6),
+                    Text('Close', style: Cc.head(19)),
+                  ],
+                ],
+              ),
+            ),
+          );
+    // (A short screen, the Retroid's: the tabs say what this is.)
+    final titled = tabs.isEmpty || size.height >= 520;
     return Dialog(
-      insetPadding: const EdgeInsets.all(10),
+      insetPadding: EdgeInsets.symmetric(horizontal: sx, vertical: sy),
       backgroundColor: Cc.panel,
       shape: const RoundedRectangleBorder(
         side: BorderSide(color: Cc.bevelHi, width: 2),
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: big ? 1140 : 760),
+        constraints: BoxConstraints(maxWidth: maxWidth ?? (big ? 1180 : 760)),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(big ? 14 : 8),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'MY SAVES',
-                      style: Cc.title(big ? 30 : 22, color: Cc.amber),
+              if (titled)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Text(
+                          title,
+                          style: Cc.title(big ? 30 : 22, color: Cc.amber),
+                        ),
+                      ),
                     ),
-                  ),
-                  TextButton.icon(
-                    key: const Key('savesLocker'),
-                    autofocus: charTiles.isEmpty && rideTiles.isEmpty,
-                    onPressed: () => Navigator.pop(context, const PickLocker()),
-                    icon: Icon(Icons.folder_open_outlined, size: big ? 26 : 18),
-                    label: Text(
-                      'Asset Locker',
-                      style: Cc.head(big ? 20 : 15, color: Cc.amber),
+                    ?close,
+                  ],
+                ),
+              if (tabs.isNotEmpty) ...[
+                Row(
+                  children: [
+                    bumper(PadButton.l1, -1),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (i, t) in tabs.indexed)
+                              _PickTab(
+                                key: ValueKey('pickTab$i'),
+                                label: t,
+                                selected: i == tab,
+                                big: big,
+                                onTap: () => onTab?.call(i),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Cc.text),
-                  ),
-                ],
+                    bumper(PadButton.r1, 1),
+                    if (!titled) ?close,
+                  ],
+                ),
+              ],
+              Container(
+                height: 2,
+                color: Cc.orange,
+                margin: EdgeInsets.only(top: 4, bottom: big ? 10 : 6),
               ),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: widget.ridesFirst
-                        ? sections.reversed.toList()
-                        : sections,
+              Expanded(child: child),
+              if (pad != null)
+                Container(
+                  height: big ? 46 : 32,
+                  margin: EdgeInsets.only(top: big ? 8 : 4),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: Cc.line)),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      children: [
+                        for (final (b, what) in prompts)
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: big ? 12 : 6,
+                            ),
+                            child: Row(
+                              children: [
+                                PadGlyph(b, pad, size: big ? 30 : 22),
+                                SizedBox(width: big ? 9 : 5),
+                                Text(what, style: Cc.label(big ? 19 : 14)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PickTab extends StatelessWidget {
+  const _PickTab({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.big,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected, big;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 4),
+    child: InkWell(
+      canRequestFocus: false,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(
+          minHeight: fingerSize,
+          minWidth: fingerSize,
+        ),
+        alignment: Alignment.center,
+        padding: EdgeInsets.symmetric(horizontal: big ? 16 : 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? Cc.orange : Colors.transparent,
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? Cc.amber : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        child: Text(
+          label.toUpperCase(),
+          style: Cc.head(
+            big ? 20 : 15,
+            color: selected ? Cc.ink : Cc.text,
+          ).copyWith(shadows: selected ? const [] : null),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Saves as a grid of pictures that fills the width: [tiles] is given
+/// the side each is to be.
+class SaveGrid extends StatelessWidget {
+  const SaveGrid({super.key, required this.tiles});
+  final List<Widget> Function(double size) tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final big = !compactUi(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 8.0;
+        final want = big ? 172.0 : 104.0;
+        final across = ((box.maxWidth + gap) / (want + gap)).floor().clamp(
+          2,
+          12,
+        );
+        // (A hair under, so rounding never drops the last one a row.)
+        final size = ((box.maxWidth - gap * (across - 1)) / across - 0.1)
+            .floorToDouble();
+        return SingleChildScrollView(
+          child: Wrap(spacing: gap, runSpacing: gap, children: tiles(size)),
+        );
+      },
     );
   }
 }
@@ -349,7 +646,7 @@ class _SaveTile extends StatefulWidget {
     required this.picture,
     required this.onPick,
     this.onDelete,
-    this.autofocus = false,
+    this.onFocus,
     this.focusNode,
   });
   final double size;
@@ -358,7 +655,9 @@ class _SaveTile extends StatefulWidget {
   final Future<Uint8List?> picture;
   final VoidCallback onPick;
   final VoidCallback? onDelete;
-  final bool autofocus;
+
+  /// The cursor came onto it.
+  final VoidCallback? onFocus;
   final FocusNode? focusNode;
 
   @override
@@ -386,12 +685,12 @@ class _SaveTileState extends State<_SaveTile> {
         mainAxisSize: MainAxisSize.min,
         children: [
           InkWell(
-            autofocus: widget.autofocus,
             focusNode: widget.focusNode,
             onTap: widget.onPick,
             onFocusChange: (f) {
               setState(() => _focused = f);
               if (f) {
+                widget.onFocus?.call();
                 Scrollable.ensureVisible(
                   context,
                   alignment: 0.5,
@@ -430,7 +729,7 @@ class _SaveTileState extends State<_SaveTile> {
                   ),
                   Container(
                     width: double.infinity,
-                    height: s > 150 ? 44 : 34,
+                    height: s > 150 ? 48 : 34,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     color: _focused ? Cc.cyan : Colors.transparent,
@@ -440,7 +739,7 @@ class _SaveTileState extends State<_SaveTile> {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: Cc.label(
-                        s > 150 ? 18 : 13,
+                        s > 150 ? 19 : 13,
                         color: _focused ? Cc.ink : Cc.text,
                       ).copyWith(height: 1.05),
                     ),
@@ -504,21 +803,25 @@ bool isCreation(AssetInfo info) {
 /// first, with their pictures. Unlike the Locker's own browser (a search
 /// box first, long presses), a controller drives it: the d-pad moves, A
 /// opens, B closes; fingers tap.
-Future<AssetInfo?> pickCreation(BuildContext context, AssetLocker locker) =>
-    showDialog<AssetInfo>(
-      context: context,
-      builder: (context) => Theme(
-        data: Cc.theme(),
-        child: PadScope(
-          autofocus: false,
-          child: LockerPickDialog(locker: locker),
-        ),
-      ),
-    );
+Future<AssetInfo?> pickCreation(
+  BuildContext context,
+  AssetLocker locker, {
+  PadKind? pad,
+}) => showDialog<AssetInfo>(
+  context: context,
+  builder: (context) => Theme(
+    data: Cc.theme(),
+    child: PadScope(
+      autofocus: false,
+      child: LockerPickDialog(locker: locker, pad: pad),
+    ),
+  ),
+);
 
 class LockerPickDialog extends StatefulWidget {
-  const LockerPickDialog({super.key, required this.locker});
+  const LockerPickDialog({super.key, required this.locker, this.pad});
   final AssetLocker locker;
+  final PadKind? pad;
 
   @override
   State<LockerPickDialog> createState() => _LockerPickDialogState();
@@ -566,19 +869,13 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
     final big = !compactUi(context);
-    final tile = big
-        ? 176.0
-        : size.width < 500
-        ? 100.0
-        : 132.0;
     final items = _items;
     final Widget body;
     if (_error != null) {
       body = Text(
         'Could not read the Asset Locker: $_error',
-        style: Cc.label(big ? 18 : 14, color: Cc.pink),
+        style: Cc.label(big ? 20 : 15, color: Cc.pink),
       );
     } else if (items == null) {
       body = const Padding(
@@ -586,72 +883,42 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
         child: Center(child: CircularProgressIndicator()),
       );
     } else if (items.isEmpty) {
-      body = Text(
-        'No characters or rides in the Asset Locker yet.',
-        style: Cc.label(big ? 18 : 14, color: Cc.dim),
+      body = Padding(
+        padding: const EdgeInsets.all(14),
+        child: Text(
+          'No characters or rides in the Asset Locker yet.',
+          style: Cc.label(big ? 20 : 15, color: Cc.dim),
+        ),
       );
     } else {
-      body = Flexible(
-        child: SingleChildScrollView(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (i, a) in items.indexed)
-                _SaveTile(
-                  key: ValueKey('l ${a.id}'),
-                  size: tile,
-                  name: a.name,
-                  icon: a.extra['kind'] == ItemDesign.kind
-                      ? Icons.skateboarding
-                      : Icons.person,
-                  focusNode: i == 0 ? _first : null,
-                  picture: a.hasThumbnail
-                      ? widget.locker.thumbnail(a)
-                      : Future.value(),
-                  onPick: () => Navigator.pop(context, a),
-                ),
-            ],
-          ),
-        ),
+      body = SaveGrid(
+        tiles: (size) => [
+          for (final (i, a) in items.indexed)
+            _SaveTile(
+              key: ValueKey('l ${a.id}'),
+              size: size,
+              name: a.name,
+              icon: a.extra['kind'] == ItemDesign.kind
+                  ? Icons.skateboarding
+                  : Icons.person,
+              focusNode: i == 0 ? _first : null,
+              picture: a.hasThumbnail
+                  ? widget.locker.thumbnail(a)
+                  : Future.value(),
+              onPick: () => Navigator.pop(context, a),
+            ),
+        ],
       );
     }
-    return Dialog(
-      insetPadding: const EdgeInsets.all(10),
-      backgroundColor: Cc.panel,
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(color: Cc.bevelHi, width: 2),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: big ? 1140 : 760),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'ASSET LOCKER',
-                      style: Cc.title(big ? 30 : 22, color: Cc.amber),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    focusNode: _close,
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Cc.text),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              body,
-            ],
-          ),
-        ),
-      ),
+    return PickFrame(
+      title: 'ASSET LOCKER',
+      pad: widget.pad,
+      closeNode: _close,
+      prompts: [
+        if (items?.isNotEmpty ?? false) (PadButton.south, 'Load'),
+        (PadButton.east, 'Close'),
+      ],
+      child: body,
     );
   }
 }

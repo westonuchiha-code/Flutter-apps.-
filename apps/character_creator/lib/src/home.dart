@@ -413,7 +413,11 @@ class CreatorHomeState extends State<CreatorHome>
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) return;
     if (!mounted) return;
-    final info = await pickCreation(context, locker);
+    final info = await pickCreation(
+      context,
+      locker,
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
@@ -438,6 +442,7 @@ class CreatorHomeState extends State<CreatorHome>
       context,
       characters: _library,
       rides: rides.library,
+      pad: inputMode == InputMode.pad ? padKind : null,
     );
     if (!mounted) return;
     switch (pick) {
