@@ -59,6 +59,16 @@ class Move {
 
 const _arms = {'upperArmL': (0.0, 0.0, 6.0), 'upperArmR': (0.0, 0.0, -6.0)};
 
+/// A closed fist: a hand shape laid over a move's keys
+/// (`{...pose, ...closedFistR}`), the mitt drawn up short and thick
+/// ('fistL' / 'fistR', 0 open to 1 closed; see [buildClip]). No move in
+/// the pickers closes a hand now (the fist pump plays with an open hand);
+/// it is kept for gripping, e.g. holding weapons, later.
+const closedFistL = <String, (double, double, double)>{'fistL': (1, 0, 0)};
+
+/// [closedFistL] on the right hand.
+const closedFistR = <String, (double, double, double)>{'fistR': (1, 0, 0)};
+
 /// The basic moves as posed by hand; [moves] plays them with a body's
 /// timing (moves_human.dart).
 const _keyedMoves = <Move>[
