@@ -101,6 +101,10 @@ committed; the uploads don't last, so find them again by YouTube id):
   dancer's side; use it in place of the drawn version.
 - **"Best 60s Dancer Ever - The Nitty Gritty"** (YouTube `8S3Yt-NxY0E`,
   360p, 78 s; owner, 2026-12-06: "More dance").
+- **Zaouli dance** (YouTube `_94viw75ulc`, 720p, 122 s, 3662 frames;
+  owner, 2026-12-06: "this one is pretty fast so just make sure you're
+  getting every single frame just make sure you're doing that with all").
+  Rule for every video: track every frame, no skipping.
 - **"Dance MoCap 06 UE4"** (YouTube `50SD2hLjCzo`, 1080p, 2.5 min;
   owner, 2026-12-05: "Another dance vid for mocap"). Track it and turn
   its best loops into steps.
