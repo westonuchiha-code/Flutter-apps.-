@@ -113,6 +113,28 @@ choices in its own folder:
 | `video4/` | the long uncut riverside dance (`_rXJjhA1bvM`), 138 BPM | `L`, `R` (one dancer each) |
 | `video5/` | the animated ending dance (`A9yyX1bb3lw`) | `full` (3 poses; drawn figures track poorly) |
 | `video6/` | mocap actress, styles of movement (`G9qzPEviH5g`) | `front` (left half: the front view) |
+| `video7/` | motion capture demo reel (`50SD2hLjCzo`), 115 BPM; tracked only, see the notes | `full` |
+| `video8/` | real dancer beside the animated dance (`ZiYtg9HleNA`), 172.25 BPM | `R` (the real dancer) |
+| `video9/` | 1960s television dance (`8S3Yt-NxY0E`), 132.5 BPM | `full`, `lead`, `wide` (enlarged strips) |
+| `video10/` | fast masked footwork (`_94viw75ulc`), 147 BPM | `full`, `dancer` (followed), `late` |
+| `video11/` | breaking on 1980s television (`eDMv3IHGpnA`), 126 BPM | `full` (4 poses), `a`-`d` (one dancer per shot) |
+| `video12/` | dance in a field (`c17xydS2vgU`), 119 BPM, 60 fps | `full` |
+| `video13/` | band studio video (`2Evvgqap-2s`), 120 BPM, 24 fps | `full` (3 poses), `mid` (the singer) |
+
+More tools and options since the first videos:
+
+- `follow.py RAW OUT --at S --x PX [--gate G] [--start S --end S]` takes
+  one person out of a track with several poses a frame (crowds, cuts).
+- steps.json `"jump"` / `"jumpPad"`: how big a frame-to-frame step counts
+  as a cut, and how many frames round it are dropped. Fast feet or a small
+  picture need a higher `jump` (0.06-0.09) and `jumpPad` 0.
+- A step's `"keysPerBeat"` (8) and `"smooth"` (1): 16 and 0 keep very fast
+  footwork at full speed.
+- Every frame is tracked (no stride): check a track's row count against
+  `ffprobe -count_frames`.
+- `danceChains` (loops crossfaded into one long step) and `danceMixes`
+  (a hand-keyed arm figure over a captured step's legs) in
+  `lib/src/moves_dance.dart` build new steps from the captured ones.
 
 The videos are not committed. The tracked landmarks are: they are our own
 measurements, packed small by `pack.py` into `videoN/tracks/*.npz` (mm and
