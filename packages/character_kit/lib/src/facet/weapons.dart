@@ -211,17 +211,61 @@ WeaponType? weaponType(String? id) {
   return null;
 }
 
-/// A weapon as saved: its type and colourway ids.
+/// A weapon as saved: its type and colourway ids, and the name it was
+/// saved under (empty: one of the built-ins). Kind [kind] in the Asset
+/// Locker; a character carries its weapons in its own file.
 class WeaponDesign {
-  const WeaponDesign(this.type, [this.colourway = '']);
-  final String type, colourway;
+  const WeaponDesign(this.type, [this.colourway = '', this.name = '']);
+  final String type, colourway, name;
 
-  Map<String, Object?> toJson() => {'type': type, 'colourway': colourway};
+  static const kind = 'weapon';
 
-  static WeaponDesign? fromJson(Object? j) =>
-      j is Map && weaponType(j['type'] as String?) != null
-      ? WeaponDesign(j['type'] as String, (j['colourway'] ?? '') as String)
-      : null;
+  WeaponType? get weaponTypeOf => weaponType(type);
+
+  /// Where it is carried (null: an unknown type).
+  WeaponCarry? get carry => weaponTypeOf?.carry;
+
+  /// Its name, or its type's and colourway's for a built-in.
+  String get label {
+    if (name.isNotEmpty) return name;
+    final t = weaponTypeOf;
+    if (t == null) return type;
+    return '${t.colourway(colourway).label} ${t.label.toLowerCase()}';
+  }
+
+  WeaponDesign copyWith({String? type, String? colourway, String? name}) =>
+      WeaponDesign(
+        type ?? this.type,
+        colourway ?? this.colourway,
+        name ?? this.name,
+      );
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'type': type,
+    'colourway': colourway,
+    if (name.isNotEmpty) 'name': name,
+  };
+
+  /// Reads [toJson]'s map (null: not a weapon this kit knows).
+  static WeaponDesign? fromJson(Object? j) {
+    if (j is! Map) return null;
+    if (j['kind'] != null && j['kind'] != kind) return null;
+    final t = j['type'];
+    if (t is! String || weaponType(t) == null) return null;
+    final c = j['colourway'], n = j['name'];
+    return WeaponDesign(t, c is String ? c : '', n is String ? n : '');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is WeaponDesign &&
+      other.type == type &&
+      other.colourway == colourway &&
+      other.name == name;
+
+  @override
+  int get hashCode => Object.hash(type, colourway, name);
 }
 
 /// A built weapon: plain data (make it off the UI thread), drawn through

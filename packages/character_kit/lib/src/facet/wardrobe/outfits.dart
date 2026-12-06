@@ -56,6 +56,8 @@ class Outfit {
     socks: socks ?? d.socks,
     accessories: {...d.accessories, ...accessories},
     finishes: d.finishes,
+    rightHand: d.rightHand,
+    leftArm: d.leftArm,
     colors: {
       for (final e in d.colors.entries)
         // (Shades are worked out again from the new colours, and the

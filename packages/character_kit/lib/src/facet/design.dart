@@ -12,6 +12,7 @@ import 'layer.dart';
 import 'painter.dart';
 import 'parts.dart';
 import 'spec.dart';
+import 'weapons.dart';
 import 'wardrobe/fabric.dart';
 import 'wardrobe/print_panel.dart';
 
@@ -469,6 +470,8 @@ class CharacterDesign {
     this.finishes = const {},
     this.necklaces = const [],
     this.art = const {},
+    this.rightHand,
+    this.leftArm,
   });
 
   static const kind = 'character';
@@ -538,6 +541,54 @@ class CharacterDesign {
   /// is). Kept in the design: a character file carries its paintings.
   final Map<String, PaintedArt> art;
 
+  /// What the character carries (optional; old files have neither): a
+  /// sword in the right hand (the figure is built with that fist closed)
+  /// and a shield on the left fore arm. See weapons.dart.
+  final WeaponDesign? rightHand, leftArm;
+
+  /// This design with [w] carried where its type goes (null with
+  /// [carry]: that place emptied).
+  CharacterDesign withWeapon(WeaponCarry carry, WeaponDesign? w) => _with(
+    rightHand: carry == WeaponCarry.rightHand ? w : rightHand,
+    leftArm: carry == WeaponCarry.leftForearm ? w : leftArm,
+  );
+
+  /// What is carried at [carry].
+  WeaponDesign? weaponAt(WeaponCarry carry) =>
+      carry == WeaponCarry.rightHand ? rightHand : leftArm;
+
+  CharacterDesign _with({
+    required WeaponDesign? rightHand,
+    required WeaponDesign? leftArm,
+  }) => CharacterDesign(
+    name: name,
+    body: body,
+    proportions: proportions,
+    tweaks: tweaks,
+    face: face,
+    hair: hair,
+    top: top,
+    bottom: bottom,
+    shoes: shoes,
+    socks: socks,
+    accessories: accessories,
+    colors: colors,
+    print: print,
+    backPrint: backPrint,
+    allOver: allOver,
+    treatment: treatment,
+    sleevePrint: sleevePrint,
+    backName: backName,
+    number: number,
+    outer: outer,
+    outerOpen: outerOpen,
+    finishes: finishes,
+    necklaces: necklaces,
+    art: art,
+    rightHand: rightHand,
+    leftArm: leftArm,
+  );
+
   /// This design with every slot's cloth finished as [f].
   CharacterDesign withFinish(FabricFinish f) =>
       copyWith(finishes: {for (final slot in FabricFinish.slots) slot: f});
@@ -581,6 +632,8 @@ class CharacterDesign {
     finishes: finishes,
     necklaces: necklaces,
     art: art,
+    rightHand: rightHand,
+    leftArm: leftArm,
   );
 
   CharacterDesign copyWith({
@@ -633,6 +686,8 @@ class CharacterDesign {
     outer: outer ?? this.outer,
     outerOpen: outerOpen ?? this.outerOpen,
     finishes: finishes ?? this.finishes,
+    rightHand: rightHand,
+    leftArm: leftArm,
   );
 
   /// This design in a part's [Colorway] (its colours over this one's).
@@ -707,6 +762,11 @@ class CharacterDesign {
       'necklaces': [for (final n in necklaces) n.toJson()],
     if (art.isNotEmpty)
       'art': {for (final e in art.entries) e.key: e.value.toJson()},
+    if (rightHand != null || leftArm != null)
+      'weapons': {
+        if (rightHand != null) 'right': rightHand!.toJson(),
+        if (leftArm != null) 'left': leftArm!.toJson(),
+      },
   };
 
   /// Reads [toJson]'s map (of this version, or a later one: what it does
@@ -778,7 +838,16 @@ class CharacterDesign {
           for (final e in m.entries)
             if (e.key case final String k) k: ?PaintedArt.fromJson(e.value),
       },
+      rightHand: _carried(j['weapons'], 'right', WeaponCarry.rightHand),
+      leftArm: _carried(j['weapons'], 'left', WeaponCarry.leftForearm),
     );
+  }
+
+  /// The weapon at [key] of a file's weapons, if it is one carried there.
+  static WeaponDesign? _carried(Object? j, String key, WeaponCarry carry) {
+    if (j is! Map) return null;
+    final w = WeaponDesign.fromJson(j[key]);
+    return w?.carry == carry ? w : null;
   }
 
   /// What is wrong with this design, in words (empty: it can be built):
@@ -840,6 +909,17 @@ class CharacterDesign {
       }
     }
     out.addAll(validateNecklaces(necklaces));
+    for (final (w, carry) in [
+      (rightHand, WeaponCarry.rightHand),
+      (leftArm, WeaponCarry.leftForearm),
+    ]) {
+      if (w == null) continue;
+      if (w.carry == null) {
+        out.add('No weapon "${w.type}"');
+      } else if (w.carry != carry) {
+        out.add('${w.label} is not carried there');
+      }
+    }
     final atNeck = accessories[PartSlot.neck];
     if (necklaces.isNotEmpty && atNeck != null && atNeck != necklacesPartId) {
       out.add('Its own necklaces and "$atNeck" are both for the neck');
