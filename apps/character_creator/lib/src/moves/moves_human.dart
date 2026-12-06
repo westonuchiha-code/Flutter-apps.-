@@ -201,8 +201,9 @@ Pose _add(Pose a, Pose b) => {
 /// turning point, so a value eases into and out of every pose it stops at
 /// and flows through the ones it passes. [wrap]: the points are one round
 /// of a loop (the last equals the first).
-class _Curve {
-  _Curve(this.t, this.v, {required bool wrap}) : m = List.filled(t.length, 0) {
+class EaseCurve {
+  EaseCurve(this.t, this.v, {required bool wrap})
+    : m = List.filled(t.length, 0) {
     final n = t.length;
     if (n < 2) return;
     double slope(int i) => (v[i + 1] - v[i]) / (t[i + 1] - t[i]);
@@ -261,11 +262,11 @@ Move humanMove(Move m) {
   final wrap = m.loop && _same(m.keys.first.$2, m.keys.last.$2);
   final times = [for (final k in m.keys) k.$1];
   final names = <String>{for (final k in m.keys) ...k.$2.keys};
-  final curves = <String, List<_Curve>>{
+  final curves = <String, List<EaseCurve>>{
     for (final name in names)
       name: [
         for (var axis = 0; axis < 3; axis++)
-          _Curve(times, [
+          EaseCurve(times, [
             for (final k in m.keys)
               switch (k.$2[name] ?? (0.0, 0.0, 0.0)) {
                 final e =>

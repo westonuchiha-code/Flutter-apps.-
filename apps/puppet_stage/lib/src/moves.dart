@@ -5,6 +5,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'animals.dart';
 import 'cast.dart';
+import 'moves_body.dart';
 import 'moves_dance.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
@@ -29,6 +30,7 @@ class Move {
     this.rig = 'human',
     this.levelFeet = false,
     this.grounded = false,
+    this.floorSlack = 0,
   });
   final String id, label;
 
@@ -45,6 +47,11 @@ class Move {
   /// Lifts the hips, key by key, as far as it takes to keep the soles and
   /// the knees of the figure it is built for out of the floor.
   final bool grounded;
+
+  /// How far (metres) a sole may dip before [grounded] lifts the hips: a
+  /// walking foot rolls off its toe, which a short-legged figure's bigger
+  /// shoe does a little under the floor.
+  final double floorSlack;
   final List<(double, Pose)> keys;
 }
 
@@ -1763,7 +1770,7 @@ final moves = <Move>[
     switch (m.id) {
       'walk' => gaitMove(m.id, m.label, m.duration, walkGait),
       'run' => gaitMove(m.id, m.label, m.duration, runGait),
-      _ => humanMove(m),
+      _ => humanMove(bodyMove(m)),
     },
   ...moreMoves,
   ...danceMoves,
@@ -1866,13 +1873,13 @@ AnimationClip buildClip(Move m, Character c) {
     duration: m.duration,
     loop: m.loop,
   );
-  if (m.grounded) _ground(c, clip, keys.length);
+  if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
   return clip;
 }
 
 /// Raises the hips in each key of [clip] by however far a sole or a knee
 /// of [c] would otherwise be under the floor (y = 0 where [c] stands).
-void _ground(Character c, AnimationClip clip, int count) {
+void _ground(Character c, AnimationClip clip, int count, double slack) {
   final hips = c.joints['hips'];
   if (hips == null || c.joints['footL'] == null) return;
   Channel? travel;
@@ -1914,6 +1921,23 @@ void _ground(Character c, AnimationClip clip, int count) {
         ));
       }
     }
+    // The top of the shoe (it is what lies on the floor kneeling).
+    for (final x in [-0.04, 0.04]) {
+      points.add((
+        'foot$side',
+        Matrix4.inverted(foot).transformed3(
+          Vector3(ankle.x + x * s, ankle.y + 0.085 * s, ankle.z + 0.06 * s),
+        ),
+      ));
+    }
+    // The front of the toe (a foot rolling over its tip).
+    for (final (y, z) in [(0.03, 0.25), (0.065, 0.24)]) {
+      points.add((
+        'foot$side',
+        Matrix4.inverted(foot)
+            .transformed3(Vector3(ankle.x, y * s, ankle.z + z * s)),
+      ));
+    }
     final k = knee.getTranslation();
     points.add((
       'lowerLeg$side',
@@ -1927,7 +1951,7 @@ void _ground(Character c, AnimationClip clip, int count) {
     for (final (joint, p) in points) {
       low = math.min(low, w[joint]!.transformed3(p).y);
     }
-    if (low < 0) travel.values[i * 3 + 1] -= low;
+    if (low < -slack) travel.values[i * 3 + 1] -= low + slack;
   }
   for (final e in was.entries) {
     c.joints[e.key]!.rotation = e.value;

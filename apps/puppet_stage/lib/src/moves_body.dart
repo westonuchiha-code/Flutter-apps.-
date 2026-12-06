@@ -1,0 +1,591 @@
+// Moves written from where the weight is. A move posed joint by joint has
+// legs that only bend: the feet slide and float, nothing carries the body.
+// Here a move is scored as tracks of
+//
+//  * the pelvis: where it is (px to the figure's left, py up, pz forward,
+//    metres from standing) and how it is turned (pp pitch, pyaw, pr roll,
+//    degrees, as the 'hips' key);
+//  * each foot: where its ankle is from where it stands (lx ly lz / rx ry
+//    rz), its pitch (lp / rp, toes down positive: a foot on the floor
+//    rolls up over its toe tip or back over its heel by itself) and how far
+//    the toes turn out (lyaw / ryaw);
+//  * the knees: turned out by lk / rk degrees; kf = 1 lowers the pelvis
+//    until the knees rest on the floor (kneeling);
+//  * the upper body's joints, as usual.
+//
+// Every track has its own key times, so the parts of the body can lead and
+// follow each other. The leg angles come from those (two bone IK): a foot
+// that is not told to move stays exactly where it stands, however the hips
+// travel. [humanMove] then adds the follow-through of the spine and arms.
+//
+// The lengths are the base figure's, as in moves_gait.dart.
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart';
+
+import 'moves.dart';
+import 'moves_human.dart';
+
+const _thigh = 0.365, _shin = 0.355;
+const _hipsY = 0.865, _hipDrop = 0.04, _hipX = 0.076;
+const _ankleY = 0.105, _tip = 0.22, _heel = 0.07, _kneeY = 0.055;
+const _size = 0.865 / 0.95;
+const _rad = math.pi / 180;
+
+typedef _J = (double, double, double, double);
+
+class _Score {
+  const _Score({this.s = const {}, this.j = const {}});
+
+  /// Tracks of one number: time, value, time, value...
+  final Map<String, List<double>> s;
+
+  /// Joint tracks: (time, x, y, z).
+  final Map<String, List<_J>> j;
+}
+
+Matrix4 _turn(double x, double y, double z) => Matrix4.rotationY(y * _rad)
+  ..rotateX(x * _rad)
+  ..rotateZ(z * _rad);
+
+/// The angles (x, y, z) that [euler] turns into [m]; x runs all the way
+/// round (a thigh lifted past level stays one smooth number).
+(double, double, double) _angles(Matrix4 m) {
+  final r02 = m.entry(0, 2), r22 = m.entry(2, 2);
+  final y = r22.abs() < 1e-9 && r02.abs() < 1e-9 ? 0.0 : math.atan(r02 / r22);
+  final n = Matrix4.rotationY(-y) * m as Matrix4;
+  final z = math.atan2(-n.entry(0, 1), n.entry(0, 0));
+  final x = math.atan2(-n.entry(1, 2), n.entry(2, 2));
+  return (x / _rad, y / _rad, z / _rad);
+}
+
+class _Foot {
+  _Foot(this.at, this.pitch, this.yaw, this.kneeOut);
+  final Vector3 at;
+  final double pitch, yaw, kneeOut;
+}
+
+/// One leg: its three joints' angles, and where the knee ends up.
+({
+  (double, double, double) upper,
+  double knee,
+  (double, double, double) foot,
+  double kneeY,
+})
+_solve(Matrix4 pelvis, Vector3 hips, double side, _Foot f) {
+  final hip = hips + pelvis.transformed3(Vector3(side * _hipX, -_hipDrop, 0));
+  final back = Matrix4.inverted(pelvis);
+  final v = back.transformed3(f.at - hip);
+  const reach = _thigh + _shin - 0.003;
+  final d = v.length.clamp(0.08, reach);
+  final u = v.normalized();
+  final k = (f.kneeOut + f.yaw) * _rad;
+  var hint = Vector3(side * math.sin(k), 0, math.cos(k));
+  var n = hint - u * hint.dot(u);
+  if (n.length < 1e-4) {
+    hint = Vector3(0, 1, 0);
+    n = hint - u * hint.dot(u);
+  }
+  n.normalize();
+  final inside = math.acos(
+    ((_thigh * _thigh + d * d - _shin * _shin) / (2 * _thigh * d)).clamp(
+      -1.0,
+      1.0,
+    ),
+  );
+  final t = u * math.cos(inside) + n * math.sin(inside);
+  final x = n.cross(u)..normalize();
+  final yAxis = -t;
+  final z = x.cross(yAxis);
+  final r = Matrix4(
+    x.x,
+    x.y,
+    x.z,
+    0, //
+    yAxis.x,
+    yAxis.y,
+    yAxis.z,
+    0,
+    z.x,
+    z.y,
+    z.z,
+    0,
+    0,
+    0,
+    0,
+    1,
+  );
+  final bend =
+      math.pi -
+      math.acos(
+        ((_thigh * _thigh + _shin * _shin - d * d) / (2 * _thigh * _shin))
+            .clamp(-1.0, 1.0),
+      );
+  final shin = pelvis * r * Matrix4.rotationX(bend) as Matrix4;
+  final want = Matrix4.rotationY(side * f.yaw * _rad)..rotateX(f.pitch * _rad);
+  final knee = hip + pelvis.transformed3(t * _thigh);
+  return (
+    upper: _angles(r),
+    knee: bend / _rad,
+    foot: _angles(Matrix4.inverted(shin) * want as Matrix4),
+    kneeY: knee.y,
+  );
+}
+
+/// The move [m] played from its score, if it has one.
+Move bodyMove(Move m) {
+  final score = _scores[m.id];
+  if (score == null) return m;
+  final d = m.duration;
+  EaseCurve curve(List<double> t, List<double> v) {
+    if (m.loop) {
+      if (t.first > 0) {
+        t.insert(0, 0);
+        v.insert(0, v.last);
+      }
+      if (t.last < d) {
+        t.add(d);
+        v.add(v.first);
+      }
+    }
+    return EaseCurve(t, v, wrap: m.loop && t.length > 2);
+  }
+
+  final s = {
+    for (final e in score.s.entries)
+      e.key: curve(
+        [for (var i = 0; i < e.value.length; i += 2) e.value[i]],
+        [for (var i = 1; i < e.value.length; i += 2) e.value[i]],
+      ),
+  };
+  final j = {
+    for (final e in score.j.entries)
+      e.key: [
+        for (var axis = 0; axis < 3; axis++)
+          curve(
+            [for (final k in e.value) k.$1],
+            [
+              for (final k in e.value)
+                axis == 0
+                    ? k.$2
+                    : axis == 1
+                    ? k.$3
+                    : k.$4,
+            ],
+          ),
+      ],
+  };
+  final n = (d * 30).ceil();
+  final keys = <(double, Pose)>[];
+  for (var i = 0; i <= n; i++) {
+    final t = i == n ? d : d * i / n;
+    final at = m.loop && i == n ? 0.0 : t;
+    double c(String name, [double other = 0]) => s[name]?.at(at) ?? other;
+    final pelvis = _turn(c('pp'), c('pyaw'), c('pr'));
+    _Foot foot(String p, double side) {
+      final pitch = c('${p}p'), yaw = c('${p}yaw');
+      // On the floor a pitched foot rolls over its toe tip, or its heel.
+      final a = pitch * _rad;
+      final (up, along) = pitch >= 0
+          ? (
+              _ankleY * math.cos(a) + _tip * math.sin(a) - _ankleY,
+              _ankleY * math.sin(a) - _tip * math.cos(a) + _tip,
+            )
+          : (
+              _ankleY * math.cos(a) - _heel * math.sin(a) - _ankleY,
+              _ankleY * math.sin(a) + _heel * math.cos(a) - _heel,
+            );
+      final w = side * yaw * _rad;
+      return _Foot(
+        Vector3(
+          side * _hipX + c('${p}x') + along * math.sin(w),
+          _ankleY + c('${p}y') + up,
+          c('${p}z') + along * math.cos(w),
+        ),
+        pitch,
+        yaw,
+        c('${p}k'),
+      );
+    }
+
+    final left = foot('l', 1), right = foot('r', -1);
+    var py = c('py');
+    final kneel = c('kf');
+    if (kneel > 0) {
+      // The pelvis height that rests the lower knee on the floor.
+      double knees(double y) {
+        final hips = Vector3(c('px'), _hipsY + y, c('pz'));
+        return math.min(
+          _solve(pelvis, hips, 1, left).kneeY,
+          _solve(pelvis, hips, -1, right).kneeY,
+        );
+      }
+
+      // (the first height on the way down where they touch)
+      var hi = py, lo = py;
+      if (knees(hi) > _kneeY) {
+        while (lo > -0.86 && knees(lo) > _kneeY) {
+          hi = lo;
+          lo -= 0.02;
+        }
+        for (var k = 0; k < 24; k++) {
+          final mid = (lo + hi) / 2;
+          if (knees(mid) > _kneeY) {
+            hi = mid;
+          } else {
+            lo = mid;
+          }
+        }
+      }
+      py += (hi - py) * kneel;
+    }
+    final hips = Vector3(c('px'), _hipsY + py, c('pz'));
+    final l = _solve(pelvis, hips, 1, left),
+        r = _solve(pelvis, hips, -1, right);
+    keys.add((
+      t,
+      {
+        'lift': (py / _size, 0, 0),
+        'slide': (hips.x / _size, hips.z / _size, 0),
+        'hips': (c('pp'), c('pyaw'), c('pr')),
+        'upperLegL': l.upper,
+        'lowerLegL': (l.knee, 0, 0),
+        'footL': l.foot,
+        'upperLegR': r.upper,
+        'lowerLegR': (r.knee, 0, 0),
+        'footR': r.foot,
+        for (final e in j.entries)
+          e.key: (e.value[0].at(at), e.value[1].at(at), e.value[2].at(at)),
+      },
+    ));
+  }
+  return Move(m.id, m.label, d, keys, loop: m.loop, rig: m.rig);
+}
+
+const _scores = <String, _Score>{
+  // Sitting down on a seat: the hips reach back and down while the body
+  // leans forward over the feet to stay in balance, the seat takes the
+  // weight, and the body rocks back upright and settles, hands on the
+  // thighs.
+  'sit': _Score(
+    s: {
+      'pz': [0, 0, 0.14, 0.012, 0.68, -0.3, 1.0, -0.3],
+      'py': [0, 0, 0.14, -0.02, 0.66, -0.422, 0.8, -0.408, 1.0, -0.41],
+      'pp': [0, 0, 0.42, 24, 0.66, 15, 0.86, -7, 1.0, -4],
+      'lk': [0, 0, 0.6, 5],
+      'rk': [0, 0, 0.6, 5],
+    },
+    j: {
+      'spine': [
+        (0, 0, 0, 0),
+        (0.4, 15, 0, 0),
+        (0.68, 10, 0, 0),
+        (0.88, 0, 0, 0),
+        (1.0, 4, 0, 0),
+      ],
+      'chest': [(0, 0, 0, 0), (0.44, 7, 0, 0), (0.9, 1, 0, 0), (1.0, 4, 0, 0)],
+      'neck': [(0, 0, 0, 0), (0.42, -8, 0, 0), (0.9, 0, 0, 0)],
+      'head': [
+        (0, 0, 0, 0),
+        (0.25, 6, 0, 0),
+        (0.5, -12, 0, 0),
+        (0.78, -3, 0, 0),
+        (0.92, 5, 0, 0),
+        (1.0, 0, 0, 0),
+      ],
+      'upperArmL': [
+        (0, 0, 0, 6),
+        (0.16, 6, 0, 8),
+        (0.5, -30, 0, 12),
+        (0.8, -30, 0, 8),
+        (1.0, -27, 0, 5),
+      ],
+      'upperArmR': [
+        (0, 0, 0, -6),
+        (0.16, 6, 0, -8),
+        (0.5, -30, 0, -12),
+        (0.8, -30, 0, -8),
+        (1.0, -27, 0, -5),
+      ],
+      'lowerArmL': [
+        (0, 0, 0, 0),
+        (0.5, -28, 0, 0),
+        (0.82, -34, 0, 0),
+        (1.0, -46, 0, 0),
+      ],
+      'lowerArmR': [
+        (0, 0, 0, 0),
+        (0.5, -28, 0, 0),
+        (0.82, -34, 0, 0),
+        (1.0, -46, 0, 0),
+      ],
+    },
+  ),
+  // Kneeling down (seiza): a squat onto the toes, the knees go forward to
+  // the floor, the toes turn under and back, and the body sits back on its
+  // heels.
+  'kneel': _Score(
+    s: {
+      'pz': [0, 0, 0.12, -0.01, 0.6, 0.3, 0.86, 0.335, 1.08, 0.272, 1.2, 0.285],
+      'py': [0, 0, 0.12, -0.025, 0.6, -0.5],
+      'kf': [0.4, 0, 0.6, 1],
+      'pp': [0, 0, 0.36, 15, 0.62, 10, 0.9, 5, 1.1, -3, 1.2, 0],
+      'lp': [0, 0, 0.14, 0, 0.6, 68, 0.72, 75, 0.9, 150, 1.0, 165],
+      'rp': [0, 0, 0.14, 0, 0.6, 68, 0.72, 75, 0.9, 150, 1.0, 165],
+      'ly': [0.7, 0, 0.82, 0.075, 0.9, 0.115, 1.0, 0.135],
+      'ry': [0.7, 0, 0.82, 0.075, 0.9, 0.115, 1.0, 0.135],
+      'lz': [0.72, 0, 0.95, -0.21],
+      'rz': [0.72, 0, 0.95, -0.21],
+      'lk': [0, 0, 0.6, 7],
+      'rk': [0, 0, 0.6, 7],
+    },
+    j: {
+      'spine': [
+        (0, 0, 0, 0),
+        (0.36, 12, 0, 0),
+        (0.62, 8, 0, 0),
+        (0.9, 3, 0, 0),
+        (1.1, -2, 0, 0),
+        (1.2, 0, 0, 0),
+      ],
+      'chest': [(0, 0, 0, 0), (0.4, 5, 0, 0), (1.0, 0, 0, 0)],
+      'head': [
+        (0, 0, 0, 0),
+        (0.3, 8, 0, 0),
+        (0.62, -6, 0, 0),
+        (0.95, 2, 0, 0),
+        (1.2, 10, 0, 0),
+      ],
+      'upperArmL': [
+        (0, 0, 0, 6),
+        (0.14, 8, 0, 9),
+        (0.55, -32, 0, 16),
+        (0.9, -24, 0, 10),
+        (1.2, -22, 0, 5),
+      ],
+      'upperArmR': [
+        (0, 0, 0, -6),
+        (0.14, 8, 0, -9),
+        (0.55, -32, 0, -16),
+        (0.9, -24, 0, -10),
+        (1.2, -22, 0, -5),
+      ],
+      'lowerArmL': [
+        (0, 0, 0, 0),
+        (0.55, -30, 0, 0),
+        (0.95, -30, 0, 0),
+        (1.2, -42, 0, 0),
+      ],
+      'lowerArmR': [
+        (0, 0, 0, 0),
+        (0.55, -30, 0, 0),
+        (0.95, -30, 0, 0),
+        (1.2, -42, 0, 0),
+      ],
+    },
+  ),
+  // Leaning back to the beat (two beats): hips pushed forward over bent
+  // knees, the body hung back from them, dropping into each beat with the
+  // weight on one foot, then the other.
+  'lean': _Score(
+    s: {
+      'lx': [0, 0.03],
+      'rx': [0, -0.03],
+      'lyaw': [0, 9],
+      'ryaw': [0, 9],
+      'pz': [0, 0.05, 0.4, 0.066, 0.7, 0.05, 1.1, 0.066],
+      'py': [0, -0.078, 0.42, -0.036, 0.7, -0.078, 1.12, -0.036],
+      'px': [0, -0.03, 0.7, 0.03],
+      'pp': [0, -7, 0.4, -4, 0.7, -7, 1.1, -4],
+      'pr': [0.1, -2.5, 0.8, 2.5],
+      'pyaw': [0.05, -4, 0.75, 4],
+    },
+    j: {
+      'spine': [
+        (0, -11, 3, 2),
+        (0.42, -16, 0, 0),
+        (0.7, -11, -3, -2),
+        (1.12, -16, 0, 0),
+      ],
+      'chest': [
+        (0.08, -5, 3, 1),
+        (0.5, -8, 0, 0),
+        (0.78, -5, -3, -1),
+        (1.2, -8, 0, 0),
+      ],
+      'neck': [(0, 4, 0, 0), (0.45, 0, 0, 0), (0.7, 4, 0, 0), (1.15, 0, 0, 0)],
+      'head': [
+        (0.06, 10, -2, 0),
+        (0.48, -5, 0, 0),
+        (0.76, 10, 2, 0),
+        (1.18, -5, 0, 0),
+      ],
+      'upperArmL': [
+        (0.1, 24, 0, 20),
+        (0.5, 15, 0, 24),
+        (0.8, 20, 0, 20),
+        (1.2, 26, 0, 22),
+      ],
+      'upperArmR': [
+        (0.1, 20, 0, -20),
+        (0.5, 26, 0, -22),
+        (0.8, 24, 0, -20),
+        (1.2, 15, 0, -24),
+      ],
+      'lowerArmL': [
+        (0.16, -24, 0, 0),
+        (0.56, -12, 0, 0),
+        (0.86, -20, 0, 0),
+        (1.26, -14, 0, 0),
+      ],
+      'lowerArmR': [
+        (0.16, -20, 0, 0),
+        (0.56, -14, 0, 0),
+        (0.86, -24, 0, 0),
+        (1.26, -12, 0, 0),
+      ],
+    },
+  ),
+  // Falling over backwards: the knees give, the seat drops to the floor,
+  // the back rolls down after it with the chin tucked, then the head, the
+  // arms and the legs flop out and settle.
+  'lie': _Score(
+    s: {
+      'pz': [0, 0, 0.16, -0.03, 0.6, -0.36, 1.0, -0.38, 1.4, -0.38],
+      'py': [
+        0,
+        0,
+        0.16,
+        -0.06,
+        0.58,
+        -0.735,
+        0.66,
+        -0.725,
+        0.9,
+        -0.745,
+        1.4,
+        -0.745,
+      ],
+      'pp': [0, 0, 0.16, -9, 0.6, -36, 0.98, -93, 1.12, -89, 1.4, -90],
+      'lz': [0.56, 0, 1.06, 0.5, 1.3, 0.52],
+      'rz': [0.52, 0, 1.0, 0.4, 1.22, 0.43],
+      'ly': [0.56, 0, 0.8, 0.035, 1.06, 0],
+      'ry': [0.52, 0, 0.76, 0.03, 1.0, 0],
+      'lp': [0.4, 0, 0.72, -22, 1.06, -64, 1.2, -52, 1.4, -56],
+      'rp': [0.4, 0, 0.7, -22, 1.0, -62, 1.16, -48, 1.4, -52],
+      'lyaw': [0.6, 0, 1.2, 24],
+      'ryaw': [0.6, 0, 1.15, 36],
+      'lx': [0.56, 0, 1.1, 0.07],
+      'rx': [0.52, 0, 1.05, -0.09],
+      'lk': [0.5, 0, 1.1, 10],
+      'rk': [0.5, 0, 1.1, 30],
+    },
+    j: {
+      'spine': [
+        (0, 0, 0, 0),
+        (0.18, 8, 0, 0),
+        (0.6, 24, 0, 0),
+        (1.0, 4, 0, 0),
+        (1.15, 0, 0, 0),
+      ],
+      'chest': [(0, 0, 0, 0), (0.6, 12, 0, 0), (1.04, 0, 0, 0)],
+      'neck': [(0, 0, 0, 0), (0.6, 12, 0, 0), (1.05, 6, 0, 0), (1.2, 0, 0, 0)],
+      'head': [
+        (0, 0, 0, 0),
+        (0.14, -8, 0, 0),
+        (0.6, 22, 0, 0),
+        (1.02, 18, 0, 0),
+        (1.12, -3, 4, 0),
+        (1.24, 8, 6, 0),
+        (1.4, 5, 6, 0),
+      ],
+      'upperArmL': [
+        (0, 0, 0, 6),
+        (0.2, -50, 0, 30),
+        (0.6, -62, 0, 40),
+        (0.95, -20, 0, 66),
+        (1.1, 0, 0, 84),
+        (1.22, 0, 0, 66),
+        (1.4, 0, 0, 70),
+      ],
+      'upperArmR': [
+        (0, 0, 0, -6),
+        (0.22, -44, 0, -34),
+        (0.6, -56, 0, -44),
+        (0.98, -16, 0, -70),
+        (1.14, 0, 0, -86),
+        (1.26, 0, 0, -68),
+        (1.4, 0, 0, -72),
+      ],
+      'lowerArmL': [
+        (0, 0, 0, 0),
+        (0.3, -35, 0, 0),
+        (0.7, -45, 0, 0),
+        (1.1, -8, 0, 0),
+        (1.25, -12, 0, 0),
+        (1.4, -6, 0, 0),
+      ],
+      'lowerArmR': [
+        (0, 0, 0, 0),
+        (0.32, -30, 0, 0),
+        (0.72, -40, 0, 0),
+        (1.14, -6, 0, 0),
+        (1.28, -14, 0, 0),
+        (1.4, -8, 0, 0),
+      ],
+    },
+  ),
+  // B-boy stance (four beats): arms crossed, one foot forward and turned
+  // out, the weight sat back on the other hip, a small bounce on the beat
+  // and a slow look to the side.
+  'stance': _Score(
+    s: {
+      'lx': [0, 0.05],
+      'rx': [0, -0.05],
+      'lz': [0, 0.07],
+      'rz': [0, -0.04],
+      'lyaw': [0, 24],
+      'ryaw': [0, 12],
+      'px': [0, -0.04, 1.4, -0.05],
+      'pz': [0, -0.012],
+      'py': [
+        0,
+        -0.04,
+        0.4,
+        -0.03,
+        0.7,
+        -0.04,
+        1.1,
+        -0.03,
+        1.4,
+        -0.04,
+        1.8,
+        -0.03,
+        2.1,
+        -0.04,
+        2.5,
+        -0.03,
+      ],
+      'pyaw': [0, -9, 1.4, -6],
+      'pr': [0, -3.5, 1.4, -4.5],
+      'pp': [0, -3],
+    },
+    j: {
+      'spine': [(0, -4, 4, 3.5), (1.4, -5, 2, 4)],
+      'chest': [(0, -2, 5, 1), (1.5, -4, 3, 1)],
+      'neck': [(0, 0, 0, -2)],
+      'head': [
+        (0, -8, -6, -3),
+        (0.42, -5, -6, -3),
+        (0.7, -8, -4, -3),
+        (1.5, -4, 10, 2),
+        (2.2, -6, 6, 0),
+        (2.5, -5, -4, -2),
+      ],
+      'upperArmL': [(0, -40, 0, -28), (1.4, -42, 0, -28)],
+      'lowerArmL': [(0, -100, 0, -35)],
+      'upperArmR': [(0, -45, 0, 28), (1.4, -47, 0, 28)],
+      'lowerArmR': [(0, -100, 0, 35)],
+    },
+  ),
+};

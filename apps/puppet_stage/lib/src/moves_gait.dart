@@ -287,7 +287,7 @@ Move gaitMove(String id, String label, double duration, Gait g) {
       },
     ));
   }
-  return Move(id, label, duration, keys);
+  return Move(id, label, duration, keys, grounded: true, floorSlack: 0.012);
 }
 
 /// Leg and foot angles that keep both feet standing where they are while

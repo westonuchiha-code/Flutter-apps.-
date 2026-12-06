@@ -581,7 +581,7 @@ final basicClips = <ClipSpec>[
               : m.duration + 0.6,
         ),
       ],
-      yaw: 0.55,
+      yaw: double.tryParse(const String.fromEnvironment('YAW')) ?? 0.55,
       distance: 3.6,
       size: 300,
       target: const [0, 0.78, 0],
