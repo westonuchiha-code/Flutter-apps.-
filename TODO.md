@@ -74,7 +74,7 @@ in the Character Creator session on Saturday at 5 pm.
 
 ## Animations
 
-11. [FABLE] (started 2026-12-06) Redo all the early, basic Puppet Stage moves (ideally from motion
+11. [FABLE] ✅ part (2026-12-06: all basic moves re-timed, walk/run/16 leg moves rebuilt, floor test; waiting for the owner's notes) Redo all the early, basic Puppet Stage moves (ideally from motion
     capture of reference videos; our own tools only). Owner: "they're all
     very robotic and I want them to be more fluid like a real human".
 12. ✅ part (2026-12-05) Dance 2's glitchy legs (the old Roger Rabbit step):
@@ -87,7 +87,7 @@ in the Character Creator session on Saturday at 5 pm.
      names (the mocap isn't exact; numbers are easier to refine and talk
      about, and allow several versions of one dance and our own chained
      dances). Not art.
-12b. [FABLE] New and improved dance steps from the owner's reference video
+12b. [FABLE] ✅ part (2026-12-06: Dances 21-75 + 5 reactions, waiting for the owner's notes) New and improved dance steps from the owner's reference video
      "Hip-Hop Middle School Dictionary" (YouTube YKZaTupQC0w). Reference
      only: never commit the video. Steps that lead into each other can be
      chained into our own dances.
