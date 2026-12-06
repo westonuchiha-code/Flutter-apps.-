@@ -87,7 +87,9 @@ abstract class Figure {
     if (prop == null || hand == null) return;
     final grip = Node(
       name: 'held',
-      position: Vector3(0, -0.08, 0.02),
+      // (a mic is held just under its head, the handle out behind the
+      // fist: its head is then where a hand at the mouth wants it)
+      position: Vector3(0, -0.08, prop == Prop.mic ? -0.145 : 0.02),
       // Grips run along +Y: turn them to point forward out of the fist.
       rotation: Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2),
     )..add(buildProp(prop, look ?? propLooks[prop]!));

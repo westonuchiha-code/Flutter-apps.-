@@ -140,17 +140,25 @@ Move bodyMove(Move m) {
   if (score == null) return m;
   final d = m.duration;
   EaseCurve curve(List<double> t, List<double> v) {
-    if (m.loop) {
-      if (t.first > 0) {
-        t.insert(0, 0);
-        v.insert(0, v.last);
+    if (m.loop && t.length > 1) {
+      // A loop's track goes round: the keys of the round before and of
+      // the round after stand either side, so the curve runs through the
+      // seam as it runs through any other moment.
+      final n = t.length;
+      final last = t.last >= d ? n - 2 : n - 1;
+      t = [t[last - 1 < 0 ? last : last - 1] - d, t[last] - d, ...t];
+      v = [v[last - 1 < 0 ? last : last - 1], v[last], ...v];
+      if (t[0] >= t[1]) {
+        t.removeAt(0);
+        v.removeAt(0);
       }
-      if (t.last < d) {
-        t.add(d);
-        v.add(v.first);
-      }
+      final lead = t.length - n;
+      final first = t[lead] <= 0 && t.last >= d ? lead + 1 : lead;
+      t.addAll([t[first] + d, t[first + 1] + d]);
+      v.addAll([v[first], v[first + 1]]);
+      return EaseCurve(t, v, wrap: false);
     }
-    return EaseCurve(t, v, wrap: m.loop && t.length > 2);
+    return EaseCurve(t, v, wrap: false);
   }
 
   final s = {
@@ -1326,6 +1334,179 @@ const _scores = <String, _Score>{
         (0.7, -8, 0, 0),
         (1.3, -8, 0, 0),
         (1.9, 0, 0, 0),
+      ],
+    },
+  ),
+  // A small bow: a quick dip from the hips with the head leading it, the
+  // hands left where they hang.
+  'bowSmall': _Score(
+    s: {
+      'pp': [0, 0, 0.08, -1, 0.4, 15, 0.56, 15, 0.98, -1, 1.2, 0],
+      'pz': [0, 0, 0.4, -0.032, 0.56, -0.032, 1.0, 0.002, 1.2, 0],
+      'py': [0, 0, 0.4, -0.006, 0.56, -0.006, 1.0, 0, 1.2, 0],
+    },
+    j: {
+      'spine': [
+        (0, 0, 0, 0),
+        (0.42, 3, 0, 0),
+        (0.58, 3, 0, 0),
+        (1.02, -1, 0, 0),
+        (1.2, 0, 0, 0),
+      ],
+      'neck': [(0, 0, 0, 0), (0.28, 4, 0, 0), (0.56, 3, 0, 0), (0.96, 0, 0, 0)],
+      'head': [
+        (0, 0, 0, 0),
+        (0.16, 7, 0, 0),
+        (0.36, 10, 0, 0),
+        (0.56, 8, 0, 0),
+        (0.82, 1, 0, 0),
+        (1.02, -2, 0, 0),
+        (1.2, 0, 0, 0),
+      ],
+      'upperArmL': [
+        (0, 0, 0, 6),
+        (0.44, -6, 0, 6),
+        (0.6, -6, 0, 6),
+        (1.06, 1, 0, 6),
+        (1.2, 0, 0, 6),
+      ],
+      'upperArmR': [
+        (0, 0, 0, -6),
+        (0.44, -6, 0, -6),
+        (0.6, -6, 0, -6),
+        (1.06, 1, 0, -6),
+        (1.2, 0, 0, -6),
+      ],
+      'lowerArmL': [(0, 0, 0, 0), (0.5, -5, 0, 0), (1.1, 0, 0, 0)],
+      'lowerArmR': [(0, 0, 0, 0), (0.5, -5, 0, 0), (1.1, 0, 0, 0)],
+    },
+  ),
+  // A deep bow: slowly down from the hips with the back straight, the
+  // seat well back over planted feet, the hands sliding down the front of
+  // the thighs; held; slowly up, the head the last to rise.
+  'bowDeep': _Score(
+    s: {
+      'pp': [0, 0, 0.16, -1.5, 1.35, 58, 1.85, 60, 2.45, 59, 3.6, -1.5, 4.2, 0],
+      'pz': [0, 0, 1.35, -0.128, 2.45, -0.132, 3.62, 0.004, 4.2, 0],
+      'py': [0, 0, 1.35, -0.03, 2.45, -0.032, 3.62, 0, 4.2, 0],
+    },
+    j: {
+      'spine': [
+        (0, 0, 0, 0),
+        (0.16, -1, 0, 0),
+        (1.4, 3, 0, 0),
+        (2.5, 3, 0, 0),
+        (3.7, -1, 0, 0),
+        (4.2, 0, 0, 0),
+      ],
+      'neck': [(0, 0, 0, 0), (1.45, 3, 0, 0), (2.6, 3, 0, 0), (3.85, 0, 0, 0)],
+      'head': [
+        (0, 0, 0, 0),
+        (0.5, 3, 0, 0),
+        (1.5, 7, 0, 0),
+        (2.6, 7, 0, 0),
+        (3.45, 10, 0, 0),
+        (3.98, -1.5, 0, 0),
+        (4.2, 0, 0, 0),
+      ],
+      'upperArmL': [
+        (0, 0, 0, 6),
+        (1.4, -16, 0, 3),
+        (2.5, -16, 0, 3),
+        (3.7, 1, 0, 6),
+        (4.2, 0, 0, 6),
+      ],
+      'upperArmR': [
+        (0, 0, 0, -6),
+        (1.4, -16, 0, -3),
+        (2.5, -16, 0, -3),
+        (3.7, 1, 0, -6),
+        (4.2, 0, 0, -6),
+      ],
+      'lowerArmL': [
+        (0, 0, 0, 0),
+        (1.45, -8, 0, 0),
+        (2.55, -8, 0, 0),
+        (3.8, 0, 0, 0),
+      ],
+      'lowerArmR': [
+        (0, 0, 0, 0),
+        (1.45, -8, 0, 0),
+        (2.55, -8, 0, 0),
+        (3.8, 0, 0, 0),
+      ],
+    },
+  ),
+  // Shimmy (two shakes of the shoulders a beat): the hips turn against
+  // the shoulders and sway from foot to foot, the knees soft and dropping
+  // on each beat, the feet planted; the arms hang loose off the shoulders
+  // and trail them.
+  'shimmy': _Score(
+    s: {
+      'lx': [0, 0.03],
+      'rx': [0, -0.03],
+      'lyaw': [0, 8],
+      'ryaw': [0, 8],
+      'px': [0, 0.034, 0.35, -0.034],
+      'py': [0, -0.046, 0.175, -0.026, 0.35, -0.046, 0.525, -0.026],
+      'pyaw': [0, -10, 0.175, 10, 0.35, -10, 0.525, 10],
+      'pr': [0.03, 2.5, 0.38, -2.5],
+    },
+    j: {
+      'spine': [(0.02, 2, 0, -2.5), (0.37, 2, 0, 2.5)],
+      'chest': [
+        (0, 0, 18, 0),
+        (0.175, 0, -18, 0),
+        (0.35, 0, 18, 0),
+        (0.525, 0, -18, 0),
+      ],
+      'neck': [
+        (0.02, 0, -4, 0),
+        (0.195, 0, 4, 0),
+        (0.37, 0, -4, 0),
+        (0.545, 0, 4, 0),
+      ],
+      'head': [
+        (0.03, 0, -7, 1.5),
+        (0.205, 0, 7, 0),
+        (0.38, 0, -7, -1.5),
+        (0.555, 0, 7, 0),
+      ],
+      'upperArmL': [
+        (0.05, -46, 0, 34),
+        (0.225, -32, 0, 42),
+        (0.4, -46, 0, 34),
+        (0.575, -32, 0, 42),
+      ],
+      'upperArmR': [
+        (0.05, -32, 0, -42),
+        (0.225, -46, 0, -34),
+        (0.4, -32, 0, -42),
+        (0.575, -46, 0, -34),
+      ],
+      'lowerArmL': [
+        (0.09, -60, 0, 0),
+        (0.265, -80, 0, 0),
+        (0.44, -60, 0, 0),
+        (0.615, -80, 0, 0),
+      ],
+      'lowerArmR': [
+        (0.09, -80, 0, 0),
+        (0.265, -60, 0, 0),
+        (0.44, -80, 0, 0),
+        (0.615, -60, 0, 0),
+      ],
+      'handL': [
+        (0.12, 0, 0, 10),
+        (0.295, 0, 0, -8),
+        (0.47, 0, 0, 10),
+        (0.645, 0, 0, -8),
+      ],
+      'handR': [
+        (0.12, 0, 0, 8),
+        (0.295, 0, 0, -10),
+        (0.47, 0, 0, 8),
+        (0.645, 0, 0, -10),
       ],
     },
   ),
