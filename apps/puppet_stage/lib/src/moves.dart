@@ -1931,7 +1931,7 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
       ));
     }
     // The front of the toe (a foot rolling over its tip).
-    for (final (y, z) in [(0.03, 0.25), (0.065, 0.24)]) {
+    for (final (y, z) in [(0.03, 0.275), (0.065, 0.24)]) {
       points.add((
         'foot$side',
         Matrix4.inverted(foot)
