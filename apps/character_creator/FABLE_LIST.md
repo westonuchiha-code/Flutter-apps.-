@@ -105,6 +105,8 @@ committed; the uploads don't last, so find them again by YouTube id):
   owner, 2026-12-06: "this one is pretty fast so just make sure you're
   getting every single frame just make sure you're doing that with all").
   Rule for every video: track every frame, no skipping.
+- **"80s breakdancing on us tv"** (YouTube `eDMv3IHGpnA`, 360p, 213 s,
+  6384 frames; owner, 2026-12-06: "More dance").
 - **"Dance MoCap 06 UE4"** (YouTube `50SD2hLjCzo`, 1080p, 2.5 min;
   owner, 2026-12-05: "Another dance vid for mocap"). Track it and turn
   its best loops into steps.
