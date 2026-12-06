@@ -7,6 +7,9 @@
 // - A opens the row's grid, every cell can be reached, A on a cell picks
 //   it, and B closes a grid leaving the design as it was;
 // - A on a button does its thing, and B gets back from whatever it opened;
+// - the Start menu: LB and RB flip its pages, the d-pad reaches every row
+//   of every page (each one whole on the screen, a 4K TV included), left
+//   and right change its settings on the spot;
 // - nothing throws.
 // (Slow: run by chaos.yml, not with the other tests:
 //   flutter test test_pad)
@@ -383,6 +386,24 @@ void main() {
       }
     }
 
+    for (final rideMode in [false, true]) {
+      testWidgets('$screen: the pad drives every page of the Start menu '
+          '(${rideMode ? 'ride' : 'character'})', (tester) async {
+        await _pump(
+          tester,
+          cat: 1,
+          sub: 0,
+          size: size,
+          subject: rideMode ? SubjectKind.rides : SubjectKind.character,
+        );
+        final CreatorInput input = rideMode
+            ? tester.state<RideHomeState>(find.byType(RideHome))
+            : tester.state<CreatorHomeState>(find.byType(CreatorHome));
+        input.setInputMode(InputMode.pad);
+        await _menuPages(tester, input, size, ride: rideMode);
+      });
+    }
+
     testWidgets('$screen: the Start menu closes with B, Start and Resume', (
       tester,
     ) async {
@@ -413,6 +434,130 @@ void main() {
       );
     });
   }
+}
+
+/// The Start menu's pages with the pad alone: every row of every page is
+/// reached (and is whole on the screen), LB and RB flip the pages round,
+/// left and right change each setting and put it back.
+Future<void> _menuPages(
+  WidgetTester tester,
+  CreatorInput input,
+  Size screen, {
+  required bool ride,
+}) async {
+  Future<void> press(PadButton b) async {
+    input.handlePad(b);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+  }
+
+  /// The texts of the row with the cursor: its name, then its value.
+  List<String> row() {
+    final c = FocusManager.instance.primaryFocus?.context;
+    final out = <String>[];
+    void look(Element e) {
+      if (e.widget case final Text t) out.add(t.data ?? '');
+      e.visitChildren(look);
+    }
+
+    (c as Element?)?.visitChildren(look);
+    return out;
+  }
+
+  void onScreen(String what) {
+    final box =
+        FocusManager.instance.primaryFocus!.context!.findRenderObject()!
+            as RenderBox;
+    final r = box.localToGlobal(Offset.zero) & box.size;
+    final view = Offset.zero & screen;
+    expect(
+      r.left >= 0 &&
+          r.top >= 0 &&
+          r.right <= view.right + 0.5 &&
+          r.bottom <= view.bottom + 0.5,
+      isTrue,
+      reason: '$what is at $r: not whole on the $screen screen',
+    );
+  }
+
+  // (Something to undo, and then to redo, so both rows are there.)
+  await press(PadButton.west);
+  await press(PadButton.west);
+  await press(PadButton.start);
+  expect(find.text('MENU'), findsOneWidget);
+  await press(PadButton.down);
+  expect(row().first, 'Undo');
+  await press(PadButton.south);
+  expect(find.text('MENU'), findsNothing, reason: 'Undo closes the menu');
+
+  await press(PadButton.start);
+  expect(row().first, 'Resume', reason: 'the cursor starts on Resume');
+  // Down from the first row to the last, over every page.
+  final seen = <String>[];
+  for (var i = 0; i < 40; i++) {
+    final name = row().first;
+    if (seen.isNotEmpty && seen.last == name) break;
+    seen.add(name);
+    onScreen(name);
+    await press(PadButton.down);
+  }
+  final want = [
+    'Resume', 'Undo', 'Redo', 'Name: ', 'Randomise everything', //
+    ride ? 'Make a character' : 'Make a ride',
+    ride ? 'Save ride' : 'Save character',
+    'My saves', 'Load from Asset Locker', 'Export 3D model', //
+    'Export picture', 'Look', 'Backdrop', 'Camera', 'Text size',
+    if (!ride) 'Moves and poses',
+    'Controls', 'Settings', 'About',
+  ];
+  expect(seen.length, want.length, reason: 'the rows: $seen');
+  for (final (i, w) in want.indexed) {
+    expect(seen[i], startsWith(w), reason: 'row $i of $seen');
+  }
+  // And back up to the first.
+  for (var i = 0; i < 40; i++) {
+    await press(PadButton.up);
+  }
+  expect(row().first, 'Resume', reason: 'up reaches the top again');
+
+  // RB flips the pages round; LB the other way.
+  final firsts = <String>[];
+  for (var i = 0; i < 4; i++) {
+    await press(PadButton.r1);
+    firsts.add(row().first);
+  }
+  expect(firsts[0], startsWith('Save'));
+  expect(firsts[1], 'Look');
+  expect(firsts[2], 'Controls');
+  expect(firsts[3], 'Resume', reason: 'RB wraps round');
+  await press(PadButton.l1);
+  expect(row().first, 'Controls', reason: 'LB wraps round');
+  await press(PadButton.l1);
+  expect(row().first, 'Look');
+
+  // The settings: right changes each, left puts it back, A changes it
+  // too; the menu stays open throughout.
+  for (final name in ['Look', 'Backdrop', 'Camera', 'Text size']) {
+    expect(row().first, name);
+    final was = row().last;
+    await press(PadButton.right);
+    expect(row().first, name, reason: 'the cursor stays on $name');
+    expect(row().last, isNot(was), reason: '$name: right changes it');
+    onScreen('$name, changed');
+    await press(PadButton.left);
+    expect(row().last, was, reason: '$name: left puts it back');
+    await press(PadButton.south);
+    expect(row().last, isNot(was), reason: '$name: A changes it');
+    await press(PadButton.left);
+    expect(row().last, was, reason: name);
+    expect(find.text('MENU'), findsOneWidget, reason: name);
+    await press(PadButton.down);
+  }
+  await press(PadButton.east);
+  expect(find.text('MENU'), findsNothing, reason: 'B closes it');
+  expect(padScopes, isEmpty);
+  expect(tester.takeException(), isNull);
 }
 
 /// Opens the Start menu and closes it each way (B, Start, Resume, and B

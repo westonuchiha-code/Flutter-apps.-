@@ -96,7 +96,21 @@ class _CreatorMenuState extends State<CreatorMenu> {
       final pages = widget.pages();
       final entries = pages[_page.clamp(0, pages.length - 1)].entries;
       if (entries.isEmpty) return;
-      _node(entries[_at.clamp(0, entries.length - 1)].id).requestFocus();
+      final node = _node(entries[_at.clamp(0, entries.length - 1)].id)
+        ..requestFocus();
+      // On a small screen a page is taller than the menu: bring the row
+      // with the cursor into sight.
+      final row = node.context;
+      if (row != null) {
+        Scrollable.ensureVisible(
+          row,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+        Scrollable.ensureVisible(
+          row,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        );
+      }
     });
   }
 

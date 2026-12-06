@@ -1302,9 +1302,18 @@ class _ValueBox extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [main, ?sub],
+              // (Shrunk to fit when a long value wraps in a narrow panel.)
+              child: LayoutBuilder(
+                builder: (context, box) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: box.maxWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [main, ?sub],
+                    ),
+                  ),
+                ),
               ),
             ),
             if (opens)
