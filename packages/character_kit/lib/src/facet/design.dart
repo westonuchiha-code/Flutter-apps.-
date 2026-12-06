@@ -56,6 +56,122 @@ class Proportions {
   }
 }
 
+/// The body type is a starting shape; these reshape it part by part. Each
+/// goes from -1 to 1, 0 being the body type's own shape (all 0: exactly
+/// the body as measured). The skeleton keeps its joints, so every move
+/// still plays; the clothes are lofted on the reshaped body and follow.
+///
+/// What a full step (1) does, chosen to read at PS1 size without
+/// breaking the clothes:
+///  * [torsoWidth]: chest, ribs and shoulders 14% wider (10% deeper),
+///    fading out to the hips and to the collar.
+///  * [torsoLength]: hips to neck 10% longer (the arms and head ride up).
+///  * [hips]: hips and seat 14% wider (8% deeper), the legs set 12%
+///    further apart and the top of the thighs 10% fuller.
+///  * [armWidth]: arms 22% thicker.  [armLength]: arms 12% longer.
+///  * [hands]: hands 22% bigger.
+///  * [legWidth]: thighs 20% thicker, easing to 8% at the ankle (the
+///    shoes still fit).  Leg length is [Proportions.legs].
+///  * [feet]: feet and shoes 18% longer and wider.
+///  * [neckLength]: the head 13% of its height higher (8% lower at -1:
+///    the chin must clear the collar).  [neckWidth]: neck 22% thicker.
+/// Head size is [Proportions.head].
+class BodyTweaks {
+  const BodyTweaks({
+    this.torsoWidth = 0,
+    this.torsoLength = 0,
+    this.hips = 0,
+    this.armWidth = 0,
+    this.armLength = 0,
+    this.hands = 0,
+    this.legWidth = 0,
+    this.feet = 0,
+    this.neckLength = 0,
+    this.neckWidth = 0,
+  });
+  final double torsoWidth, torsoLength, hips, armWidth, armLength;
+  final double hands, legWidth, feet, neckLength, neckWidth;
+
+  /// How far a slider may go either way.
+  static const min = -1.0, max = 1.0;
+
+  /// The sliders' ids, in the order to show them (head to feet).
+  static const ids = [
+    'neckLength',
+    'neckWidth',
+    'torsoWidth',
+    'torsoLength',
+    'hips',
+    'armWidth',
+    'armLength',
+    'hands',
+    'legWidth',
+    'feet',
+  ];
+
+  /// A name to show for the slider [id].
+  static const labels = {
+    'neckLength': 'Neck length',
+    'neckWidth': 'Neck width',
+    'torsoWidth': 'Torso width',
+    'torsoLength': 'Torso length',
+    'hips': 'Hips',
+    'armWidth': 'Arm thickness',
+    'armLength': 'Arm length',
+    'hands': 'Hand size',
+    'legWidth': 'Leg thickness',
+    'feet': 'Foot size',
+  };
+
+  bool get isIdentity => values.values.every((v) => v == 0);
+
+  /// Every slider by id.
+  Map<String, double> get values => {
+    'neckLength': neckLength,
+    'neckWidth': neckWidth,
+    'torsoWidth': torsoWidth,
+    'torsoLength': torsoLength,
+    'hips': hips,
+    'armWidth': armWidth,
+    'armLength': armLength,
+    'hands': hands,
+    'legWidth': legWidth,
+    'feet': feet,
+  };
+
+  double operator [](String id) => values[id] ?? 0;
+
+  /// These with the slider [id] at [value] (kept within the limits).
+  BodyTweaks withValue(String id, double value) =>
+      BodyTweaks.fromJson({...values, if (values.containsKey(id)) id: value});
+
+  /// Only what was moved is saved.
+  Map<String, Object?> toJson() => {
+    for (final e in values.entries)
+      if (e.value != 0) e.key: e.value,
+  };
+
+  factory BodyTweaks.fromJson(Object? j) {
+    double v(String k) {
+      final x = j is Map ? (j[k] as num?)?.toDouble() ?? 0.0 : 0.0;
+      return x.isNaN ? 0 : x.clamp(min, max);
+    }
+
+    return BodyTweaks(
+      torsoWidth: v('torsoWidth'),
+      torsoLength: v('torsoLength'),
+      hips: v('hips'),
+      armWidth: v('armWidth'),
+      armLength: v('armLength'),
+      hands: v('hands'),
+      legWidth: v('legWidth'),
+      feet: v('feet'),
+      neckLength: v('neckLength'),
+      neckWidth: v('neckWidth'),
+    );
+  }
+}
+
 /// The face and head: the eye shape (an [EyePart] id) and where the eyes
 /// sit, brows, mouth, nose, and the head's own shape. Make-up so far:
 /// [lashes] and the [ColorChannel.blush] colour.
@@ -332,6 +448,7 @@ class CharacterDesign {
     this.name = 'Character',
     this.body = 'slim',
     this.proportions = const Proportions(),
+    this.tweaks = const BodyTweaks(),
     this.face = const FaceDesign(),
     this.hair = 'bob',
     this.top = 'cropJacket',
@@ -365,6 +482,9 @@ class CharacterDesign {
   /// Ids of registered parts.
   final String body, hair, top, bottom, shoes, socks;
   final Proportions proportions;
+
+  /// The body's shape, part by part (all 0: the body type's own).
+  final BodyTweaks tweaks;
   final FaceDesign face;
 
   /// What is worn in the accessory slots ([PartSlot.accessories]), by id.
@@ -442,6 +562,7 @@ class CharacterDesign {
     name: name,
     body: body,
     proportions: proportions,
+    tweaks: tweaks,
     face: face,
     hair: hair,
     top: top,
@@ -466,6 +587,7 @@ class CharacterDesign {
     String? name,
     String? body,
     Proportions? proportions,
+    BodyTweaks? tweaks,
     FaceDesign? face,
     String? hair,
     String? top,
@@ -492,6 +614,7 @@ class CharacterDesign {
     name: name ?? this.name,
     body: body ?? this.body,
     proportions: proportions ?? this.proportions,
+    tweaks: tweaks ?? this.tweaks,
     face: face ?? this.face,
     hair: hair ?? this.hair,
     top: top ?? this.top,
@@ -560,6 +683,7 @@ class CharacterDesign {
     'name': name,
     'body': body,
     'proportions': proportions.toJson(),
+    if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
     'face': face.toJson(),
     'hair': hair,
     'top': top,
@@ -619,6 +743,7 @@ class CharacterDesign {
       name: id('name', d.name),
       body: id('body', d.body),
       proportions: Proportions.fromJson(j['proportions']),
+      tweaks: BodyTweaks.fromJson(j['tweaks']),
       face: FaceDesign.fromJson(j['face']),
       hair: id('hair', d.hair),
       top: id('top', d.top),
@@ -722,6 +847,14 @@ class CharacterDesign {
     for (final slot in finishes.keys) {
       if (!FabricFinish.slots.contains(slot)) {
         out.add('No finish for "$slot" (finishes go on ${FabricFinish.slots})');
+      }
+    }
+    for (final e in tweaks.values.entries) {
+      if (!(e.value >= BodyTweaks.min && e.value <= BodyTweaks.max)) {
+        out.add(
+          'Body slider ${e.key} is ${e.value} (from ${BodyTweaks.min} to '
+          '${BodyTweaks.max})',
+        );
       }
     }
     for (final e in proportions._values.entries) {
@@ -1132,7 +1265,9 @@ class CharacterDesign {
       headZ: b.headZ,
       stance: b.stance,
     );
-    return proportions.isIdentity ? spec : _proportioned(spec, proportions);
+    return proportions.isIdentity && tweaks.isIdentity
+        ? spec
+        : _proportioned(spec, proportions, tweaks);
   }
 
   /// How often each body comes up at random, against 1 for the others:
@@ -1269,21 +1404,68 @@ class CharacterDesign {
   }
 }
 
-/// [s] with the sliders [p] applied.
-FacetSpec _proportioned(FacetSpec s, Proportions p) {
+/// [s] with the sliders [p] and the part by part shape [t] applied.
+FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
   final k = p.height, w = p.build * p.height;
   // Longer legs lift everything above them.
   final legLen = (s.legTopY - s.ankleY) * k;
   final lift = legLen * (p.legs - 1);
-  double y(double v) =>
+  double y0(double v) =>
       v * k +
       (v >= s.legTopY
           ? lift
           : (v > s.ankleY
                 ? (v - s.ankleY) / (s.legTopY - s.ankleY) * lift
                 : 0));
+  // A longer torso stretches the hips-to-neck span and carries what is
+  // above the neck up with it.
+  final torsoLen = 1 + 0.10 * t.torsoLength;
+  final seatY = y0(s.legTopY), neckY0 = y0(s.neckY);
+  double y(double v) {
+    final at = y0(v);
+    if (v <= s.legTopY || torsoLen == 1) return at;
+    return seatY +
+        (math.min(at, neckY0) - seatY) * torsoLen +
+        math.max(0.0, at - neckY0);
+  }
+
   final headH = s.head.height * k * p.head;
-  final chin = y(s.chinY);
+  // The neck's length moves the head alone (less down than up: the chin
+  // has to clear the collar).
+  final chin =
+      y(s.chinY) +
+      s.head.height * k * t.neckLength * (t.neckLength > 0 ? 0.13 : 0.08);
+  // Across the torso: the chest's share of a ring (0 at the hips, 1 from
+  // the chest up) and how much of it is collar (1 at the neck).
+  final neckW = 1 + 0.22 * t.neckWidth;
+  TorsoRing ring(TorsoRing r) {
+    final u = ((r.y - s.hipsY) / (s.chestY - s.hipsY)).clamp(0.0, 1.0);
+    final c = 1 - ((s.neckY - r.y) / (s.neckY - s.chestY) * 2).clamp(0.0, 1.0);
+    final chest = u * (1 - c), hip = 1 - u;
+    final wide =
+        1 + 0.14 * t.torsoWidth * chest + 0.14 * t.hips * hip + (neckW - 1) * c;
+    final deep =
+        1 + 0.10 * t.torsoWidth * chest + 0.08 * t.hips * hip + (neckW - 1) * c;
+    return TorsoRing(
+      y(r.y),
+      r.w * w * (r.y >= s.chestY ? p.shoulders : 1) * wide,
+      r.front * w * deep,
+      r.back * w * deep,
+      square: r.square,
+      z: r.z * k,
+      v: r.v,
+    );
+  }
+
+  final armW = w * (1 + 0.22 * t.armWidth);
+  final armLen = k * (1 + 0.12 * t.armLength);
+  final hand = 1 + 0.22 * t.hands, foot = 1 + 0.18 * t.feet;
+  // Along the leg (0 hip, 1 knee, 2 ankle): its thickness eases off to
+  // the ankle, the hips fill only the top of the thigh.
+  double legW(double at) =>
+      w *
+      (1 + 0.20 * t.legWidth * (1 - 0.3 * at.clamp(0.0, 2.0))) *
+      (1 + 0.10 * t.hips * (1 - at).clamp(0.0, 1.0));
   final h = s.head;
   return FacetSpec(
     name: s.name,
@@ -1361,55 +1543,47 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     necklaces: s.necklaces,
     outerPart: s.outerPart,
     topHemY: s.topHemY == null ? null : y(s.topHemY!),
-    outer: [
-      for (final r in s.outer)
-        TorsoRing(
-          y(r.y),
-          r.w * w * (r.y >= s.chestY ? p.shoulders : 1),
-          r.front * w,
-          r.back * w,
-          square: r.square,
-          z: r.z * k,
-          v: r.v,
-        ),
-    ],
+    outer: [for (final r in s.outer) ring(r)],
     neckY: y(s.neckY),
-    neckR: s.neckR * w,
+    neckR: s.neckR * w * neckW,
     shoulderY: y(s.shoulderY),
-    shoulderX: s.shoulderX * k * p.shoulders,
+    shoulderX: s.shoulderX * k * p.shoulders * (1 + 0.14 * t.torsoWidth),
     chestY: y(s.chestY),
     spineY: y(s.spineY),
     hipsY: y(s.hipsY),
     legTopY: y(s.legTopY),
-    legX: s.legX * w,
+    legX: s.legX * w * (1 + 0.12 * t.hips),
     kneeY: y(s.kneeY),
     ankleY: y(s.ankleY),
-    upperArm: s.upperArm * k,
-    foreArm: s.foreArm * k,
-    handLen: s.handLen * k,
-    handW: s.handW * w,
-    torso: [
-      for (final r in s.torso)
-        TorsoRing(
-          y(r.y),
-          r.w * w * (r.y >= s.chestY ? p.shoulders : 1),
-          r.front * w,
-          r.back * w,
-          square: r.square,
-          z: r.z * k,
-          v: r.v,
-        ),
-    ],
+    upperArm: s.upperArm * armLen,
+    foreArm: s.foreArm * armLen,
+    handLen: s.handLen * k * hand,
+    handW: s.handW * w * hand,
+    torso: [for (final r in s.torso) ring(r)],
     arm: [
       for (final r in s.arm)
-        LimbRing(r.t, r.rx * w, rz: r.rz * w, v: r.v, z: r.z * k, x: r.x * k),
+        LimbRing(
+          r.t,
+          r.rx * armW,
+          rz: r.rz * armW,
+          v: r.v,
+          z: r.z * k,
+          x: r.x * k,
+        ),
     ],
     leg: [
       for (final r in s.leg)
-        LimbRing(r.t, r.rx * w, rz: r.rz * w, v: r.v, z: r.z * k, x: r.x * k),
+        LimbRing(
+          r.t,
+          r.rx * legW(r.t),
+          rz: r.rz * legW(r.t),
+          v: r.v,
+          z: r.z * k,
+          x: r.x * k,
+        ),
     ],
-    footLen: s.footLen * k,
-    footW: s.footW * w,
+    footLen: s.footLen * k * foot,
+    footW: s.footW * w * foot,
     soleH: s.soleH * k,
     shoeH: s.shoeH * k,
     headZ: s.headZ * k,
