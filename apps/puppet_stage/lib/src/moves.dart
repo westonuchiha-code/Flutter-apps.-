@@ -6,6 +6,7 @@ import 'package:engine3d/engine3d.dart';
 import 'animals.dart';
 import 'cast.dart';
 import 'moves_dance.dart';
+import 'moves_human.dart';
 import 'moves_more.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
@@ -43,7 +44,9 @@ class Move {
 
 const _arms = {'upperArmL': (0.0, 0.0, 6.0), 'upperArmR': (0.0, 0.0, -6.0)};
 
-const _baseMoves = <Move>[
+/// The basic moves as posed by hand; [moves] plays them with a body's
+/// timing (moves_human.dart).
+const _keyedMoves = <Move>[
   Move('idle', 'Stand', 2.4, [
     (0, {..._arms, 'chest': (0, 0, 0)}),
     (
@@ -1745,7 +1748,11 @@ const _baseMoves = <Move>[
 
 /// Every human move: the keyframed ones above and the new ones in
 /// moves_more.dart.
-final moves = <Move>[..._baseMoves, ...moreMoves, ...danceMoves];
+final moves = <Move>[
+  for (final m in _keyedMoves) humanMove(m),
+  ...moreMoves,
+  ...danceMoves,
+];
 
 /// Moves for a skeleton kind.
 List<Move> movesFor(String rig) => switch (rig) {

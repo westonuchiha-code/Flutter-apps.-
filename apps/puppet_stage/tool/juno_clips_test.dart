@@ -15,7 +15,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puppet_stage/src/cast.dart' show Character, euler;
 import 'package:puppet_stage/src/moves_dance.dart';
-import 'package:puppet_stage/src/moves_more.dart' show jumpTimings;
+import 'package:puppet_stage/src/moves_more.dart' show jumpTimings, moreMoves;
 import 'package:puppet_stage/src/moves.dart';
 
 import 'self_collision.dart';
@@ -568,6 +568,28 @@ Future<Uint8List> _grab(ui.Picture p, int size) async {
   return d!.buffer.asUint8List();
 }
 
+/// The basic moves (SET=basic), three quarters on.
+final basicClips = <ClipSpec>[
+  for (final m in moves.take(moves.indexOf(moreMoves.first)))
+    ClipSpec(
+      'b_${m.id}',
+      [
+        Seg(
+          m.id,
+          m.loop
+              ? m.duration * math.max(1, (3.0 / m.duration).round())
+              : m.duration + 0.6,
+        ),
+      ],
+      yaw: 0.55,
+      distance: 3.6,
+      size: 300,
+      target: const [0, 0.78, 0],
+      faces: const [(0.0, FacetFace.smile)],
+      loops: m.loop,
+    ),
+];
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment(
@@ -583,6 +605,8 @@ void main() {
           ? danceClips
           : set == 'reactions'
           ? reactionClips
+          : set == 'basic'
+          ? basicClips
           : clips) {
     if (only.isNotEmpty &&
         !only.split(',').any((o) => spec.file.startsWith(o))) {
