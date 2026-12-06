@@ -14,6 +14,9 @@ Last updated 2026-12-06.
   clean up disk, check whether a build is ready).
 - **Main session**: listens to the owner, plans, briefs agents, relays
   results; no heavy work.
+Model and texture work: Opus first when it can do it well; check its
+pictures against what we already have, and hand small pieces to Fable
+when it doesn't look as good or gets out of hand.
 Art jobs: Sonnet builds the picture tool, Fable makes the art, Sonnet runs
 the tests and pushes. The owner approves a short plan before anything
 starts; new notes go onto this list.
