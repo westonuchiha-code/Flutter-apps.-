@@ -1,5 +1,6 @@
 // Screenshots (look check) of the creator: a TV (1280×720, the owner
-// plays there with a controller), the Retroid Pocket Classic (1240×1080
+// plays there with a controller; 'tv1080' and 'tv4k' are the same at
+// 1920×1080 and 3840×2160), the Retroid Pocket Classic (1240×1080
 // px at 2.75: ~451×393 dp) and a phone (390×844 dp). Names say the screen,
 // what drives it ('pad' Xbox symbols, 'ps' PlayStation ones, 'keys' a
 // keyboard, 'touch' fingers) and the page; 'ride' is ride mode (the
@@ -83,8 +84,15 @@ final _steps = <String, List<String>>{
   'tv_pad_mood_grid': ['south', 'right', 'right', 'down'],
   'tv_pad_pose_grid': ['south', 'right'],
   'tv_pad_moves': [..._pad('down', 3)],
-  'tv_pad_help': ['select'],
+  'tv_pad_help': ['help'],
   'tv_pad_menu': ['menu'],
+  'tv_pad_menu_save': ['menu', 'r1', 'down'],
+  'tv_pad_menu_view': ['menu', 'r1', 'r1', 'down', 'down'],
+  'tv_pad_menu_more': ['menu', 'l1'],
+  'tv_pad_camera': ['north', 'south'],
+  'retroid_pad_menu': ['menu'],
+  'retroid_pad_help': ['help'],
+  'phone_touch_menu': ['menu'],
   'tv_pad_keyboard': ['rename'],
   'tv_pad_neck': ['down', 'down'],
   'tv_pad_ride_shape': ['south', 'right'],
@@ -107,6 +115,8 @@ final _steps = <String, List<String>>{
 
 void main() {
   const tv = (Size(1280, 720), 1.0);
+  const tv1080 = (Size(1920, 1080), 1.0);
+  const tv4k = (Size(3840, 2160), 1.0);
   const retroid = (Size(1240, 1080), 2.75);
   const phone = (Size(1080, 2340), 2.77);
   const phoneSide = (Size(2340, 1080), 2.77);
@@ -155,6 +165,21 @@ void main() {
     ...pages,
     ...touch,
     ('tv_pad_body', tv, cat('body'), 0),
+    for (final (sn, screen) in [('tv1080', tv1080), ('tv4k', tv4k)]) ...[
+      ('${sn}_pad_body', screen, cat('body'), 0),
+      ('${sn}_pad_top_grid', screen, cat('clothes'), 0),
+      ('${sn}_pad_menu', screen, cat('body'), 0),
+      ('${sn}_keys_body', screen, cat('body'), 0),
+    ],
+    ('tv_touch_body', tv, cat('body'), 0),
+    ('tv_pad_menu_save', tv, 0, 0),
+    ('tv_pad_menu_view', tv, 0, 0),
+    ('tv_pad_menu_more', tv, 0, 0),
+    ('tv_pad_camera', tv, cat('body'), 0),
+    ('retroid_pad_menu', retroid, cat('body'), 0),
+    ('retroid_pad_help', retroid, cat('body'), 0),
+    ('phone_touch_menu', phone, cat('clothes'), 0),
+    ('phone_touch_body', phone, cat('body'), 0),
     ('tv_pad_clean', tv, cat('body'), 0),
     ('tv_keys_body', tv, cat('body'), 0),
     ('tv_pad_shape', tv, cat('body'), sub('body', 'Shape')),
@@ -257,12 +282,19 @@ void main() {
       }
       // Let the models and pictures be built (off the UI thread).
       await wait(500);
-      for (final step in _steps[name] ?? const <String>[]) {
+      final steps =
+          _steps[name] ??
+          _steps[name.replaceFirst(RegExp(r'^tv(1080|4k)_'), 'tv_')];
+      for (final step in steps ?? const <String>[]) {
         switch (step) {
           case 'menu':
             input.handlePad(PadButton.start);
           case 'rename':
             (input as dynamic).rename();
+          case 'help':
+            input.helpOpen = true;
+            // ignore: invalid_use_of_protected_member
+            input.setState(() {});
           default:
             input.handlePad(PadButton.values.byName(step));
         }

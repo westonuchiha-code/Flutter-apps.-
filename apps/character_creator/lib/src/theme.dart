@@ -6,8 +6,10 @@ import 'widgets.dart' show compactUi;
 
 /// The creator's look: a PS1 / Dreamcast / N64 character-select screen.
 /// Deep indigo, chunky bevelled panels, an orange that glows when
-/// something is chosen, cyan for the cursor, and a pixel font (Pixelify
-/// Sans, OFL) for everything you read at a glance.
+/// something is chosen, cyan for the cursor. Everything that is read
+/// (labels, values, prompts) is in a plain, clear face (Barlow, OFL); the
+/// pixel font (Pixelify Sans, OFL) is kept for the title and the name of
+/// what is being made.
 abstract final class Cc {
   static const ink = Color(0xFF0C0B1E);
   static const night = Color(0xFF15143A);
@@ -21,13 +23,13 @@ abstract final class Cc {
   static const cyan = Color(0xFF3CE6FF);
   static const pink = Color(0xFFFF4FA3);
   static const text = Color(0xFFF2F0FF);
-  static const dim = Color(0xFFA9A7DA);
+  static const dim = Color(0xFFB9B7E6);
 
   static const pixel = 'PixelifySans';
   static const body = 'Barlow';
 
-  /// A heading in the pixel font.
-  static TextStyle head(double size, {Color color = text}) => TextStyle(
+  /// The title and the character's name, in the pixel font.
+  static TextStyle title(double size, {Color color = text}) => TextStyle(
     fontFamily: pixel,
     fontSize: size,
     letterSpacing: 0.5,
@@ -36,11 +38,28 @@ abstract final class Cc {
     shadows: const [Shadow(color: bevelLo, offset: Offset(1.5, 1.5))],
   );
 
-  /// A label in the pixel font.
-  static TextStyle label(double size, {Color color = text}) =>
-      TextStyle(fontFamily: pixel, fontSize: size, color: color, height: 1.15);
+  /// A heading or a value: bold.
+  static TextStyle head(double size, {Color color = text}) => TextStyle(
+    fontFamily: body,
+    fontWeight: FontWeight.w700,
+    fontSize: size,
+    letterSpacing: 0.2,
+    color: color,
+    height: 1.1,
+    shadows: const [Shadow(color: bevelLo, offset: Offset(1, 1.5))],
+  );
 
-  /// Small print (numbers, hints) in a plain face.
+  /// A label.
+  static TextStyle label(double size, {Color color = text}) => TextStyle(
+    fontFamily: body,
+    fontWeight: FontWeight.w600,
+    fontSize: size,
+    letterSpacing: 0.2,
+    color: color,
+    height: 1.15,
+  );
+
+  /// Small print (numbers, notes).
   static TextStyle small(double size, {Color color = text}) => TextStyle(
     fontFamily: body,
     fontWeight: FontWeight.w600,
@@ -73,7 +92,7 @@ abstract final class Cc {
       ),
       colorScheme: scheme,
       scaffoldBackgroundColor: ink,
-      fontFamily: pixel,
+      fontFamily: body,
       visualDensity: VisualDensity.compact,
       focusColor: cyan.withValues(alpha: 0.22),
       sliderTheme: SliderThemeData(
@@ -94,12 +113,22 @@ abstract final class Cc {
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: panelHi,
-        contentTextStyle: TextStyle(fontFamily: pixel, color: text),
+        contentTextStyle: TextStyle(
+          fontFamily: body,
+          fontWeight: FontWeight.w600,
+          fontSize: 18,
+          color: text,
+        ),
         behavior: SnackBarBehavior.floating,
       ),
       tooltipTheme: const TooltipThemeData(
         decoration: BoxDecoration(color: panelHi),
-        textStyle: TextStyle(fontFamily: pixel, color: text, fontSize: 12),
+        textStyle: TextStyle(
+          fontFamily: body,
+          fontWeight: FontWeight.w600,
+          color: text,
+          fontSize: 14,
+        ),
       ),
       inputDecorationTheme: const InputDecorationTheme(
         isDense: true,
@@ -264,7 +293,7 @@ class SectionTitle extends StatelessWidget {
             flex: 6,
             child: Text(
               title.toUpperCase(),
-              style: Cc.head(14, color: Cc.amber),
+              style: Cc.head(compact ? 14 : 18, color: Cc.amber),
               maxLines: compact ? 2 : 1,
               overflow: TextOverflow.ellipsis,
             ),

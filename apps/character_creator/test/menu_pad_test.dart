@@ -1,7 +1,8 @@
 // The Start menu with a controller only: name, save (and the "saved
 // already" question), My saves, the Asset Locker, .glb and .png exports,
-// randomise, looks, a ride, Settings (Graphics: Gentle) and About, each
-// driven by d-pad, A and B presses alone.
+// randomise, the look and the backdrop (changed on the spot), a ride,
+// Settings (Graphics: Gentle) and About, each driven by d-pad, A and B
+// presses alone; LB and RB flip its pages.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -28,9 +29,8 @@ const _menu = {
   'resume': 'Resume', 'undo': 'Undo', 'redo': 'Redo', 'name': 'Name:', //
   'save': 'Save', 'saves': 'My saves', 'load': 'Load from', //
   'glb': 'Export 3D', 'png': 'Export picture', 'random': 'Randomise',
-  'ride': 'Make a ride', 'look': 'Clean look|PS1 look', //
-  'backdrop': 'Dark backdrop|Light backdrop', 'settings': 'Settings',
-  'about': 'About',
+  'ride': 'Make a ride', 'look': 'Look', 'backdrop': 'Backdrop', //
+  'shot': 'Camera', 'settings': 'Settings', 'about': 'About',
 };
 
 /// Checks [bytes] is a well-formed binary glTF 2.0 file.
@@ -131,8 +131,9 @@ void main() {
       return t;
     }
 
-    /// Start, down to [id], A.
-    Future<void> choose(String id) async {
+    /// Start, down to [id], A. [stays]: a setting changed on the spot,
+    /// the menu still open (B closes it).
+    Future<void> choose(String id, {bool stays = false}) async {
       await press(PadButton.start);
       await idle(5);
       expect(find.text('MENU'), findsOneWidget);
@@ -146,8 +147,42 @@ void main() {
       expect(there(), isTrue, reason: 'the d-pad reaches $id');
       await press(PadButton.south);
       await idle(5);
+      if (stays) {
+        expect(find.text('MENU'), findsOneWidget, reason: id);
+        expect(there(), isTrue, reason: '$id: the cursor stays on it');
+        await press(PadButton.east);
+        await idle(5);
+      }
       expect(find.text('MENU'), findsNothing, reason: id);
     }
+
+    // LB and RB flip the menu's pages, round and round; down runs off the
+    // end of a page onto the next.
+    await press(PadButton.start);
+    await idle(5);
+    expect(focusedText(), 'Resume');
+    await press(PadButton.r1);
+    expect(focusedText(), startsWith('Save'));
+    await press(PadButton.r1);
+    expect(focusedText(), 'Look');
+    await press(PadButton.r1);
+    expect(focusedText(), 'Controls');
+    await press(PadButton.r1);
+    expect(focusedText(), 'Resume');
+    await press(PadButton.l1);
+    expect(focusedText(), 'Controls');
+    await press(PadButton.up);
+    expect(
+      find.text('Backdrop'),
+      findsOneWidget,
+      reason: 'up: the page before',
+    );
+    expect(focusedText(), isNot('Controls'));
+    await press(PadButton.down);
+    expect(focusedText(), 'Controls');
+    await press(PadButton.east);
+    await idle(5);
+    expect(find.text('MENU'), findsNothing);
 
     // B, Start and Resume close the menu.
     for (final b in [PadButton.east, PadButton.start]) {
@@ -333,10 +368,26 @@ void main() {
     await choose('redo');
     expect(home.ctl.design.toJson(), shuffled);
     final look = home.look, light = home.light;
-    await choose('look');
+    await choose('look', stays: true);
     expect(home.look, isNot(look));
-    await choose('backdrop');
+    await choose('backdrop', stays: true);
     expect(home.light, !light);
+    // Left and right change a setting too: the camera shot, there and back.
+    await press(PadButton.start);
+    await idle(5);
+    await press(PadButton.r1);
+    await press(PadButton.r1);
+    await press(PadButton.down);
+    await press(PadButton.down);
+    expect(focusedText(), 'Camera');
+    expect(find.text('This page'), findsOneWidget);
+    await press(PadButton.right);
+    expect(find.text('Close up'), findsOneWidget);
+    await press(PadButton.left);
+    expect(find.text('This page'), findsOneWidget);
+    await press(PadButton.east);
+    await idle(5);
+    expect(find.text('MENU'), findsNothing);
 
     // Settings: down to Graphics, A opens its list, down, A picks Gentle,
     // B goes back.

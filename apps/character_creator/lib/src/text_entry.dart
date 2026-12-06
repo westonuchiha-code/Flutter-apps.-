@@ -80,7 +80,10 @@ class _TextBoxState extends State<_TextBox> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title.toUpperCase(), style: Cc.head(22)),
+    title: Text(
+      widget.title.toUpperCase(),
+      style: Cc.head(22, color: Cc.amber),
+    ),
     content: TextField(
       key: const Key('askText'),
       controller: _text,
@@ -101,11 +104,11 @@ class _TextBoxState extends State<_TextBox> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: Text('Cancel', style: Cc.label(14, color: Cc.dim)),
+        child: Text('Cancel', style: Cc.head(18, color: Cc.dim)),
       ),
       TextButton(
         onPressed: _done,
-        child: Text('Done', style: Cc.label(14, color: Cc.amber)),
+        child: Text('Done', style: Cc.head(18, color: Cc.amber)),
       ),
     ],
   );
@@ -192,7 +195,7 @@ class PadKeyboardState extends State<PadKeyboard> {
         children: [
           PadGlyph(b, widget.kind, size: key > 50 ? 26 : 20),
           const SizedBox(width: 5),
-          Text(what, style: Cc.label(key > 50 ? 16 : 12, color: Cc.dim)),
+          Text(what, style: Cc.label(key > 50 ? 18 : 13, color: Cc.text)),
         ],
       ),
     );
@@ -221,7 +224,7 @@ class PadKeyboardState extends State<PadKeyboard> {
             children: [
               Text(
                 widget.title.toUpperCase(),
-                style: Cc.label(key > 50 ? 16 : 13, color: Cc.amber),
+                style: Cc.head(key > 50 ? 20 : 14, color: Cc.amber),
               ),
               const SizedBox(height: 6),
               Container(
@@ -248,7 +251,7 @@ class PadKeyboardState extends State<PadKeyboard> {
                     ),
                     Text(
                       '${text.length}/${widget.maxLength}',
-                      style: Cc.small(12, color: Cc.dim),
+                      style: Cc.small(key > 50 ? 16 : 12, color: Cc.dim),
                     ),
                   ],
                 ),

@@ -523,7 +523,7 @@ class PanelNav extends ChangeNotifier {
       return [
         (
           buttons: const [PadButton.up, PadButton.down],
-          keys: 'Arrows',
+          keys: '↑↓←→',
           label: 'Move',
         ),
         if (r != null && cellCount(r) > l.cols * 3)
@@ -723,7 +723,7 @@ class _RowPanelState extends State<RowPanel> {
               help,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Cc.small(13, color: Cc.dim),
+              style: Cc.small(16, color: Cc.dim),
             ),
           ),
       ],
@@ -754,7 +754,7 @@ class _RowPanelState extends State<RowPanel> {
             title.toUpperCase(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Cc.head(widget.compact ? 16 : 20, color: Cc.amber),
+            style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
           ),
         ),
         if (position != null)
@@ -762,7 +762,7 @@ class _RowPanelState extends State<RowPanel> {
             padding: const EdgeInsets.only(left: 8),
             child: Text(
               position,
-              style: Cc.small(widget.compact ? 13 : 15, color: Cc.text),
+              style: Cc.small(widget.compact ? 14 : 18, color: Cc.text),
             ),
           ),
         ?trailing,
@@ -795,8 +795,8 @@ class _RowPanelState extends State<RowPanel> {
             builder: (context, box) {
               final w = box.maxWidth - 10;
               final tile = colour
-                  ? (widget.compact ? 52.0 : 64.0)
-                  : (widget.compact ? 100.0 : 132.0) *
+                  ? (widget.compact ? 52.0 : 72.0)
+                  : (widget.compact ? 100.0 : 150.0) *
                         (r is ChoiceRow ? r.tile : 1);
               final pictures =
                   r is ChoiceRow && r.choices.any((c) => c.picture != null);
@@ -873,10 +873,10 @@ class _RowPanelState extends State<RowPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(hexOf(c), style: Cc.head(widget.compact ? 15 : 20)),
+                  Text(hexOf(c), style: Cc.head(widget.compact ? 15 : 22)),
                   Text(
                     'R ${(c >> 16) & 255}  G ${(c >> 8) & 255}  B ${c & 255}',
-                    style: Cc.small(widget.compact ? 11 : 13, color: Cc.dim),
+                    style: Cc.small(widget.compact ? 12 : 16, color: Cc.dim),
                   ),
                 ],
               ),
@@ -944,7 +944,7 @@ class RowTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
         child: Text(
           r.label,
-          style: Cc.small(compact ? 12 : 14, color: r.warn ? Cc.amber : Cc.dim),
+          style: Cc.small(compact ? 13 : 17, color: r.warn ? Cc.amber : Cc.dim),
         ),
       );
     }
@@ -993,18 +993,22 @@ class RowTile extends StatelessWidget {
       canRequestFocus: false,
       onTap: r.enabled ? onTap : null,
       child: Container(
-        constraints: BoxConstraints(minHeight: compact ? fingerSize : 54),
+        constraints: BoxConstraints(minHeight: compact ? fingerSize : 62),
         padding: EdgeInsets.fromLTRB(compact ? 12 : 16, 4, 10, 4),
         child: Row(
           children: [
-            Icon(r.icon ?? Icons.chevron_right, color: ink, size: 22),
+            Icon(
+              r.icon ?? Icons.chevron_right,
+              color: ink,
+              size: compact ? 22 : 28,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 r.label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Cc.head(compact ? 14 : 17, color: ink),
+                style: Cc.head(compact ? 15 : 20, color: ink),
               ),
             ),
             if (r.value != null)
@@ -1015,14 +1019,14 @@ class RowTile extends StatelessWidget {
                     r.value!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Cc.small(compact ? 12 : 14, color: Cc.dim),
+                    style: Cc.small(compact ? 13 : 17, color: Cc.dim),
                   ),
                 ),
               ),
             if (cursor && pad != null && r.enabled)
               Padding(
                 padding: const EdgeInsets.only(left: 8),
-                child: PadGlyph(PadButton.south, pad, size: 22),
+                child: PadGlyph(PadButton.south, pad, size: compact ? 22 : 28),
               ),
           ],
         ),
@@ -1033,7 +1037,7 @@ class RowTile extends StatelessWidget {
   Widget _valued(BuildContext context, PageRow r, PadKind? pad) {
     final finger = fingerUi(context);
     final labelStyle = Cc.label(
-      compact ? 12 : 16,
+      compact ? 14 : 19,
       color: cursor ? Cc.amber : Cc.dim,
     );
     final opens =
@@ -1092,11 +1096,11 @@ class RowTile extends StatelessWidget {
           );
         }
         return SizedBox(
-          height: finger || compact ? 56 : 58,
+          height: compact ? 56 : (finger ? 64 : 66),
           child: Row(
             children: [
               SizedBox(
-                width: (box.maxWidth * 0.36).clamp(90.0, 190.0),
+                width: (box.maxWidth * 0.36).clamp(90.0, 200.0),
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: onPoint,
@@ -1141,7 +1145,7 @@ class _Arrow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: fingerSize),
       alignment: Alignment.center,
       child: CustomPaint(
-        size: const Size(16, 20),
+        size: compactUi(context) ? const Size(16, 20) : const Size(18, 26),
         painter: _TrianglePainter(
           left: left,
           color: cursor ? Cc.amber : Cc.dim,
@@ -1199,7 +1203,7 @@ class _ValueBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = row;
-    final size = compact ? 15.0 : 18.0;
+    final size = compact ? 16.0 : 22.0;
     final ink = cursor ? Cc.text : const Color(0xFFD8D6FF);
     // A value too long for one line ("Cropped track jacket" on a
     // Retroid) goes on two in a smaller size rather than losing its end.
@@ -1305,10 +1309,10 @@ class _ValueBox extends StatelessWidget {
             ),
             if (opens)
               pad != null
-                  ? PadGlyph(PadButton.south, pad!, size: compact ? 18 : 20)
+                  ? PadGlyph(PadButton.south, pad!, size: compact ? 20 : 28)
                   : Icon(
                       Icons.apps,
-                      size: compact ? 16 : 18,
+                      size: compact ? 18 : 24,
                       color: cursor ? Cc.cyan : Cc.line,
                     ),
           ],
@@ -1319,12 +1323,12 @@ class _ValueBox extends StatelessWidget {
 
   Widget _small(String s) => Text(
     s,
-    style: Cc.small(compact ? 10 : 12, color: cursor ? Cc.cyan : Cc.dim),
+    style: Cc.small(compact ? 12 : 15, color: cursor ? Cc.cyan : Cc.dim),
   );
 
   Widget _chip(int? c) => Container(
-    width: compact ? 16 : 20,
-    height: compact ? 16 : 20,
+    width: compact ? 16 : 24,
+    height: compact ? 16 : 24,
     decoration: BoxDecoration(
       color: c == null ? Cc.ink : Color(c),
       border: Border.all(color: Cc.text, width: 1.5),
@@ -1362,11 +1366,11 @@ class _Bar extends StatelessWidget {
       children: [
         Text(
           text,
-          style: Cc.head(compact ? 14 : 16, color: cursor ? Cc.text : Cc.dim),
+          style: Cc.head(compact ? 15 : 19, color: cursor ? Cc.text : Cc.dim),
         ),
         const SizedBox(height: 4),
         SizedBox(
-          height: compact ? 8 : 10,
+          height: compact ? 8 : 12,
           child: CustomPaint(
             size: Size.infinite,
             painter: _BarPainter(fraction, cursor),
@@ -1437,7 +1441,7 @@ class _ChoiceTile extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
       style: Cc.label(
-        small ? 12 : 14,
+        small ? 13 : 16,
         color: sel
             ? Cc.ink
             : note != null
@@ -1486,7 +1490,7 @@ class _ChoiceTile extends StatelessWidget {
                     ),
                     Container(
                       width: double.infinity,
-                      height: small ? 30 : 34,
+                      height: small ? 32 : 40,
                       color: sel ? Cc.orange : Colors.transparent,
                       padding: const EdgeInsets.symmetric(horizontal: 3),
                       alignment: Alignment.center,
@@ -1531,7 +1535,7 @@ class _ChoiceTile extends StatelessWidget {
     child: Text(
       c.label,
       textAlign: TextAlign.center,
-      style: Cc.head(14, color: Cc.dim),
+      style: Cc.head(16, color: Cc.dim),
     ),
   );
 }
@@ -1614,48 +1618,55 @@ class PadHelp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = kind;
-    return Container(
+    final big = !compactUi(context);
+    return Material(
       color: Cc.ink.withValues(alpha: 0.88),
-      alignment: Alignment.center,
-      child: BevelPanel(
-        padding: const EdgeInsets.fromLTRB(26, 18, 26, 18),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('BUTTONS', style: Cc.head(26, color: Cc.amber)),
-                const SizedBox(height: 10),
-                for (final it in items)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 120,
-                          child: Wrap(
-                            spacing: 4,
-                            children: [
-                              if (k != null)
-                                for (final b in it.buttons)
-                                  PadGlyph(b, k, size: 28)
-                              else
-                                KeyGlyph(it.keys),
-                            ],
+      child: Center(
+        child: BevelPanel(
+          padding: EdgeInsets.all(big ? 24 : 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('CONTROLS', style: Cc.title(28, color: Cc.amber)),
+                  const SizedBox(height: 10),
+                  for (final it in items)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: big ? 4 : 3),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: big ? 130 : 100,
+                            child: Wrap(
+                              spacing: 4,
+                              children: [
+                                if (k != null)
+                                  for (final b in it.buttons)
+                                    PadGlyph(b, k, size: big ? 30 : 24)
+                                else
+                                  KeyGlyph(it.keys, size: big ? 26 : 22),
+                              ],
+                            ),
                           ),
-                        ),
-                        Expanded(child: Text(it.label, style: Cc.label(17))),
-                      ],
+                          Expanded(
+                            child: Text(
+                              it.label,
+                              style: Cc.label(big ? 19 : 15),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Press any button to close.',
+                    style: Cc.small(big ? 17 : 14, color: Cc.dim),
                   ),
-                const SizedBox(height: 10),
-                Text(
-                  'Press any button to close.',
-                  style: Cc.small(13, color: Cc.dim),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

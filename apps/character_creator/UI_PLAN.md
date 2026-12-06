@@ -1,7 +1,7 @@
 # Controller-first UI: research and plan (TODO item 1)
 
-The owner plays on a 4K TV with a controller only. Status: a plan, waiting for
-the owner's go before anything changes.
+The owner plays on a 4K TV with a controller only. Status: built
+(2026-12-06); "What was built" at the end says how it differs from the plan.
 
 ## What the guidelines agree on
 
@@ -61,6 +61,36 @@ the owner's go before anything changes.
 
 Order of work: 1 (strip and re-home the buttons), then 2 and 3 (sizes),
 then 4 and 5. Screenshots at each step.
+
+## What was built (2026-12-06)
+
+- **One canvas, drawn to fit** (`lib/src/ui_scale.dart`): the whole app,
+  dialogs included, is laid out about 720 high and drawn larger on anything
+  bigger, so 1080p and 4K look the same whatever Windows' scaling is. Text
+  at 1080p: values 33 px, labels 28 px, tabs and prompts 28 px. Settings and
+  the menu have **Text size** (Normal, Large, Larger, Largest).
+- **No buttons on screen with a controller** (`lib/src/chrome.dart`, the
+  frame both the character and the ride use). The title bar, the PS1 / DARK
+  chips and the camera column are gone. Fingers and the mouse get three big
+  ones: MENU, the page's SHUFFLE and the next camera view (fingers also Undo
+  on the preview); tapping the name plate renames; the prompts can be
+  clicked.
+- **The Start menu** (`lib/src/menu.dart`) is four pages flipped with
+  LB/RB: Character (Resume, Undo, Redo, Name, Randomise everything, Make a
+  ride), Save (Save, My saves, Asset Locker, the two exports), View (Look,
+  Backdrop, Camera, Text size, Moves and poses), More (Controls, Settings,
+  About). Look, Backdrop, Camera and Text size change on the spot with left
+  and right; on a big screen the menu covers only the options, so the
+  preview shows the change.
+- **Fonts**: Barlow for everything read; the pixel font only for the name
+  plate and the MENU / CONTROLS / MY SAVES titles.
+- **Prompts**: one row; the bumpers and triggers are drawn on the tabs they
+  flip, the sticks are in Controls. It is drawn smaller rather than cut off
+  where it doesn't fit (the Retroid).
+- **Y stays camera mode**, not "next shot" as planned: the Retroid has no
+  sticks and needs it to turn the model. A steps through the shots there
+  (the shot's name shows over the preview) and the shots are in the menu.
+- **Safe area**: 4 % at the sides, 3 % top and bottom.
 
 ## Sources
 

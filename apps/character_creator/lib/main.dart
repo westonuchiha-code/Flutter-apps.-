@@ -16,6 +16,7 @@ import 'src/rides/ride_controller.dart';
 import 'src/self_test.dart';
 import 'src/sfx.dart';
 import 'src/theme.dart';
+import 'src/ui_scale.dart';
 
 const menuSoundsSetting = BoolSetting(
   key: 'menuSounds',
@@ -59,7 +60,9 @@ const appConfig = AppShellConfig(
     musicVolumeSetting,
     graphicsSetting,
     lookSetting,
+    textSizeSetting,
   ],
+  appBuilder: UiScale.wrap,
 );
 
 void main([List<String> args = const []]) {

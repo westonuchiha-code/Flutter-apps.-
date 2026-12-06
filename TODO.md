@@ -15,7 +15,9 @@ in the Character Creator session on Saturday at 5 pm.
    dashboards, TV apps (menus, focus, page switching, button prompts, text size
    for TVs). Bring the owner a short summary and a plan before changing
    anything.
-2. [FABLE] (owner, 2026-12-05: UI waits for Fable) **UI overhaul**: every button big, legible, in a readable font and
+2. ✅ part (2026-12-06: built, see "What was built" in
+   `apps/character_creator/UI_PLAN.md`; waiting for the owner's notes from
+   the TV) **UI overhaul**: every button big, legible, in a readable font and
    reachable with the controller. Move most of the many small on-screen
    buttons into menus you flip through. No hint helpers or glowing pointers:
    fix the layout itself.

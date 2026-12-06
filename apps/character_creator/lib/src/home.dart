@@ -1,18 +1,17 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pad_input/pad_input.dart';
 
 import 'catalog.dart';
+import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';
 import 'library.dart';
 import 'look_setting.dart';
+import 'menu.dart';
 import 'moves_picker.dart';
 import 'pad_core.dart';
 import 'render.dart';
@@ -28,28 +27,12 @@ import 'subject.dart';
 import 'tabs.dart';
 import 'text_entry.dart';
 import 'theme.dart';
-import 'widgets.dart';
+import 'ui_scale.dart';
+
+export 'chrome.dart' show Fit, fitOf;
 
 // Ride mode's screen (RideHome), which shares this file's private widgets.
 part 'rides/ride_home.dart';
-
-/// How the screen is laid out.
-enum Fit {
-  /// Desktop or tablet: preview right, options left, title bar on top.
-  wide,
-
-  /// The Retroid Pocket Classic and other small landscape screens.
-  compact,
-
-  /// A phone held upright: preview on top, options in a sheet below.
-  tall,
-}
-
-Fit fitOf(Size s) {
-  if (s.height > s.width * 1.15) return Fit.tall;
-  if (s.width < 760 || s.height < 520) return Fit.compact;
-  return Fit.wide;
-}
 
 /// The Character Creator.
 class CreatorHome extends StatefulWidget {
@@ -116,7 +99,6 @@ class CreatorHomeState extends State<CreatorHome>
   // ----
   FacetLook look = FacetLook.ps1;
   bool light = false;
-  double _split = 0.42;
   final _root = FocusNode(debugLabel: 'creator');
 
   /// The page's cursor, its grids and the colour mixer.
@@ -124,8 +106,6 @@ class CreatorHomeState extends State<CreatorHome>
 
   /// Where R3 is in the camera shots (0: the page's own).
   int _shot = 0;
-
-  late final _name = TextEditingController(text: ctl.design.name);
 
   Category get category => categories[cat];
   SubTab get sub => category.subs[_sub[cat]];
@@ -162,16 +142,12 @@ class CreatorHomeState extends State<CreatorHome>
     stagePlay.posing = false;
     stopInput();
     nav.dispose();
-    _name.dispose();
     _root.dispose();
     super.dispose();
   }
 
   void _changed() {
     if (!mounted) return;
-    if (ctl.design.name != _name.text && !_editingName) {
-      _name.text = ctl.design.name;
-    }
     final p = ctl.problem;
     if (p != null) {
       ctl.problem = null;
@@ -210,11 +186,6 @@ class CreatorHomeState extends State<CreatorHome>
       stagePlay.endTry();
     }
   }
-
-  bool get _editingName =>
-      FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<EditableText>() !=
-      null;
 
   void _snack(String text) {
     // (A save or export still going when the screen changed.)
@@ -265,7 +236,13 @@ class CreatorHomeState extends State<CreatorHome>
 
   /// The camera shots R3 steps through: the page's own, closer in,
   /// then the whole body, the face and the back.
-  static const shotNames = ['Page', 'Close', 'Full', 'Face', 'Back'];
+  static const shotNames = [
+    'This page',
+    'Close up',
+    'Whole body',
+    'Face',
+    'From behind',
+  ];
 
   void _goShot(int i) {
     _shot = i % shotNames.length;
@@ -298,15 +275,12 @@ class CreatorHomeState extends State<CreatorHome>
     saveLook(Shell.of(context).settings, look);
   }
 
-  bool _inText() => _editingName;
-
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
     // (A controller's buttons come through PadListener.)
     if (isPadKey(e.logicalKey)) return KeyEventResult.ignored;
-    if (_inText()) return KeyEventResult.ignored;
     setInputMode(InputMode.keys);
     final k = e.logicalKey;
     final ctrl =
@@ -407,7 +381,6 @@ class CreatorHomeState extends State<CreatorHome>
           return;
         case SaveOver.keepBoth:
           ctl.rename(freeName(ctl.design.name, lib.items.map((c) => c.name)));
-          _name.text = ctl.design.name;
         case SaveOver.replace:
           break;
       }
@@ -472,7 +445,6 @@ class CreatorHomeState extends State<CreatorHome>
       case PickCharacter(:final design):
         ctl.load(design);
         savedAs = design.name;
-        _name.text = design.name;
         sfx.play(Blip.select);
       case PickRide(:final design):
         rides.ctl.load(design);
@@ -549,68 +521,26 @@ class CreatorHomeState extends State<CreatorHome>
     );
     if (name == null || name.isEmpty || !mounted) return;
     ctl.rename(name);
-    _name.text = ctl.design.name;
     sfx.play(Blip.select);
   }
 
   Future<void> _menu() async {
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (context) => Theme(
-        data: Cc.theme(),
-        child: PadScope(
-          focusFirst: inputMode == InputMode.pad,
-          child: SimpleDialog(
-            title: Text('MENU', style: Cc.head(22)),
-            children: [
-              for (final (id, icon, label) in [
-                ('resume', Icons.play_arrow_rounded, 'Resume'),
-                // (Undo on a controller: a shuffle or a wrong pick can be
-                // taken back without a keyboard.)
-                if (ctl.canUndo) ('undo', Icons.undo, 'Undo'),
-                if (ctl.canRedo) ('redo', Icons.redo, 'Redo'),
-                ('name', Icons.edit_outlined, 'Name: ${ctl.design.name}'),
-                ('save', Icons.save_outlined, 'Save character'),
-                ('saves', Icons.collections_bookmark_outlined, 'My saves'),
-                ('load', Icons.folder_open_outlined, 'Load from Asset Locker'),
-                ('glb', Icons.view_in_ar_outlined, 'Export 3D model (.glb)'),
-                ('png', Icons.image_outlined, 'Export picture (.png)'),
-                ('random', Icons.casino_outlined, 'Randomise everything'),
-                ('ride', Icons.skateboarding, 'Make a ride'),
-                (
-                  'look',
-                  Icons.blur_on,
-                  look == FacetLook.ps1 ? 'Clean look' : 'PS1 look',
-                ),
-                (
-                  'backdrop',
-                  Icons.contrast,
-                  light ? 'Dark backdrop' : 'Light backdrop',
-                ),
-                ('help', Icons.sports_esports_outlined, 'Controls'),
-                ('settings', Icons.settings_outlined, 'Settings'),
-                ('about', Icons.info_outline, 'About'),
-              ])
-                SimpleDialogOption(
-                  padding: menuOptionPadding(context),
-                  onPressed: () => Navigator.pop(context, id),
-                  child: Row(
-                    children: [
-                      Icon(icon, color: Cc.amber, size: 20),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: Cc.label(15),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+    final moves = categories.indexWhere((c) => c.id == 'moves');
+    final choice = await showCreatorMenu(
+      context,
+      input: this,
+      pages: () => creatorMenuPages(
+        context,
+        ride: false,
+        name: ctl.design.name,
+        canUndo: ctl.canUndo,
+        canRedo: ctl.canRedo,
+        look: look,
+        light: light,
+        shot: shotNames[_shot],
+        onLook: (_) => toggleLook(),
+        onBackdrop: (_) => setState(() => light = !light),
+        onShot: (d) => _goShot(_shot + d + shotNames.length),
       ),
     );
     if (!mounted) return;
@@ -635,26 +565,16 @@ class CreatorHomeState extends State<CreatorHome>
         await exportPng();
       case 'random':
         _randomise(Shuffle.all);
-      case 'ride':
+      case 'subject':
         setSubject(SubjectKind.rides);
-      case 'look':
-        toggleLook();
-      case 'backdrop':
-        setState(() => light = !light);
+      case 'moves':
+        goCategory(moves);
       case 'help':
         setState(() => helpOpen = true);
       case 'settings':
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const PadScope(child: SettingsPage()),
-          ),
-        );
+        await openShellPage(context, const SettingsPage());
       case 'about':
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const PadScope(child: AboutShellPage()),
-          ),
-        );
+        await openShellPage(context, const AboutShellPage());
     }
   }
 
@@ -675,6 +595,7 @@ class CreatorHomeState extends State<CreatorHome>
         },
       );
     }
+    _syncNav();
     return inputScope(
       child: Focus(
         focusNode: _root,
@@ -683,12 +604,31 @@ class CreatorHomeState extends State<CreatorHome>
         child: Scaffold(
           backgroundColor: Cc.ink,
           body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, box) => switch (fitOf(box.biggest)) {
-                Fit.wide => _wide(box.biggest),
-                Fit.compact => _compact(box.biggest),
-                Fit.tall => _tall(box.biggest),
-              },
+            child: CreatorFrame(
+              input: this,
+              tabs: [for (final c in categories) (c.icon, c.label)],
+              category: cat,
+              onCategory: goCategory,
+              pages: [for (final s in category.subs) s.label],
+              page: _sub[cat],
+              onPage: goSub,
+              name: ctl.design.name,
+              caption: '${category.label} › ${sub.label}',
+              shot: shotNames[_shot],
+              onMenu: _menu,
+              onView: _cycleView,
+              onRename: rename,
+              onUndo: ctl.canUndo ? ctl.undo : null,
+              onShuffle: canShuffle ? _randomise : null,
+              shuffleTip: 'Randomise ${category.label.toLowerCase()}',
+              stage: _stage(),
+              panel: (compact) => RowPanel(
+                key: ValueKey('${category.id}/${sub.label}'),
+                nav: nav,
+                rows: nav.rows(),
+                showCursor: inputMode != InputMode.touch,
+                compact: compact,
+              ),
             ),
           ),
         ),
@@ -716,882 +656,99 @@ class CreatorHomeState extends State<CreatorHome>
     final i = panelNav.cursorIn(rows);
     return i >= 0 && rows[i].label == 'Height';
   }
-
-  Widget _wide(Size s) {
-    final panelW = (s.width * 0.42).clamp(360.0, 600.0);
-    return Column(
-      children: [
-        _titleBar(),
-        _categoryBar(big: true),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(width: panelW, child: _panel()),
-                const SizedBox(width: 10),
-                Expanded(child: _stageFrame(big: true)),
-              ],
-            ),
-          ),
-        ),
-        legendBar(big: s.width >= 1400),
-      ],
-    );
-  }
-
-  Widget _compact(Size s) => Column(
-    children: [
-      _categoryBar(big: false),
-      Expanded(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 2, 4, 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 11, child: _panel(compact: true)),
-              const SizedBox(width: 4),
-              Expanded(flex: 9, child: _stageFrame(big: false, slim: true)),
-            ],
-          ),
-        ),
-      ),
-      if (inputMode == InputMode.pad) legendBar(),
-    ],
-  );
-
-  Widget _tall(Size s) {
-    final stageH = (s.height - 60) * _split;
-    return Column(
-      children: [
-        _titleBar(compact: true),
-        SizedBox(height: stageH, child: _stageFrame(big: false)),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onVerticalDragUpdate: (e) => setState(
-            () => _split = (_split + e.delta.dy / (s.height - 60)).clamp(
-              0.22,
-              0.66,
-            ),
-          ),
-          child: SizedBox(
-            height: 18,
-            child: Center(
-              child: Container(
-                width: 56,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Cc.bevelHi,
-                  border: Border.all(color: Cc.bevelLo),
-                ),
-              ),
-            ),
-          ),
-        ),
-        _categoryBar(big: false, tall: true),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-            child: _panel(compact: true),
-          ),
-        ),
-        if (inputMode == InputMode.pad) legendBar(),
-      ],
-    );
-  }
-
-  Widget _titleBar({bool compact = false}) => Container(
-    height: compact ? 52 : 58,
-    padding: const EdgeInsets.symmetric(horizontal: 10),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        colors: [Color(0xFF2C2B78), Cc.ink],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-      border: Border(bottom: BorderSide(color: Cc.orange, width: 2)),
-    ),
-    child: Row(
-      children: [
-        if (!compact) ...[
-          const _Logo(),
-          const SizedBox(width: 18),
-          _SubjectSwitch(subject: subject, onPick: setSubject),
-          const SizedBox(width: 14),
-        ] else
-          _iconButton(
-            Icons.skateboarding,
-            'Make a ride',
-            () => setSubject(SubjectKind.rides),
-          ),
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
-            child: _nameField(),
-          ),
-        ),
-        // (On a phone the name takes the room there is.)
-        if (!compact) const Spacer(),
-        const SizedBox(width: 8),
-        _iconButton(Icons.undo, 'Undo (Ctrl+Z)', ctl.canUndo ? ctl.undo : null),
-        _iconButton(Icons.redo, 'Redo (Ctrl+Y)', ctl.canRedo ? ctl.redo : null),
-        const SizedBox(width: 6),
-        _RandomButton(compact: compact, onTap: () => _randomise(Shuffle.all)),
-        const SizedBox(width: 6),
-        if (!compact) ...[
-          _iconButton(Icons.save_outlined, 'Save (Ctrl+S)', save),
-          _iconButton(Icons.folder_open_outlined, 'My saves', openSaves),
-        ],
-        _iconButton(Icons.menu, 'Menu', _menu),
-      ],
-    ),
-  );
-
-  Widget _nameField() => Row(
-    children: [
-      if (MediaQuery.sizeOf(context).width > 420)
-        Padding(
-          padding: const EdgeInsets.only(right: 6),
-          child: Text('NAME', style: Cc.label(12, color: Cc.amber)),
-        ),
-      Expanded(
-        // (A controller types on the on-screen keyboard.)
-        child: inputMode == InputMode.pad
-            ? InkWell(
-                key: const Key('nameButton'),
-                onTap: rename,
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: Cc.ink,
-                    border: Border.all(color: Cc.line),
-                  ),
-                  child: Text(
-                    ctl.design.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Cc.head(17, color: Cc.text),
-                  ),
-                ),
-              )
-            : TextField(
-                key: const Key('name'),
-                controller: _name,
-                style: Cc.head(17, color: Cc.text),
-                maxLength: 24,
-                decoration: const InputDecoration(counterText: ''),
-                onSubmitted: ctl.rename,
-                onTapOutside: (_) {
-                  ctl.rename(_name.text);
-                  FocusManager.instance.primaryFocus?.unfocus();
-                },
-              ),
-      ),
-    ],
-  );
-
-  Widget _iconButton(IconData icon, String tip, VoidCallback? onTap) =>
-      IconButton(
-        tooltip: tip,
-        onPressed: onTap,
-        icon: Icon(icon),
-        color: Cc.text,
-        disabledColor: Cc.line,
-        visualDensity: fingerUi(context)
-            ? VisualDensity.standard
-            : VisualDensity.compact,
-      );
-
-  Widget _categoryBar({required bool big, bool tall = false}) {
-    // (Fingers tap the categories themselves: the room goes to them.)
-    Widget? bumper(PadButton b, String key, int dir) =>
-        inputMode == InputMode.touch
-        ? (big
-              ? IconButton(
-                  onPressed: () => goCategory(cat + dir),
-                  icon: Icon(
-                    dir < 0 ? Icons.chevron_left : Icons.chevron_right,
-                    color: Cc.dim,
-                  ),
-                )
-              : null)
-        : InkWell(
-            canRequestFocus: false,
-            onTap: () => goCategory(cat + dir),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: hint(b, key),
-            ),
-          );
-    return Container(
-      height: big ? 86 : 58,
-      decoration: const BoxDecoration(
-        color: Cc.ink,
-        border: Border(bottom: BorderSide(color: Cc.line)),
-      ),
-      padding: EdgeInsets.symmetric(horizontal: big ? 10 : 4, vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: _CategoryStrip(
-              tabs: [for (final c in categories) (c.icon, c.label)],
-              selected: cat,
-              big: big,
-              before: bumper(PadButton.l2, 'Z', -1),
-              after: bumper(PadButton.r2, 'C', 1),
-              onPick: goCategory,
-            ),
-          ),
-          if (!big && !tall) ...[
-            _iconButton(
-              Icons.skateboarding,
-              'Make a ride',
-              () => setSubject(SubjectKind.rides),
-            ),
-            if (canShuffle)
-              _iconButton(Icons.casino_outlined, 'Randomise', _randomise),
-            _iconButton(Icons.menu, 'Menu', _menu),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _panel({bool compact = false}) {
-    _syncNav();
-    return BevelPanel(
-      padding: EdgeInsets.all(compact ? 6 : 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _pageTabs(
-            labels: [for (final s in category.subs) s.label],
-            selected: _sub[cat],
-            onPick: goSub,
-            mode: inputMode,
-            hint: hint,
-            trailing: compact || !canShuffle || inputMode != InputMode.touch
-                ? null
-                : Tooltip(
-                    message: 'Randomise ${category.label.toLowerCase()}',
-                    child: TextButton.icon(
-                      onPressed: _randomise,
-                      icon: const Icon(Icons.casino_outlined, size: 18),
-                      label: Text(
-                        'Shuffle',
-                        style: Cc.label(13, color: Cc.amber),
-                      ),
-                    ),
-                  ),
-          ),
-          Container(
-            height: 2,
-            color: Cc.orange,
-            margin: const EdgeInsets.only(top: 4),
-          ),
-          Expanded(
-            child: RowPanel(
-              key: ValueKey('${category.id}/${sub.label}'),
-              nav: nav,
-              rows: nav.rows(),
-              showCursor: inputMode != InputMode.touch,
-              compact: compact,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // [slim]: a narrow preview keeps two buttons (next view, reset); the
-  // look and backdrop are in the menu.
-  Widget _stageFrame({required bool big, bool slim = false}) => BevelPanel(
-    color: Cc.night,
-    glow: camMode ? Cc.cyan : null,
-    padding: const EdgeInsets.all(4),
-    child: ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _stage(),
-          Positioned(
-            right: 6,
-            top: 6,
-            child: Column(
-              children: [
-                if (slim)
-                  _StageButton(
-                    icon: Icons.cameraswitch_outlined,
-                    tip: 'Next view',
-                    onTap: _cycleView,
-                  )
-                else
-                  for (final (f, icon, tip) in [
-                    (Framing.full, Icons.accessibility_new, 'Full body'),
-                    (Framing.face, Icons.face, 'Face'),
-                    (Framing.back, Icons.flip_camera_android, 'Back'),
-                  ])
-                    _StageButton(
-                      icon: icon,
-                      tip: tip,
-                      on: _shot > 1 && cam.shot == f,
-                      onTap: () => _goShot(switch (f) {
-                        Framing.full => 2,
-                        Framing.face => 3,
-                        _ => 4,
-                      }),
-                    ),
-                _StageButton(
-                  icon: Icons.directions_run,
-                  tip: 'Moves and poses',
-                  on: category.id == 'moves',
-                  onTap: () =>
-                      goCategory(categories.indexWhere((c) => c.id == 'moves')),
-                ),
-                _StageButton(
-                  icon: Icons.center_focus_strong,
-                  tip: 'Reset view (Home)',
-                  onTap: () => _goShot(0),
-                ),
-              ],
-            ),
-          ),
-          if (!slim)
-            Positioned(
-              left: 6,
-              top: 6,
-              child: Row(
-                children: [
-                  _Toggle(
-                    label: look == FacetLook.ps1 ? 'PS1' : 'CLEAN',
-                    tip: 'PS1 or clean look (Select / View, or P)',
-                    onTap: toggleLook,
-                  ),
-                  const SizedBox(width: 4),
-                  _Toggle(
-                    label: light ? 'LIGHT' : 'DARK',
-                    tip: 'Backdrop',
-                    onTap: () => setState(() => light = !light),
-                  ),
-                ],
-              ),
-            ),
-          if (big)
-            Positioned(
-              left: 10,
-              bottom: 10,
-              child: IgnorePointer(
-                child: BevelPanel(
-                  color: Cc.panel,
-                  padding: const EdgeInsets.fromLTRB(14, 6, 18, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        ctl.design.name.toUpperCase(),
-                        style: Cc.head(26, color: Cc.amber),
-                      ),
-                      Text(
-                        '${FacetParts.body(ctl.design.body)?.label ?? ''} · '
-                        '${category.label} › ${sub.label}',
-                        style: Cc.label(12, color: Cc.dim),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
-/// The pages of a category: their tabs, with the bumpers that flip
-/// them at the ends (LB/RB, or Q/E; arrows to tap on a touch screen).
-Widget _pageTabs({
-  required List<String> labels,
-  required int selected,
-  required ValueChanged<int> onPick,
-  required InputMode mode,
-  required Widget Function(PadButton b, String key) hint,
-  Widget? trailing,
+/// The Start menu's pages, for the character or a ride.
+List<MenuPage> creatorMenuPages(
+  BuildContext context, {
+  required bool ride,
+  required String name,
+  required bool canUndo,
+  required bool canRedo,
+  required FacetLook look,
+  required bool light,
+  required String shot,
+  required ValueChanged<int> onLook,
+  required ValueChanged<int> onBackdrop,
+  required ValueChanged<int> onShot,
 }) {
-  final many = labels.length > 1;
-  Widget bumper(PadButton b, String key, int dir) => InkWell(
-    canRequestFocus: false,
-    onTap: () => onPick(selected + dir),
-    child: Container(
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: hint(b, key),
-    ),
-  );
-  final glyphs = many && mode != InputMode.touch;
-  return Row(
-    children: [
-      if (glyphs) bumper(PadButton.l1, 'Q', -1),
-      Expanded(
-        child: _SubTabStrip(labels: labels, selected: selected, onPick: onPick),
+  final settings = Shell.of(context).settings;
+  final sizes = textSizes.keys.toList();
+  return [
+    MenuPage(ride ? 'Ride' : 'Character', [
+      const MenuEntry('resume', Icons.play_arrow_rounded, 'Resume'),
+      // (Undo on a controller: a shuffle or a wrong pick can be taken
+      // back without a keyboard.)
+      if (canUndo) const MenuEntry('undo', Icons.undo, 'Undo'),
+      if (canRedo) const MenuEntry('redo', Icons.redo, 'Redo'),
+      MenuEntry('name', Icons.edit_outlined, 'Name: $name'),
+      const MenuEntry('random', Icons.casino_outlined, 'Randomise everything'),
+      if (ride)
+        const MenuEntry('subject', Icons.person, 'Make a character')
+      else
+        const MenuEntry('subject', Icons.skateboarding, 'Make a ride'),
+    ]),
+    MenuPage('Save', [
+      MenuEntry(
+        'save',
+        Icons.save_outlined,
+        ride ? 'Save ride' : 'Save character',
       ),
-      if (glyphs) bumper(PadButton.r1, 'E', 1),
-      ?trailing,
-    ],
-  );
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Transform.rotate(
-        angle: math.pi / 4,
-        child: Container(
-          width: 18,
-          height: 18,
-          decoration: BoxDecoration(
-            color: Cc.orange,
-            border: Border.all(color: Cc.amber, width: 2),
-          ),
-        ),
+      const MenuEntry('saves', Icons.collections_bookmark_outlined, 'My saves'),
+      const MenuEntry(
+        'load',
+        Icons.folder_open_outlined,
+        'Load from Asset Locker',
       ),
-      const SizedBox(width: 10),
-      Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('CHARACTER', style: Cc.head(15, color: Cc.cyan)),
-          Text('CREATOR', style: Cc.head(22, color: Cc.amber)),
-        ],
+      const MenuEntry(
+        'glb',
+        Icons.view_in_ar_outlined,
+        'Export 3D model (.glb)',
       ),
-    ],
-  );
-}
-
-/// What is being made: the character, or a ride.
-class _SubjectSwitch extends StatelessWidget {
-  const _SubjectSwitch({required this.subject, required this.onPick});
-  final SubjectKind subject;
-  final ValueChanged<SubjectKind> onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget seg(String label, IconData icon, SubjectKind k) {
-      final on = k == subject;
-      return InkWell(
-        canRequestFocus: false,
-        onTap: on ? null : () => onPick(k),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          color: on ? Cc.cyan : Colors.transparent,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: on ? Cc.ink : Cc.dim),
-              const SizedBox(width: 5),
-              Text(label, style: Cc.label(12, color: on ? Cc.ink : Cc.dim)),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(border: Border.all(color: Cc.cyan)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          seg('CHARACTER', Icons.person, SubjectKind.character),
-          seg('RIDE', Icons.skateboarding, SubjectKind.rides),
-        ],
+      const MenuEntry('png', Icons.image_outlined, 'Export picture (.png)'),
+    ]),
+    MenuPage('View', [
+      MenuEntry(
+        'look',
+        Icons.blur_on,
+        'Look',
+        value: () => look == FacetLook.ps1 ? 'PS1' : 'Clean',
+        onStep: onLook,
       ),
-    );
-  }
-}
-
-/// The categories in a row. When they can't all be finger sized they
-/// scroll, and the chosen one is brought into view.
-class _CategoryStrip extends StatefulWidget {
-  const _CategoryStrip({
-    required this.tabs,
-    required this.selected,
-    required this.big,
-    required this.onPick,
-    this.before,
-    this.after,
-  });
-  final List<(IconData, String)> tabs;
-  final int selected;
-  final bool big;
-  final ValueChanged<int> onPick;
-  final Widget? before, after;
-
-  @override
-  State<_CategoryStrip> createState() => _CategoryStripState();
-}
-
-class _CategoryStripState extends State<_CategoryStrip> {
-  final _scroll = ScrollController();
-  double _each = 0, _room = 0;
-
-  @override
-  void didUpdateWidget(_CategoryStrip oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selected != widget.selected) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _show());
-    }
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _show() {
-    if (!mounted || !_scroll.hasClients) return;
-    final p = _scroll.position;
-    final to = (widget.selected + 0.5) * _each - _room / 2;
-    _scroll.animateTo(
-      to.clamp(0.0, p.maxScrollExtent),
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOut,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      ?widget.before,
-      Flexible(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final n = widget.tabs.length, big = widget.big;
-            _room = box.maxWidth;
-            _each = math.max(
-              big ? 56.0 : fingerSize,
-              math.min(big ? 88.0 : 56.0, _room / n),
-            );
-            final row = Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, (icon, label)) in widget.tabs.indexed)
-                  SizedBox(
-                    width: _each,
-                    child: _CategoryButton(
-                      icon: icon,
-                      label: label,
-                      selected: i == widget.selected,
-                      big: big,
-                      onTap: () => widget.onPick(i),
-                    ),
-                  ),
-              ],
-            );
-            if (_each * n <= _room + 0.5) return row;
-            return EdgeFade(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                scrollDirection: Axis.horizontal,
-                child: row,
-              ),
-            );
-          },
-        ),
+      MenuEntry(
+        'backdrop',
+        Icons.contrast,
+        'Backdrop',
+        value: () => light ? 'Light' : 'Dark',
+        onStep: onBackdrop,
       ),
-      ?widget.after,
-    ],
-  );
-}
-
-class _CategoryButton extends StatefulWidget {
-  const _CategoryButton({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.big,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final bool selected, big;
-  final VoidCallback onTap;
-
-  @override
-  State<_CategoryButton> createState() => _CategoryButtonState();
-}
-
-class _CategoryButtonState extends State<_CategoryButton> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final sel = widget.selected;
-    final icon = Icon(
-      widget.icon,
-      size: widget.big ? 28 : 20,
-      color: sel ? Cc.ink : Cc.text,
-    );
-    return Tooltip(
-      message: widget.label,
-      child: InkWell(
-        canRequestFocus: false,
-        onTap: widget.onTap,
-        onHover: (h) => setState(() => _hover = h),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: widget.big ? 4 : 2),
-          child: BevelPanel(
-            color: sel ? Cc.orange : (_hover ? Cc.panelHi : Cc.panel),
-            cut: widget.big ? 8 : 5,
-            depth: widget.big ? 3 : 2,
-            glow: sel ? Cc.orange : null,
-            child: Center(
-              child: widget.big
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        icon,
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.label.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: Cc.label(11, color: sel ? Cc.ink : Cc.dim),
-                        ),
-                      ],
-                    )
-                  : icon,
-            ),
-          ),
-        ),
+      MenuEntry(
+        'shot',
+        Icons.cameraswitch_outlined,
+        'Camera',
+        value: () => shot,
+        onStep: onShot,
       ),
-    );
-  }
-}
-
-/// The pages of a category in a row that scrolls, keeping the chosen
-/// one in view.
-class _SubTabStrip extends StatefulWidget {
-  const _SubTabStrip({
-    required this.labels,
-    required this.selected,
-    required this.onPick,
-  });
-  final List<String> labels;
-  final int selected;
-  final ValueChanged<int> onPick;
-
-  @override
-  State<_SubTabStrip> createState() => _SubTabStripState();
-}
-
-class _SubTabStripState extends State<_SubTabStrip> {
-  final _scroll = ScrollController();
-  var _keys = <GlobalKey>[];
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _show(jump: true));
-  }
-
-  @override
-  void didUpdateWidget(_SubTabStrip oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selected != widget.selected ||
-        !listEquals(oldWidget.labels, widget.labels)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _show());
-    }
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _show({bool jump = false}) {
-    if (!mounted || widget.selected >= _keys.length) return;
-    final c = _keys[widget.selected].currentContext;
-    if (c == null) return;
-    Scrollable.ensureVisible(
-      c,
-      alignment: 0.5,
-      duration: jump ? Duration.zero : const Duration(milliseconds: 160),
-      curve: Curves.easeOut,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_keys.length != widget.labels.length) {
-      _keys = [for (final _ in widget.labels) GlobalKey()];
-    }
-    final strip = SingleChildScrollView(
-      controller: _scroll,
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final (i, label) in widget.labels.indexed)
-            _SubTabButton(
-              key: _keys[i],
-              label: label,
-              selected: i == widget.selected,
-              onTap: () => widget.onPick(i),
-            ),
-        ],
+      MenuEntry(
+        'textSize',
+        Icons.format_size,
+        'Text size',
+        value: () => textSizes[settings.get(textSizeSetting)] ?? '',
+        onStep: (d) {
+          final i = sizes.indexOf(settings.get(textSizeSetting));
+          settings.set(
+            textSizeSetting,
+            sizes[(i + d + sizes.length) % sizes.length],
+          );
+        },
       ),
-    );
-    return EdgeFade(child: strip);
-  }
-}
-
-class _SubTabButton extends StatelessWidget {
-  const _SubTabButton({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 4),
-    child: InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: fingerUi(context)
-            ? const BoxConstraints(minHeight: fingerSize, minWidth: fingerSize)
-            : null,
-        alignment: fingerUi(context) ? Alignment.center : null,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? Cc.orange : Colors.transparent,
-          border: Border(
-            bottom: BorderSide(
-              color: selected ? Cc.amber : Colors.transparent,
-              width: 2,
-            ),
-          ),
-        ),
-        child: Text(
-          label.toUpperCase(),
-          style: Cc.head(
-            14,
-            color: selected ? Cc.ink : Cc.text,
-          ).copyWith(shadows: selected ? const [] : null),
-        ),
-      ),
-    ),
-  );
-}
-
-class _RandomButton extends StatelessWidget {
-  const _RandomButton({required this.compact, required this.onTap});
-  final bool compact;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'Randomise everything (Shift+R)',
-    child: InkWell(
-      onTap: onTap,
-      child: BevelPanel(
-        color: Cc.pink,
-        cut: 6,
-        glow: Cc.pink,
-        padding: EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: compact ? 14 : 6,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.casino, color: Cc.text, size: 20),
-            if (!compact) ...[
-              const SizedBox(width: 6),
-              Text('RANDOMIZE', style: Cc.head(16)),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _StageButton extends StatelessWidget {
-  const _StageButton({
-    required this.icon,
-    required this.tip,
-    required this.onTap,
-    this.on = false,
-  });
-  final IconData icon;
-  final String tip;
-  final VoidCallback onTap;
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Tooltip(
-      message: tip,
-      child: InkWell(
-        canRequestFocus: false,
-        onTap: onTap,
-        child: Container(
-          width: fingerUi(context) ? fingerSize : 32,
-          height: fingerUi(context) ? fingerSize : 32,
-          decoration: BoxDecoration(
-            color: (on ? Cc.orange : Cc.ink).withValues(alpha: 0.85),
-            border: Border.all(color: on ? Cc.amber : Cc.line),
-          ),
-          child: Icon(
-            icon,
-            size: fingerUi(context) ? 24 : 18,
-            color: on ? Cc.ink : Cc.text,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _Toggle extends StatelessWidget {
-  const _Toggle({required this.label, required this.tip, required this.onTap});
-  final String label, tip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tip,
-    child: InkWell(
-      canRequestFocus: false,
-      onTap: onTap,
-      child: Container(
-        constraints: fingerUi(context)
-            ? const BoxConstraints(minHeight: fingerSize, minWidth: fingerSize)
-            : null,
-        alignment: fingerUi(context) ? Alignment.center : null,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: Cc.ink.withValues(alpha: 0.85),
-          border: Border.all(color: Cc.cyan),
-        ),
-        child: Text(label, style: Cc.label(12, color: Cc.cyan)),
-      ),
-    ),
-  );
+      if (!ride)
+        const MenuEntry('moves', Icons.directions_run, 'Moves and poses'),
+    ]),
+    const MenuPage('More', [
+      MenuEntry('help', Icons.sports_esports_outlined, 'Controls'),
+      MenuEntry('settings', Icons.settings_outlined, 'Settings'),
+      MenuEntry('about', Icons.info_outline, 'About'),
+    ]),
+  ];
 }

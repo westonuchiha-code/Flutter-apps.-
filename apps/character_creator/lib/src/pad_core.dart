@@ -88,7 +88,8 @@ abstract final class AndroidPadAxes {
 /// steps through the
 /// camera shots, L3 goes back to the page's own; Y is camera mode (the
 /// d-pad turns the model, the triggers zoom, for pads without a right
-/// stick); Start is the menu and Select the help.
+/// stick); Start is the menu (menu.dart: everything else is in it) and
+/// Select the PS1 or clean look.
 mixin CreatorInput<T extends StatefulWidget> on State<T> {
   InputMode inputMode = defaultTargetPlatform == TargetPlatform.android
       ? InputMode.touch
@@ -422,20 +423,27 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       keys: 'A D W S',
       label: 'Camera mode: the d-pad turns, triggers zoom',
     ),
-    (buttons: [PadButton.start], keys: 'M', label: 'Menu: save, load, export'),
+    (
+      buttons: [PadButton.start],
+      keys: 'M',
+      label: 'Menu: undo, name, save, load, export, looks, settings',
+    ),
     (buttons: [PadButton.select], keys: 'P', label: 'PS1 or clean look'),
-    (buttons: [], keys: 'H', label: 'This help (also in the menu)'),
+    (buttons: [], keys: 'H', label: 'This help (Menu, More, Controls)'),
   ];
 
   /// The symbol for [button] on the controller in use, or the [key] that
   /// does the same on a keyboard (nothing while fingers are used).
-  Widget hint(PadButton button, String key) => switch (inputMode) {
-    InputMode.pad => PadGlyph(button, padKind),
-    InputMode.keys => KeyGlyph(key),
-    InputMode.touch => const SizedBox.shrink(),
-  };
+  Widget hint(PadButton button, String key, {double size = 22}) =>
+      switch (inputMode) {
+        InputMode.pad => PadGlyph(button, padKind, size: size),
+        InputMode.keys => KeyGlyph(key, size: size),
+        InputMode.touch => const SizedBox.shrink(),
+      };
 
-  /// The buttons that do something now, for the legend.
+  /// The buttons that do something now, for the prompts along the
+  /// bottom. (The bumpers and triggers are drawn on the page and category
+  /// tabs they flip; the sticks are in the menu's Controls.)
   List<LegendItem> get legendItems {
     if (camMode) {
       return const [
@@ -443,7 +451,6 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
         (buttons: [PadButton.up, PadButton.down], keys: '', label: 'Tilt'),
         (buttons: [PadButton.l2, PadButton.r2], keys: '', label: 'Zoom'),
         (buttons: [PadButton.south], keys: '', label: 'Next shot'),
-        (buttons: [PadButton.l3], keys: '', label: 'Page\'s shot'),
         (buttons: [PadButton.east], keys: '', label: 'Done'),
       ];
     }
@@ -452,89 +459,104 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     return [
       ...panelNav.legend(),
       if (!layer) ...[
-        if (pageCount > 1)
-          (
-            buttons: const [PadButton.l1, PadButton.r1],
-            keys: 'Q E',
-            label: 'Page',
-          ),
-        (
-          buttons: const [PadButton.l2, PadButton.r2],
-          keys: 'Z C',
-          label: 'Category',
-        ),
         if (canShuffle)
           (buttons: const [PadButton.west], keys: 'R', label: 'Shuffle'),
-        if (pad) (buttons: const [PadButton.north], keys: '', label: 'Camera'),
-      ],
-      if (pad) (buttons: const [PadButton.l3], keys: '', label: 'Zoom'),
-      (buttons: const [PadButton.r3], keys: 'V', label: 'View'),
-      if (!layer) ...[
-        if (!pad) (buttons: const <PadButton>[], keys: 'Drag', label: 'Turn'),
+        if (pad)
+          (buttons: const [PadButton.north], keys: '', label: 'Camera')
+        else
+          (buttons: const [PadButton.r3], keys: 'V', label: 'View'),
         (buttons: const [PadButton.start], keys: 'M', label: 'Menu'),
         (buttons: const [PadButton.select], keys: 'P', label: 'Look'),
       ],
     ];
   }
 
-  /// The button legend along the bottom (nothing while fingers are
-  /// used). [big]: sized to be read from across a room.
-  Widget legendBar({bool big = false}) {
-    if (inputMode == InputMode.touch) return const SizedBox.shrink();
+  /// [items] as a row of prompts: each button's symbol on the controller
+  /// in use (or its key) and what it does. A prompt can be clicked: it
+  /// does what its button does ([onPress]). The row is drawn smaller
+  /// rather than cut short where there is no room for it all.
+  Widget prompts(
+    List<LegendItem> items, {
+    bool big = false,
+    void Function(PadButton b)? onPress,
+  }) {
     final pad = inputMode == InputMode.pad;
     final kind = padKind;
-    Widget item(LegendItem it) => Padding(
-      padding: EdgeInsets.only(right: big ? 24 : 16),
+    Widget item(LegendItem it) {
+      final row = Padding(
+        padding: EdgeInsets.symmetric(horizontal: big ? 12 : 6, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (pad)
+              for (final b in it.buttons)
+                Padding(
+                  padding: const EdgeInsets.only(right: 3),
+                  child: PadGlyph(b, kind, size: big ? 30 : 22),
+                )
+            else if (it.keys.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: KeyGlyph(it.keys, size: big ? 28 : 22),
+              ),
+            SizedBox(width: big ? 6 : 2),
+            Text(it.label, style: Cc.label(big ? 19 : 14, color: Cc.text)),
+          ],
+        ),
+      );
+      // (A pair of buttons has no one thing to do.)
+      if (it.buttons.length != 1) return row;
+      return InkWell(
+        canRequestFocus: false,
+        onTap: () => (onPress ?? dispatch)(it.buttons.single),
+        child: row,
+      );
+    }
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (pad)
-            for (final b in it.buttons)
-              Padding(
-                padding: const EdgeInsets.only(right: 3),
-                child: PadGlyph(b, kind, size: big ? 28 : 22),
-              )
-          else if (it.keys.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(right: 3),
-              child: KeyGlyph(it.keys),
-            ),
-          const SizedBox(width: 3),
-          Text(
-            it.label,
-            style: Cc.label(
-              big ? (pad ? 18 : 14) : (pad ? 14 : 12),
-              color: big && pad ? Cc.text : Cc.dim,
-            ),
-          ),
+          for (final it in items)
+            if (pad ? it.buttons.isNotEmpty : it.keys.isNotEmpty) item(it),
         ],
       ),
     );
-    final items = [
-      for (final it in legendItems)
-        if (pad ? it.buttons.isNotEmpty : it.keys.isNotEmpty) it,
-    ];
+  }
+
+  /// The button prompts along the bottom (nothing while fingers are
+  /// used). [big]: sized to be read from across a room. [inset]: the
+  /// screen's safe area.
+  Widget legendBar({bool big = false, EdgeInsets inset = EdgeInsets.zero}) {
+    if (inputMode == InputMode.touch) return SizedBox(height: inset.bottom);
     return Container(
-      height: big ? (pad ? 46 : 34) : (pad ? 34 : 30),
+      height: (big ? 50 : 34) + inset.bottom,
       color: camMode ? const Color(0xFF0B2A3A) : Cc.bevelLo,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: EdgeInsets.fromLTRB(
+        math.max(4, inset.left - 12),
+        0,
+        math.max(4, inset.right - 12),
+        inset.bottom,
+      ),
       child: Row(
         children: [
           if (camMode)
             Padding(
-              padding: const EdgeInsets.only(right: 14),
+              padding: const EdgeInsets.only(left: 12, right: 8),
               child: Text(
                 'CAMERA',
                 style: Cc.head(big ? 20 : 15, color: Cc.cyan),
               ),
             ),
           Expanded(
-            child: EdgeFade(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [for (final it in items) item(it)]),
-              ),
-            ),
+            child: prompts([
+              for (final it in legendItems)
+                // (A small screen has no room for what goes without
+                // saying.)
+                if (big || it.label != 'Move') it,
+            ], big: big),
           ),
         ],
       ),
@@ -706,24 +728,61 @@ void driveFocus(PadButton b, BuildContext context) {
 
 /// A keyboard key as a little key cap.
 class KeyGlyph extends StatelessWidget {
-  const KeyGlyph(this.text, {super.key});
+  const KeyGlyph(this.text, {super.key, this.size = 22});
   final String text;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 24),
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+    constraints: BoxConstraints(minWidth: size * 1.1),
+    padding: EdgeInsets.symmetric(
+      horizontal: size * 0.25,
+      vertical: size * 0.1,
+    ),
     decoration: BoxDecoration(
       color: Cc.panelHi,
       border: Border.all(color: Cc.bevelHi),
       borderRadius: BorderRadius.circular(4),
     ),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: Cc.label(12, color: Cc.text),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // (Arrows are drawn: not every font has them.)
+        for (final part in _parts(text))
+          if (_arrows[part] case final icon?)
+            Icon(icon, size: size * 0.68, color: Cc.text)
+          else
+            Text(part, style: Cc.label(size * 0.6, color: Cc.text)),
+      ],
     ),
   );
+
+  static const _arrows = {
+    '↑': Icons.arrow_upward,
+    '↓': Icons.arrow_downward,
+    '←': Icons.arrow_back,
+    '→': Icons.arrow_forward,
+  };
+
+  static List<String> _parts(String text) {
+    final out = <String>[];
+    final plain = StringBuffer();
+    for (final ch in text.characters) {
+      if (_arrows.containsKey(ch)) {
+        if (plain.isNotEmpty) out.add(plain.toString());
+        plain.clear();
+        out.add(ch);
+      } else {
+        plain.write(ch);
+      }
+    }
+    if (plain.isNotEmpty) out.add(plain.toString());
+    return [
+      for (final p in out)
+        if (p.trim().isNotEmpty) p,
+    ];
+  }
 }
 
 /// A controller button drawn as it looks on the pad in use: the face
@@ -830,15 +889,17 @@ class PadGlyph extends StatelessWidget {
                   )
                 : BorderRadius.circular(shoulder ? 5 : size * 0.5),
           ),
-          alignment: Alignment.center,
-          child: Text(
-            padLabel(button, kind),
-            style: TextStyle(
-              fontFamily: Cc.body,
-              fontWeight: FontWeight.w700,
-              fontSize: size * 0.5,
-              height: 1,
-              color: Cc.text,
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              padLabel(button, kind),
+              style: TextStyle(
+                fontFamily: Cc.body,
+                fontWeight: FontWeight.w700,
+                fontSize: size * 0.5,
+                height: 1,
+                color: Cc.text,
+              ),
             ),
           ),
         );

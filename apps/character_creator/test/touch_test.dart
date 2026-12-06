@@ -242,21 +242,42 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // The menu button, then each dialog's buttons by finger.
-      final menu = find.ancestor(
-        of: find.byTooltip('Menu'),
-        matching: find.byType(IconButton),
-      );
-      await _reachable(tester, menu.first, 'Menu');
-      await tester.tap(menu.first);
+      final menu = find.byKey(const Key('menuButton'));
+      await _reachable(tester, menu, 'Menu');
+      await tester.tap(menu);
       await _frames(tester, 10);
       expect(find.text('MENU'), findsOneWidget);
-      for (final e in find.byType(SimpleDialogOption).evaluate()) {
-        expect(
-          e.size!.height,
-          greaterThanOrEqualTo(fingerSize),
-          reason: 'menu rows',
+      // Each page of the menu: its rows are finger sized.
+      for (final page in ['CHARACTER', 'SAVE', 'VIEW', 'MORE']) {
+        // (The page names scroll where they don't all fit.)
+        await tester.ensureVisible(find.text(page));
+        await _frames(tester, 2);
+        await tester.tap(find.text(page));
+        await _frames(tester, 5);
+        final rows = find.byWidgetPredicate(
+          (w) => w.key is ValueKey<String> && '${w.key}'.contains('menu:'),
         );
+        expect(rows, findsWidgets);
+        for (final e in rows.evaluate()) {
+          expect(
+            e.size!.height,
+            greaterThanOrEqualTo(fingerSize),
+            reason: 'menu rows',
+          );
+        }
       }
+      // A setting changes on the spot, and the menu stays.
+      final light = home.light;
+      await tester.ensureVisible(find.text('VIEW'));
+      await tester.tap(find.text('VIEW'));
+      await _frames(tester, 5);
+      await tester.tap(find.text('Backdrop'));
+      await _frames(tester, 5);
+      expect(home.light, !light);
+      expect(find.text('MENU'), findsOneWidget);
+      await tester.ensureVisible(find.text('SAVE'));
+      await tester.tap(find.text('SAVE'));
+      await _frames(tester, 5);
       await tester.tap(find.text('My saves'));
       await _frames(tester, 10);
       expect(find.byType(SavesDialog), findsOneWidget);

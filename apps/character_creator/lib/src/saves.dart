@@ -32,10 +32,71 @@ String freeName(String name, Iterable<String> taken) {
   }
 }
 
-/// A menu or question's choice: finger sized (48) on a phone or the
-/// Retroid.
-EdgeInsets menuOptionPadding(BuildContext context) =>
-    EdgeInsets.symmetric(horizontal: 24, vertical: fingerUi(context) ? 14 : 8);
+/// A question's title.
+Widget questionTitle(BuildContext context, String text) =>
+    Text(text, style: Cc.head(compactUi(context) ? 20 : 24, color: Cc.amber));
+
+/// One of a question's answers: an icon and a line of text, with the
+/// controller's cursor drawn round it.
+class QuestionOption extends StatefulWidget {
+  const QuestionOption({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.color = Cc.text,
+  });
+  final String label;
+  final IconData? icon;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  State<QuestionOption> createState() => _QuestionOptionState();
+}
+
+class _QuestionOptionState extends State<QuestionOption> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final big = !compactUi(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+      child: InkWell(
+        onTap: widget.onPressed,
+        onFocusChange: (f) => setState(() => _focused = f),
+        focusColor: Colors.transparent,
+        child: Container(
+          constraints: BoxConstraints(minHeight: big ? 58 : fingerSize),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: _focused ? const Color(0xFF34338C) : Cc.night,
+            border: Border.all(
+              color: _focused ? Cc.cyan : Cc.line,
+              width: _focused ? 3 : 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon, color: Cc.amber, size: big ? 26 : 20),
+                const SizedBox(width: 12),
+              ],
+              Flexible(
+                child: Text(
+                  widget.label,
+                  style: Cc.head(big ? 20 : 16, color: widget.color),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// What to do about a save that has the name already.
 enum SaveOver { replace, keepBoth, cancel }
@@ -49,29 +110,17 @@ Future<SaveOver> askReplace(BuildContext context, String name) async =>
         child: PadScope(
           focusFirst: true,
           child: SimpleDialog(
-            title: Text('"$name" IS SAVED ALREADY', style: Cc.head(20)),
+            title: questionTitle(context, '"$name" IS SAVED ALREADY'),
             children: [
               for (final (v, icon, label) in [
                 (SaveOver.replace, Icons.save_outlined, 'Replace it'),
                 (SaveOver.keepBoth, Icons.copy_outlined, 'Keep both'),
                 (SaveOver.cancel, Icons.close, 'Cancel'),
               ])
-                SimpleDialogOption(
-                  padding: menuOptionPadding(context),
+                QuestionOption(
+                  icon: icon,
+                  label: label,
                   onPressed: () => Navigator.pop(context, v),
-                  child: Row(
-                    children: [
-                      Icon(icon, color: Cc.amber, size: 20),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(
-                          label,
-                          style: Cc.label(15),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
             ],
           ),
@@ -149,16 +198,13 @@ class _SavesDialogState extends State<SavesDialog> {
         child: PadScope(
           focusFirst: true,
           child: SimpleDialog(
-            title: Text('DELETE "$name"?', style: Cc.head(20)),
+            title: questionTitle(context, 'DELETE "$name"?'),
             children: [
               for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
-                SimpleDialogOption(
-                  padding: menuOptionPadding(context),
+                QuestionOption(
+                  label: label,
+                  color: v ? Cc.pink : Cc.text,
                   onPressed: () => Navigator.pop(context, v),
-                  child: Text(
-                    label,
-                    style: Cc.label(15, color: v ? Cc.pink : Cc.text),
-                  ),
                 ),
             ],
           ),
@@ -179,10 +225,10 @@ class _SavesDialogState extends State<SavesDialog> {
 
   Widget _build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final big = size.width >= 1400;
+    final big = !compactUi(context);
     final chars = widget.characters, rides = widget.rides;
     final tile = big
-        ? 190.0
+        ? 176.0
         : size.width < 500
         ? 100.0
         : 132.0;
@@ -194,11 +240,14 @@ class _SavesDialogState extends State<SavesDialog> {
           padding: const EdgeInsets.only(top: 10, bottom: 6),
           child: Text(
             title.toUpperCase(),
-            style: Cc.label(big ? 16 : 13, color: Cc.amber),
+            style: Cc.head(big ? 19 : 14, color: Cc.amber),
           ),
         ),
         if (tiles.isEmpty)
-          Text('Nothing saved yet.', style: Cc.label(13, color: Cc.dim))
+          Text(
+            'Nothing saved yet.',
+            style: Cc.label(big ? 18 : 14, color: Cc.dim),
+          )
         else
           Wrap(spacing: 8, runSpacing: 8, children: tiles),
       ],
@@ -240,7 +289,7 @@ class _SavesDialogState extends State<SavesDialog> {
         side: BorderSide(color: Cc.bevelHi, width: 2),
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: big ? 1300 : 760),
+        constraints: BoxConstraints(maxWidth: big ? 1140 : 760),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -250,16 +299,19 @@ class _SavesDialogState extends State<SavesDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('MY SAVES', style: Cc.head(big ? 30 : 22)),
+                    child: Text(
+                      'MY SAVES',
+                      style: Cc.title(big ? 30 : 22, color: Cc.amber),
+                    ),
                   ),
                   TextButton.icon(
                     key: const Key('savesLocker'),
                     autofocus: charTiles.isEmpty && rideTiles.isEmpty,
                     onPressed: () => Navigator.pop(context, const PickLocker()),
-                    icon: const Icon(Icons.folder_open_outlined, size: 18),
+                    icon: Icon(Icons.folder_open_outlined, size: big ? 26 : 18),
                     label: Text(
                       'Asset Locker',
-                      style: Cc.label(14, color: Cc.amber),
+                      style: Cc.head(big ? 20 : 15, color: Cc.amber),
                     ),
                   ),
                   IconButton(
@@ -378,7 +430,7 @@ class _SaveTileState extends State<_SaveTile> {
                   ),
                   Container(
                     width: double.infinity,
-                    height: 34,
+                    height: s > 150 ? 44 : 34,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     color: _focused ? Cc.cyan : Colors.transparent,
@@ -388,7 +440,7 @@ class _SaveTileState extends State<_SaveTile> {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: Cc.label(
-                        s > 150 ? 15 : 12,
+                        s > 150 ? 18 : 13,
                         color: _focused ? Cc.ink : Cc.text,
                       ).copyWith(height: 1.05),
                     ),
@@ -416,14 +468,14 @@ class _SaveTileState extends State<_SaveTile> {
                   children: [
                     Icon(
                       Icons.delete_outline,
-                      size: 18,
+                      size: s > 150 ? 24 : 18,
                       color: _binFocused ? Cc.pink : Cc.dim,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       'Delete',
                       style: Cc.label(
-                        12,
+                        s > 150 ? 17 : 13,
                         color: _binFocused ? Cc.pink : Cc.dim,
                       ),
                     ),
@@ -515,9 +567,9 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final big = size.width >= 1400;
+    final big = !compactUi(context);
     final tile = big
-        ? 190.0
+        ? 176.0
         : size.width < 500
         ? 100.0
         : 132.0;
@@ -526,7 +578,7 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
     if (_error != null) {
       body = Text(
         'Could not read the Asset Locker: $_error',
-        style: Cc.label(13, color: Cc.pink),
+        style: Cc.label(big ? 18 : 14, color: Cc.pink),
       );
     } else if (items == null) {
       body = const Padding(
@@ -536,7 +588,7 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
     } else if (items.isEmpty) {
       body = Text(
         'No characters or rides in the Asset Locker yet.',
-        style: Cc.label(13, color: Cc.dim),
+        style: Cc.label(big ? 18 : 14, color: Cc.dim),
       );
     } else {
       body = Flexible(
@@ -571,7 +623,7 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
         side: BorderSide(color: Cc.bevelHi, width: 2),
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: big ? 1300 : 760),
+        constraints: BoxConstraints(maxWidth: big ? 1140 : 760),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -581,7 +633,10 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('ASSET LOCKER', style: Cc.head(big ? 30 : 22)),
+                    child: Text(
+                      'ASSET LOCKER',
+                      style: Cc.title(big ? 30 : 22, color: Cc.amber),
+                    ),
                   ),
                   IconButton(
                     tooltip: 'Close',

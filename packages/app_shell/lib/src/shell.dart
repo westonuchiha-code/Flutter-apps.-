@@ -29,6 +29,7 @@ class AppShellConfig {
     this.accent = const Color(0xFF4F8CFF),
     this.settings = const [],
     this.defaultThemeMode = ThemeMode.system,
+    this.appBuilder,
   });
 
   /// Folder name for the app's data (letters, digits, underscores).
@@ -43,6 +44,10 @@ class AppShellConfig {
   /// The app's own settings (the shell adds theme and vibration).
   final List<Setting<Object?>> settings;
   final ThemeMode defaultThemeMode;
+
+  /// Wraps every page and dialog of the app (MaterialApp's `builder`):
+  /// an app that sizes its whole interface to the screen does it here.
+  final Widget Function(BuildContext context, Widget? child)? appBuilder;
 }
 
 /// Services the shell gives every app; get it with `Shell.of(context)`.
@@ -323,6 +328,7 @@ class _ShellAppState extends State<ShellApp> {
             theme: shellTheme(config.accent, Brightness.light),
             darkTheme: shellTheme(config.accent, Brightness.dark),
             themeMode: mode,
+            builder: config.appBuilder,
             home: Builder(builder: widget.home),
           );
         },
