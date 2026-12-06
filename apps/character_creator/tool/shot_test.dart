@@ -14,19 +14,24 @@
 //   (--dart-define=ONLY=tv_pad_top_grid to take one, ONLY=page_ for every
 //   page, ONLY=touch for fingers on a phone and the Retroid, ONLY=shots
 //   for the others)
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
+import 'package:character_creator/src/catalog.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/pad_core.dart';
+import 'package:character_creator/src/paint/paint_page.dart';
+import 'package:character_creator/src/paint/paint_print.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/rides/ride_tabs.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
+import 'package:character_kit/facet.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +99,11 @@ final _steps = <String, List<String>>{
   'retroid_pad_help': ['help'],
   'phone_touch_menu': ['menu'],
   'tv_pad_keyboard': ['rename'],
+  'tv1080_pad_paint': ['paint'],
+  'tv1080_pad_paint_tools': ['paint', 'paintTools'],
+  'retroid_pad_paint': ['paint'],
+  'retroid_pad_paint_tools': ['paint', 'paintTools'],
+  'phone_touch_paint': ['paint'],
   'tv_pad_neck': ['down', 'down'],
   'tv_pad_ride_shape': ['south', 'right'],
   'tv_pad_ride_stickers': [..._pad('down', 3), 'right'],
@@ -176,6 +186,11 @@ void main() {
     ('tv_pad_menu_view', tv, 0, 0),
     ('tv_pad_menu_more', tv, 0, 0),
     ('tv_pad_camera', tv, cat('body'), 0),
+    ('tv1080_pad_paint', tv1080, cat('prints'), 0),
+    ('tv1080_pad_paint_tools', tv1080, cat('prints'), 0),
+    ('retroid_pad_paint', retroid, cat('prints'), 0),
+    ('retroid_pad_paint_tools', retroid, cat('prints'), 0),
+    ('phone_touch_paint', phone, cat('prints'), 0),
     ('retroid_pad_menu', retroid, cat('body'), 0),
     ('retroid_pad_help', retroid, cat('body'), 0),
     ('phone_touch_menu', phone, cat('clothes'), 0),
@@ -291,6 +306,36 @@ void main() {
             input.handlePad(PadButton.start);
           case 'rename':
             (input as dynamic).rename();
+          case 'paint':
+            // The Paint page, opened from its row; the pad's hints on.
+            final ctl = (input as CreatorHomeState).ctl;
+            // (A top that takes prints, wearing its own painting.)
+            final top = partsFor(
+              ctl.design,
+              PartSlot.top,
+            ).whereType<TopPart>().firstWhere((t) => t.prints != null);
+            ctl.load(
+              withPrintArt(
+                repair(ctl.design.copyWith(top: top.id)),
+                back: false,
+              ),
+            );
+            await wait(30);
+            final row = find.byKey(const Key('paintChest'));
+            await tester.ensureVisible(row);
+            await wait(10);
+            await tester.tap(row);
+            await wait(60);
+            if (name.contains('_pad_')) {
+              tester.state<PaintPageState>(find.byType(PaintPage))
+                ..mode = InputMode.pad
+                // ignore: invalid_use_of_protected_member
+                ..setState(() {});
+            }
+          case 'paintTools':
+            unawaited(
+              tester.state<PaintPageState>(find.byType(PaintPage)).openTools(),
+            );
           case 'help':
             input.helpOpen = true;
             // ignore: invalid_use_of_protected_member

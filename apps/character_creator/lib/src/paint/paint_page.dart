@@ -379,7 +379,7 @@ class PaintPageState extends State<PaintPage> {
                       const SizedBox(height: 6),
                       Expanded(child: BevelPanel(child: preview)),
                       if (!_sideways && t.note.isNotEmpty)
-                        Text(t.note, style: Cc.label(11, color: Cc.dim)),
+                        Text(t.note, style: Cc.label(13, color: Cc.dim)),
                     ],
                   )
                 : Row(
@@ -395,7 +395,7 @@ class PaintPageState extends State<PaintPage> {
                             Expanded(child: BevelPanel(child: preview)),
                             const SizedBox(height: 6),
                             if (t.note.isNotEmpty)
-                              Text(t.note, style: Cc.label(11, color: Cc.dim)),
+                              Text(t.note, style: Cc.label(13, color: Cc.dim)),
                           ],
                         ),
                       ),
@@ -643,26 +643,38 @@ class PaintPageState extends State<PaintPage> {
         ],
       ),
     );
-    return Container(
-      height: 34,
-      color: Cc.bevelLo,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            item(const [PadButton.left, PadButton.right], 'Move'),
-            item(const [PadButton.south], 'Paint'),
-            item(const [PadButton.l2, PadButton.r2], 'Size'),
-            item(const [PadButton.l1, PadButton.r1], 'Colour'),
-            item(const [PadButton.north], 'Tools'),
-            item(const [PadButton.west], 'Undo'),
-            item(const [PadButton.select], 'Redo'),
-            item(const [PadButton.r3], 'Eyedropper'),
-            item(const [PadButton.start], 'Use it'),
-            item(const [PadButton.east], 'Back'),
-          ],
-        ),
+    final items = [
+      item(const [PadButton.left, PadButton.right], 'Move'),
+      item(const [PadButton.south], 'Paint'),
+      item(const [PadButton.l2, PadButton.r2], 'Size'),
+      item(const [PadButton.l1, PadButton.r1], 'Colour'),
+      item(const [PadButton.north], 'Tools'),
+      item(const [PadButton.west], 'Undo'),
+      item(const [PadButton.select], 'Redo'),
+      item(const [PadButton.r3], 'Eyedropper'),
+      item(const [PadButton.start], 'Use it'),
+      item(const [PadButton.east], 'Back'),
+    ];
+    // Every prompt in sight (a pad can't scroll them): two lines on a
+    // narrow screen, shrunk to fit if they must be.
+    Widget line(List<Widget> of) => SizedBox(
+      height: 32,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: of),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) => Container(
+        width: double.infinity,
+        color: Cc.bevelLo,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+        child: box.maxWidth < 760
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [line(items.sublist(0, 5)), line(items.sublist(5))],
+              )
+            : line(items),
       ),
     );
   }
