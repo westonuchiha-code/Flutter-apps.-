@@ -128,6 +128,21 @@ all saving to the Asset Locker.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
 
+## Clear plastic and glass everywhere (owner, 2026-12-06)
+
+The owner loves the Ride Creator's transparent plastics. Use the same idea
+across the game:
+- Weapons: glass / clear-plastic swords and shields, or clear parts (a
+  glass blade, a clear guard, a see-through shield face).
+- Clothes: e.g. a clear plastic jacket you can see the clothes through, and
+  the plastic's tint changes the colour of what's under it (a trick of
+  light: multiply the tint over what's behind). Not armour (you couldn't
+  see under it), but most other pieces.
+- Accessories: clear or tinted lenses for glasses, and glass / clear
+  plastic jewellery.
+- Engine side: see-through surfaces are sorted triangles with no depth
+  buffer, so a clear layer has to be drawn after what's under it.
+
 ## Hair fixes after the gap fix (owner, 2026-12-06)
 
 - [FABLE] Afro: the pattern reads like a turtle shell; find a better way
@@ -154,14 +169,8 @@ Moves are Fable work (Opus doesn't do them well); on hold with the dances.
 
 ## Clothes fixes (owner, 2026-12-06)
 
-- Thumbs: in a lot of moves the thumb points the wrong way, so the arm
-  looks broken. Owner's fix: remove the thumb from the hands (it's barely
-  noticeable anyway). Keep the closed fist for weapons working.
 - Hands: both sides are painted like the back of the hand; the palm side
   should look like a palm (lighter, softer shading, no knuckles/nails).
-- Shirt + jacket: odd clipping at the neck with certain combinations.
-  Find which pairs (a sheet of every top under every open jacket, neck
-  close-up) and fix the collar/neckline layering.
 
 ## Dance backlog (on hold, owner 2026-12-06)
 

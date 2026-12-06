@@ -15,6 +15,8 @@
 //   TOPS=tee,hoodie       top part ids (default: every top that can be
 //                         worn under a jacket)
 //   JACKETS=trackJacket   jacket part ids (default: every jacket)
+//   PAIRS=top/jacket,...  only these pairs, worst.png in this order (to
+//                         compare the same pairs before and after a fix)
 //   CAST=Juno,Kei         base characters (the default)
 //   LOOKS=ps1,clean       FacetLook names (the default)
 //   SHEETS=0              only the ranking and worst.png
@@ -23,6 +25,9 @@
 //   CELL=120              a picture's size on the sheets (drawn at twice it)
 //   WORST=8               how many pairs go on worst.png
 //   CLIP=0.3              the score (cm) from which a pair counts as clipping
+//   TWO_TONE=0            the top in the jacket's colours (by default the
+//                         top's picture is repainted in amber and cream,
+//                         so the two garments can be told apart)
 //
 // The measure, in cm, per pair and character (the score is their sum):
 //   out   the most the top's rings stand outside the jacket's rings
@@ -33,6 +38,8 @@
 //   nJ    the neck (1.08 x neckR, as built) outside the jacket's collar
 //         ring (the jacket inside the neck).
 //   nT    the neck outside the top's collar ring.
+// packages/character_kit/test/neck_layer_test.dart holds every pair on
+// every base body to 0.3 cm with the same measure (and builds each one).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -48,6 +55,7 @@ import 'package:material_ui/material_ui.dart';
 const _outDir = String.fromEnvironment('OUT', defaultValue: 'neck_sheet');
 const _tops = String.fromEnvironment('TOPS');
 const _jackets = String.fromEnvironment('JACKETS');
+const _pairs = String.fromEnvironment('PAIRS');
 const _cast = String.fromEnvironment('CAST', defaultValue: 'Juno,Kei');
 const _looks = String.fromEnvironment('LOOKS', defaultValue: 'ps1,clean');
 const _sheets = String.fromEnvironment('SHEETS', defaultValue: '1');
@@ -56,6 +64,7 @@ const _page = int.fromEnvironment('PAGE', defaultValue: 40);
 const _cell = int.fromEnvironment('CELL', defaultValue: 120);
 const _worstCount = int.fromEnvironment('WORST', defaultValue: 8);
 const _clip = String.fromEnvironment('CLIP', defaultValue: '0.3');
+const _twoTone = String.fromEnvironment('TWO_TONE', defaultValue: '1');
 
 const _gap = 2, _groupGap = 8, _head = 34, _side = 200;
 const _bg = 0xFF3A3F47;
@@ -158,13 +167,23 @@ void main() {
     final cast = _cast.split(',');
     final looks = [for (final n in _looks.split(',')) FacetLook.named(n)];
     final clipAt = double.parse(_clip);
-    final topIds = _tops.isEmpty
+    final only = _pairs.isEmpty
+        ? null
+        : [
+            for (final p in _pairs.split(','))
+              (p.split('/').first, p.split('/').last),
+          ];
+    final topIds = only != null
+        ? {for (final p in only) p.$1}.toList()
+        : _tops.isEmpty
         ? [
             for (final p in FacetParts.inSlot(PartSlot.top))
               if (p is TopPart && p.fit != null) p.id,
           ]
         : _tops.split(',');
-    final jacketIds = _jackets.isEmpty
+    final jacketIds = only != null
+        ? {for (final p in only) p.$2}.toList()
+        : _jackets.isEmpty
         ? [
             for (final p in FacetParts.inSlot(PartSlot.top))
               if (p is TopPart && p.isOuter) p.id,
@@ -177,7 +196,7 @@ void main() {
     final broken = <String, String>{};
     for (final t in topIds) {
       for (final j in jacketIds) {
-        if (t == j) continue;
+        if (t == j || (only != null && !only.contains((t, j)))) continue;
         for (final who in cast) {
           final d = _design(who, t, j);
           if (d.validate().isNotEmpty) continue;
@@ -196,7 +215,12 @@ void main() {
     }
     double worstOf((String, String) p) =>
         scores[p]!.map((s) => s.total).reduce(math.max);
-    final order = [...pairs]..sort((a, b) => worstOf(b).compareTo(worstOf(a)));
+    final order = only != null
+        ? [
+            for (final p in only)
+              if (scores.containsKey(p)) p,
+          ]
+        : ([...pairs]..sort((a, b) => worstOf(b).compareTo(worstOf(a))));
     final clipping = order.where((p) => worstOf(p) > clipAt).length;
 
     // The ranking.
@@ -251,6 +275,32 @@ void main() {
       int px,
     ) async {
       final model = FacetModel.build(design.toSpec(), look);
+      if (_twoTone != '0') {
+        // (A jacket worn as the top takes the same colours as the one
+        // over it: the top's picture comes from the same character in
+        // other colours.)
+        final other = FacetModel.build(
+          design
+              .copyWith(
+                colors: {
+                  ...design.colors,
+                  ColorChannel.outer: 0xFFE8A13A,
+                  ColorChannel.trim: 0xFFF2E6C8,
+                  ColorChannel.top: 0xFFE8A13A,
+                },
+              )
+              .toSpec(),
+          look,
+        );
+        final side = math.sqrt(model.bodyPage.length).round();
+        final k = side ~/ Tex.page;
+        const t = Tex.torso;
+        for (var y = t.y.round() * k; y < (t.y + t.h).round() * k; y++) {
+          for (var x = t.x.round() * k; x < (t.x + t.w).round() * k; x++) {
+            model.bodyPage[y * side + x] = other.bodyPage[y * side + x];
+          }
+        }
+      }
       final c = await instantiateFacet(model);
       relaxArms(c);
       final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)..root.add(c.root);

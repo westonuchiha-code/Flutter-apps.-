@@ -178,7 +178,7 @@ void _torso(Painter p, FacetSpec s) {
   final w = p.w, h = p.h;
   final top = s.torso.last.y, bottom = s.torso.first.y;
   double row(double y) => (top - y) / (top - bottom) * h;
-  final rings = jacketRings(s);
+  final rings = jacketTopRings(s);
   final hem = row(rings.first.y);
   paintSeatOf(p, s, hem + 1.8);
   final l = JacketLay(p, false, row);

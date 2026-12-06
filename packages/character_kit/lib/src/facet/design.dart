@@ -1224,11 +1224,19 @@ class CharacterDesign {
     // sleeves are the arms.
     var shell = const <TorsoRing>[];
     double? topHemY;
+    var ownTop = const <TorsoRing>[];
     if (outerP != null && outerOpen) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
+      ownTop = topFit.torso;
       topHemY = foldedHemY(topFit.torso);
-      final inner = underShell(topFit.torso, cut.torso);
-      shell = clearShell(cut.torso, inner, 0.03 * form.unit);
+      final gap = 0.03 * form.unit;
+      final inner = tuckCollar(
+        underShell(topFit.torso, cut.torso),
+        cut.torso,
+        b.neckR,
+        gap,
+      );
+      shell = clearShell(cut.torso, inner, gap);
       topFit = (torso: inner, arm: cut.arm);
     }
     final leg =
@@ -1314,6 +1322,7 @@ class CharacterDesign {
       },
       outerPart: shell.isEmpty ? null : outer,
       topHemY: shell.isEmpty ? null : topHemY,
+      topRings: shell.isEmpty ? const [] : ownTop,
       outer: shell,
       accessories: {
         for (final e in accessories.entries) e.key.name: e.value,
@@ -1623,6 +1632,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     necklaces: s.necklaces,
     outerPart: s.outerPart,
     topHemY: s.topHemY == null ? null : y(s.topHemY!),
+    topRings: [for (final r in s.topRings) ring(r)],
     outer: [for (final r in s.outer) ring(r)],
     neckY: y(s.neckY),
     neckR: s.neckR * w * neckW,
