@@ -29,6 +29,10 @@ in the Character Creator session on Saturday at 5 pm.
 5. **Clipping in the dance moves** (not perfect, just less jarring). Sheet of
    the worst clothes and moves first, then a before/after.
    - Waist (shirt vs pants) and ankles (baggy pants vs shoes).
+   - Ankles: first pass done (2026-12-06): hems lie over the shoe and follow
+     the foot, drawn over it (`facet/ankle.dart`, `tool/ankle_sheet_test.dart`).
+     Left: tucked-in legs (joggers, skinny jeans in boots) and flares over
+     platforms in the deepest bends.
    - Not art: skin weights (hem bends with the pants or the shin), draw order
      (depth bias). [FABLE]: reshaping hems, overlap, flare, cuffs.
 6. **Body sliders**: the body type becomes a starting shape, with sliders for

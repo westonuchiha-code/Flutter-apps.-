@@ -383,6 +383,9 @@ packages/    # shared Dart/Flutter packages
              #                   held props (HeldProp: the hand becomes a fist round gripCentre), sculpted
              #                   faces (HeadShape.relief) painted by face_paint.dart, clothes shaped by
              #                   Wardrobe (hang, folds, hems; one surface, no layers: no depth buffer),
+             #                   trouser hems laid over the shoes (facet/ankle.dart: round the heel, up on the
+             #                   instep, following the foot; their own 'hem' part drawn over the shoe; test/ankle_test.dart,
+             #                   sheets: apps/character_creator/tool/ankle_sheet_test.dart),
              #                   'character' JSON; approval sheets: apps/puppet_stage/tool/character_sheet_test.dart
              #                   (FACES=true adds faces_<category>.png)
              #   ride_kit      - PS1-style rides for the Character Creator (skateboard first): RideKit registry of slots/colours/colourways per type, validate/repair/shuffle, buildRideModel(ItemDesign) off-thread + instantiateRide; deck graphics, wear, decals/stickers, add-ons; sheets: packages/ride_kit/tool/ride_sheet_test.dart
