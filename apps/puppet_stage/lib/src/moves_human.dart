@@ -6,34 +6,40 @@
 //  * eases: each joint slows into a pose and out of it, and flows through
 //    the poses it only passes (a curve through the keys that never
 //    overshoots them, so feet stay where they were keyed);
-//  * overlap: the body leads and the far ends follow. The chest moves a
-//    moment after the hips, the head after the chest, the fore arm after
-//    the upper arm, the hand last;
+//  * overlap and follow-through: the body leads and the far ends follow
+//    as if on springs. The chest moves a moment after the hips, the head
+//    after the chest, the fore arm after the upper arm, the hand last, and
+//    each swings a little past its pose and settles;
+//  * a wind-up: a one-off action first goes a little the other way;
 //  * breath in the loops long enough to hold one;
-//  * a layer per move where the keys leave the body stiff ([_layers]): the
-//    pelvis turning against the shoulders in a walk, weight shifting from
-//    foot to foot while standing.
+//  * a layer per move where the keys leave the body stiff ([_layers]).
+//
+// Walk and run are not posed at all: see moves_gait.dart.
 //
 // The move keeps its id, length and loop; only the keys between change.
 import 'dart:math' as math;
 
 import 'moves.dart';
 
-/// How long after the hips each joint follows, in seconds (at full length;
-/// shorter in quick moves). Legs, feet and the hips' own travel do not lag:
-/// the keys place the feet.
-const _lag = <String, double>{
-  'spine': 0.012,
-  'chest': 0.03,
-  'neck': 0.05,
-  'head': 0.07,
-  'upperArmL': 0.035,
-  'upperArmR': 0.035,
-  'lowerArmL': 0.085,
-  'lowerArmR': 0.085,
-  'handL': 0.13,
-  'handR': 0.13,
+/// How stiffly each joint follows where its keys send it (a spring's rate,
+/// 1/s: lower is looser and later). Legs, feet and the hips' own travel are
+/// not sprung: the keys place the feet.
+const _spring = <String, double>{
+  'spine': 60,
+  'chest': 38,
+  'neck': 30,
+  'head': 24,
+  'upperArmL': 26,
+  'upperArmR': 26,
+  'lowerArmL': 19,
+  'lowerArmR': 19,
+  'handL': 15,
+  'handR': 15,
 };
+
+/// Moves where the hands hold each other or something: the arms follow
+/// stiffly and without swinging past.
+const _together = {'swordStance', 'swordCut', 'clap', 'clapHigh', 'stance'};
 
 /// Moves left exactly as keyed (a robot should move like one).
 const _asKeyed = {'robot'};
@@ -56,24 +62,36 @@ Pose _breath(double phase, [double size = 1]) {
   };
 }
 
-/// A gait: the pelvis turns with the leading leg and the chest against it,
-/// the weight rides over the standing foot, the head stays on its line.
-/// [turn] in degrees, [ride] in metres; phase 0 = left foot forward.
-_Layer _gait(double turn, double ride, double nod) => (p) {
-  final c = math.cos(_tau * p), s = math.sin(_tau * p);
-  final twice = math.cos(2 * _tau * p);
-  return {
-    'hips': (0, -turn * c, 0),
-    'spine': (0, turn * c, 0),
-    'chest': (nod * twice, turn * 0.5 * c, 0),
-    'neck': (-nod * 0.6 * twice, -turn * 0.45 * c, 0),
-    'head': (0, -turn * 0.35 * c, 0),
-    'slide': (ride * s, 0, 0),
-  };
-};
-
 /// What each move's body does on top of its keys.
 final _layers = <String, _Layer>{
+  // Waving: the whole arm goes with the hand, the shoulders tip towards
+  // it, the head tilts, the other arm hangs loose and sways.
+  'wave': (p) {
+    final wag = math.sin(2 * _tau * p), late = math.sin(2 * _tau * p - 0.9);
+    final slow = math.sin(_tau * p);
+    return {
+      'upperArmR': (-12, 0, 16 + 6 * wag),
+      'lowerArmR': (-14, 0, 6 * late),
+      'spine': (0, 0, 2.5 + 0.8 * slow),
+      'chest': (-1.5, -3, 2 + 1.2 * late),
+      'neck': (0, 0, -1.5),
+      'head': (-2, 0, -4 + 1.5 * late),
+      'upperArmL': (2 * slow, 0, 2 + 1.5 * late),
+      'lowerArmL': (-8 - 2 * slow, 0, 0),
+    };
+  },
+  // Pointing (one go, phase 0 to 1): the body leans in behind the arm and
+  // eases back a little once it is out.
+  'point': (p) {
+    final go = _rise(p / 0.45), back = _rise((p - 0.45) / 0.4);
+    final lean = go - 0.35 * back;
+    return {
+      'spine': (4 * lean, -3 * lean, -1.5 * lean),
+      'neck': (-2 * lean, 0, 0),
+      'upperArmL': (6 * lean, 0, 3 * lean),
+      'lowerArmL': (-10 * lean, 0, 0),
+    };
+  },
   // Standing: breathing, and the weight drifting to one foot and back.
   'idle': (p) {
     final c = math.cos(_tau * p);
@@ -83,12 +101,14 @@ final _layers = <String, _Layer>{
         'chest': (0, 1.2 * c, -0.6 * c),
         'head': (0, -0.8 * c, 0.7 * c),
       }),
-      'slide': (0.005 * c, 0, 0),
     };
   },
-  'walk': _gait(4.5, 0.008, 0.9),
-  'run': _gait(7, 0.006, 1.6),
 };
+
+double _rise(double u) {
+  final v = u.clamp(0.0, 1.0);
+  return v * v * (3 - 2 * v);
+}
 
 Pose _add(Pose a, Pose b) => {
   ...a,
@@ -183,32 +203,85 @@ Move humanMove(Move m) {
           ], wrap: wrap),
       ],
   };
-  // Quick moves overlap less: a clap's hands still have to meet.
-  final quick = (d / 1.4).clamp(0.35, 1.0);
-  final layer = wrap ? _layers[m.id] : null;
+  final layer = _layers[m.id];
   final breathes = wrap && layer == null && d >= 2;
   final steps = math.max(m.keys.length - 1, (d * 20).ceil());
+  // The far ends follow the body as if on springs: they start late, swing
+  // a little past where they are going and settle. Worked out on a fine
+  // time step, then read off at the keys.
+  const fine = 8;
+  final n = steps * fine;
+  final h = d / n;
+  final firstStop = times.length > 1 ? times[1] : d;
+  final wind = math.min(0.2, firstStop * 0.4);
+  final track = <String, List<List<double>>>{};
+  for (final name in names) {
+    final spring = _spring[name];
+    final c = curves[name]!;
+    track[name] = [
+      for (var axis = 0; axis < 3; axis++)
+        () {
+          double target(int k) {
+            final t = k * h;
+            var v = c[axis].at(wrap ? t % d : t);
+            if (!wrap && spring != null && t < wind) {
+              // Wind up: a little the other way before it goes.
+              final b = math.sin(math.pi * t / wind);
+              v -= 0.1 * (c[axis].at(firstStop) - c[axis].at(0)) * b * b;
+            }
+            return v;
+          }
+
+          if (spring == null) return [for (var k = 0; k <= n; k++) target(k)];
+          final w = spring * (_together.contains(m.id) ? 1.25 : 1.0);
+          final damp = _together.contains(m.id) ? 1.0 : 0.68;
+          var x = target(0), v = 0.0;
+          final out = <double>[];
+          final rounds = wrap ? 3 : 1;
+          for (var r = 0; r < rounds; r++) {
+            out.clear();
+            for (var k = 0; k <= n; k++) {
+              out.add(x);
+              final a = w * w * (target(k) - x) - 2 * damp * w * v;
+              v += a * h;
+              x += v * h;
+            }
+            if (wrap) x = out.last;
+          }
+          if (wrap) {
+            out[n] = out[0];
+          } else {
+            // It ends in the keyed pose: what is left of the swing fades.
+            final tail = math.min(n, (0.25 / h).round());
+            for (var k = n - tail; k <= n; k++) {
+              final u = (k - (n - tail)) / tail;
+              out[k] += (target(k) - out[k]) * u * u * (3 - 2 * u);
+            }
+          }
+          return out;
+        }(),
+    ];
+  }
   final keys = <(double, Pose)>[];
   for (var i = 0; i <= steps; i++) {
     final t = i == steps ? d : d * i / steps;
-    var pose = <String, (double, double, double)>{};
-    for (final name in names) {
-      var at = t - (_lag[name] ?? 0) * quick;
-      if (wrap) {
-        at = (at % d + d) % d;
-      } else {
-        // Nothing lags at the very start or end: it starts and settles
-        // in the keyed poses.
-        final edge = math.min(t, d - t);
-        final lag = math.min((_lag[name] ?? 0) * quick, edge * 0.5);
-        at = t - lag;
-      }
-      final c = curves[name]!;
-      pose[name] = (c[0].at(at), c[1].at(at), c[2].at(at));
-    }
-    final phase = i == steps ? 0.0 : i / steps;
+    final k = (wrap && i == steps) ? 0 : i * fine;
+    var pose = <String, (double, double, double)>{
+      for (final name in names)
+        name: (track[name]![0][k], track[name]![1][k], track[name]![2][k]),
+    };
+    final phase = wrap && i == steps ? 0.0 : i / steps;
     if (layer != null) pose = _add(pose, layer(phase));
-    if (breathes) pose = _add(pose, _breath(phase, 0.8));
+    if (breathes) {
+      final breath = _breath(phase, 0.8);
+      if (_together.contains(m.id)) {
+        // Hands that hold something do not drift apart with the breath.
+        breath
+          ..remove('upperArmL')
+          ..remove('upperArmR');
+      }
+      pose = _add(pose, breath);
+    }
     keys.add((t, pose));
   }
   return Move(

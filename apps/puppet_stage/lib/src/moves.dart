@@ -6,6 +6,7 @@ import 'package:engine3d/engine3d.dart';
 import 'animals.dart';
 import 'cast.dart';
 import 'moves_dance.dart';
+import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_more.dart';
 
@@ -735,8 +736,8 @@ const _keyedMoves = <Move>[
       0.8,
       {
         'lift': (-0.38, 0, 0),
-        'upperLegL': (-70, 0, -8),
-        'upperLegR': (-70, 0, 8),
+        'upperLegL': (-70, 0, 6),
+        'upperLegR': (-70, 0, -6),
         'lowerLegL': (120, 0, 0),
         'lowerLegR': (120, 0, 0),
         'footL': (-50, 0, 0),
@@ -1748,8 +1749,17 @@ const _keyedMoves = <Move>[
 
 /// Every human move: the keyframed ones above and the new ones in
 /// moves_more.dart.
+/// The basic moves exactly as posed (for the tools that compare them with
+/// what [moves] plays).
+List<Move> get keyedMoves => _keyedMoves;
+
 final moves = <Move>[
-  for (final m in _keyedMoves) humanMove(m),
+  for (final m in _keyedMoves)
+    switch (m.id) {
+      'walk' => gaitMove(m.id, m.label, m.duration, walkGait),
+      'run' => gaitMove(m.id, m.label, m.duration, runGait),
+      _ => humanMove(m),
+    },
   ...moreMoves,
   ...danceMoves,
 ];
