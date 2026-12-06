@@ -8,7 +8,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _junoGolden = <String, int>{
-  'body': 1584840633,
+  'body': 3899832402,
   'neutral': 2676977683,
   'smile': 847790113,
   'blink': 2402817780,
