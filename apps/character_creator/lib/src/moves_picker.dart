@@ -41,6 +41,7 @@ const portraitPoses = <PortraitPose>[
   PortraitPose('run', 'Run', 'run', 0.16),
   PortraitPose('walk', 'Walk', 'walk', 0.25),
   PortraitPose('crouch', 'Crouch', 'crouch', 0.4),
+  PortraitPose('squat', 'Slav squat', 'squatLow', 1.0),
   PortraitPose('kneel', 'Kneel', 'kneel', 1.2),
   PortraitPose('sit', 'Sit', 'sit', 1.0),
   PortraitPose('bowSmall', 'Small bow', 'bowSmall', 0.5),

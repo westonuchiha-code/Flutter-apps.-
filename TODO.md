@@ -29,6 +29,10 @@ in the Character Creator session on Saturday at 5 pm.
 5. **Clipping in the dance moves** (not perfect, just less jarring). Sheet of
    the worst clothes and moves first, then a before/after.
    - Waist (shirt vs pants) and ankles (baggy pants vs shoes).
+   - Ankles: first pass done (2026-12-06): hems lie over the shoe and follow
+     the foot, drawn over it (`facet/ankle.dart`, `tool/ankle_sheet_test.dart`).
+     Left: tucked-in legs (joggers, skinny jeans in boots) and flares over
+     platforms in the deepest bends.
    - Not art: skin weights (hem bends with the pants or the shin), draw order
      (depth bias). [FABLE]: reshaping hems, overlap, flare, cuffs.
 6. **Body sliders**: the body type becomes a starting shape, with sliders for
@@ -113,6 +117,12 @@ in the Character Creator session on Saturday at 5 pm.
     block, dodge, hit reactions, heavy knockdown), Sword (ready, 3-hit combo,
     block, parry), Shield (block, bash, walk guarded), Skate (push, ollie,
     kickflip, grind, bail). Each move says what it holds.
+    Unique weapons with their own moves (owner, 2026-12-06): first a giant
+    fork and a giant spoon (the owner's photo of big wooden wall-hanging
+    ones only showed the idea: no tiki carving or wood decoration). Style
+    them like a Dreamcast-era JRPG weapon to match the Character Creator:
+    a proper weapon with a grip, guard and bold shapes and colours. They borrow the sword and spear moves (cuts, thrusts,
+    blocks) and get some unique ones of their own (scoop, twirl, fork jab).
 17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
     scooters and bikes.
 18. itch.io: remove the parody tees before the Character Creator goes up;

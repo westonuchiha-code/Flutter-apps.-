@@ -308,8 +308,8 @@ Pose _plank(double theta, {double headUp = 0}) {
     'upperArmR': (ux, 0, -4),
     'lowerArmL': (lx, 0, 0),
     'lowerArmR': (lx, 0, 0),
-    'handL': (hx, 0, 0),
-    'handR': (hx, 0, 0),
+    'handL': _flatHand(hx, 1, 1),
+    'handR': _flatHand(hx, -1, 1),
     'footL': (toes - theta, 0, 0),
     'footR': (toes - theta, 0, 0),
     'neck': (-28 - headUp, 0, 0),
@@ -317,34 +317,155 @@ Pose _plank(double theta, {double headUp = 0}) {
   };
 }
 
-/// Crouched with the hands flat on the floor in front of the feet.
-Pose _squatHands() {
-  // Thighs forward and shins back so the hips sit behind and low.
-  const ut = -100.0, ls = 125.0;
-  final thigh = ut * _rad, shin = (ut + ls) * _rad;
-  final hz = -(-math.sin(thigh) * 0.4) - (-math.sin(shin) * 0.39);
-  final hy = _ankleY - (-math.cos(thigh) * 0.4) - (-math.cos(shin) * 0.39);
-  const tau = 92.0;
-  final sy = hy + _trunk * math.cos(tau * _rad);
-  final sz = hz + _trunk * math.sin(tau * _rad);
-  final (ux, lx, hx) = _reach(tau, sy, sz, _wristY, _handZ);
-  return {
+/// A hand bent [bend] degrees at the wrist and, by [flat] (0 to 1),
+/// turned about its own length so the palm of the hand on [side] (1 left,
+/// -1 right) faces down instead of in: flat on the floor, fingers forward.
+(double, double, double) _flatHand(double bend, double side, double flat) {
+  final a = bend * _rad, b = -side * 90 * flat * _rad;
+  final sa = math.sin(a), ca = math.cos(a);
+  final sb = math.sin(b), cb = math.cos(b);
+  return (
+    math.asin((sa * cb).clamp(-1.0, 1.0)) * _deg,
+    math.atan2(sb, ca * cb) * _deg,
+    math.atan2(sa * sb, ca) * _deg,
+  );
+}
+
+const _thighLen = 0.401, _shinLen = 0.39, _hipDrop = 0.044;
+const _flatAnkle = 0.115;
+
+/// A value through (time, value) points, easing in and out of each.
+double _through(List<(double, double)> points, double t) {
+  if (t <= points.first.$1) return points.first.$2;
+  for (var i = 1; i < points.length; i++) {
+    final (t1, v1) = points[i];
+    if (t <= t1) {
+      final (t0, v0) = points[i - 1];
+      return v0 + (v1 - v0) * _ease((t - t0) / (t1 - t0));
+    }
+  }
+  return points.last.$2;
+}
+
+/// Where the feet stand in the plank (behind where they started).
+final _plankFootZ = _handZ - (_legLen + _trunk) * math.sin(_topTheta * _rad);
+
+/// Getting down to the plank, [t] seconds in (0 standing, [_downTime] in
+/// the plank): the hips go back and down, the hands reach for the floor
+/// and take the weight, then one foot steps back and the other after it.
+/// Everything is placed: the hands stay where they land, each foot where
+/// it stands, the knees and elbows bending to suit.
+const _downTime = 2.6;
+Pose _getDown(double t) {
+  final za = _plankFootZ;
+  final top = _ankleY + _legLen * math.cos(_topTheta * _rad);
+  final topZ = za + _legLen * math.sin(_topTheta * _rad);
+  final hy = _through([
+    (0, 0.95),
+    (0.5, 0.955),
+    (1.35, 0.43),
+    (1.6, 0.46),
+    (2.0, 0.455),
+    (2.42, top + 0.012),
+    (2.6, top),
+  ], t);
+  final hz = _through([
+    (0.5, 0),
+    (1.35, -0.15),
+    (1.6, -0.07),
+    (2.0, -0.1),
+    (2.42, topZ),
+  ], t);
+  final pelvis = _through([
+    (0.5, 0),
+    (1.35, 35),
+    (1.6, 48),
+    (2.0, 64),
+    (2.42, _topTheta + 1.5),
+    (2.6, _topTheta),
+  ], t);
+  final bend = _through([
+    (0.5, 0),
+    (1.35, 57),
+    (1.6, 44),
+    (2.0, 21),
+    (2.42, 0),
+  ], t);
+  final trunk = pelvis + bend;
+  // The feet: (ankle height, how far back, pitch).
+  (double, double, double) foot(double off, double go) {
+    final rise = _ease(((t - off) / 0.14).clamp(0.0, 1.0));
+    final back = _ease(((t - go) / 0.38).clamp(0.0, 1.0));
+    final up = _flatAnkle + (0.19 - _flatAnkle) * rise;
+    return (
+      up + (_ankleY - up) * back + 0.07 * math.sin(math.pi * back),
+      za * back,
+      28 * rise + (44 - 28) * back,
+    );
+  }
+
+  final feet = {'L': foot(1.45, 1.6), 'R': foot(1.75, 2.02)};
+  final p = pelvis * _rad;
+  final jy = hy - _hipDrop * math.cos(p), jz = hz - _hipDrop * math.sin(p);
+  final pose = <String, (double, double, double)>{
+    'hips': (pelvis, 0, 0),
+    'spine': (bend * 0.55, 0, 0),
+    'chest': (bend * 0.45, 0, 0),
     'lift': (hy - 0.95, 0, 0),
     'slide': (0, hz, 0),
-    'upperLegL': (ut, 0, 0),
-    'upperLegR': (ut, 0, 0),
-    'lowerLegL': (ls, 0, 0),
-    'lowerLegR': (ls, 0, 0),
-    'spine': (50, 0, 0),
-    'chest': (tau - 50, 0, 0),
-    'upperArmL': (ux, 0, 4),
-    'upperArmR': (ux, 0, -4),
+  };
+  for (final side in ['L', 'R']) {
+    final (ay, az, pitch) = feet[side]!;
+    final wy = ay - jy, wz = az - jz;
+    // (into the pelvis' own frame)
+    final vy = wy * math.cos(p) + wz * math.sin(p);
+    final vz = -wy * math.sin(p) + wz * math.cos(p);
+    final d = math.min(
+      math.sqrt(vy * vy + vz * vz),
+      _thighLen + _shinLen - 0.002,
+    );
+    final to = math.atan2(-vz, -vy);
+    final inside = math.acos(
+      ((_thighLen * _thighLen + d * d - _shinLen * _shinLen) /
+              (2 * _thighLen * d))
+          .clamp(-1.0, 1.0),
+    );
+    final knee =
+        math.pi -
+        math.acos(
+          ((_thighLen * _thighLen + _shinLen * _shinLen - d * d) /
+                  (2 * _thighLen * _shinLen))
+              .clamp(-1.0, 1.0),
+        );
+    pose['upperLeg$side'] = ((to - inside) * _deg, 0, 0);
+    pose['lowerLeg$side'] = (knee * _deg, 0, 0);
+    pose['foot$side'] = (pitch - pelvis, 0, 0);
+  }
+  // The arms hang, reach down and then stand on the floor.
+  final tr = trunk * _rad;
+  final sy = hy + _trunk * math.cos(tr), sz = hz + _trunk * math.sin(tr);
+  final reach = _ease(((t - 0.6) / 0.75).clamp(0.0, 1.0));
+  final hangY = sy - (_upper + _fore - 0.004);
+  final wy = hangY + (_wristY - hangY) * reach;
+  final wz = sz + (_handZ - sz) * reach;
+  final (ux, lx, hx) = _reach(trunk, sy, sz, wy, wz);
+  final flat = _ease(((t - 0.95) / 0.4).clamp(0.0, 1.0));
+  final out = 6 - 2 * reach;
+  final look = _ease((trunk / 80).clamp(0.0, 1.0));
+  return {
+    ...pose,
+    'upperArmL': (ux, 0, out),
+    'upperArmR': (ux, 0, -out),
     'lowerArmL': (lx, 0, 0),
     'lowerArmR': (lx, 0, 0),
-    'handL': (hx, 0, 0),
-    'handR': (hx, 0, 0),
-    'neck': (-30, 0, 0),
-    'head': (-20, 0, 0),
+    'handL': _flatHand(hx * flat, 1, flat),
+    'handR': _flatHand(hx * flat, -1, flat),
+    'neck': (-28 * look, 0, 0),
+    'head': (
+      -22 * look + 8 * math.sin(math.pi * (t / 1.2).clamp(0.0, 1.0)),
+      0,
+      0,
+    ),
   };
 }
 
@@ -354,37 +475,14 @@ Move _pushUps() {
   final keys = <(double, Pose)>[];
   void at(double t, Pose p) => keys.add((t, p));
   final top = _plank(_topTheta), bottom = _plank(_bottomTheta, headUp: 6);
-  at(0, standPose);
-  // A breath and a glance down.
-  at(
-    0.5,
-    mixPose(standPose, {
-      'chest': (4, 0, 0),
-      'head': (8, 0, 0),
-      'lift': (0.01, 0, 0),
-    }),
-  );
-  // Drops into a squat, hands to the floor.
-  at(
-    1.1,
-    mixPose(standPose, {
-      'lift': (-0.1, 0, 0),
-      'upperLegL': (-30, 0, 0),
-      'upperLegR': (-30, 0, 0),
-      'lowerLegL': (45, 0, 0),
-      'lowerLegR': (45, 0, 0),
-      'spine': (35, 0, 0),
-      'chest': (25, 0, 0),
-      'upperArmL': (-10, 0, 6),
-      'upperArmR': (-10, 0, -6),
-    }),
-  );
-  at(1.7, _squatHands());
-  at(2.0, _squatHands());
-  // Kicks both feet back into the plank.
-  at(2.1, mixPose(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}));
-  at(2.3, mixPose(top, {'lift': (0.085, 0, 0)}));
-  at(2.6, top);
+  // Down to the floor: hands first, then a foot at a time.
+  const step = 1 / 30;
+  for (var t = 0.0; t < _downTime - 1e-6; t += step) {
+    // (out of the standing pose over the first third of a second)
+    final p = _getDown(t);
+    at(t, t < 0.33 ? lerpPose(standPose, p, _ease(t / 0.33)) : p);
+  }
+  at(_downTime, top);
   // Four push-ups: down, a beat at the bottom, up.
   var t = 3.0;
   for (var rep = 0; rep < 4; rep++) {
@@ -403,27 +501,14 @@ Move _pushUps() {
     t += 1.6 + 0.0;
   }
   at(t + 0.4, top);
-  // Hops the feet in, rises, shakes out the arms.
-  at(t + 0.52, mixPose(top, {'lift': (0.085, 0, 0)}));
-  at(
-    t + 0.7,
-    mixPose(_plank(60), {'lift': (0.26, 0, 0), 'slide': (0, 0.1, 0)}),
-  );
-  at(t + 0.95, _squatHands());
-  at(
-    t + 1.55,
-    mixPose(standPose, {
-      'lift': (-0.12, 0, 0),
-      'upperLegL': (-35, 0, 0),
-      'upperLegR': (-35, 0, 0),
-      'lowerLegL': (50, 0, 0),
-      'lowerLegR': (50, 0, 0),
-      'spine': (30, 0, 0),
-      'chest': (20, 0, 0),
-      'upperArmL': (10, 0, 12),
-      'upperArmR': (10, 0, -12),
-    }),
-  );
+  // Up again the way down: a foot at a time back under the hips, the
+  // weight rocked onto them, the hands off the floor, and up.
+  const upTime = 2.2;
+  for (var u = step; u < upTime - 1e-6; u += step) {
+    at(t + 0.4 + u, _getDown(_downTime - (_downTime - 0.5) * u / upTime));
+  }
+  t += 0.4 + upTime - 1.55;
+  at(t + 1.55, _getDown(0.5));
   at(
     t + 2.2,
     mixPose(standPose, {

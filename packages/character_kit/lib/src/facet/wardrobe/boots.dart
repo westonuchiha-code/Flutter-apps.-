@@ -97,7 +97,9 @@ void _build(FacetBuilder b, FacetSpec s, double side) {
     band(r2, r3, 2, 6);
     final lid = [for (var k = 2; k <= 6; k++) r3[k]];
     b.polyFacing(lid, [for (final i in lid) tx(i)], centre);
-    b.polyFacing(r2, [for (final _ in r2) dark], centre - Vector3(0, sole, 0));
+    // (Closed over with its own cloth: what shows of it under a hem
+    // that lies on the instep is shoe, not a hole.)
+    b.polyFacing(r2, [for (final i in r2) tx(i)], centre - Vector3(0, sole, 0));
     return;
   }
   // The shaft: round the ankle, then the padded collar, the tongue

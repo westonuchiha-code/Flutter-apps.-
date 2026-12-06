@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'ankle.dart';
 import 'body.dart';
 import 'emotion.dart';
 import 'face.dart';
@@ -85,7 +86,8 @@ class FacetModel {
   /// 'gear' (accessories on the gear page: glasses),
   /// 'outer' (the shell of a jacket worn open over the top) and 'under'
   /// (what shows of the top under it), 'skirt' (what a bottom builds
-  /// besides its legs: `BottomPart.buildExtra`), 'shade' (the dark underside of a
+  /// besides its legs: `BottomPart.buildExtra`), 'hem' (the ends of
+  /// trouser legs that lie on the shoes, drawn over them), 'shade' (the dark underside of a
   /// hem that stands off the body: [buildHemShade]), 'acc' (accessories
   /// other than hats),
   /// and 'skull' (the head's sides and back) if they have their own paint.
@@ -151,9 +153,10 @@ class FacetModel {
     final shade = FacetBuilder(Tex.page.toDouble());
     buildHemShade(shade, spec);
     buildTopExtras(body, outer, spec);
+    final hem = FacetBuilder(Tex.page.toDouble());
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
-      buildLeg(body, spec, side);
+      buildLeg(body, spec, side, hem: hem);
       buildHand(body, spec, side);
       buildShoe(body, spec, side);
       FacetParts.sockOf(spec)?.build?.call(body, spec, side);
@@ -181,6 +184,7 @@ class FacetModel {
         if (gear.triangleCount > 0) 'gear': gear.build(),
         if (under.triangleCount > 0) 'under': under.build(),
         if (skirt.triangleCount > 0) 'skirt': skirt.build(),
+        if (hem.triangleCount > 0) 'hem': hem.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
         if (shade.triangleCount > 0) 'shade': shade.build(),
       },
@@ -495,6 +499,7 @@ Future<FacetCharacter> instantiateFacet(
     'hat': Surface(texture: page, lit: lit, name: 'hat'),
     'under': Surface(texture: page, lit: lit, name: 'under'),
     'skirt': Surface(texture: page, lit: lit, name: 'skirt'),
+    'hem': Surface(texture: page, lit: lit, name: 'hem'),
     'acc': Surface(texture: page, lit: lit, doubleSided: true, name: 'acc'),
     'gear': Surface(texture: gear, lit: lit, doubleSided: true, name: 'gear'),
     // (An open jacket shows its inside too.)
@@ -523,6 +528,9 @@ Future<FacetCharacter> instantiateFacet(
     // (A skirt sorts with the legs inside it, a little ahead of the seat
     // it covers: that lies within a few centimetres of it.)
     'skirt': 0.025,
+    // (Trousers lie over the shoes they come down on: where the two
+    // still meet, cloth shows and not shards of shoe.)
+    'hem': hemBias,
     'outer': 0.0,
     // (The shade under a hem fills only what would be background: it
     // loses to the body, the top under a jacket and the jacket.)
