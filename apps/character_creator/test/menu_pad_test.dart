@@ -367,11 +367,11 @@ void main() {
     expect(home.ctl.design.toJson(), before);
     await choose('redo');
     expect(home.ctl.design.toJson(), shuffled);
-    final look = home.look, light = home.light;
+    final look = home.look, backdrop = home.backdrop;
     await choose('look', stays: true);
     expect(home.look, isNot(look));
     await choose('backdrop', stays: true);
-    expect(home.light, !light);
+    expect(home.backdrop, backdrop.step(1));
     // Left and right change a setting too: the camera shot, there and back.
     await press(PadButton.start);
     await idle(5);

@@ -53,7 +53,7 @@ apps, and later for the music video maker.
   legs, the feet from low down). Drag to turn, pinch or scroll to zoom, right
   drag or two fingers to move up and down, A/D/W/S on the keyboard; the buttons
   on the right give full body, face, back and "reset to this page's view".
-  PS1 or clean look (P, or the menu), dark or light backdrop.
+  PS1 or clean look (P, or the menu), 14 backdrops (Start, View, Backdrop: Dark, Light and twelve 90s ones).
 - **Randomise** everything (the pink button, Shift+R) or the current category
   (Shuffle, R, X). Undo and redo (Ctrl+Z, Ctrl+Y).
 - **Save** (Ctrl+S, Start → menu): to this device's list (Start → My

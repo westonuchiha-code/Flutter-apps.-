@@ -5,6 +5,7 @@ import 'package:character_kit/facet.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'backdrops/backdrop.dart';
 import 'catalog.dart';
 import 'chrome.dart';
 import 'controller.dart';
@@ -98,7 +99,9 @@ class CreatorHomeState extends State<CreatorHome>
 
   // ----
   FacetLook look = FacetLook.ps1;
-  bool light = false;
+
+  /// The backdrop behind the character (a setting, shared with the ride).
+  Backdrop get backdrop => savedBackdrop(Shell.of(context).settings);
   final _root = FocusNode(debugLabel: 'creator');
 
   /// The page's cursor, its grids and the colour mixer.
@@ -523,6 +526,12 @@ class CreatorHomeState extends State<CreatorHome>
     sfx.play(Blip.select);
   }
 
+  /// Steps the backdrop [step] places through the list, wrapping round.
+  void stepBackdrop(int step) {
+    saveBackdrop(Shell.of(context).settings, backdrop.step(step));
+    setState(() {});
+  }
+
   Future<void> _menu() async {
     final moves = categories.indexWhere((c) => c.id == 'moves');
     final choice = await showCreatorMenu(
@@ -535,10 +544,10 @@ class CreatorHomeState extends State<CreatorHome>
         canUndo: ctl.canUndo,
         canRedo: ctl.canRedo,
         look: look,
-        light: light,
+        backdrop: backdrop,
         shot: shotNames[_shot],
         onLook: toggleLook,
-        onBackdrop: (_) => setState(() => light = !light),
+        onBackdrop: stepBackdrop,
         onShot: (d) => _goShot(_shot + d + shotNames.length),
       ),
     );
@@ -642,7 +651,7 @@ class CreatorHomeState extends State<CreatorHome>
       controller: ctl,
       cam: cam,
       look: look,
-      light: light,
+      backdrop: backdrop,
       move: stagePlay.shown,
       ruler: _onHeightRow,
     ),
@@ -665,7 +674,7 @@ List<MenuPage> creatorMenuPages(
   required bool canUndo,
   required bool canRedo,
   required FacetLook look,
-  required bool light,
+  required Backdrop backdrop,
   required String shot,
   required ValueChanged<int> onLook,
   required ValueChanged<int> onBackdrop,
@@ -716,9 +725,9 @@ List<MenuPage> creatorMenuPages(
       ),
       MenuEntry(
         'backdrop',
-        Icons.contrast,
+        Icons.wallpaper,
         'Backdrop',
-        value: () => light ? 'Light' : 'Dark',
+        value: () => backdrop.label,
         onStep: onBackdrop,
       ),
       MenuEntry(
