@@ -1,0 +1,308 @@
+{
+ "h1": {
+  "file": "h1",
+  "dancer": "R",
+  "start": 40.63333333333333,
+  "period": 2.675181422351234,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 80,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   659,
+   247,
+   1502,
+   1090
+  ]
+ },
+ "h2": {
+  "file": "h2",
+  "dancer": "R",
+  "start": 13.95,
+  "period": 2.6194484760522494,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 79,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   684,
+   255,
+   1528,
+   1099
+  ]
+ },
+ "h3": {
+  "file": "h3",
+  "dancer": "R",
+  "start": 7.449999999999999,
+  "period": 2.6194484760522494,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 79,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   596,
+   251,
+   1443,
+   1099
+  ]
+ },
+ "h4": {
+  "file": "h4",
+  "dancer": "R",
+  "start": 55.849999999999994,
+  "period": 2.8145137880986937,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 84,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   591,
+   121,
+   1556,
+   1085
+  ]
+ },
+ "h5": {
+  "file": "h5",
+  "dancer": "R",
+  "start": 29.083333333333332,
+  "period": 2.6194484760522494,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 79,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   562,
+   205,
+   1458,
+   1102
+  ]
+ },
+ "h6": {
+  "file": "h6",
+  "dancer": "R",
+  "start": 60.016666666666666,
+  "period": 2.89811320754717,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 87,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   656,
+   191,
+   1552,
+   1087
+  ]
+ },
+ "h7": {
+  "file": "h7",
+  "dancer": "R",
+  "start": 19.849999999999998,
+  "period": 2.7309143686502177,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 82,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   624,
+   71,
+   1682,
+   1128
+  ]
+ },
+ "h8": {
+  "file": "h8",
+  "dancer": "R",
+  "start": 45.733333333333334,
+  "period": 2.925979680696662,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 88,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   643,
+   250,
+   1475,
+   1082
+  ]
+ },
+ "h9": {
+  "file": "h9",
+  "dancer": "R",
+  "start": 1.5,
+  "period": 2.8145137880986937,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 84,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   552,
+   232,
+   1413,
+   1094
+  ]
+ },
+ "h10": {
+  "file": "h10",
+  "dancer": "R",
+  "start": 34.5,
+  "period": 2.7030478955007258,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 81,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   442,
+   65,
+   1503,
+   1126
+  ]
+ },
+ "clubPoint": {
+  "file": "h9",
+  "dancer": "R",
+  "start": 1.5,
+  "period": 2.8145137880986937,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 84,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   552,
+   232,
+   1413,
+   1094
+  ]
+ },
+ "clubHips": {
+  "file": "h3",
+  "dancer": "R",
+  "start": 7.449999999999999,
+  "period": 2.6194484760522494,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 79,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   596,
+   251,
+   1443,
+   1099
+  ]
+ },
+ "clubSpread": {
+  "file": "h2",
+  "dancer": "R",
+  "start": 13.95,
+  "period": 2.6194484760522494,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 79,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   684,
+   255,
+   1528,
+   1099
+  ]
+ },
+ "clubWave": {
+  "file": "h7",
+  "dancer": "R",
+  "start": 19.849999999999998,
+  "period": 2.7309143686502177,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 82,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   624,
+   71,
+   1682,
+   1128
+  ]
+ },
+ "clubHop": {
+  "file": "h5",
+  "dancer": "R",
+  "start": 29.083333333333332,
+  "period": 2.6194484760522494,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 79,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   562,
+   205,
+   1458,
+   1102
+  ]
+ },
+ "clubCheer": {
+  "file": "h10",
+  "dancer": "R",
+  "start": 34.5,
+  "period": 2.7030478955007258,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 81,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   442,
+   65,
+   1503,
+   1126
+  ]
+ },
+ "clubLow": {
+  "file": "h1",
+  "dancer": "R",
+  "start": 40.63333333333333,
+  "period": 2.675181422351234,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 80,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   659,
+   247,
+   1502,
+   1090
+  ]
+ },
+ "clubCall": {
+  "file": "h8",
+  "dancer": "R",
+  "start": 45.733333333333334,
+  "period": 2.925979680696662,
+  "count": 1,
+  "fps": 30.0,
+  "frames": 88,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   643,
+   250,
+   1475,
+   1082
+  ]
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "video": "ref.mp4",
+ "bpm": 86.125,
+ "size": [
+  1440,
+  1080
+ ],
+ "bias": "bias.json",
+ "biasRange": [
+  1,
+  65
+ ],
+ "tracks": {
+  "R": {
+   "file": "rawR.npz",
+   "x": [
+    720,
+    1440
+   ]
+  }
+ },
+ "steps": [
+  {
+   "id": "clubPoint",
+   "label": "Club Point",
+   "file": "h9",
+   "start": 0.1,
+   "end": 7.0,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubHips",
+   "label": "Club Hips",
+   "file": "h3",
+   "start": 4.800000000000001,
+   "end": 11.8,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubSpread",
+   "label": "Club Spread",
+   "file": "h2",
+   "start": 12.1,
+   "end": 19.1,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubWave",
+   "label": "Club Wave",
+   "file": "h7",
+   "start": 17.7,
+   "end": 24.700000000000003,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubHop",
+   "label": "Club Hop",
+   "file": "h5",
+   "start": 25.9,
+   "end": 32.9,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubCheer",
+   "label": "Club Cheer",
+   "file": "h10",
+   "start": 32.9,
+   "end": 39.9,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubLow",
+   "label": "Club Low",
+   "file": "h1",
+   "start": 39.0,
+   "end": 46.0,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  },
+  {
+   "id": "clubCall",
+   "label": "Club Call",
+   "file": "h8",
+   "start": 45.699999999999996,
+   "end": 52.699999999999996,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "R"
+  }
+ ]
+}

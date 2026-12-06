@@ -39,6 +39,8 @@ const danceOrder = [
   'riverSpell', 'riverKnees', 'partyMachine', 'butterfly', 'butterflyB',
   'bartTwo', 'pepperSeed', 'pepperSeedB', 'brooklyn', 'brooklynB',
   'chainAlley', 'chainRiver', 'chainBlock', 'nodPoint', 'nodRoll', 'nodSway',
+  'clubPoint', 'clubHips', 'clubSpread', 'clubWave', 'clubHop', 'clubCheer',
+  'clubLow', 'clubCall', 'chainClub', 'chainClubB',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].
@@ -275,6 +277,8 @@ const danceChains = <String, List<String>>{
   'chainAlley': ['alleyCombo', 'alleyBounce', 'alleyBounce'],
   'chainRiver': ['riverKnees', 'riverWave'],
   'chainBlock': ['bartTwo', 'pepperSeed', 'brooklyn', 'alleyBounce'],
+  'chainClub': ['clubPoint', 'alleyBounce', 'clubHips', 'riverTwist'],
+  'chainClubB': ['clubCheer', 'butterflyB', 'clubLow', 'bartTwo'],
 };
 
 const _chainFade = 3;
