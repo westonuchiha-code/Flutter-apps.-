@@ -17,6 +17,8 @@
 // rate to sit on another song's tempo (rate = songBpm / danceBpm).
 import 'dart:math' as math;
 
+import 'dance_cleanup.dart';
+import 'dance_spacing_data.dart';
 import 'moves.dart';
 import 'moves_dance_data.dart';
 import 'moves_more.dart';
@@ -122,31 +124,64 @@ _Quat _quat((double, double, double) e) {
 /// For each step, which feet (left, right) stand planted at each key.
 final dancePlants = <String, List<(bool, bool)>>{};
 
-Move _decode(String id) {
-  final mix = danceMixes[id];
-  final (_, beats, text) = danceData[mix?.$1 ?? id]!;
-  final label = danceLabel(id);
+/// The steps (and reference clips) another hand is re-making: played
+/// exactly as measured, without the clean-up of dance_cleanup.dart.
+const _asMeasured = {
+  'alleyStrut', 'nodPoint', 'nodRoll', 'nodSway', 'maskFeet', 'maskFeetB', //
+  'fieldKnees', 'breakPop', 'singSway', 'singReach', 'ref6Idle', 'ref6Wave',
+};
+
+/// The clean-up of each measured step (dance_cleanup.dart); null: none.
+CleanCfg? danceCleanup(String id) {
+  if (_asMeasured.contains(id)) return null;
+  return _cleanups[id] ?? const CleanCfg();
+}
+
+/// Steps that need more than the standard clean-up.
+const _cleanups = <String, CleanCfg>{
+  // The right arm lost: it does what the left one does.
+  'creep': CleanCfg(mirrorArm: 'R'),
+  // Smoothed only: its look is being re-made by another hand.
+  'gogoStep': CleanCfg(flips: false, feet: false, spacing: false),
+};
+
+/// The keys of a measured step as poses, and its planted feet.
+(List<Pose>, List<(bool, bool)>) _measured(String id) {
   final lines = [
-    for (final l in text.split('\n'))
+    for (final l in danceData[id]!.$3.split('\n'))
       if (l.trim().isNotEmpty) l.trim().split(' '),
   ];
-  final n = lines.length;
-  final duration = beats * danceBeat;
-  final polish = _polish[id];
-  final keys = <(double, Pose)>[];
+  final poses = <Pose>[];
   final plants = <(bool, bool)>[];
-  for (final (i, l) in lines.indexed) {
+  for (final l in lines) {
     final v = [for (final s in l.take(3 + _joints.length * 3)) double.parse(s)];
-    var pose = <String, (double, double, double)>{
+    poses.add(<String, (double, double, double)>{
       'lift': (v[0], 0, 0),
       'slide': (v[1], v[2], 0),
       for (final (j, name) in _joints.indexed)
         name: (v[3 + j * 3], v[4 + j * 3], v[5 + j * 3]),
-    };
+    });
+    plants.add((l.last[0] == '1', l.last[1] == '1'));
+  }
+  return (poses, plants);
+}
+
+Move _decode(String id) {
+  final mix = danceMixes[id];
+  final base = mix?.$1 ?? id;
+  final beats = danceData[base]!.$2;
+  final label = danceLabel(id);
+  var (poses, plants) = _measured(base);
+  final cfg = danceCleanup(id);
+  if (cfg != null) poses = cleanMeasured(poses, plants, cfg);
+  final n = poses.length;
+  final duration = beats * danceBeat;
+  final polish = _polish[id];
+  final keys = <(double, Pose)>[];
+  for (var (i, pose) in poses.indexed) {
     if (polish != null) pose = polish(i / n, pose);
     if (mix != null) pose = {...pose, ...mix.$2(beats * i / n)};
     keys.add((duration * i / n, pose));
-    plants.add((l.last[0] == '1', l.last[1] == '1'));
   }
   for (final i in _trackerSlips[id] ?? const <int>[]) {
     final before = keys[(i + n - 1) % n].$2, after = keys[(i + 1) % n].$2;
@@ -232,20 +267,17 @@ const _armJoints = {'upperArmL', 'lowerArmL', 'upperArmR', 'lowerArmR'};
 
 /// The keys of a measured clip, as poses.
 final _clipPoses = <String, List<Pose>>{};
-List<Pose> _clip(String id) => _clipPoses[id] ??= [
-  for (final l in danceData[id]!.$3.split('\n'))
-    if (l.trim().isNotEmpty)
-      () {
-        final v = [
-          for (final s in l.trim().split(' ').take(3 + _joints.length * 3))
-            double.parse(s),
-        ];
-        return <String, (double, double, double)>{
-          for (final (j, name) in _joints.indexed)
-            name: (v[3 + j * 3], v[4 + j * 3], v[5 + j * 3]),
-        };
-      }(),
-];
+List<Pose> _clip(String id) => _clipPoses[id] ??= () {
+  final (poses, plants) = _measured(id);
+  final cfg = danceCleanup(id);
+  return [
+    for (final p in cfg == null ? poses : cleanMeasured(poses, plants, cfg))
+      {
+        for (final e in p.entries)
+          if (e.key != 'lift' && e.key != 'slide') e.key: e.value,
+      },
+  ];
+}();
 
 /// The pose of the measured clip [id] at [phase] (0 to 1 round its loop).
 Pose clipPose(String id, double phase) {
@@ -365,8 +397,24 @@ final danceMixes = <String, (String, ArmFigure)>{
       4,
     ),
   ),
-  // Arms overhead for two beats, rolling fore arms for two, over the stomp.
-  'mixSky': ('fieldStomp', (b) => b % 4 < 2 ? _part('ref7i')(b) : _roll(b)),
+  // Arms overhead for two beats, rolling fore arms for two, over the stomp
+  // (each turned into the other over half a beat).
+  'mixSky': (
+    'fieldStomp',
+    (b) {
+      final p = b % 4;
+      double s(double x) {
+        final c = x.clamp(0.0, 1.0);
+        return c * c * (3 - 2 * c);
+      }
+
+      final roll = p < 0.25
+          ? 1 - s((p + 0.25) / 0.5)
+          : s((p - 1.75) / 0.5) - s((p - 3.75) / 0.5);
+      final sky = _part('ref7i')(b), r = _roll(b);
+      return {for (final j in sky.keys) j: _slerp(sky[j]!, r[j]!, roll)};
+    },
+  ),
 };
 
 /// Our own dances: steps played one after another as one loop. Each step
@@ -466,18 +514,49 @@ final danceBeats = <String, int>{
     e.key: [for (final p in e.value) danceData[p]!.$2].reduce((a, b) => a + b),
 };
 
-/// The hip hop steps.
-final danceMoves = () {
+/// [m] with twice the keys (dance_cleanup.dart's doubleKeys), unless it
+/// is played as measured, and with [spacing] the turns at the shoulders
+/// and hips that keep the arms and legs clear of the body
+/// (dance_spacing_data.dart).
+Move _finer(Move m, bool spacing) {
+  if (danceCleanup(m.id) == null) return m;
+  final poses = [for (final k in m.keys.take(m.keys.length - 1)) k.$2];
+  var fine = doubleKeys(poses);
+  final room = spacing ? danceSpacing[m.id] : null;
+  if (room != null) fine = applySpacing(fine, room);
+  final p = dancePlants[m.id]!;
+  final n = p.length;
+  dancePlants[m.id] = [
+    for (var i = 0; i < n; i++) ...[
+      p[i],
+      (p[i].$1 && p[(i + 1) % n].$1, p[i].$2 && p[(i + 1) % n].$2),
+    ],
+  ];
+  final step = m.duration / fine.length;
+  return Move(m.id, m.label, m.duration, [
+    for (final (i, pose) in fine.indexed) (i * step, pose),
+    (m.duration, fine.first),
+  ]);
+}
+
+/// The hip hop steps; without [spacing] (for the tool that works it out,
+/// tool/dance_spacing_test.dart) the arms and legs are not yet kept clear
+/// of the body.
+List<Move> buildDanceMoves({bool spacing = true}) {
   final steps = {
     for (final id in danceOrder)
       if (danceData.containsKey(id) || danceMixes.containsKey(id))
         id: _decode(id),
   };
-  return <Move>[
+  final all = <Move>[
     for (final id in danceOrder)
       if (steps.containsKey(id))
         steps[id]!
       else if (danceChains.containsKey(id))
         _chain(id, steps),
   ];
-}();
+  return [for (final m in all) _finer(m, spacing)];
+}
+
+/// The hip hop steps.
+final danceMoves = buildDanceMoves();
