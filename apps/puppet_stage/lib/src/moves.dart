@@ -1485,17 +1485,17 @@ const _keyedMoves = <Move>[
       },
     ),
   ]),
-  // Punching the air: the arm out to the side with the elbow up, the
-  // fore arm thrown up and out from it on the beat and dropping back
-  // (never a hand to the brow); the other arm hangs loose and swings.
+  // Punching the air: the hand cocked by the shoulder with the elbow
+  // forward, thrown up and forward on the beat and dropping back (never
+  // a hand to the brow); the other arm hangs loose and swings.
   Move('fistPump', 'Fist pump', 0.7, levelFeet: true, [
     (
       0,
       {
         'upperArmL': (7, 0, 9),
         'lowerArmL': (-20, 0, 0),
-        'upperArmR': (-90, 0, -58),
-        'lowerArmR': (-96, 0, 0),
+        'upperArmR': (-24, 0, -36),
+        'lowerArmR': (-112, 0, 0),
         'head': (8, 0, 0),
         'lift': (-0.03, 0, 0),
       },
@@ -1505,8 +1505,8 @@ const _keyedMoves = <Move>[
       {
         'upperArmL': (-9, 0, 13),
         'lowerArmL': (-36, 0, 0),
-        'upperArmR': (-90, 0, -102),
-        'lowerArmR': (-58, 0, 0),
+        'upperArmR': (-152, 0, -20),
+        'lowerArmR': (-24, 0, 0),
         'head': (-12, 0, 0),
         'lift': (0.02, 0, 0),
       },
@@ -1516,8 +1516,8 @@ const _keyedMoves = <Move>[
       {
         'upperArmL': (7, 0, 9),
         'lowerArmL': (-20, 0, 0),
-        'upperArmR': (-90, 0, -58),
-        'lowerArmR': (-96, 0, 0),
+        'upperArmR': (-24, 0, -36),
+        'lowerArmR': (-112, 0, 0),
         'head': (8, 0, 0),
         'lift': (-0.03, 0, 0),
       },
