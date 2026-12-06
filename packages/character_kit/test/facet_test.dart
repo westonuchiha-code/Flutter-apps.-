@@ -15,7 +15,7 @@ const _junoGolden = <String, int>{
   'talk': 174839675,
   'mesh body': 1539170175,
   'mesh head': 2998521648,
-  'mesh hair': 2877468906,
+  'mesh hair': 2457567246,
   // (2026-12-03: the dark shade under her jacket's hem, a piece of its own;
   // her body is as it was.)
   'mesh shade': 741314997,
