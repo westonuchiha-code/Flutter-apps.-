@@ -117,14 +117,11 @@ visual novel, platformer, racing, sandbox). Each creator its own package,
 all saving to the Asset Locker.
 - Ride Creator (skateboards; scooters later; cars may get their own).
 - Weapon Creator: done (Start menu; Gear page holds sword + shield).
-  ✅ (2026-12-06) 10 swords and 13 shields from the owner's references
-  (registry in character_kit weapons*.dart; shields face out and stay
-  upright on the arm; long sword broadened). Pictures:
-  `tool/weapon_sheet_test.dart` MODE=shields / swords / pose. Small art
-  pass wanted on: basket blade (the basket reads as a thin bow),
-  crescent sabre (its broadened tip barely shows), glass paddle (the
-  carvings' motifs), pavise (lobed top hardly shows), mosaic round (busy
-  at small sizes).
+  ✅ (2026-12-06) Mix-and-match parts with options (weapons_parts.dart):
+  swords = blade / guard / grip / pommel, shields = shape / face / rim /
+  boss / extras; both versions of the 6 redone designs kept as parts.
+  Leftovers: all extras on at once looks crowded; rim studs don't shrink
+  with a smaller shield; knuckle bow's knob presses on very wide blades.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
 

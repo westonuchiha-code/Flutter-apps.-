@@ -71,7 +71,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
   /// Where R3 is in the camera shots (0: the page's own).
   int _shot = 0;
 
-  List<WeaponCategory> get _cats => weaponCategories;
+  List<WeaponCategory> get _cats => weaponCategoriesFor(ctl.type.kind);
   int get cat => s.category.clamp(0, _cats.length - 1);
   WeaponCategory get category => _cats[cat];
   int get _pageIndex => (s.pages[cat] ?? 0).clamp(0, category.pages.length - 1);
@@ -175,7 +175,14 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
   }
 
   void _randomise({bool all = false}) {
-    ctl.randomise(all: all || category.shuffleAll);
+    switch (all ? WeaponShuffle.all : category.shuffle) {
+      case WeaponShuffle.all:
+        ctl.randomise(all: true);
+      case WeaponShuffle.parts:
+        ctl.randomiseParts();
+      case WeaponShuffle.colours:
+        ctl.randomise();
+    }
     sfx.play(Blip.random);
   }
 
@@ -501,16 +508,20 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
               page: _pageIndex,
               onPage: goPage,
               name: ctl.design.name,
-              caption: '${ctl.type.label} · ${category.label} › ${page.label}',
+              caption:
+                  '${ctl.design.custom ? 'Remade ${ctl.type.label.toLowerCase()}' : ctl.type.label}'
+                  ' · ${category.label} › ${page.label}',
               shot: _shotName,
               onMenu: _menu,
               onView: _cycleView,
               onRename: rename,
               onUndo: ctl.canUndo ? ctl.undo : null,
               onShuffle: _randomise,
-              shuffleTip: category.shuffleAll
-                  ? 'Randomise the weapon'
-                  : 'Randomise the colourway',
+              shuffleTip: switch (category.shuffle) {
+                WeaponShuffle.all => 'Randomise the weapon',
+                WeaponShuffle.parts => 'Mix random parts',
+                WeaponShuffle.colours => 'Randomise the colourway',
+              },
               stage: WeaponStage(
                 key: _stageKey,
                 controller: ctl,

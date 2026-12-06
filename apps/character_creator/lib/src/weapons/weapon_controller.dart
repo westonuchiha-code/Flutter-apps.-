@@ -10,15 +10,19 @@ import '../saves.dart' show savedThumbFile;
 /// The weapon a new one starts as.
 const startWeapon = WeaponDesign('shortSword', 'steel', 'Blade');
 
-/// [d] made whole: a type the kit knows, one of its colourways and a
-/// name.
+/// [d] made whole: a type the kit knows, one of its colourways, a name,
+/// and only parts and options that fit it.
 WeaponDesign repairWeapon(WeaponDesign d) {
-  final t = weaponType(d.type) ?? weaponTypes.first;
-  return WeaponDesign(
-    t.id,
-    t.colourway(d.colourway).id,
-    d.name.trim().isEmpty ? startWeapon.name : d.name.trim(),
-  );
+  final t = weaponType(d.type);
+  if (t == null) {
+    return repairWeapon(WeaponDesign(weaponTypes.first.id, '', d.name));
+  }
+  return d
+      .copyWith(
+        colourway: t.colourway(d.colourway).id,
+        name: d.name.trim().isEmpty ? startWeapon.name : d.name.trim(),
+      )
+      .normalized;
 }
 
 /// The weapon being made, with undo and redo.
@@ -109,7 +113,39 @@ class WeaponController extends ChangeNotifier {
         if (t.id != _design.type || c.id != _design.colourway) c,
     ];
     final c = others[_random.nextInt(others.length)];
-    set(_design.copyWith(type: t.id, colourway: c.id));
+    set(
+      all
+          ? _design.copyWith(
+              type: t.id,
+              colourway: c.id,
+              parts: const {},
+              options: const {},
+            )
+          : _design.copyWith(colourway: c.id),
+    );
+  }
+
+  /// A random part in each slot (as each is made), and a few extras on a
+  /// shield; the design and its colourway stay.
+  void randomiseParts() {
+    final was = _design;
+    for (var tries = 0; tries < 8 && _design == was; tries++) {
+      var d = _design.copyWith(parts: const {}, options: const {});
+      for (final slot in weaponSlotsOf(type.kind)) {
+        final parts = weaponPartsOf(slot);
+        if (slot == WeaponSlot.extras) {
+          for (final e in d.extras) {
+            d = d.withPart(e);
+          }
+          for (final e in parts) {
+            if (_random.nextDouble() < 0.3) d = d.withPart(e);
+          }
+        } else {
+          d = d.withPart(parts[_random.nextInt(parts.length)]);
+        }
+      }
+      set(d);
+    }
   }
 }
 

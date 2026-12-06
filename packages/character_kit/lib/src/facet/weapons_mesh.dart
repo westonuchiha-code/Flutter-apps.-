@@ -9,26 +9,44 @@ typedef _Paint = int Function(double x, double y, WeaponColors c);
 /// Where a point lies on the painted face (each -1 to 1).
 typedef _Project = (double, double) Function(Vector3 p);
 
-// Page slots (columns of four texels, lighter at the top).
+// Page slots (columns of four texels, lighter at the top): the
+// colourway's, then the materials any part can be made of
+// ([weaponMaterials]).
 const _main = 0, _second = 1, _metal = 2, _wrap = 3, _gem = 4, _dark = 5;
 const _black = 7;
 
+/// The fixed materials' colours, in slots 8 on.
+const _materialColors = <int>[
+  0xFFC9D2DC, // steel
+  0xFFE8B730, // gold
+  0xFFB8743A, // bronze
+  0xFFEFE6CC, // bone
+  0xFF2B2235, // obsidian
+  0xFF8C5A30, // wood
+  0xFFBDF0FF, // glass
+  0xFF3DAA7A, // jade
+];
+
 /// The colour columns' width on the page; the painted face is the
 /// square to their right.
-const _colsW = 32, _face = 64;
+const _colsW = 64, _face = 64;
+
+/// The colour of page slot [slot] in colourway [c].
+int _slotColor(WeaponColors c, int slot) => switch (slot) {
+  _main => c.main,
+  _second => c.second,
+  _metal => c.metal,
+  _wrap => c.wrap,
+  _gem => c.gem,
+  _dark => mixColor(c.wrap, 0xFF101014, 0.55),
+  6 => 0xFFFFFFFF,
+  _black => 0xFF101014,
+  _ => _materialColors[(slot - 8).clamp(0, _materialColors.length - 1)],
+};
 
 Uint32List _page(WeaponColors c, _Paint? paint) {
   const w = WeaponModel.pageW, h = WeaponModel.pageH;
-  final slots = [
-    c.main,
-    c.second,
-    c.metal,
-    c.wrap,
-    c.gem,
-    mixColor(c.wrap, 0xFF101014, 0.55),
-    0xFFFFFFFF,
-    0xFF101014,
-  ];
+  final slots = [for (var k = 0; k < _colsW ~/ 4; k++) _slotColor(c, k)];
   final out = Uint32List(w * h);
   for (var y = 0; y < h; y++) {
     final t = y / (h - 1);
@@ -54,6 +72,32 @@ class _Builder {
   final _p = <double>[], _n = <double>[], _uv = <double>[];
   final _c = <int>[], _i = <int>[];
 
+  /// Slots swapped while a part is built (its material).
+  Map<int, int> remap = const {};
+
+  /// Moves every point while a part is built (its size, a blade's length
+  /// and curve). The painted face follows the points as they were.
+  Vector3 Function(Vector3 p)? warp;
+
+  /// Builds [part] with [remap] and [warp] set, then puts them back.
+  void with_(
+    void Function() part, {
+    Map<int, int>? remap,
+    Vector3 Function(Vector3)? warp,
+  }) {
+    final r = this.remap, w = this.warp;
+    if (remap != null) this.remap = {...r, ...remap};
+    if (warp != null) {
+      this.warp = w == null ? warp : (p) => w(warp(p));
+    }
+    try {
+      part();
+    } finally {
+      this.remap = r;
+      this.warp = w;
+    }
+  }
+
   /// A flat face of colour [slot] facing away from [inside]; [tone] 0
   /// (light) to 1 (dark) picks the row of the page. With [paint] it shows
   /// the page's painted face instead, each corner where [paint] puts it.
@@ -64,14 +108,19 @@ class _Builder {
     double tone = 0.5,
     _Project? paint,
   }) {
-    final p = <Vector3>[];
+    slot = remap[slot] ?? slot;
+    final wp = warp;
+    final o = <Vector3>[], p = <Vector3>[];
     for (final v in pts) {
+      final q = wp == null ? v : wp(v.clone());
       if (p.isEmpty ||
-          ((v - p.last).length2 > 1e-12 && (v - p.first).length2 > 1e-12)) {
-        p.add(v);
+          ((q - p.last).length2 > 1e-12 && (q - p.first).length2 > 1e-12)) {
+        o.add(v);
+        p.add(q);
       }
     }
     if (p.length < 3) return;
+    if (wp != null) inside = wp(inside.clone());
     final n = Vector3.zero(), mid = Vector3.zero();
     for (var i = 0; i < p.length; i++) {
       final a = p[i], b = p[(i + 1) % p.length];
@@ -100,7 +149,7 @@ class _Builder {
       if (paint == null) {
         _uv.addAll([u, v]);
       } else {
-        final (fx, fy) = paint(p[i]);
+        final (fx, fy) = paint(o[i]);
         _uv.addAll([
           (_colsW + (fx.clamp(-0.97, 0.97) + 1) / 2 * _face) /
               WeaponModel.pageW,

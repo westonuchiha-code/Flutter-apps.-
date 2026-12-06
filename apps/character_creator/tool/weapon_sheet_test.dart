@@ -19,6 +19,11 @@
 //   MODE=pose           Juno carrying a few of them (PAIRS=sword+shield,...)
 //                       standing and in the sword stance
 //   CW=2                with MODE=shields/swords: that colourway (index)
+//   MODE=parts          instead: OUT is a folder, and it gets a sheet per
+//                       part list (blades on one hilt, guards, grips,
+//                       pommels; shield shapes, faces, rims, bosses,
+//                       extras), the options' ranges (options_swords.png,
+//                       options_shields.png) and random mixes (mixes.png)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -81,6 +86,10 @@ void main() {
     }
     await l.load();
 
+    if (_mode == 'parts') {
+      await _partSheets();
+      return;
+    }
     if (_mode.isNotEmpty) {
       await _gallery();
       return;
@@ -453,4 +462,313 @@ Future<void> _gallery() async {
   pic.dispose();
   // ignore: avoid_print
   print('$_mode -> ${out.path}');
+}
+
+/// One cell of a parts sheet: a weapon, what it is, and whether to show
+/// only its hilt (a sword's grip, guard and pommel, close).
+typedef _Cell = (String label, WeaponDesign design, bool hilt);
+
+/// The parts sheets (MODE=parts): each part list on one weapon, the
+/// options' ranges and random mixes, four big cells a row.
+Future<void> _partSheets() async {
+  final dir = Directory(_outPath)..createSync(recursive: true);
+  final look = FacetLook.named(_looks.split(',').first);
+  const sword = WeaponDesign('shortSword');
+  const hiltOf = WeaponDesign('longSword');
+  List<_Cell> each(WeaponDesign base, WeaponSlot slot, {bool hilt = false}) => [
+    for (final p in weaponPartsOf(slot))
+      (
+        p.label,
+        slot == WeaponSlot.extras && base.extras.contains(p)
+            ? base
+            : base.withPart(p),
+        hilt,
+      ),
+  ];
+  WeaponDesign opt(WeaponDesign d, WeaponSlot slot, String id, double v) =>
+      d.withOption(slot, d.partAt(slot)!.option(id)!, v);
+  List<_Cell> range(
+    WeaponDesign d,
+    WeaponSlot slot,
+    String id,
+    List<double> values, {
+    bool hilt = false,
+  }) {
+    final o = d.partAt(slot)!.option(id)!;
+    return [
+      for (final v in values)
+        (
+          '${d.partAt(slot)!.label}: ${o.label} ${o.format(v)}',
+          opt(d, slot, id, v),
+          hilt,
+        ),
+    ];
+  }
+
+  final paddle = sword.withPart(weaponPart(WeaponSlot.blade, 'paddle')!);
+  final mat = weaponMaterials.indexWhere((m) => m.id == 'obsidian');
+  final r = math.Random(3);
+  T pick<T>(List<T> l) => l[r.nextInt(l.length)];
+  WeaponDesign mix(WeaponKind kind) {
+    final t = pick(weaponTypesOf(kind));
+    var d = WeaponDesign(t.id, pick(t.colourways).id);
+    for (final slot in weaponSlotsOf(kind)) {
+      if (slot == WeaponSlot.extras) {
+        for (final e in [...d.extras]) {
+          d = d.withPart(e);
+        }
+        for (final e in weaponPartsOf(slot)) {
+          if (r.nextDouble() < 0.3) d = d.withPart(e);
+        }
+      } else {
+        d = d.withPart(pick(weaponPartsOf(slot)));
+      }
+    }
+    return d;
+  }
+
+  String mixLabel(WeaponDesign d) => [
+    for (final slot in weaponSlotsOf(d.weaponTypeOf!.kind))
+      if (slot == WeaponSlot.extras)
+        if (d.extras.isNotEmpty)
+          d.extras.map((e) => e.label).join('+')
+        else
+          null
+      else
+        d.partAt(slot)!.label,
+  ].nonNulls.join(' · ');
+
+  const plainShield = WeaponDesign('crossHeater');
+  const bossed = WeaponDesign('bossedRound');
+  final bare = const WeaponDesign('mosaicRound');
+  final sheets = <String, List<_Cell>>{
+    'blades': each(sword, WeaponSlot.blade),
+    'guards': each(hiltOf, WeaponSlot.guard, hilt: true),
+    'grips': [
+      for (final (l, d, h) in each(hiltOf, WeaponSlot.grip, hilt: true))
+        (l, d, h),
+      for (final g in weaponPartsOf(WeaponSlot.grip))
+        if (g.option('bands') != null)
+          (
+            '${g.label}, 6 bands, short',
+            opt(
+              opt(hiltOf.withPart(g), WeaponSlot.grip, 'bands', 6),
+              WeaponSlot.grip,
+              'length',
+              0.09,
+            ),
+            true,
+          ),
+    ],
+    'pommels': each(hiltOf, WeaponSlot.pommel, hilt: true),
+    'shapes': each(plainShield, WeaponSlot.shape),
+    'faces': each(plainShield, WeaponSlot.face),
+    'rims': each(bossed, WeaponSlot.rim),
+    'bosses': each(bossed, WeaponSlot.boss),
+    'extras': [
+      ...each(bare, WeaponSlot.extras),
+      (
+        'All of them',
+        [for (final e in weaponPartsOf(WeaponSlot.extras)) e]
+            .fold<WeaponDesign>(bare, (d, e) => d.withPart(e)),
+        false,
+      ),
+      for (final s in ['kite', 'round', 'tower'])
+        (
+          'Bars, spokes, barrel on ${weaponPart(WeaponSlot.shape, s)!.label}',
+          [
+            for (final e in ['bars', 'spokes', 'barrel'])
+              weaponPart(WeaponSlot.extras, e)!,
+          ].fold<WeaponDesign>(
+            bare
+                .withPart(weaponPart(WeaponSlot.shape, s)!)
+                .withPart(weaponPart(WeaponSlot.boss, 'dome')!),
+            (d, e) => d.withPart(e),
+          ),
+          false,
+        ),
+    ],
+    'options_swords': [
+      ...range(paddle, WeaponSlot.blade, 'teeth', [0, 3, 5, 10]),
+      ...range(paddle, WeaponSlot.blade, 'toothShape', [0, 1, 2, 3, 4]),
+      ...range(paddle, WeaponSlot.blade, 'toothMaterial', [
+        0,
+        mat.toDouble(),
+        weaponMaterials.indexWhere((m) => m.id == 'bone').toDouble(),
+        14,
+      ]),
+      ...range(paddle, WeaponSlot.blade, 'toothSize', [0.5, 1.6]),
+      ...range(paddle, WeaponSlot.blade, 'carving', [0, 1, 2]),
+      ...range(sword, WeaponSlot.blade, 'length', [0.6, 1, 1.5]),
+      ...range(sword, WeaponSlot.blade, 'width', [0.6, 1.6]),
+      ...range(
+        sword.withPart(weaponPart(WeaponSlot.blade, 'katana')!),
+        WeaponSlot.blade,
+        'curve',
+        [-1, 0, 1],
+      ),
+      ...range(
+        sword.withPart(weaponPart(WeaponSlot.blade, 'hook')!),
+        WeaponSlot.blade,
+        'spikes',
+        [0, 4],
+      ),
+      ...range(
+        sword.withPart(weaponPart(WeaponSlot.blade, 'sevenBranch')!),
+        WeaponSlot.blade,
+        'branches',
+        [2, 8],
+      ),
+      ...range(sword, WeaponSlot.blade, 'material', [
+        weaponMaterials.indexWhere((m) => m.id == 'gold').toDouble(),
+        mat.toDouble(),
+      ]),
+      ...range(hiltOf, WeaponSlot.guard, 'width', [0.5, 1.8], hilt: true),
+      ...range(hiltOf, WeaponSlot.pommel, 'size', [0.6, 1.6], hilt: true),
+    ],
+    'options_shields': [
+      ...range(bossed, WeaponSlot.shape, 'size', [0.6, 1.35]),
+      ...range(bossed, WeaponSlot.shape, 'width', [0.75, 1.3]),
+      ...range(bossed, WeaponSlot.shape, 'curve', [0, 3]),
+      ...range(bossed, WeaponSlot.rim, 'width', [0.78, 1]),
+      ...range(bossed, WeaponSlot.rim, 'studs', [0, 24]),
+      ...range(bossed, WeaponSlot.boss, 'height', [0.4, 3]),
+      ...range(bossed, WeaponSlot.boss, 'size', [0.5, 1.8]),
+      ...range(const WeaponDesign('gunShield'), WeaponSlot.boss, 'tip', [
+        weaponMaterials.indexWhere((m) => m.id == 'gem').toDouble(),
+      ]),
+      for (final v in [0.5, 3.0])
+        (
+          'Gun barrel: length ${(v * 100).round()}%',
+          const WeaponDesign('gunShield').withOption(
+            WeaponSlot.extras,
+            weaponPart(WeaponSlot.extras, 'barrel')!.option('barrel')!,
+            v,
+          ),
+          false,
+        ),
+      ...range(const WeaponDesign('kiteShield'), WeaponSlot.shape, 'size', [
+        0.6,
+        1.35,
+      ]),
+      ...range(plainShield, WeaponSlot.face, 'swap', [1]),
+    ],
+    'mixes': [
+      for (var i = 0; i < 8; i++)
+        () {
+          final d = mix(WeaponKind.sword);
+          return (mixLabel(d), d, false);
+        }(),
+      for (var i = 0; i < 8; i++)
+        () {
+          final d = mix(WeaponKind.shield);
+          return (mixLabel(d), d, false);
+        }(),
+    ],
+  };
+  for (final e in sheets.entries) {
+    await _sheet(
+      '${dir.path}/${e.key}.png',
+      '${e.key[0].toUpperCase()}${e.key.substring(1).replaceAll('_', ' ')} '
+          '(${look.label})',
+      e.value,
+      look,
+    );
+  }
+}
+
+/// A sheet of [cells], four a row, each its weapon alone.
+Future<void> _sheet(
+  String path,
+  String title,
+  List<_Cell> cells,
+  FacetLook look,
+) async {
+  final r = Renderer();
+  final o = look.render.copyWith(fog: false);
+  const perRow = 4, head = 44, lab = 44, cellW = 340;
+  final rows = (cells.length / perRow).ceil();
+  // (A row of whole swords is tall; hilts and shields are square-ish.)
+  final heights = [
+    for (var row = 0; row < rows; row++)
+      cells
+              .skip(row * perRow)
+              .take(perRow)
+              .any((c) => !c.$3 && c.$2.weaponTypeOf!.kind == WeaponKind.sword)
+          ? 640
+          : 400,
+  ];
+  final width = perRow * (cellW + _gap) + _gap;
+  final height =
+      head + heights.fold<int>(0, (a, h) => a + h + lab + _gap) + _gap;
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec)
+    ..drawRect(
+      ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      ui.Paint()..color = const ui.Color(0xFF1C1F24),
+    );
+  _text(title, 22).paint(canvas, const ui.Offset(10, 10));
+  final keep = <ui.Image>[];
+  var y = head;
+  for (var row = 0; row < rows; row++) {
+    final cellH = heights[row];
+    for (var col = 0; col < perRow; col++) {
+      final i = row * perRow + col;
+      if (i >= cells.length) break;
+      final (label, d, hilt) = cells[i];
+      final model = buildWeaponModel(d)!;
+      final sword = model.type.kind == WeaponKind.sword;
+      final w = await instantiateWeapon(model);
+      if (sword) {
+        w.node.rotation = Quaternion.axisAngle(Vector3(1, 0, 0), -math.pi / 2);
+      }
+      final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)..root.add(w.node);
+      var (mid, span) = _frame(model, sword);
+      if (hilt) {
+        // (The grip's middle is the origin; the blade goes up.)
+        final b = model.mesh.bounds;
+        final lo = b[2], hi = math.min(b[5], 0.2);
+        mid = Vector3(0, (lo + hi) / 2, 0);
+        span = (hi - lo) * 1.1;
+      }
+      final aspect = cellW / cellH;
+      final cam = _camera(
+        mid,
+        sword && !hilt ? span : span / math.min(1.0, aspect),
+        sword ? -(math.pi / 2 - 0.4) : math.pi / 2 - 0.4,
+      );
+      final x = _gap + col * (cellW + _gap);
+      final pr = ui.PictureRecorder();
+      r.paint(ui.Canvas(pr), ui.Size(cellW * 2.0, cellH * 2.0), scene, cam, o);
+      final pic = pr.endRecording();
+      final img = await pic.toImage(cellW * 2, cellH * 2);
+      pic.dispose();
+      keep.add(img);
+      canvas.drawImageRect(
+        img,
+        ui.Rect.fromLTWH(0, 0, cellW * 2.0, cellH * 2.0),
+        ui.Rect.fromLTWH(x + 0.0, y + 0.0, cellW + 0.0, cellH + 0.0),
+        ui.Paint()..filterQuality = ui.FilterQuality.medium,
+      );
+      _text(
+        '$label (${model.triangleCount} tris)',
+        15,
+        maxWidth: cellW - 8.0,
+      ).paint(canvas, ui.Offset(x + 4.0, y + cellH + 4.0));
+      r.clearCache();
+      w.dispose();
+    }
+    y += cellH + lab + _gap;
+  }
+  final pic = rec.endRecording();
+  final sheet = await pic.toImage(width, height);
+  final png = await sheet.toByteData(format: ui.ImageByteFormat.png);
+  File(path).writeAsBytesSync(png!.buffer.asUint8List());
+  for (final i in keep) {
+    i.dispose();
+  }
+  sheet.dispose();
+  pic.dispose();
+  // ignore: avoid_print
+  print('$title -> $path');
 }

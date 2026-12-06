@@ -38,33 +38,74 @@ class WeaponPage {
   final List<PageRow> Function(WeaponCtx ctx) rows;
 }
 
+/// What a category's shuffle changes.
+enum WeaponShuffle {
+  /// The design and its colourway.
+  all,
+
+  /// The parts (the design stays).
+  parts,
+
+  /// The colourway.
+  colours,
+}
+
 /// A category of the top bar in the Weapon Creator, with its pages.
-/// [shuffleAll]: its shuffle changes the type too, not only the colours.
 class WeaponCategory {
   const WeaponCategory(
     this.id,
     this.label,
     this.icon,
     this.pages, {
-    this.shuffleAll = false,
+    this.shuffle = WeaponShuffle.colours,
   });
   final String id, label;
   final IconData icon;
   final List<WeaponPage> pages;
-  final bool shuffleAll;
+  final WeaponShuffle shuffle;
 }
 
-const weaponCategories = <WeaponCategory>[
-  WeaponCategory('start', 'Start', Icons.star_outline, [
-    WeaponPage('Weapons', 'full', _start),
-  ], shuffleAll: true),
-  WeaponCategory('type', 'Type', Icons.shield_outlined, [
-    WeaponPage('Kind', 'full', _kind),
-  ], shuffleAll: true),
-  WeaponCategory('colours', 'Colours', Icons.palette_outlined, [
-    WeaponPage('Colourway', 'face', _colourway),
-  ]),
+/// The categories for a sword or a shield: Start, its parts (a page a
+/// part: Blade, Guard, Grip, Pommel; or Shape, Face, Rim, Boss, Extras)
+/// and Colours.
+List<WeaponCategory> weaponCategoriesFor(WeaponKind kind) =>
+    kind == WeaponKind.sword ? _swordCategories : _shieldCategories;
+
+const _startCategory = WeaponCategory('start', 'Start', Icons.star_outline, [
+  WeaponPage('Weapons', 'full', _start),
+], shuffle: WeaponShuffle.all);
+const _coloursCategory = WeaponCategory(
+  'colours',
+  'Colours',
+  Icons.palette_outlined,
+  [WeaponPage('Colourway', 'face', _colourway)],
+);
+
+final _swordCategories = <WeaponCategory>[
+  _startCategory,
+  _partsCategory(WeaponKind.sword),
+  _coloursCategory,
 ];
+final _shieldCategories = <WeaponCategory>[
+  _startCategory,
+  _partsCategory(WeaponKind.shield),
+  _coloursCategory,
+];
+
+WeaponCategory _partsCategory(WeaponKind kind) => WeaponCategory(
+  'parts',
+  'Parts',
+  kind == WeaponKind.sword ? Icons.colorize : Icons.shield_outlined,
+  [
+    for (final slot in weaponSlotsOf(kind))
+      WeaponPage(
+        slot.label,
+        kind == WeaponKind.shield && slot != WeaponSlot.shape ? 'face' : 'full',
+        (ctx) => _partRows(ctx, slot),
+      ),
+  ],
+  shuffle: WeaponShuffle.parts,
+);
 
 /// A row choosing one of [options] (each a design), pictured.
 ChoiceRow _row(
@@ -107,8 +148,13 @@ List<(String, WeaponDesign, bool)> _designs(WeaponCtx ctx, WeaponKind kind) {
     for (final t in weaponTypesOf(kind))
       (
         t.label,
-        d.copyWith(type: t.id, colourway: t.colourway(d.colourway).id),
-        d.type == t.id,
+        d.copyWith(
+          type: t.id,
+          colourway: t.colourway(d.colourway).id,
+          parts: const {},
+          options: const {},
+        ),
+        d.type == t.id && !d.custom,
       ),
   ];
 }
@@ -151,28 +197,133 @@ List<PageRow> _start(WeaponCtx ctx) {
   ];
 }
 
-List<PageRow> _kind(WeaponCtx ctx) {
-  final sword = ctx.controller.type.kind == WeaponKind.sword;
-  return [
-    _row(
-      ctx,
-      'Sword',
-      _designs(ctx, WeaponKind.sword),
-      id: 'type',
-      none: 'A shield',
-    ),
-    _row(
-      ctx,
-      'Shield',
-      _designs(ctx, WeaponKind.shield),
-      id: 'shieldType',
-      none: 'A sword',
-    ),
-    NoteRow(
-      sword ? 'Held in the right hand.' : 'Strapped to the left fore arm.',
-    ),
+/// A part's page: every part for [slot] (a picture of the weapon with
+/// each), then the chosen part's options.
+List<PageRow> _partRows(WeaponCtx ctx, WeaponSlot slot) {
+  final d = ctx.d;
+  final parts = weaponPartsOf(slot);
+  final extras = slot == WeaponSlot.extras;
+  final colours = ctx.controller.type.colourway(d.colourway);
+  final rows = <PageRow>[
+    if (extras)
+      ChoiceRow(
+        'Extras',
+        [
+          for (final p in parts)
+            () {
+              final on = d.extras.contains(p);
+              final shown = on ? d : d.withPart(p);
+              return Choice(
+                p.label,
+                selected: on,
+                pick: () => ctx.set(ctx.d.withPart(p)),
+                preview: () => ctx.controller.startPreview(shown),
+                picture: () => WeaponThumb(
+                  thumbs: ctx.thumbs,
+                  design: shown,
+                  look: ctx.look,
+                ),
+              );
+            }(),
+        ],
+        kind: ChoiceKind.many,
+        id: 'extras',
+        none: 'None',
+        help: 'Switch extras on and off; any number go together.',
+        endPreview: ctx.controller.endPreview,
+      )
+    else
+      _row(
+        ctx,
+        slot.label,
+        [for (final p in parts) (p.label, d.withPart(p), d.partAt(slot) == p)],
+        id: slot.name,
+        help: _help[slot],
+      ),
   ];
+  for (final part in extras ? d.extras : [?d.partAt(slot)]) {
+    for (final o in part.options) {
+      final key = '${slot.name}.${o.id}';
+      final v = d.option(slot, o);
+      if (o.isChoice) {
+        final labels = o.labels;
+        rows.add(
+          ChoiceRow(
+            o.label,
+            [
+              for (var i = 0; i < labels.length; i++)
+                () {
+                  final next = d.withOption(slot, o, i.toDouble());
+                  return Choice(
+                    labels[i],
+                    selected: v.round() == i,
+                    swatch: o.material ? weaponMaterialColor(colours, i) : null,
+                    pick: () => ctx.set(next),
+                    preview: () => ctx.controller.startPreview(next),
+                    picture: o.material
+                        ? null
+                        : () => WeaponThumb(
+                            thumbs: ctx.thumbs,
+                            design: next,
+                            look: ctx.look,
+                          ),
+                  );
+                }(),
+            ],
+            id: key,
+            endPreview: ctx.controller.endPreview,
+          ),
+        );
+      } else {
+        rows.add(
+          NumberRow(
+            o.label,
+            value: v,
+            min: o.min,
+            max: o.max,
+            steps: o.steps,
+            rest: o.value,
+            format: o.format,
+            onChanged: (x) => ctx.set(ctx.d.withOption(slot, o, x)),
+            id: key,
+          ),
+        );
+      }
+    }
+  }
+  final changed = d.options.keys.any((k) => k.startsWith('${slot.name}.'));
+  if (changed) {
+    rows.add(
+      ActionRow(
+        'Back to how it was made',
+        icon: Icons.restart_alt,
+        id: 'reset:${slot.name}',
+        run: (_) => ctx.set(
+          d.copyWith(
+            options: {
+              for (final e in d.options.entries)
+                if (!e.key.startsWith('${slot.name}.')) e.key: e.value,
+            },
+          ),
+        ),
+      ),
+    );
+  }
+  return rows;
 }
+
+const _help = <WeaponSlot, String>{
+  WeaponSlot.blade:
+      'Any blade fits any guard, grip and pommel. Its length, width and '
+      'curve are below.',
+  WeaponSlot.guard: 'The guard sits where the blade meets the grip.',
+  WeaponSlot.grip: 'Longer grips take two hands.',
+  WeaponSlot.pommel: 'The pommel caps the end of the grip.',
+  WeaponSlot.shape: 'Tall shapes hang point down on the arm.',
+  WeaponSlot.face: 'What is painted on the face, in the colourway.',
+  WeaponSlot.rim: 'The rim round the edge, and its studs.',
+  WeaponSlot.boss: 'The boss in the middle of the face.',
+};
 
 List<PageRow> _colourway(WeaponCtx ctx) {
   final d = ctx.d, t = ctx.controller.type;

@@ -1,8 +1,10 @@
 part of 'weapons.dart';
 
-// Swords: the grip along z through the origin (the middle of the fist),
-// the blade to +z, its edges up (+y) and down (-y). A single edge cuts
-// downwards, on the knuckles' side; a knuckle bow runs down there too.
+// Swords, in parts: the grip along z through the origin (the middle of
+// the fist), its back end (where the pommel goes) at -back; the guard at
+// [_guardZ]; the blade to +z from its base, where its guard puts it, its
+// edges up (+y) and down (-y). A single edge cuts downwards, on the
+// knuckles' side; a knuckle bow runs down there too.
 
 const _guardZ = 0.066;
 
@@ -179,16 +181,506 @@ void _hookPommel(_Builder b, double back, {double drop = 0.035}) {
   b.ball(_yz(-drop * 1.25, -back - 0.016), 0.015, _gem);
 }
 
-/// The first two: a cross guard of swept wings with a jewel, a cut-stone
-/// pommel, a blade of (distance from the guard, half width) stations.
-void _classicSword(
-  _Builder b, {
-  required double back,
-  required double wing,
-  required List<(double, double)> blade,
-  double th = 0.0095,
-}) {
-  _grip(b, back);
+// ---- the parts' kinds
+
+class _GripDef {
+  const _GripDef(this.bandSlot);
+
+  /// The bands' colour (null: a grip without bands).
+  final int? bandSlot;
+}
+
+class _PommelDef {
+  const _PommelDef(this.build);
+  final void Function(_Builder b, double back, _Opts o) build;
+
+  /// The slot its material changes.
+  int get slot => _metal;
+}
+
+class _GuardDef {
+  const _GuardDef(this.build, this.bladeAt, {this.slot = _metal});
+
+  /// Builds it (a knuckle bow reaches the grip's end, [back]).
+  final void Function(_Builder b, double back, _Opts o) build;
+
+  /// Where the blade's base sits, past [_guardZ].
+  final double bladeAt;
+  final int slot;
+}
+
+class _BladeDef {
+  const _BladeDef(this.build, {required this.length, this.mid = _straight});
+
+  /// Builds it from its base at z0; gives its painter (null: none).
+  final _Paint? Function(_Builder b, double z0, _Opts o) build;
+
+  /// How long it is from its base, as made.
+  final double length;
+
+  /// Its middle line's height at a distance along it (a curved blade's
+  /// curve): its width grows and shrinks round that.
+  final double Function(double along) mid;
+}
+
+double _straight(double along) => 0;
+
+// ---- options
+
+const _material = WeaponOption.material('material', 'Material');
+const _size = WeaponOption('size', 'Size', min: 0.6, max: 1.6, value: 1);
+const _guardWidth = WeaponOption(
+  'width',
+  'Width',
+  min: 0.75,
+  max: 1.8,
+  value: 1,
+  steps: 21,
+);
+const _bladeLength = WeaponOption(
+  'length',
+  'Length',
+  min: 0.6,
+  max: 1.5,
+  value: 1,
+  steps: 18,
+);
+const _bladeWidth = WeaponOption(
+  'width',
+  'Width',
+  min: 0.6,
+  max: 1.6,
+  value: 1,
+);
+const _bladeCurve = WeaponOption('curve', 'Curve', min: -1, max: 1, value: 0);
+const _bladeOptions = [_bladeLength, _bladeWidth, _bladeCurve, _material];
+
+/// The tooth shapes (a paddle's).
+const _toothShapes = ['Shard', 'Block', 'Triangle', 'Round', 'Saw'];
+const _carvingNames = ['Sun', 'Panels', 'Plain'];
+
+/// The teeth's last material choice: jewel and black, turn about (the
+/// first paddle's). (Its index: after the 14 materials.)
+const _toothAlternate = 14;
+
+List<WeaponOption> _paddleOptions({
+  required double teeth,
+  required double shape,
+  required double material,
+  required double carving,
+}) => [
+  ..._bladeOptions,
+  WeaponOption(
+    'teeth',
+    'Teeth',
+    min: 0,
+    max: 10,
+    value: teeth,
+    unit: WeaponUnit.count,
+    steps: 10,
+  ),
+  WeaponOption.choice('toothShape', 'Tooth shape', _toothShapes, value: shape),
+  WeaponOption.material(
+    'toothMaterial',
+    'Tooth material',
+    value: material,
+    extra: const ['Jewel and black'],
+  ),
+  const WeaponOption(
+    'toothSize',
+    'Tooth size',
+    min: 0.5,
+    max: 1.6,
+    value: 1,
+    steps: 22,
+  ),
+  WeaponOption.choice('carving', 'Carving', _carvingNames, value: carving),
+];
+
+// ---- the lists
+
+final _blades = <WeaponPart>[
+  WeaponPart(
+    'leaf',
+    'Leaf blade',
+    WeaponSlot.blade,
+    _BladeDef(_leafBlade, length: 0.52),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'long',
+    'Long blade',
+    WeaponSlot.blade,
+    _BladeDef(_longBlade, length: 0.98),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'twinFang',
+    'Twin fang',
+    WeaponSlot.blade,
+    _BladeDef(_twinFangBlade, length: 0.7, mid: _twinFangMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'cleaver',
+    'Cleaver',
+    WeaponSlot.blade,
+    _BladeDef(_cleaverBlade, length: 0.53, mid: _cleaverMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'katana',
+    'Katana',
+    WeaponSlot.blade,
+    _BladeDef(_katanaBlade, length: 0.68, mid: _katanaMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'kopis',
+    'Kopis',
+    WeaponSlot.blade,
+    _BladeDef(_kopisBlade, length: 0.46, mid: _kopisMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'kampilan',
+    'Kampilan',
+    WeaponSlot.blade,
+    _BladeDef(_kampilanBlade, length: 0.82),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'kampilanFirst',
+    'Kampilan (first)',
+    WeaponSlot.blade,
+    _BladeDef(_kampilanFirstBlade, length: 0.82),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'backsword',
+    'Backsword',
+    WeaponSlot.blade,
+    _BladeDef(_backswordBlade, length: 0.86, mid: _backswordMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'hook',
+    'Hook blade',
+    WeaponSlot.blade,
+    _BladeDef(_hookBlade, length: 0.4),
+    options: [
+      ..._bladeOptions,
+      WeaponOption(
+        'spikes',
+        'Back spikes',
+        min: 0,
+        max: 4,
+        value: 2,
+        unit: WeaponUnit.count,
+        steps: 4,
+      ),
+      WeaponOption(
+        'spikeSize',
+        'Spike size',
+        min: 0.5,
+        max: 1.8,
+        value: 1,
+        steps: 26,
+      ),
+    ],
+  ),
+  WeaponPart(
+    'crescent',
+    'Crescent',
+    WeaponSlot.blade,
+    _BladeDef(_crescentBlade, length: 0.6, mid: _crescentMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'crescentFirst',
+    'Crescent (first)',
+    WeaponSlot.blade,
+    _BladeDef(_crescentFirstBlade, length: 0.6, mid: _crescentMid),
+    options: _bladeOptions,
+  ),
+  WeaponPart(
+    'paddle',
+    'Glass paddle',
+    WeaponSlot.blade,
+    _BladeDef(_paddleBlade, length: 0.58),
+    options: _paddleSun,
+  ),
+  WeaponPart(
+    'paddleFirst',
+    'Glass paddle (first)',
+    WeaponSlot.blade,
+    _BladeDef(_paddleFirstBlade, length: 0.58),
+    options: _paddlePanels,
+  ),
+  WeaponPart(
+    'sevenBranch',
+    'Seven branch',
+    WeaponSlot.blade,
+    _BladeDef(_sevenBranchBlade, length: 0.65),
+    options: [
+      ..._bladeOptions,
+      WeaponOption(
+        'branches',
+        'Branches',
+        min: 0,
+        max: 8,
+        value: 6,
+        unit: WeaponUnit.count,
+        steps: 8,
+      ),
+    ],
+  ),
+];
+
+final _paddleSun = _paddleOptions(teeth: 5, shape: 0, material: 0, carving: 0);
+final _paddlePanels = _paddleOptions(
+  teeth: 8,
+  shape: 1,
+  material: _toothAlternate.toDouble(),
+  carving: 1,
+);
+
+const _guards = <WeaponPart>[
+  WeaponPart(
+    'wings',
+    'Swept wings',
+    WeaponSlot.guard,
+    _GuardDef(_wingsGuard, 0.03),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'cross',
+    'Knobbed cross',
+    WeaponSlot.guard,
+    _GuardDef(_crossKnobGuard, 0.02),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'knuckleBow',
+    'Knuckle bow',
+    WeaponSlot.guard,
+    _GuardDef(_knuckleBowGuard, 0.012),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'tsuba',
+    'Round guard',
+    WeaponSlot.guard,
+    _GuardDef(_tsubaGuard, 0.03),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'stub',
+    'Stub cross',
+    WeaponSlot.guard,
+    _GuardDef(_stubGuard, 0.016),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'flared',
+    'Flared plates',
+    WeaponSlot.guard,
+    _GuardDef(_flaredGuard, 0.016),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'basket',
+    'Basket',
+    WeaponSlot.guard,
+    _GuardDef(_basketGuard, 0.008),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'basketFirst',
+    'Basket (first)',
+    WeaponSlot.guard,
+    _GuardDef(_basketFirstGuard, 0.008),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'collar',
+    'Collar',
+    WeaponSlot.guard,
+    _GuardDef(_collarGuard, 0.016),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'flaredGem',
+    'Jewelled cross',
+    WeaponSlot.guard,
+    _GuardDef(_flaredGemGuard, 0.018),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'paddleCollar',
+    'Flared collar',
+    WeaponSlot.guard,
+    _GuardDef(_paddleCollarGuard, 0.03, slot: _wrap),
+    options: [_guardWidth, _material],
+  ),
+  WeaponPart(
+    'ringCollar',
+    'Ring collar',
+    WeaponSlot.guard,
+    _GuardDef(_ringCollarGuard, 0.02),
+    options: [_guardWidth, _material],
+  ),
+];
+
+const _gripLength = WeaponOption(
+  'length',
+  'Length',
+  min: 0.05,
+  max: 0.22,
+  value: 0.085,
+  unit: WeaponUnit.cm,
+  steps: 17,
+);
+const _gripThick = WeaponOption(
+  'thick',
+  'Thickness',
+  min: 0.013,
+  max: 0.022,
+  value: 0.0165,
+  unit: WeaponUnit.cm,
+  steps: 18,
+);
+WeaponOption _bands(double n) => WeaponOption(
+  'bands',
+  'Bands',
+  min: 0,
+  max: 8,
+  value: n,
+  unit: WeaponUnit.count,
+  steps: 8,
+);
+
+final _grips = <WeaponPart>[
+  const WeaponPart(
+    'plain',
+    'Plain',
+    WeaponSlot.grip,
+    _GripDef(null),
+    options: [_gripLength, _gripThick, _material],
+  ),
+  WeaponPart(
+    'banded',
+    'Metal bands',
+    WeaponSlot.grip,
+    const _GripDef(_metal),
+    options: [_gripLength, _gripThick, _bands(2), _material],
+  ),
+  WeaponPart(
+    'wrapped',
+    'Jewel bands',
+    WeaponSlot.grip,
+    const _GripDef(_gem),
+    options: [_gripLength, _gripThick, _bands(6), _material],
+  ),
+  WeaponPart(
+    'dark',
+    'Dark bands',
+    WeaponSlot.grip,
+    const _GripDef(_dark),
+    options: [_gripLength, _gripThick, _bands(3), _material],
+  ),
+];
+
+const _pommels = <WeaponPart>[
+  WeaponPart(
+    'stone',
+    'Cut stone',
+    WeaponSlot.pommel,
+    _PommelDef(_stonePommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'hook',
+    "Bird's head",
+    WeaponSlot.pommel,
+    _PommelDef(_hookPommelPart),
+    options: [
+      WeaponOption(
+        'drop',
+        'Hook',
+        min: 0.02,
+        max: 0.07,
+        value: 0.035,
+        unit: WeaponUnit.cm,
+        steps: 10,
+      ),
+      _size,
+      _material,
+    ],
+  ),
+  WeaponPart(
+    'ball',
+    'Ball',
+    WeaponSlot.pommel,
+    _PommelDef(_ballPommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'cap',
+    'End cap',
+    WeaponSlot.pommel,
+    _PommelDef(_capPommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'jaw',
+    'Open jaw',
+    WeaponSlot.pommel,
+    _PommelDef(_jawPommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'spike',
+    'Disc and spike',
+    WeaponSlot.pommel,
+    _PommelDef(_spikePommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'beads',
+    'Beaded knobs',
+    WeaponSlot.pommel,
+    _PommelDef(_beadsPommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'disc',
+    'Disc',
+    WeaponSlot.pommel,
+    _PommelDef(_discPommel),
+    options: [_size, _material],
+  ),
+  WeaponPart(
+    'ring',
+    'Ring',
+    WeaponSlot.pommel,
+    _PommelDef(_ringPommel),
+    options: [_size, _material],
+  ),
+];
+
+/// [z] of a hilt drawn for a grip [ref] long, for one [back] long (a
+/// knuckle bow stretches with the grip).
+double _zFor(double z, double back, double ref) =>
+    _guardZ + (z - _guardZ) * (_guardZ + back) / (_guardZ + ref);
+
+/// Builds [part] with every point's y times [k] (a guard's width).
+void _wide(_Builder b, double k, void Function() part) =>
+    b.with_(part, warp: (p) => Vector3(p.x, p.y * k, p.z));
+
+// ---- grips are [_grip]; pommels
+
+void _stonePommel(_Builder b, double back, _Opts o) {
   Vector3 xy(double x, double y, double z) => Vector3(x, y, z);
   b.prism(
     [
@@ -208,280 +700,19 @@ void _classicSword(
     Vector3(0, 0.032, 0),
     _metal,
   );
-  for (final s in [1.0, -1.0]) {
-    b.prism(
-      [
-        (0, _guardZ - 0.004),
-        (s * wing * 0.8, _guardZ + 0.008),
-        (s * wing, _guardZ + 0.05),
-        (s * wing * 0.55, _guardZ + 0.032),
-        (0, _guardZ + 0.036),
-      ],
-      -0.017,
-      0.017,
-      (y, z, x) => Vector3(x, y, z),
-      _metal,
-      tone: s > 0 ? 0.3 : 0.6,
-    );
-  }
-  b.jewel(
-    Vector3(0, 0, _guardZ + 0.016),
-    Vector3(0.03, 0, 0),
-    Vector3(0, 0.018, 0),
-    Vector3(0, 0, 0.018),
-    _gem,
-  );
-  const z0 = _guardZ + 0.03;
-  _bladeLine(b, [for (final (d, w) in blade) (0.0, z0 + d, w, w)], th: th);
 }
 
-_Paint? _shortSword(_Builder b) {
-  _classicSword(
-    b,
-    back: 0.07,
-    wing: 0.1,
-    blade: const [
-      (0.0, 0.038),
-      (0.07, 0.033),
-      (0.31, 0.056),
-      (0.43, 0.042),
-      (0.52, 0.0),
-    ],
-  );
-  return null;
-}
+void _hookPommelPart(_Builder b, double back, _Opts o) =>
+    _hookPommel(b, back, drop: o['drop']);
 
-/// (Broader than at first: a long thin blade vanished on a small
-/// screen.)
-_Paint? _longSword(_Builder b) {
-  _classicSword(
-    b,
-    back: 0.18,
-    wing: 0.16,
-    th: 0.011,
-    blade: const [
-      (0.0, 0.058),
-      (0.1, 0.048),
-      (0.7, 0.043),
-      (0.86, 0.036),
-      (0.98, 0.0),
-    ],
-  );
-  return null;
-}
+void _ballPommel(_Builder b, double back, _Opts o) =>
+    b.ball(_yz(0, -back - 0.012), 0.02, _metal);
 
-/// A curved sabre whose point splits in two, a cross guard with knobbed
-/// ends and a hooked pommel.
-_Paint? _twinFang(_Builder b) {
-  const back = 0.085;
-  _grip(b, back, bands: 2);
-  _crossGuard(b, lo: -0.085, hi: 0.085, knob: 0.017, w: 0.026);
-  // Langets: a short tongue of the guard down the blade.
-  b.prism(
-    [(-0.012, _guardZ), (0.012, _guardZ), (0.0, _guardZ + 0.07)],
-    -0.012,
-    0.012,
-    (y, z, x) => Vector3(x, y, z),
-    _metal,
-    tone: 0.25,
-  );
-  _hookPommel(b, back);
-  // The blade rises along a curve; spine on top, edge below.
-  double cy(double t) => 0.13 * t * t;
-  const z0 = _guardZ + 0.02, len = 0.66;
-  _bladeLine(b, [
-    for (final (t, up, down) in const [
-      (0.0, 0.019, 0.025),
-      (0.25, 0.02, 0.028),
-      (0.5, 0.02, 0.03),
-      (0.75, 0.019, 0.03),
-      (0.86, 0.018, 0.028),
-    ])
-      (cy(t), z0 + len * t, up, down),
-  ], spine: true);
-  // The split: two fangs from the end.
-  final (ey, ez) = (cy(0.86), z0 + len * 0.86);
-  _bladeLine(b, [
-    (ey + 0.01, ez - 0.01, 0.014, 0.012),
-    (ey + 0.04, ez + 0.07, 0.012, 0.01),
-    (ey + 0.075, ez + 0.13, 0.0, 0.0),
-  ], spine: true);
-  _bladeLine(b, [
-    (ey - 0.012, ez - 0.01, 0.012, 0.014),
-    (ey - 0.012, ez + 0.06, 0.011, 0.012),
-    (ey + 0.0, ez + 0.11, 0.0, 0.0),
-  ]);
-  return null;
-}
+void _capPommel(_Builder b, double back, _Opts o) =>
+    b.rod(_yz(0, -back - 0.012), _yz(0, -back + 0.004), 0.02, _metal, sides: 6);
 
-/// A broad cleaver with a clipped point and a D-shaped knuckle bow; a
-/// little hook of a quillon curls up at the back.
-_Paint? _knuckleCleaver(_Builder b) {
-  const back = 0.085;
-  _grip(b, back, r: 0.018);
-  // The guard plate, across the blade's root.
-  b.prism(
-    [
-      (-0.08, _guardZ - 0.008),
-      (0.03, _guardZ - 0.008),
-      (0.03, _guardZ + 0.012),
-      (-0.08, _guardZ + 0.012),
-    ],
-    -0.014,
-    0.014,
-    (y, z, x) => Vector3(x, y, z),
-    _metal,
-    tone: 0.35,
-  );
-  // The quillon's hook, up and forward.
-  b.bar(
-    [
-      _yz(0.028, _guardZ + 0.002),
-      _yz(0.05, _guardZ + 0.015),
-      _yz(0.058, _guardZ + 0.045),
-      _yz(0.045, _guardZ + 0.06),
-    ],
-    0.009,
-    _metal,
-  );
-  // The knuckle bow, round the fingers to the pommel.
-  b.bar(
-    [
-      _yz(-0.078, _guardZ + 0.002),
-      _yz(-0.085, 0.01),
-      _yz(-0.078, -0.05),
-      _yz(-0.05, -back - 0.01),
-      _yz(0, -back - 0.012),
-    ],
-    0.009,
-    _metal,
-  );
-  b.ball(_yz(0, -back - 0.012), 0.02, _metal);
-  // The blade: spine on top dipping to the clipped point low down.
-  const z0 = _guardZ + 0.012;
-  _bladeEdges(
-    b,
-    const [
-      (0.02, z0),
-      (0.022, z0 + 0.18),
-      (0.022, z0 + 0.36),
-      (0.0, z0 + 0.47),
-      (-0.035, z0 + 0.53),
-    ],
-    const [
-      (-0.036, z0),
-      (-0.05, z0 + 0.18),
-      (-0.062, z0 + 0.36),
-      (-0.058, z0 + 0.46),
-      (-0.035, z0 + 0.53),
-    ],
-    spine: true,
-    core: 0.36,
-    th: 0.008,
-  );
-  return null;
-}
-
-/// A slightly curved single-edged blade, a round guard and a long
-/// wrapped grip for two hands.
-_Paint? _katana(_Builder b) {
-  const back = 0.2;
-  _grip(b, back, r: 0.017, bands: 6, bandSlot: _gem);
-  b.prism(
-    [
-      for (var k = 0; k < 8; k++)
-        (
-          0.048 * math.cos((k + 0.5) * math.pi / 4),
-          0.048 * math.sin((k + 0.5) * math.pi / 4),
-        ),
-    ],
-    _guardZ - 0.006,
-    _guardZ + 0.006,
-    (x, y, z) => Vector3(x * 0.8, y, z),
-    _metal,
-    tone: 0.3,
-  );
-  // The collar, and the cap at the grip's end.
-  b.rod(
-    _yz(0, _guardZ + 0.006),
-    _yz(0, _guardZ + 0.03),
-    0.017,
-    _metal,
-    sides: 6,
-  );
-  b.rod(_yz(0, -back - 0.012), _yz(0, -back + 0.004), 0.02, _metal, sides: 6);
-  double cy(double t) => 0.05 * t * t;
-  const z0 = _guardZ + 0.03, len = 0.68;
-  _bladeLine(
-    b,
-    [
-      for (final (t, up, down) in const [
-        (0.0, 0.016, 0.021),
-        (0.4, 0.015, 0.02),
-        (0.8, 0.013, 0.019),
-        (0.92, 0.012, 0.018),
-      ])
-        (cy(t), z0 + len * t, up, down),
-      // The point rises to the back's line.
-      (cy(1) + 0.008, z0 + len, 0.0, 0.0),
-    ],
-    spine: true,
-    core: 0.4,
-  );
-  return null;
-}
-
-/// A blade that bends forward to its edge, heavy at the tip, with a
-/// hooked pommel and a stub of a guard.
-_Paint? _kopis(_Builder b) {
-  const back = 0.075;
-  _grip(b, back, r: 0.017);
-  _crossGuard(b, lo: -0.038, hi: 0.03, w: 0.02, knob: 0.012);
-  _hookPommel(b, back, drop: 0.05);
-  double cy(double t) => -0.07 * t * t + 0.025 * math.sin(t * math.pi);
-  const z0 = _guardZ + 0.016, len = 0.46;
-  _bladeLine(
-    b,
-    [
-      for (final (t, up, down) in const [
-        (0.0, 0.015, 0.016),
-        (0.25, 0.016, 0.022),
-        (0.55, 0.017, 0.04),
-        (0.78, 0.017, 0.044),
-        (0.92, 0.012, 0.03),
-      ])
-        (cy(t), z0 + len * t, up, down),
-      (cy(1) - 0.005, z0 + len, 0.0, 0.0),
-    ],
-    spine: true,
-    core: 0.36,
-  );
-  return null;
-}
-
-/// A long blade that widens to an angled end with a spike off its back,
-/// flared guard and a forked pommel like an open jaw.
-_Paint? _kampilan(_Builder b) {
-  const back = 0.08;
-  _grip(b, back, bands: 2, bandSlot: _metal);
-  // Flared guard plates.
-  for (final s in [1.0, -1.0]) {
-    b.prism(
-      [
-        (0, _guardZ - 0.006),
-        (s * 0.07, _guardZ - 0.024),
-        (s * 0.085, _guardZ + 0.005),
-        (s * 0.04, _guardZ + 0.016),
-        (0, _guardZ + 0.016),
-      ],
-      -0.013,
-      0.013,
-      (y, z, x) => Vector3(x, y, z),
-      _metal,
-      tone: s > 0 ? 0.3 : 0.55,
-    );
-  }
-  // The forked pommel, and a tuft between its jaws.
+/// A forked pommel like an open jaw, a tuft between its jaws.
+void _jawPommel(_Builder b, double back, _Opts o) {
   b.bar(
     [_yz(0, -back + 0.01), _yz(0.012, -back - 0.03), _yz(0.055, -back - 0.09)],
     0.012,
@@ -505,39 +736,206 @@ _Paint? _kampilan(_Builder b) {
     Vector3(0, 0.015, 0),
     _gem,
   );
-  const z0 = _guardZ + 0.016;
-  _bladeEdges(
-    b,
-    const [
-      (0.016, z0),
-      (0.024, z0 + 0.4),
-      (0.032, z0 + 0.72),
-      (0.036, z0 + 0.82),
-    ],
-    const [
-      (-0.016, z0),
-      (-0.024, z0 + 0.4),
-      (-0.034, z0 + 0.72),
-      (-0.034, z0 + 0.78),
-    ],
-    spine: true,
-    core: 0.34,
-  );
-  // The spike off the back near the end.
-  _bladeLine(b, [
-    (0.026, z0 + 0.62, 0.011, 0.011),
-    (0.06, z0 + 0.67, 0.008, 0.008),
-    (0.085, z0 + 0.72, 0.0, 0.0),
-  ], th: 0.007);
-  return null;
 }
 
-/// A long straight backsword with a basket hilt: guard plate, a broad
-/// knuckle bow, a disc pommel with a spike, langets up the blade.
-_Paint? _basketBlade(_Builder b) {
-  const back = 0.085;
-  _grip(b, back, r: 0.018, bands: 2, bandSlot: _gem);
-  // The guard: a broad plate round the blade's root.
+void _spikePommel(_Builder b, double back, _Opts o) {
+  b.rod(_yz(0, -back - 0.004), _yz(0, -back - 0.022), 0.034, _metal, sides: 8);
+  b.rod(
+    _yz(0, -back - 0.022),
+    _yz(0, -back - 0.085),
+    0.008,
+    _metal,
+    sides: 4,
+    r2: 0.0,
+  );
+  b.ball(_yz(0, -back - 0.03), 0.012, _gem);
+}
+
+/// Two beaded knobs and a point (the hook blade's).
+void _beadsPommel(_Builder b, double back, _Opts o) {
+  for (final (z, r) in const [(-0.002, 0.03), (-0.048, 0.034)]) {
+    final zz = -back + z;
+    b.rod(_yz(0, zz + 0.018), _yz(0, zz), r * 0.7, _metal, sides: 8, r2: r);
+    b.rod(_yz(0, zz), _yz(0, zz - 0.018), r, _metal, sides: 8, r2: r * 0.7);
+  }
+  b.rod(_yz(0, -back - 0.066), _yz(0, -back - 0.09), 0.008, _metal, r2: 0.0);
+}
+
+void _discPommel(_Builder b, double back, _Opts o) =>
+    b.rod(_yz(0, -back), _yz(0, -back - 0.03), 0.028, _metal, sides: 8);
+
+/// A ring standing in the blade's plane, a jewel in it.
+void _ringPommel(_Builder b, double back, _Opts o) {
+  final rc = -back - 0.03;
+  const rr = 0.03;
+  b.bar(
+    [
+      for (var k = 0; k <= 8; k++)
+        _yz(
+          rr * math.sin(k * math.pi / 4),
+          rc - rr * math.cos(k * math.pi / 4),
+        ),
+    ],
+    0.008,
+    _metal,
+    sides: 5,
+  );
+  b.ball(_yz(0, rc), 0.012, _gem);
+}
+
+// ---- guards
+
+/// The first two's: swept wings and a jewel.
+void _wingsGuard(_Builder b, double back, _Opts o) {
+  final wing = 0.1 * o['width'];
+  for (final s in [1.0, -1.0]) {
+    b.prism(
+      [
+        (0, _guardZ - 0.004),
+        (s * wing * 0.8, _guardZ + 0.008),
+        (s * wing, _guardZ + 0.05),
+        (s * wing * 0.55, _guardZ + 0.032),
+        (0, _guardZ + 0.036),
+      ],
+      -0.017,
+      0.017,
+      (y, z, x) => Vector3(x, y, z),
+      _metal,
+      tone: s > 0 ? 0.3 : 0.6,
+    );
+  }
+  b.jewel(
+    Vector3(0, 0, _guardZ + 0.016),
+    Vector3(0.03, 0, 0),
+    Vector3(0, 0.018, 0),
+    Vector3(0, 0, 0.018),
+    _gem,
+  );
+}
+
+/// A cross guard with knobbed ends, and langets: a short tongue of the
+/// guard down the blade.
+void _crossKnobGuard(_Builder b, double back, _Opts o) {
+  final w = o['width'];
+  _crossGuard(b, lo: -0.085 * w, hi: 0.085 * w, knob: 0.017, w: 0.026);
+  b.prism(
+    [(-0.012, _guardZ), (0.012, _guardZ), (0.0, _guardZ + 0.07)],
+    -0.012,
+    0.012,
+    (y, z, x) => Vector3(x, y, z),
+    _metal,
+    tone: 0.25,
+  );
+}
+
+/// The cleaver's: a plate across the blade's root, a little hook of a
+/// quillon curling up at the back and a D-shaped knuckle bow round the
+/// fingers to the pommel.
+void _knuckleBowGuard(_Builder b, double back, _Opts o) =>
+    _wide(b, o['width'], () {
+      b.prism(
+        [
+          (-0.08, _guardZ - 0.008),
+          (0.03, _guardZ - 0.008),
+          (0.03, _guardZ + 0.012),
+          (-0.08, _guardZ + 0.012),
+        ],
+        -0.014,
+        0.014,
+        (y, z, x) => Vector3(x, y, z),
+        _metal,
+        tone: 0.35,
+      );
+      b.bar(
+        [
+          _yz(0.028, _guardZ + 0.002),
+          _yz(0.05, _guardZ + 0.015),
+          _yz(0.058, _guardZ + 0.045),
+          _yz(0.045, _guardZ + 0.06),
+        ],
+        0.009,
+        _metal,
+      );
+      double z(double v) => _zFor(v, back, 0.085);
+      b.bar(
+        [
+          _yz(-0.078, _guardZ + 0.002),
+          _yz(-0.085, z(0.01)),
+          _yz(-0.078, z(-0.05)),
+          _yz(-0.05, -back - 0.01),
+          _yz(0, -back - 0.012),
+        ],
+        0.009,
+        _metal,
+      );
+    });
+
+/// A round guard (eight sided) and the collar above it.
+void _tsubaGuard(_Builder b, double back, _Opts o) {
+  final r = 0.048 * o['width'];
+  b.prism(
+    [
+      for (var k = 0; k < 8; k++)
+        (
+          r * math.cos((k + 0.5) * math.pi / 4),
+          r * math.sin((k + 0.5) * math.pi / 4),
+        ),
+    ],
+    _guardZ - 0.006,
+    _guardZ + 0.006,
+    (x, y, z) => Vector3(x * 0.8, y, z),
+    _metal,
+    tone: 0.3,
+  );
+  b.rod(
+    _yz(0, _guardZ + 0.006),
+    _yz(0, _guardZ + 0.03),
+    0.017,
+    _metal,
+    sides: 6,
+  );
+}
+
+/// A stub of a cross guard (the kopis's), deep enough to meet the blade.
+void _stubGuard(_Builder b, double back, _Opts o) {
+  final w = o['width'];
+  _crossGuard(b, lo: -0.038 * w, hi: 0.03 * w, w: 0.024, knob: 0.012);
+}
+
+/// Flared guard plates (the kampilan's).
+void _flaredGuard(_Builder b, double back, _Opts o) => _wide(b, o['width'], () {
+  for (final s in [1.0, -1.0]) {
+    b.prism(
+      [
+        (0, _guardZ - 0.006),
+        (s * 0.07, _guardZ - 0.024),
+        (s * 0.085, _guardZ + 0.005),
+        (s * 0.04, _guardZ + 0.016),
+        (0, _guardZ + 0.016),
+      ],
+      -0.013,
+      0.013,
+      (y, z, x) => Vector3(x, y, z),
+      _metal,
+      tone: s > 0 ? 0.3 : 0.55,
+    );
+  }
+});
+
+/// A basket hilt: a broad plate round the blade's root, a knuckle bow
+/// ([bowW] wide, [bowT] thick, out to [out]) round the fingers and, with
+/// [bars], a bar each side inside it and a hoop round them; langets up
+/// both flats of the blade.
+void _basket(
+  _Builder b,
+  double back,
+  _Opts o, {
+  required double out,
+  required double bowW,
+  required double bowT,
+  required bool bars,
+}) => _wide(b, o['width'], () {
+  double z(double v) => _zFor(v, back, 0.085);
   b.prism(
     [
       for (var k = 0; k < 8; k++)
@@ -552,20 +950,19 @@ _Paint? _basketBlade(_Builder b) {
     _metal,
     tone: 0.3,
   );
-  // The bow: wide and flat, round the fingers.
   final bow = [
     _yz(-0.07, _guardZ),
-    _yz(-0.082, 0.02),
-    _yz(-0.08, -0.04),
-    _yz(-0.055, -back - 0.0),
+    _yz(-out, z(0.02)),
+    _yz(-out + 0.002, z(-0.04)),
+    _yz(bars ? -0.062 : -0.055, -back - 0.0),
     _yz(-0.015, -back - 0.01),
   ];
   for (var k = 0; k + 1 < bow.length; k++) {
     final a = bow[k], c = bow[k + 1];
     b.prism(
-      [(-0.022, 0), (0.022, 0), (0.022, 1), (-0.022, 1)],
-      -0.005,
-      0.005,
+      [(-bowW, 0), (bowW, 0), (bowW, 1), (-bowW, 1)],
+      -bowT,
+      bowT,
       (x, t, d) {
         final p = a + (c - a) * t;
         // (The plate's thickness lies across the bow.)
@@ -577,32 +974,28 @@ _Paint? _basketBlade(_Builder b) {
       tone: 0.25 + 0.1 * k,
     );
   }
-  // Disc pommel and spike.
-  b.rod(_yz(0, -back - 0.004), _yz(0, -back - 0.022), 0.034, _metal, sides: 8);
-  b.rod(
-    _yz(0, -back - 0.022),
-    _yz(0, -back - 0.085),
-    0.008,
-    _metal,
-    sides: 4,
-    r2: 0.0,
-  );
-  b.ball(_yz(0, -back - 0.03), 0.012, _gem);
+  if (bars) {
+    for (final s in [1.0, -1.0]) {
+      b.bar(
+        [
+          _yz(-0.03, _guardZ, s * 0.028),
+          _yz(-0.066, z(0.016), s * 0.046),
+          _yz(-0.066, z(-0.042), s * 0.046),
+          _yz(-0.03, -back, s * 0.02),
+        ],
+        0.01,
+        _metal,
+        tone: 0.5,
+      );
+      b.bar(
+        [_yz(-0.02, z(-0.012), s * 0.05), _yz(-0.096, z(-0.012), s * 0.03)],
+        0.009,
+        _metal,
+        tone: 0.35,
+      );
+    }
+  }
   const z0 = _guardZ + 0.008;
-  _bladeEdges(
-    b,
-    const [(0.017, z0), (0.016, z0 + 0.6), (0.015, z0 + 0.8), (0.0, z0 + 0.86)],
-    const [
-      (-0.024, z0),
-      (-0.023, z0 + 0.6),
-      (-0.021, z0 + 0.8),
-      (-0.006, z0 + 0.86),
-    ],
-    spine: true,
-    core: 0.34,
-    th: 0.009,
-  );
-  // Langets up both flats.
   for (final x in [1.0, -1.0]) {
     b.prism(
       [(-0.006, z0), (0.012, z0), (0.012, z0 + 0.13), (0.003, z0 + 0.16)],
@@ -613,27 +1006,283 @@ _Paint? _basketBlade(_Builder b) {
       tone: 0.2,
     );
   }
+});
+
+void _basketGuard(_Builder b, double back, _Opts o) =>
+    _basket(b, back, o, out: 0.098, bowW: 0.03, bowT: 0.009, bars: true);
+
+/// The basket as it was first drawn: a narrower bow, no bars.
+void _basketFirstGuard(_Builder b, double back, _Opts o) =>
+    _basket(b, back, o, out: 0.082, bowW: 0.022, bowT: 0.005, bars: false);
+
+/// A plain collar (the hook blade's).
+void _collarGuard(_Builder b, double back, _Opts o) => b.rod(
+  _yz(0, _guardZ - 0.004),
+  _yz(0, _guardZ + 0.018),
+  0.024 * o['width'],
+  _metal,
+  sides: 6,
+);
+
+/// A cross guard with flared ends and a jewel (the crescent sabre's).
+void _flaredGemGuard(_Builder b, double back, _Opts o) {
+  _wide(b, o['width'], () {
+    for (final s in [1.0, -1.0]) {
+      b.prism(
+        [
+          (0, _guardZ - 0.01),
+          (s * 0.07, _guardZ - 0.01),
+          (s * 0.09, _guardZ + 0.004),
+          (s * 0.07, _guardZ + 0.018),
+          (0, _guardZ + 0.018),
+        ],
+        -0.014,
+        0.014,
+        (y, z, x) => Vector3(x, y, z),
+        _metal,
+        tone: s > 0 ? 0.3 : 0.55,
+      );
+    }
+  });
+  b.ball(_yz(0, _guardZ + 0.004, 0.0), 0.018, _gem);
+}
+
+/// A collar flaring to the blade (the paddle's), in the grip's colour.
+void _paddleCollarGuard(_Builder b, double back, _Opts o) {
+  final w = o['width'];
+  b.rod(
+    _yz(0, _guardZ - 0.01),
+    _yz(0, _guardZ + 0.03),
+    0.02 * w,
+    _wrap,
+    sides: 6,
+    r2: 0.03 * w,
+  );
+}
+
+/// A broad ring of a collar (the seven-branch sword's).
+void _ringCollarGuard(_Builder b, double back, _Opts o) => b.rod(
+  _yz(0, _guardZ - 0.004),
+  _yz(0, _guardZ + 0.02),
+  0.026 * o['width'],
+  _metal,
+  sides: 8,
+);
+
+// ---- blades (each from its base at z0)
+
+/// A blade of (distance from the base, half width) stations (the first
+/// two swords').
+void _stationBlade(
+  _Builder b,
+  double z0,
+  List<(double, double)> blade, {
+  double th = 0.0095,
+}) => _bladeLine(b, [for (final (d, w) in blade) (0.0, z0 + d, w, w)], th: th);
+
+_Paint? _leafBlade(_Builder b, double z0, _Opts o) {
+  _stationBlade(b, z0, const [
+    (0.0, 0.038),
+    (0.07, 0.033),
+    (0.31, 0.056),
+    (0.43, 0.042),
+    (0.52, 0.0),
+  ]);
   return null;
 }
 
-/// A broad blade ending in a great hook, spikes off its back, a grip
-/// knotted with two beaded knobs.
-_Paint? _hookBlade(_Builder b) {
-  const back = 0.07;
-  _grip(b, back, r: 0.017, bands: 1, bandSlot: _metal);
-  b.rod(
-    _yz(0, _guardZ - 0.004),
-    _yz(0, _guardZ + 0.018),
-    0.024,
-    _metal,
-    sides: 6,
-  );
-  for (final (z, r) in const [(-0.072, 0.03), (-0.118, 0.034)]) {
-    b.rod(_yz(0, z + 0.018), _yz(0, z), r * 0.7, _metal, sides: 8, r2: r);
-    b.rod(_yz(0, z), _yz(0, z - 0.018), r, _metal, sides: 8, r2: r * 0.7);
+/// (Broader than at first: a long thin blade vanished on a small
+/// screen.)
+_Paint? _longBlade(_Builder b, double z0, _Opts o) {
+  _stationBlade(b, z0, th: 0.011, const [
+    (0.0, 0.058),
+    (0.1, 0.048),
+    (0.7, 0.043),
+    (0.86, 0.036),
+    (0.98, 0.0),
+  ]);
+  return null;
+}
+
+double _twinFangCy(double t) => 0.13 * t * t;
+double _twinFangMid(double along) =>
+    _twinFangCy((along / 0.66).clamp(0.0, 1.0));
+
+/// A curved sabre whose point splits in two.
+_Paint? _twinFangBlade(_Builder b, double z0, _Opts o) {
+  const len = 0.66;
+  // The blade rises along a curve; spine on top, edge below.
+  _bladeLine(b, [
+    for (final (t, up, down) in const [
+      (0.0, 0.019, 0.025),
+      (0.25, 0.02, 0.028),
+      (0.5, 0.02, 0.03),
+      (0.75, 0.019, 0.03),
+      (0.86, 0.018, 0.028),
+    ])
+      (_twinFangCy(t), z0 + len * t, up, down),
+  ], spine: true);
+  // The split: two fangs from the end.
+  final (ey, ez) = (_twinFangCy(0.86), z0 + len * 0.86);
+  _bladeLine(b, [
+    (ey + 0.01, ez - 0.01, 0.014, 0.012),
+    (ey + 0.04, ez + 0.07, 0.012, 0.01),
+    (ey + 0.075, ez + 0.13, 0.0, 0.0),
+  ], spine: true);
+  _bladeLine(b, [
+    (ey - 0.012, ez - 0.01, 0.012, 0.014),
+    (ey - 0.012, ez + 0.06, 0.011, 0.012),
+    (ey + 0.0, ez + 0.11, 0.0, 0.0),
+  ]);
+  return null;
+}
+
+double _cleaverMid(double along) {
+  const pts = [
+    (0.0, -0.008),
+    (0.18, -0.014),
+    (0.36, -0.02),
+    (0.47, -0.029),
+    (0.53, -0.035),
+  ];
+  return _interp(pts, along);
+}
+
+/// [pts] (x, y) read at [x], straight between them.
+double _interp(List<(double, double)> pts, double x) {
+  if (x <= pts.first.$1) return pts.first.$2;
+  for (var k = 0; k + 1 < pts.length; k++) {
+    final (x0, y0) = pts[k];
+    final (x1, y1) = pts[k + 1];
+    if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
   }
-  b.rod(_yz(0, -0.136), _yz(0, -0.16), 0.008, _metal, r2: 0.0);
-  const z0 = _guardZ + 0.016;
+  return pts.last.$2;
+}
+
+/// A broad cleaver: the spine on top dipping to a clipped point low
+/// down.
+_Paint? _cleaverBlade(_Builder b, double z0, _Opts o) {
+  _bladeEdges(
+    b,
+    [
+      (0.02, z0),
+      (0.022, z0 + 0.18),
+      (0.022, z0 + 0.36),
+      (0.0, z0 + 0.47),
+      (-0.035, z0 + 0.53),
+    ],
+    [
+      (-0.036, z0),
+      (-0.05, z0 + 0.18),
+      (-0.062, z0 + 0.36),
+      (-0.058, z0 + 0.46),
+      (-0.035, z0 + 0.53),
+    ],
+    spine: true,
+    core: 0.36,
+    th: 0.008,
+  );
+  return null;
+}
+
+double _katanaCy(double t) => 0.05 * t * t;
+double _katanaMid(double along) => _katanaCy((along / 0.68).clamp(0.0, 1.0));
+
+/// A slightly curved single-edged blade.
+_Paint? _katanaBlade(_Builder b, double z0, _Opts o) {
+  const len = 0.68;
+  _bladeLine(
+    b,
+    [
+      for (final (t, up, down) in const [
+        (0.0, 0.016, 0.021),
+        (0.4, 0.015, 0.02),
+        (0.8, 0.013, 0.019),
+        (0.92, 0.012, 0.018),
+      ])
+        (_katanaCy(t), z0 + len * t, up, down),
+      // The point rises to the back's line.
+      (_katanaCy(1) + 0.008, z0 + len, 0.0, 0.0),
+    ],
+    spine: true,
+    core: 0.4,
+  );
+  return null;
+}
+
+double _kopisCy(double t) => -0.07 * t * t + 0.025 * math.sin(t * math.pi);
+double _kopisMid(double along) => _kopisCy((along / 0.46).clamp(0.0, 1.0));
+
+/// A blade that bends forward to its edge, heavy at the tip.
+_Paint? _kopisBlade(_Builder b, double z0, _Opts o) {
+  const len = 0.46;
+  _bladeLine(
+    b,
+    [
+      for (final (t, up, down) in const [
+        (0.0, 0.015, 0.016),
+        (0.25, 0.016, 0.022),
+        (0.55, 0.017, 0.04),
+        (0.78, 0.017, 0.044),
+        (0.92, 0.012, 0.03),
+      ])
+        (_kopisCy(t), z0 + len * t, up, down),
+      (_kopisCy(1) - 0.005, z0 + len, 0.0, 0.0),
+    ],
+    spine: true,
+    core: 0.36,
+  );
+  return null;
+}
+
+/// A long blade that widens to an angled end.
+void _kampilanBody(_Builder b, double z0) => _bladeEdges(
+  b,
+  [(0.016, z0), (0.024, z0 + 0.4), (0.032, z0 + 0.72), (0.036, z0 + 0.82)],
+  [(-0.016, z0), (-0.024, z0 + 0.4), (-0.034, z0 + 0.72), (-0.034, z0 + 0.78)],
+  spine: true,
+  core: 0.34,
+);
+
+/// The kampilan, with a big spike off its back near the end.
+_Paint? _kampilanBlade(_Builder b, double z0, _Opts o) {
+  _kampilanBody(b, z0);
+  _bladeLine(b, [
+    (0.022, z0 + 0.57, 0.024, 0.024),
+    (0.07, z0 + 0.64, 0.015, 0.015),
+    (0.125, z0 + 0.745, 0.0, 0.0),
+  ], th: 0.009);
+  return null;
+}
+
+/// The kampilan as first drawn: a small spike.
+_Paint? _kampilanFirstBlade(_Builder b, double z0, _Opts o) {
+  _kampilanBody(b, z0);
+  _bladeLine(b, [
+    (0.026, z0 + 0.62, 0.011, 0.011),
+    (0.06, z0 + 0.67, 0.008, 0.008),
+    (0.085, z0 + 0.72, 0.0, 0.0),
+  ], th: 0.007);
+  return null;
+}
+
+double _backswordMid(double along) => -0.0035;
+
+/// A long straight backsword.
+_Paint? _backswordBlade(_Builder b, double z0, _Opts o) {
+  _bladeEdges(
+    b,
+    [(0.017, z0), (0.016, z0 + 0.6), (0.015, z0 + 0.8), (0.0, z0 + 0.86)],
+    [(-0.024, z0), (-0.023, z0 + 0.6), (-0.021, z0 + 0.8), (-0.006, z0 + 0.86)],
+    spine: true,
+    core: 0.34,
+    th: 0.009,
+  );
+  return null;
+}
+
+/// A broad blade ending in a great hook, spikes off its back.
+_Paint? _hookBlade(_Builder b, double z0, _Opts o) {
   _bladeLine(b, [
     (0.0, z0, 0.02, 0.02),
     (0.0, z0 + 0.12, 0.028, 0.03),
@@ -644,74 +1293,77 @@ _Paint? _hookBlade(_Builder b) {
     (0.145, z0 + 0.35, 0.0, 0.0),
   ], th: 0.009);
   // Spikes off the back (below).
-  for (final z in const [0.1, 0.2]) {
+  final n = o.i('spikes'), k = o['spikeSize'];
+  for (var i = 0; i < n; i++) {
+    final z = 0.1 + i * 0.2 / math.max(2, n);
     _bladeLine(b, [
-      (-0.024, z0 + z, 0.01, 0.01),
-      (-0.05, z0 + z + 0.025, 0.0, 0.0),
+      (-0.024, z0 + z, 0.01 * k, 0.01 * k),
+      (-0.024 - 0.026 * k, z0 + z + 0.025 * k, 0.0, 0.0),
     ], th: 0.006);
   }
   return null;
 }
 
-/// A deeply curved sabre that broadens near the point (a false edge on
-/// its back), a cross guard with flared ends, a bird's-head pommel.
-_Paint? _crescentSabre(_Builder b) {
-  const back = 0.08;
-  _grip(b, back, r: 0.017);
-  for (final s in [1.0, -1.0]) {
-    b.prism(
-      [
-        (0, _guardZ - 0.01),
-        (s * 0.07, _guardZ - 0.01),
-        (s * 0.09, _guardZ + 0.004),
-        (s * 0.07, _guardZ + 0.018),
-        (0, _guardZ + 0.018),
-      ],
-      -0.014,
-      0.014,
-      (y, z, x) => Vector3(x, y, z),
-      _metal,
-      tone: s > 0 ? 0.3 : 0.55,
-    );
-  }
-  b.ball(_yz(0, _guardZ + 0.004, 0.0), 0.018, _gem);
-  _hookPommel(b, back, drop: 0.045);
-  double cy(double t) => 0.22 * t * t;
-  const z0 = _guardZ + 0.018, len = 0.6;
+double _crescentCy(double t) => 0.22 * t * t;
+double _crescentMid(double along) => _crescentCy((along / 0.6).clamp(0.0, 1.0));
+
+void _crescentLine(
+  _Builder b,
+  double z0,
+  List<(double, double, double)> stations,
+) {
+  const len = 0.6;
   _bladeLine(
     b,
     [
-      for (final (t, up, down) in const [
-        (0.0, 0.017, 0.021),
-        (0.35, 0.017, 0.022),
-        (0.62, 0.017, 0.023),
-        (0.75, 0.03, 0.025),
-        (0.9, 0.022, 0.02),
-      ])
-        (cy(t), z0 + len * t, up, down),
-      (cy(1.02), z0 + len * 1.02, 0.0, 0.0),
+      for (final (t, up, down) in stations)
+        (_crescentCy(t), z0 + len * t, up, down),
+      (_crescentCy(1.02), z0 + len * 1.02, 0.0, 0.0),
     ],
     spine: true,
     core: 0.36,
   );
+}
+
+/// A deeply curved sabre that broadens near the point (a false edge on
+/// its back).
+_Paint? _crescentBlade(_Builder b, double z0, _Opts o) {
+  _crescentLine(b, z0, const [
+    (0.0, 0.015, 0.019),
+    (0.35, 0.015, 0.02),
+    (0.64, 0.016, 0.022),
+    (0.73, 0.056, 0.027),
+    (0.89, 0.04, 0.025),
+  ]);
   return null;
 }
 
-/// A wooden paddle edged with glass blades along both sides (held like
-/// a sword); carved panels down its flats.
-_Paint? _glassPaddle(_Builder b) {
-  const back = 0.075;
-  _grip(b, back, r: 0.019, bands: 3, bandSlot: _dark);
-  b.rod(_yz(0, -back), _yz(0, -back - 0.03), 0.028, _metal, sides: 8);
-  b.rod(
-    _yz(0, _guardZ - 0.01),
-    _yz(0, _guardZ + 0.03),
-    0.02,
-    _wrap,
-    sides: 6,
-    r2: 0.03,
-  );
-  const z0 = _guardZ + 0.03, z1 = 0.66, hw = 0.05;
+/// The crescent as first drawn: a gentler swell at the tip.
+_Paint? _crescentFirstBlade(_Builder b, double z0, _Opts o) {
+  _crescentLine(b, z0, const [
+    (0.0, 0.017, 0.021),
+    (0.35, 0.017, 0.022),
+    (0.62, 0.017, 0.023),
+    (0.75, 0.03, 0.025),
+    (0.9, 0.022, 0.02),
+  ]);
+  return null;
+}
+
+/// A wooden paddle edged with glass teeth along both sides (held like a
+/// sword); carvings down its flats. Its teeth run from [toothStart] to
+/// [toothEnd] past the base; [mirrored]: the carving reads the other way
+/// round on the far flat (the first paddle's).
+_Paint? _paddleBody(
+  _Builder b,
+  double z0,
+  _Opts o, {
+  required double toothStart,
+  required double toothEnd,
+  required bool mirrored,
+}) {
+  const hw = 0.05;
+  final z1 = z0 + 0.564;
   // The paddle: a slab, wider to its rounded end.
   final outline = <(double, double)>[
     (-0.032, z0),
@@ -725,7 +1377,8 @@ _Paint? _glassPaddle(_Builder b) {
     (-hw - 0.008, z1 - 0.06),
     (-hw, z0 + 0.1),
   ];
-  const zm = (z0 + z1) / 2, zh = (z1 - z0) / 2;
+  final zm = (z0 + z1) / 2, zh = (z1 - z0) / 2;
+  final carving = o.i('carving');
   b.prism(
     outline,
     -0.013,
@@ -733,34 +1386,84 @@ _Paint? _glassPaddle(_Builder b) {
     (y, z, x) => Vector3(x, y, z),
     _main,
     tone: 0.45,
-    paint: (p) => ((p.z - zm) / zh * (p.x > 0 ? -1 : 1), p.y / 0.062),
+    paint: carving == 2
+        ? null
+        : mirrored
+        ? (p) => ((p.z - zm) / zh * (p.x > 0 ? -1 : 1), p.y / 0.062)
+        : (p) => ((p.z - zm) / zh, p.y / 0.062),
   );
-  // The glass blades along both edges.
-  for (var k = 0; k < 8; k++) {
-    final z = z0 + 0.105 + k * 0.058;
+  // The teeth along both edges.
+  final n = o.i('teeth');
+  final shape = o.i('toothShape'), size = o['toothSize'];
+  final mat = o.i('toothMaterial');
+  final alternate = mat == _toothAlternate;
+  final slot = mat > 0 && mat < weaponMaterials.length
+      ? weaponMaterials[mat].slot!
+      : _gem;
+  final (poly, th) = switch (shape) {
+    1 => (
+      const [(0.0, -0.02), (0.028, -0.016), (0.03, 0.016), (0.0, 0.02)],
+      0.005,
+    ),
+    2 => (const [(0.0, -0.035), (0.045, 0.0), (0.0, 0.035)], 0.006),
+    3 => (
+      [
+        (0.0, -0.035),
+        for (var k = 1; k < 6; k++)
+          (
+            0.035 * math.sin(k * math.pi / 6),
+            -0.035 * math.cos(k * math.pi / 6),
+          ),
+        (0.0, 0.035),
+      ],
+      0.006,
+    ),
+    4 => (const [(0.0, -0.035), (0.046, 0.028), (0.0, 0.035)], 0.006),
+    _ => (
+      const [(0.0, -0.04), (0.036, -0.03), (0.05, 0.012), (0.0, 0.04)],
+      0.006,
+    ),
+  };
+  var half = 0.0;
+  for (final (_, d) in poly) {
+    half = math.max(half, d.abs());
+  }
+  final step = n > 1 ? (toothEnd - toothStart) / (n - 1) : 0.0;
+  // (Many teeth shrink along the edge so they do not overlap.)
+  final along = size * (n > 1 ? math.min(1.0, step * 0.55 / (half * size)) : 1);
+  for (var k = 0; k < n; k++) {
+    final z =
+        z0 + (n == 1 ? (toothStart + toothEnd) / 2 : toothStart + k * step);
     for (final s in [1.0, -1.0]) {
       final w0 = hw - 0.004 + (z - z0) * 0.016;
       b.prism(
-        [
-          (s * w0, z - 0.02),
-          (s * (w0 + 0.028), z - 0.016),
-          (s * (w0 + 0.03), z + 0.016),
-          (s * w0, z + 0.02),
-        ],
-        -0.005,
-        0.005,
+        [for (final (a, d) in poly) (s * (w0 + a * size), z + d * along)],
+        -th,
+        th,
         (y, zz, x) => Vector3(x, y, zz),
-        k.isEven ? _gem : _black,
-        tone: 0.3,
+        alternate ? (k.isEven ? _gem : _black) : slot,
+        tone: alternate ? 0.3 : (k.isEven ? 0.25 : 0.45),
       );
     }
   }
-  return _carvings;
+  return switch (carving) {
+    0 => _carvings,
+    1 => _panels,
+    _ => null,
+  };
 }
 
-/// The paddle's carved flats: three panels (a sun, stacked diamonds and
-/// a zigzag) along its length (x).
-int _carvings(double x, double y, WeaponColors c) {
+_Paint? _paddleBlade(_Builder b, double z0, _Opts o) =>
+    _paddleBody(b, z0, o, toothStart: 0.12, toothEnd: 0.512, mirrored: false);
+
+/// The paddle as first drawn: eight small teeth of glass and obsidian,
+/// three carved panels.
+_Paint? _paddleFirstBlade(_Builder b, double z0, _Opts o) =>
+    _paddleBody(b, z0, o, toothStart: 0.105, toothEnd: 0.511, mirrored: true);
+
+/// The first paddle's carved flats: three panels (a sun, stacked
+/// diamonds and a zigzag) along its length (x).
+int _panels(double x, double y, WeaponColors c) {
   final wood = _rgb(c.main), cut = _darker(c.main, 0.45);
   final inset = _rgb(c.second), stone = _rgb(c.gem);
   // Panels: -1..-0.4, -0.3..0.3, 0.4..1 along the paddle.
@@ -792,35 +1495,10 @@ int _carvings(double x, double y, WeaponColors c) {
   return wood;
 }
 
-/// A straight blade with six branches, three on each side turn about,
-/// curving up to the point: seven points in all. (The old one's hilt is
-/// lost; it gets a wrapped grip, a collar and a ring pommel.)
-_Paint? _sevenBranch(_Builder b) {
-  const back = 0.085;
-  _grip(b, back, r: 0.016, bands: 3, bandSlot: _dark);
-  b.rod(
-    _yz(0, _guardZ - 0.004),
-    _yz(0, _guardZ + 0.02),
-    0.026,
-    _metal,
-    sides: 8,
-  );
-  // The ring pommel, standing in the blade's plane.
-  const rc = -back - 0.03, rr = 0.03;
-  b.bar(
-    [
-      for (var k = 0; k <= 8; k++)
-        _yz(
-          rr * math.sin(k * math.pi / 4),
-          rc - rr * math.cos(k * math.pi / 4),
-        ),
-    ],
-    0.008,
-    _metal,
-    sides: 5,
-  );
-  b.ball(_yz(0, rc), 0.012, _gem);
-  const z0 = _guardZ + 0.02, len = 0.65;
+/// A straight blade with branches, turn about on each side, curving up
+/// to the point (six: seven points in all).
+_Paint? _sevenBranchBlade(_Builder b, double z0, _Opts o) {
+  const len = 0.65;
   _bladeLine(b, [
     (0.0, z0, 0.017, 0.017),
     (0.0, z0 + len * 0.5, 0.015, 0.015),
@@ -828,14 +1506,10 @@ _Paint? _sevenBranch(_Builder b) {
     (0.0, z0 + len, 0.0, 0.0),
   ], th: 0.008);
   // The branches: out from the edge, then up towards the point.
-  for (final (z, s) in const [
-    (0.2, 1.0),
-    (0.29, -1.0),
-    (0.38, 1.0),
-    (0.47, -1.0),
-    (0.56, 1.0),
-    (0.65, -1.0),
-  ]) {
+  final n = o.i('branches');
+  for (var i = 0; i < n; i++) {
+    final z = n == 1 ? 0.2 : 0.2 + i * 0.45 / (n - 1);
+    final s = i.isEven ? 1.0 : -1.0;
     final zz = z0 + len * z * 1.2;
     final w = 0.012 - z * 0.004;
     _bladeLine(b, [
@@ -846,4 +1520,29 @@ _Paint? _sevenBranch(_Builder b) {
     ], th: 0.007);
   }
   return null;
+}
+
+/// The paddle's carved flats: a sun near its end and one broad zigzag
+/// down the rest of its length (x).
+int _carvings(double x, double y, WeaponColors c) {
+  final wood = _rgb(c.main), cut = _darker(c.main, 0.45);
+  final inset = _rgb(c.second), stone = _rgb(c.gem);
+  // In metres, so the sun stays round on the long slab.
+  final u = x * 0.3, v = y * 0.062;
+  final du = u - 0.2;
+  final r = math.sqrt(du * du + v * v);
+  if (r < 0.021) return stone;
+  if (r < 0.03) return cut;
+  if (r < 0.05) {
+    final a = math.atan2(v, du);
+    return (a * 4 / math.pi).floor().isEven ? inset : wood;
+  }
+  if (u > -0.27 && u < 0.13) {
+    final p = ((u + 0.27) / 0.16) % 1.0;
+    final wave = (p < 0.5 ? p * 4 - 1 : 3 - p * 4) * 0.026;
+    final d = (v - wave).abs();
+    if (d < 0.012) return inset;
+    if (d < 0.018) return cut;
+  }
+  return wood;
 }

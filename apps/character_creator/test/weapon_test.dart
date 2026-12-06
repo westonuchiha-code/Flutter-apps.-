@@ -197,14 +197,26 @@ void main() {
     ('Retroid', const Size(451, 393)),
   ]) {
     testWidgets('every weapon page lays out on a $name screen', (tester) async {
-      for (final (ci, c) in weaponCategories.indexed) {
-        await _pump(tester, cat: ci, size: size);
-        final w = tester.state<WeaponHomeState>(find.byType(WeaponHome));
-        expect(w.category.id, c.id);
-        expect(find.text(c.pages.first.label.toUpperCase()), findsWidgets);
-        expect(tooSmallToTap(tester), isEmpty, reason: c.label);
-        expect(tester.takeException(), isNull, reason: c.label);
-        await tester.pumpWidget(const SizedBox());
+      for (final (kind, d) in const [
+        (WeaponKind.sword, WeaponDesign('glassPaddle', '', 'Club')),
+        (WeaponKind.shield, WeaponDesign('gunShield', '', 'Bang')),
+      ]) {
+        for (final (ci, c) in weaponCategoriesFor(kind).indexed) {
+          for (final (pi, p) in c.pages.indexed) {
+            await _pump(tester, cat: ci, page: pi, size: size);
+            final w = tester.state<WeaponHomeState>(find.byType(WeaponHome));
+            w.ctl.load(d);
+            w.goCategory(ci, pageIndex: pi);
+            await tester.pump(const Duration(milliseconds: 50));
+            final why = '${kind.name} ${c.label} › ${p.label}';
+            expect(w.category.id, c.id, reason: why);
+            expect(w.page.label, p.label, reason: why);
+            expect(find.text(p.label.toUpperCase()), findsWidgets, reason: why);
+            expect(tooSmallToTap(tester), isEmpty, reason: why);
+            expect(tester.takeException(), isNull, reason: why);
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
       }
     });
   }
@@ -238,14 +250,16 @@ void main() {
     // The pad: LT/RT the categories, left/right a row's value.
     w.stepCategory(1);
     await tester.pump();
-    expect(w.category.id, 'type');
-    final was = w.ctl.design.type;
+    expect(w.category.id, 'parts');
+    expect(w.page.label, 'Blade');
+    final was = w.ctl.design.partAt(WeaponSlot.blade);
     w.setInputMode(InputMode.pad);
     for (final b in [PadButton.up, PadButton.right]) {
       w.handlePad(b);
       await tester.pump(const Duration(milliseconds: 60));
     }
-    expect(w.ctl.design.type, isNot(was));
+    expect(w.ctl.design.partAt(WeaponSlot.blade), isNot(was));
+    expect(w.ctl.design.type, startWeapon.type, reason: 'only the blade');
     w.stepCategory(1);
     await tester.pump();
     expect(w.category.id, 'colours');
@@ -254,7 +268,7 @@ void main() {
     home.setSubject(SubjectKind.weapons);
     await tester.pump(const Duration(milliseconds: 50));
     // Its design and page were kept.
-    expect(home.weapons.ctl.design.type, isNot(was));
+    expect(home.weapons.ctl.design.partAt(WeaponSlot.blade), isNot(was));
     final again = tester.state<WeaponHomeState>(find.byType(WeaponHome));
     expect(again.category.id, 'colours');
     await menu(again, 'Character Creator');
