@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'ankle.dart';
 import 'mesh.dart';
 import 'parts.dart';
 import 'spec.dart';
@@ -168,6 +169,8 @@ List<int> _limbRing(
   required double parentShare,
   required double band,
   required bool outsideFront,
+  int? next,
+  List<double>? nextShare,
 }) {
   var z0 = double.infinity, z1 = -double.infinity;
   for (final p in pts) {
@@ -175,9 +178,14 @@ List<int> _limbRing(
     z1 = math.max(z1, p.z);
   }
   final out = <int>[];
-  for (final p in pts) {
+  for (final (i, p) in pts.indexed) {
     Wt w;
-    if (t < 0.2) {
+    final on = nextShare?[i] ?? 0;
+    if (next != null && on > 0 && t >= drapeFrom) {
+      // (Past the joint's band: the lower bone alone, and what it wears
+      // the next joint.)
+      w = Wt(lower, next, on);
+    } else if (t < 0.2) {
       w = Wt(
         upper,
         parent,
@@ -421,44 +429,69 @@ void buildArm(FacetBuilder b, FacetSpec s, double side) {
   b.tube(rings, Tex.arm, vs, capStart: true, capEnd: true);
 }
 
-void buildLeg(FacetBuilder b, FacetSpec s, double side) {
-  final rings = <List<int>>[];
+/// A leg. What of it lies on the shoe (trousers that come down over it)
+/// goes into [hem] if given, to be drawn over the shoe.
+void buildLeg(FacetBuilder b, FacetSpec s, double side, {FacetBuilder? hem}) {
   final vs = <double>[];
+  final pts = <List<Vector3>>[];
+  final ts = [for (final r in s.leg) r.t];
   for (final r in s.leg) {
     final t = r.t;
     final y = t <= 1
         ? s.legTopY - t * (s.legTopY - s.kneeY)
         : s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
-    rings.add(
-      _limbRing(
-        b,
-        ringPoints(
-          Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
-          Tex.legSides,
-          r.rx,
-          r.rz,
-          r.rz,
-        ),
-        t,
-        side,
-        upper: FJ.upperLegL,
-        lower: FJ.lowerLegL,
-        parent: FJ.hips,
-        parentShare: 0.5,
-        band: 0.22,
-        outsideFront: true,
+    pts.add(
+      ringPoints(
+        Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
+        Tex.legSides,
+        r.rx,
+        r.rz,
+        r.rz,
       ),
     );
     vs.add(r.v ?? (t / 2).clamp(0.0, 1.0));
   }
-  _hemRows(
-    vs,
-    [for (final r in s.leg) r.t],
-    [for (final r in s.leg) r.rx],
-    0.03,
-    1.6 / Tex.leg.h,
+  // Round the shoe and on top of it, not through it (`ankle.dart`).
+  final onFoot = drapeOverShoe(s, ts, pts);
+  List<int> ring(FacetBuilder to, int i) => _limbRing(
+    to,
+    pts[i],
+    ts[i],
+    side,
+    upper: FJ.upperLegL,
+    lower: FJ.lowerLegL,
+    parent: FJ.hips,
+    parentShare: 0.5,
+    band: 0.22,
+    outsideFront: true,
+    next: FJ.footL,
+    nextShare: onFoot[i],
   );
-  b.tube(rings, Tex.leg, vs, capStart: true, capEnd: true);
+  _hemRows(vs, ts, [for (final r in s.leg) r.rx], 0.03, 1.6 / Tex.leg.h);
+  // The first ring that lies on the shoe: from the one above it down.
+  var from = hem == null
+      ? -1
+      : [
+              for (final (i, f) in onFoot.indexed)
+                if (f.any((e) => e > hemOnShoe)) i,
+            ].firstOrNull ??
+            -1;
+  if (from < 2) from = ts.length;
+  b.tube(
+    [for (var i = 0; i < from; i++) ring(b, i)],
+    Tex.leg,
+    vs.sublist(0, from),
+    capStart: true,
+    capEnd: from == ts.length,
+  );
+  if (from < ts.length) {
+    hem!.tube(
+      [for (var i = from - 1; i < ts.length; i++) ring(hem, i)],
+      Tex.leg,
+      vs.sublist(from - 1),
+      capEnd: true,
+    );
+  }
 }
 
 /// A mitt: palm and fingers in one tapered block, and a thumb.
@@ -536,6 +569,29 @@ void buildHand(FacetBuilder b, FacetSpec s, double side) {
 /// A chunky shoe: a thick sole, a blunt toe box and a collar round the
 /// ankle.
 void buildShoe(FacetBuilder b, FacetSpec s, double side) {
+  final from = b.vertCount;
+  _buildShoe(b, s, side);
+  // The collar gives with the shin (a foot bent at the ankle does not
+  // drive its stiff rim through the leg or the trousers): round the
+  // ankle, from the joint's height up, it goes half way with the leg.
+  final reach = s.footW * 0.75;
+  for (var i = from; i < b.vertCount; i++) {
+    final p = b.pos(i);
+    final up = ((p.y - s.ankleY) / math.max(0.02, s.shoeH - s.ankleY)).clamp(
+      0.0,
+      1.0,
+    );
+    final dx = p.x * side - s.footX;
+    final off = math.sqrt(dx * dx + p.z * p.z);
+    final near = (1.6 - off / reach).clamp(0.0, 1.0);
+    final share = collarGive * up * near;
+    if (share < 0.02) continue;
+    final w = Wt(FJ.footL, FJ.lowerLegL, share);
+    b.setWeight(i, side < 0 ? w.mirrored : w);
+  }
+}
+
+void _buildShoe(FacetBuilder b, FacetSpec s, double side) {
   final own = FacetParts.shoeOf(s)?.build;
   if (own != null) return own(b, s, side);
   final len = s.footLen, hw = s.footW / 2;
