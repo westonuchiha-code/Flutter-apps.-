@@ -99,6 +99,8 @@ committed; the uploads don't last, so find them again by YouTube id):
   `ZiYtg9HleNA`, 1080p, 66 s; owner, 2026-12-05: "This is a better
   version of that haruhi dance with a real person"). Track the real
   dancer's side; use it in place of the drawn version.
+- **"Best 60s Dancer Ever - The Nitty Gritty"** (YouTube `8S3Yt-NxY0E`,
+  360p, 78 s; owner, 2026-12-06: "More dance").
 - **"Dance MoCap 06 UE4"** (YouTube `50SD2hLjCzo`, 1080p, 2.5 min;
   owner, 2026-12-05: "Another dance vid for mocap"). Track it and turn
   its best loops into steps.
