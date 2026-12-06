@@ -781,6 +781,9 @@ void _arm(Painter p, FacetSpec s) {
 /// Bare legs, painted round: shade on the inside and the back, light
 /// down the front of the thigh and shin, a blushing knee with the cap's
 /// edge under it, the calf's swell and the hollow behind the knee.
+/// Every tone is made from the skin's own colour, and kept soft. Starting
+/// below the top ([from] > 0, under a hem) the hem's shadow fades into
+/// the thigh with no edge.
 void _legSkin(
   Painter p,
   FacetSpec s,
@@ -792,27 +795,48 @@ void _legSkin(
   final w = p.w, h = p.h;
   const lf = Tex.legFront;
   final fx = lf * w, back = (lf + 0.5) * w;
-  final skinLight = mixColor(c.skin, _white, 0.4);
-  final skinDeep = mixColor(c.skinShade, c.line, 0.22);
+  // A lighter and two darker steps of this skin (not white or the
+  // outline colour, which turn chalky or grey on deeper skins).
+  final skinLight = mixColor(shadeColor(c.skin, 1.16), _white, 0.08);
+  final skinSoft = mixColor(c.skin, c.skinShade, 0.7);
+  final skinDeep = shadeColor(c.skinShade, 0.9);
+  final kneeTone = mixColor(c.skin, c.blush, 0.4);
   {
     final knee = kneeRow ?? h * 0.5;
     p.rect(0, from, w, h, c.skin);
-    _sideShade(p, lf, from, h, c.skinShade, inner: true, both: false);
-    _band(p, lf + 0.36, from, h, skinDeep, half: 0.02, soft: 0.07, max: 0.5);
+    _sideShade(p, lf, from, h, skinSoft, inner: true, both: false, max: 0.85);
+    _band(p, lf + 0.36, from, h, skinDeep, half: 0.02, soft: 0.09, max: 0.35);
+    if (from > 0) {
+      _cast(p, from, math.min(9.0, (h - from) * 0.3), skinSoft, max: 0.5);
+    }
     _wrapped(p, (o) {
       if (knee > from + 6) {
-        p.rect(o + fx - 3.4, from + 5, o + fx - 2, knee - 5, skinLight);
+        p.rect(
+          o + fx - 3.4,
+          from + 5,
+          o + fx - 2,
+          knee - 5,
+          skinLight,
+          opacity: 0.7,
+        );
         p.rect(
           o + fx - 2,
           from + 6,
           o + fx - 1,
           knee - 6,
           skinLight,
-          opacity: 0.5,
+          opacity: 0.35,
         );
       }
       if (to > knee + 6) {
-        p.rect(o + fx - 1.6, knee + 5, o + fx - 0.4, to - 3, skinLight);
+        p.rect(
+          o + fx - 1.6,
+          knee + 5,
+          o + fx - 0.4,
+          to - 3,
+          skinLight,
+          opacity: 0.7,
+        );
         // The calf, behind.
         p.poly(
           [
@@ -822,28 +846,28 @@ void _legSkin(
             (o + back, knee + 13),
             (o + back - 2, knee + 11),
           ],
-          c.skinShade,
+          skinSoft,
           opacity: 0.5,
         );
-        p.line(o + back, knee + 12, o + back, to, c.skinShade);
+        p.line(o + back, knee + 12, o + back, to, skinSoft);
       }
       if (knee > from + 2 && knee < to - 2) {
-        p.ellipse(
-          o + fx,
-          knee - 0.4,
-          3.6,
-          2.8,
-          mixColor(c.skin, c.blush, 0.5),
-          opacity: 0.5,
+        p.ellipse(o + fx, knee - 0.4, 3.6, 2.8, kneeTone, opacity: 0.5);
+        p.ellipse(o + fx, knee - 0.2, 2, 1.4, kneeTone, opacity: 0.7);
+        p.rect(
+          o + fx - 1.6,
+          knee - 1.9,
+          o + fx - 0.4,
+          knee - 0.9,
+          skinLight,
+          opacity: 0.7,
         );
-        p.ellipse(o + fx, knee - 0.2, 2, 1.4, mixColor(c.skin, c.blush, 0.5));
-        p.rect(o + fx - 1.6, knee - 1.9, o + fx - 0.4, knee - 0.9, skinLight);
         p.path([
           (o + fx - 2.8, knee + 1.3),
           (o + fx - 1, knee + 2.3),
           (o + fx + 1, knee + 2.3),
           (o + fx + 2.8, knee + 1.3),
-        ], c.skinShade);
+        ], skinSoft);
         // Behind the knee: two tendons.
         for (final d in [-1.0, 1.0]) {
           p.line(
@@ -851,7 +875,7 @@ void _legSkin(
             knee - 3,
             o + back + d * 1.6,
             knee + 2.5,
-            skinDeep,
+            skinSoft,
           );
         }
       }
@@ -867,7 +891,6 @@ void _leg(Painter p, FacetSpec s) {
   final w = p.w, h = p.h;
   const lf = Tex.legFront;
   final fx = lf * w, outer = (lf - 0.25) * w, back = (lf + 0.5) * w;
-  final skinDeep = mixColor(c.skinShade, c.line, 0.22);
   final bottomLight = shadeColor(c.bottom, 1.22);
   final bottomDeep = mixColor(c.bottomShade, c.line, 0.45);
   // The hem is where two rings share a place along the leg.
@@ -883,7 +906,7 @@ void _leg(Painter p, FacetSpec s) {
   switch (s.legs) {
     case LegStyle.shortsAndSlouchSocks:
       final sock = h * 0.76;
-      skin(0, sock);
+      skin(hem + 1.8, sock);
       p.rect(0, 0, w, hem, c.bottom);
       _sideShade(p, lf, 0, hem, c.bottomShade);
       _wrapped(p, (o) {
@@ -904,8 +927,6 @@ void _leg(Painter p, FacetSpec s) {
       p.rect(0, hem - 2.6, w, hem - 1.8, shadeColor(c.bottom, 1.5));
       _sideShade(p, lf, hem - 2.6, hem, c.bottomShade, max: 0.8);
       p.rect(0, hem, w, hem + 1.8, c.line);
-      _cast(p, hem + 1.8, 5, c.skinShade, max: 1);
-      p.rect(0, hem + 1.8, w, hem + 2.6, skinDeep);
       // Slouch socks: fat folds, each lit on top.
       p.rect(0, sock, w, h, c.sock);
       for (var y = sock + 2.2; y < h; y += 3.2) {
@@ -1034,7 +1055,7 @@ void _leg(Painter p, FacetSpec s) {
       _stitch(p, 0, h - 3.8, w, h - 3.8, bottomDeep, on: 1.5);
     case LegStyle.longShorts:
       final sock = h * 0.8;
-      skin(0, sock);
+      skin(hem + 2, sock);
       p.rect(0, 0, w, hem, c.bottom);
       _sideShade(p, lf, 0, hem, c.bottomShade);
       final knee = h * 0.5;
@@ -1076,8 +1097,6 @@ void _leg(Painter p, FacetSpec s) {
       _stitch(p, 0, hem - 4.4, w, hem - 4.4, bottomDeep, on: 1.5);
       p.rect(0, hem - 1, w, hem, c.bottomShade);
       p.rect(0, hem, w, hem + 2, c.line);
-      _cast(p, hem + 2, 4.5, c.skinShade, max: 1);
-      p.rect(0, hem + 2, w, hem + 2.8, skinDeep);
       // A plaster on the shin.
       p.rect(fx - 2.6, hem + 6, fx + 2.6, hem + 8.4, 0xFFF2DCC0);
       p.rect(fx - 0.9, hem + 6, fx + 0.9, hem + 8.4, 0xFFD9B894);
