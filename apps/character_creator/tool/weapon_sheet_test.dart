@@ -1,7 +1,7 @@
 // Weapon sheet: each weapon (character_kit's weapons.dart) alone in every
 // colourway (its flat side, then the default from a 3/4 view), then
 // carried by a few base characters, standing and in a move (the swords in
-// the sword cut; the shields with the short sword on the run),
+// the sword cut; the shields with the short sword, the arm raised to block),
 // in the PS1 look and the clean one.
 //
 //   cd apps/character_creator && /opt/flutter/bin/flutter test tool/weapon_sheet_test.dart --dart-define=OUT=/some/dir/sheet.png
@@ -10,6 +10,8 @@
 //   OUT=path.png        where the sheet goes (default weapons.png)
 //   CAST=Juno,Kei,Bo    base characters (the default)
 //   LOOKS=ps1,clean     FacetLook names (the default)
+//   BLOCK=false        the shields on the run instead of in a block pose
+//   ONLY=roundShield,kiteShield   just these weapons
 //   AT=0.45             how far through the move (0 to 1)
 import 'dart:io';
 import 'dart:math' as math;
@@ -27,6 +29,8 @@ import 'package:material_ui/material_ui.dart' hide Action;
 const _outPath = String.fromEnvironment('OUT', defaultValue: 'weapons.png');
 const _cast = String.fromEnvironment('CAST', defaultValue: 'Juno,Kei,Bo');
 const _looks = String.fromEnvironment('LOOKS', defaultValue: 'ps1,clean');
+const _block = bool.fromEnvironment('BLOCK', defaultValue: true);
+const _only = String.fromEnvironment('ONLY');
 const _at = String.fromEnvironment('AT', defaultValue: '0.45');
 
 const _cellW = 240, _cellH = 320, _gap = 4, _head = 26, _side = 120;
@@ -63,10 +67,14 @@ void main() {
     await l.load();
 
     final cast = _cast.split(',');
+    final types = [
+      for (final t in weaponTypes)
+        if (_only.isEmpty || _only.split(',').contains(t.id)) t,
+    ];
     final looks = [for (final n in _looks.split(',')) FacetLook.named(n)];
     final most = weaponTypes.map((t) => t.colourways.length).reduce(math.max);
     final cols = most + 1 + cast.length * 2;
-    final rows = weaponTypes.length * looks.length;
+    final rows = types.length * looks.length;
     final width = _side + cols * (_cellW + _gap);
     final height = _head + rows * (_cellH + _gap);
     final rec = ui.PictureRecorder();
@@ -120,7 +128,7 @@ void main() {
 
     final at = double.parse(_at);
     var row = 0;
-    for (final type in weaponTypes) {
+    for (final type in types) {
       final sword = type.carry == WeaponCarry.rightHand;
       for (final look in looks) {
         final o = look.render.copyWith(fog: false);
@@ -198,7 +206,18 @@ void main() {
               attachWeapon(c, w);
             }
             final String what;
-            if (moving) {
+            if (moving && !sword && _block) {
+              // A block: the upper arm forward and turned in, the fore
+              // arm raised across the body.
+              c.joints['upperArmL']!.rotation =
+                  Quaternion.axisAngle(Vector3(0, 1, 0), -1.25) *
+                  Quaternion.axisAngle(Vector3(1, 0, 0), -0.4);
+              c.joints['lowerArmL']!.rotation = Quaternion.axisAngle(
+                Vector3(1, 0, 0),
+                -1.75,
+              );
+              what = 'block';
+            } else if (moving) {
               final m = moveById(sword ? 'swordCut' : 'run')!;
               final rig = Character(
                 'human',

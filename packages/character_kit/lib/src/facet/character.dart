@@ -407,13 +407,20 @@ class FacetCharacter {
   /// seconds. Call it once a frame, after posing, with a clock that runs
   /// forward; a jump back or far ahead starts the springs again at rest.
   void animate(double time) {
-    if (_movers.isEmpty) return;
+    if (_movers.isEmpty && posed.isEmpty) return;
     final worlds = <Node, Matrix4>{};
     root.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
     for (final m in _movers) {
       m.update(time, worlds[m.parent]!, worlds[root]!);
     }
+    for (final f in [...posed]) {
+      f(worlds);
+    }
   }
+
+  /// Called by [animate] with every node's place in the scene, for things
+  /// carried that settle to the pose (a long shield hangs point down).
+  final posed = <void Function(Map<Node, Matrix4> worlds)>[];
 
   /// Puts every joint back to the bind pose.
   void restPose() {

@@ -662,11 +662,27 @@ class Weapon {
   final Node node;
   final ui.Image _page;
   Node? _host;
+  FacetCharacter? _on;
+  double _turn = 0;
 
   /// Takes it off the figure it is on.
   void detach() {
     _host?.children.remove(node);
     _host = null;
+    _on?.posed.remove(_hang);
+    _on = null;
+  }
+
+  /// A long shield turns on its arm strap (about its face's normal) so
+  /// its point hangs down however the fore arm lies: down the side with
+  /// the arm down, over head and body with the fore arm raised across.
+  void _hang(Map<Node, Matrix4> worlds) {
+    final w = worlds[_host];
+    if (w == null) return;
+    // World up in the fore arm's own axes.
+    final up = w.getRotation().transposed().transform(Vector3(0, 1, 0));
+    if (up.y * up.y + up.z * up.z > 0.04) _turn = math.atan2(up.z, up.y);
+    node.rotation = Quaternion.axisAngle(Vector3(1, 0, 0), _turn);
   }
 
   void dispose() {
@@ -716,4 +732,9 @@ void attachWeapon(FacetCharacter c, Weapon w) {
   final host = c.joints[joint]!;
   host.children.add(w.node);
   w._host = host;
+  w.node.rotation = Quaternion.identity();
+  if (w.model.type.id == 'kiteShield') {
+    w._on = c;
+    c.posed.add(w._hang);
+  }
 }
