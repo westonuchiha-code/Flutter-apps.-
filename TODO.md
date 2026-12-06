@@ -109,6 +109,19 @@ cheaper models.
 - Cornrows: the braids hanging off the back don't match the cornrows
   drawn on the head.
 
+## JRPG turn-based moves (owner, 2026-12-06; before the action/combat moves)
+
+Mostly by mixing and matching moves we already have, new where needed.
+- Battle: battle idle (a few, turn-based style), basic attack, magic
+  attack, special attack, summoning, defensive magic, healing, throwing an
+  item, getting hit, guard, victory pose.
+- Down: knocked out / fainted, a "dead" version, getting back up (revive).
+- Limit breaks: use dance moves (they already work).
+- World life (3D Final Fantasy / Dragon Quest feel): talk (gestures, nod,
+  shrug), look around, inspect, open a chest, pick up, sit, lean, wave,
+  surprised, cheer, sad, sleep.
+Moves are Fable work (Opus doesn't do them well); on hold with the dances.
+
 ## Clothes fixes (owner, 2026-12-06)
 
 - Shirt + jacket: odd clipping at the neck with certain combinations.
