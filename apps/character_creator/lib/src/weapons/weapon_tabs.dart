@@ -99,6 +99,20 @@ ChoiceRow _row(
   endPreview: ctx.controller.endPreview,
 );
 
+/// Every design of [kind] as a choice: the one being made in its own
+/// colourway, the others in theirs (the current one when they have it).
+List<(String, WeaponDesign, bool)> _designs(WeaponCtx ctx, WeaponKind kind) {
+  final d = ctx.d;
+  return [
+    for (final t in weaponTypesOf(kind))
+      (
+        t.label,
+        d.copyWith(type: t.id, colourway: t.colourway(d.colourway).id),
+        d.type == t.id,
+      ),
+  ];
+}
+
 List<PageRow> _start(WeaponCtx ctx) {
   final d = ctx.d;
   final mine = ctx.library?.items ?? const <WeaponDesign>[];
@@ -114,18 +128,21 @@ List<PageRow> _start(WeaponCtx ctx) {
       ),
     _row(
       ctx,
-      'Ready-made',
-      [
-        for (final t in weaponTypes)
-          for (final c in t.colourways)
-            (
-              '${c.label} ${t.label.toLowerCase()}',
-              d.copyWith(type: t.id, colourway: c.id),
-              d.type == t.id && d.colourway == c.id,
-            ),
-      ],
+      'Swords',
+      _designs(ctx, WeaponKind.sword),
       id: 'presets',
-      help: 'Every weapon in every colourway: your name stays.',
+      help:
+          'Every sword: its colours are on the Colours page; your name '
+          'stays.',
+    ),
+    _row(
+      ctx,
+      'Shields',
+      _designs(ctx, WeaponKind.shield),
+      id: 'presetShields',
+      help:
+          'Every shield: its colours are on the Colours page; your name '
+          'stays.',
     ),
     NoteRow(
       'Swords go in the right hand, shields on the left arm. Save one and '
@@ -135,21 +152,24 @@ List<PageRow> _start(WeaponCtx ctx) {
 }
 
 List<PageRow> _kind(WeaponCtx ctx) {
-  final d = ctx.d;
+  final sword = ctx.controller.type.kind == WeaponKind.sword;
   return [
-    _row(ctx, 'Weapon', [
-      for (final t in weaponTypes)
-        (
-          t.label,
-          // (Its own first colourway when this one is not one of its.)
-          d.copyWith(type: t.id, colourway: t.colourway(d.colourway).id),
-          d.type == t.id,
-        ),
-    ], id: 'type'),
+    _row(
+      ctx,
+      'Sword',
+      _designs(ctx, WeaponKind.sword),
+      id: 'type',
+      none: 'A shield',
+    ),
+    _row(
+      ctx,
+      'Shield',
+      _designs(ctx, WeaponKind.shield),
+      id: 'shieldType',
+      none: 'A sword',
+    ),
     NoteRow(
-      ctx.controller.type.carry == WeaponCarry.rightHand
-          ? 'Held in the right hand.'
-          : 'Strapped to the left fore arm.',
+      sword ? 'Held in the right hand.' : 'Strapped to the left fore arm.',
     ),
   ];
 }

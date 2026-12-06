@@ -110,6 +110,30 @@ void main() {
     expect(c.shown, c.design);
   });
 
+  test('every design is offered, old ids load whole', () {
+    for (final t in weaponTypes) {
+      expect(repairWeapon(WeaponDesign(t.id)).type, t.id);
+    }
+    // A first-save weapon (old id, old colourway) is kept as it was.
+    expect(
+      weaponFromBytes(
+        utf8.encode(
+          '{"kind":"weapon","type":"roundShield","colourway":"hornet","name":"Sting"}',
+        ),
+      ),
+      const WeaponDesign('roundShield', 'hornet', 'Sting'),
+    );
+    // An unknown colourway falls back to the design's first.
+    expect(
+      repairWeapon(const WeaponDesign('gunShield', 'nope', 'Bang')).colourway,
+      weaponType('gunShield')!.colourways.first.id,
+    );
+    expect(
+      builtInWeapons(WeaponCarry.leftForearm).length,
+      weaponTypesOf(WeaponKind.shield).length,
+    );
+  });
+
   test('weapons save and load (device list and Locker bytes)', () async {
     final dir = Directory.systemTemp.createTempSync('creator_weapons');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -311,6 +335,30 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
     }
     expect(home.ctl.design.rightHand, mine);
+    home.ctl.set(
+      home.ctl.design.withWeapon(
+        WeaponCarry.leftForearm,
+        const WeaponDesign('kiteShield', 'royal'),
+      ),
+    );
+    // A built-in in another colourway: still chosen on its row, its
+    // colours beside it.
+    home.ctl.set(
+      home.ctl.design.withWeapon(
+        WeaponCarry.leftForearm,
+        const WeaponDesign('kiteShield', 'moss'),
+      ),
+    );
+    await tester.pump();
+    final gearRows = home.nav.rows();
+    final left = gearRows.firstWhere((r) => r.label == 'Left arm') as ChoiceRow;
+    expect(left.at, greaterThan(0));
+    final colours =
+        gearRows.firstWhere((r) => r.label == 'Shield colours') as ChoiceRow;
+    expect(colours.choices[colours.at].label, 'Moss');
+    expect([
+      for (final c in left.choices) c.label,
+    ], containsAll(['Pavise', 'Gun shield', 'Beast face']));
     home.ctl.set(
       home.ctl.design.withWeapon(
         WeaponCarry.leftForearm,

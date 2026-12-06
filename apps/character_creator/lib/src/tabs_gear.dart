@@ -20,12 +20,51 @@ final List<Category> gearCategories = [
   ], Shuffle.all),
 ];
 
-/// Every built-in weapon carried at [carry], in each colourway.
+/// Every built-in weapon carried at [carry]: each design in its first
+/// colourway (the Colours row beside it changes that).
 List<WeaponDesign> builtInWeapons(WeaponCarry carry) => [
   for (final t in weaponTypes)
-    if (t.carry == carry)
-      for (final c in t.colourways) WeaponDesign(t.id, c.id),
+    if (t.carry == carry) WeaponDesign(t.id, t.colourways.first.id),
 ];
+
+/// The colourways of the built-in carried at [carry], if one is.
+ChoiceRow? _colours(
+  TabCtx ctx,
+  String label,
+  WeaponCarry carry, {
+  required String id,
+}) {
+  final d = ctx.d;
+  final on = d.weaponAt(carry);
+  final t = on?.weaponTypeOf;
+  if (on == null || t == null || on.name.isNotEmpty) return null;
+  final thumbs = ctx.weaponThumbs;
+  return ChoiceRow(
+    label,
+    [
+      for (final c in t.colourways)
+        Choice(
+          c.label,
+          selected: t.colourway(on.colourway).id == c.id,
+          swatch: c.main,
+          pick: () =>
+              ctx.set(d.withWeapon(carry, on.copyWith(colourway: c.id))),
+          preview: () => ctx.controller.startPreview(
+            ctx.d.withWeapon(carry, on.copyWith(colourway: c.id)),
+          ),
+          picture: thumbs == null
+              ? null
+              : () => WeaponThumb(
+                  thumbs: thumbs,
+                  design: on.copyWith(colourway: c.id),
+                  look: ctx.look,
+                ),
+        ),
+    ],
+    id: id,
+    endPreview: ctx.controller.endPreview,
+  );
+}
 
 ChoiceRow _carried(
   TabCtx ctx,
@@ -42,7 +81,12 @@ ChoiceRow _carried(
   final options = <(String, WeaponDesign?)>[
     ('Nothing', null),
     for (final w in mine) (w.name, w),
-    for (final w in builtInWeapons(carry)) (w.label, w),
+    // (The carried built-in stands in for its design, in its colours.)
+    for (final w in builtInWeapons(carry))
+      if (on != null && on.name.isEmpty && on.type == w.type)
+        (on.weaponTypeOf!.label, on)
+      else
+        (w.weaponTypeOf!.label, w),
   ];
   final thumbs = ctx.weaponThumbs;
   return ChoiceRow(
@@ -76,7 +120,9 @@ ChoiceRow _carried(
 
 List<PageRow> _weapons(TabCtx ctx) => [
   _carried(ctx, 'Right hand', WeaponCarry.rightHand, id: 'rightHand'),
+  ?_colours(ctx, 'Sword colours', WeaponCarry.rightHand, id: 'rightColours'),
   _carried(ctx, 'Left arm', WeaponCarry.leftForearm, id: 'leftArm'),
+  ?_colours(ctx, 'Shield colours', WeaponCarry.leftForearm, id: 'leftColours'),
   if (ctx.onLockerWeapon != null)
     ActionRow(
       'From the Asset Locker…',
