@@ -11,6 +11,7 @@ import 'moves_dance.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_more.dart';
+import 'spacing.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
 /// has a limit); 'hips' turns the whole body. Special keys:
@@ -773,6 +774,11 @@ const _keyedMoves = <Move>[
     ),
   ]),
   // ---- Music video moves (loops timed for ~86 BPM: one beat 0.7 s) ----
+  // (played from its score in moves_body.dart; the arms by hand_place.dart)
+  Move('squatLow', 'Slav squat', 4.0, [
+    (0, {..._arms}),
+    (4.0, {..._arms}),
+  ]),
   Move('rap', 'Rap', 1.4, [
     (
       0.0,
@@ -1479,18 +1485,17 @@ const _keyedMoves = <Move>[
       },
     ),
   ]),
-  // A crowd's pump: the fist (closed: 'fistR') beside the shoulder, punched
-  // up past the head on the beat with the elbow still bent, never a
-  // straight arm; the other arm hangs loose and swings with the body.
+  // Punching the air: the arm out to the side with the elbow up, the
+  // fore arm thrown up and out from it on the beat and dropping back
+  // (never a hand to the brow); the other arm hangs loose and swings.
   Move('fistPump', 'Fist pump', 0.7, levelFeet: true, [
     (
       0,
       {
         'upperArmL': (7, 0, 9),
         'lowerArmL': (-20, 0, 0),
-        'upperArmR': (-28, 0, -26),
-        'lowerArmR': (-128, 0, 0),
-        'fistR': (1, 0, 0),
+        'upperArmR': (-90, 0, -58),
+        'lowerArmR': (-96, 0, 0),
         'head': (8, 0, 0),
         'lift': (-0.03, 0, 0),
       },
@@ -1500,9 +1505,8 @@ const _keyedMoves = <Move>[
       {
         'upperArmL': (-9, 0, 13),
         'lowerArmL': (-36, 0, 0),
-        'upperArmR': (-82, 0, -30),
-        'lowerArmR': (-98, 0, 0),
-        'fistR': (1, 0, 0),
+        'upperArmR': (-90, 0, -102),
+        'lowerArmR': (-58, 0, 0),
         'head': (-12, 0, 0),
         'lift': (0.02, 0, 0),
       },
@@ -1512,9 +1516,8 @@ const _keyedMoves = <Move>[
       {
         'upperArmL': (7, 0, 9),
         'lowerArmL': (-20, 0, 0),
-        'upperArmR': (-28, 0, -26),
-        'lowerArmR': (-128, 0, 0),
-        'fistR': (1, 0, 0),
+        'upperArmR': (-90, 0, -58),
+        'lowerArmR': (-96, 0, 0),
         'head': (8, 0, 0),
         'lift': (-0.03, 0, 0),
       },
@@ -1918,8 +1921,81 @@ AnimationClip buildClip(Move m, Character c) {
     loop: m.loop,
   );
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
+  if (c.rig == 'human' && armsSpaced(m.id)) {
+    // (a clip whose arms are clear everywhere keeps its own keys)
+    final own = List.of(clip.channels);
+    final moved = spaceArms(
+      c.root,
+      c.joints,
+      clip,
+      _dense(c, clip, keys.length),
+      () => restPose(c),
+      head: !handAtHead.contains(m.id),
+      legs: !handOnLegs.contains(m.id),
+    );
+    if (!moved) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
   return clip;
+}
+
+/// Moves whose arms are left exactly as posed (no room made for them):
+/// a robot moves like one, and on the floor the arms carry the body.
+const _asPosed = {'robot', 'lie', 'pushUp'};
+
+/// Whether the arms of move [id] are given room from the body (not the
+/// moves left as posed, nor those whose hands are placed to touch).
+bool armsSpaced(String id) => placedHands(id).isEmpty && !_asPosed.contains(id);
+
+/// Moves with a hand that belongs at the head, and moves whose hands lie
+/// on the legs (the spacing rule lets them touch there).
+const handAtHead = {'think', 'salute', 'facepalm', 'headbang'};
+const handOnLegs = {'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel'};
+
+/// Between keys far apart an arm can swing through the body though it
+/// is clear of it in both: the arms of such a clip get a key every 60th
+/// of a second (read off the clip as it plays) for [spaceArms] to work
+/// on. Returns how many keys the arms then have.
+int _dense(Character c, AnimationClip clip, int count) {
+  if (count < 2 || clip.duration / (count - 1) <= 0.035) return count;
+  final n = (clip.duration * 60).ceil();
+  final times = Float32List.fromList([
+    for (var i = 0; i <= n; i++) clip.duration * i / n,
+  ]);
+  final was = {
+    for (final e in c.joints.entries) e.key: e.value.rotation.clone(),
+  };
+  final at = c.joints['hips']?.position.clone();
+  final arms = [
+    for (final side in ['L', 'R'])
+      for (final part in ['upperArm', 'lowerArm'])
+        if (c.joints['$part$side'] != null) c.joints['$part$side']!,
+  ];
+  final values = {for (final a in arms) a: Float32List((n + 1) * 4)};
+  for (var i = 0; i <= n; i++) {
+    restPose(c);
+    // (the last key of a loop is its first)
+    clip.apply(clip.loop && i == n ? 0 : times[i]);
+    for (final a in arms) {
+      final q = a.rotation;
+      values[a]!.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+    }
+  }
+  clip.channels.removeWhere(
+    (ch) => ch.path == AnimPath.rotation && arms.contains(ch.target),
+  );
+  for (final a in arms) {
+    clip.channels.add(Channel(a, AnimPath.rotation, times, values[a]!));
+  }
+  for (final e in was.entries) {
+    c.joints[e.key]!.rotation = e.value;
+  }
+  if (at != null) c.joints['hips']!.position = at;
+  return n + 1;
 }
 
 /// The size of each hand a move has closed into a fist, as it was made.
