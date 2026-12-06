@@ -113,6 +113,11 @@ in the Character Creator session on Saturday at 5 pm.
     block, dodge, hit reactions, heavy knockdown), Sword (ready, 3-hit combo,
     block, parry), Shield (block, bash, walk guarded), Skate (push, ollie,
     kickflip, grind, bail). Each move says what it holds.
+    Unique weapons with their own moves (owner, 2026-12-06): first a giant
+    fork and a giant spoon, like the big carved wooden wall-hanging pairs
+    (long handle carved with a stack of tiki faces, plain wooden head; our
+    own design). They borrow the sword and spear moves (cuts, thrusts,
+    blocks) and get some unique ones of their own (scoop, twirl, fork jab).
 17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
     scooters and bikes.
 18. itch.io: remove the parody tees before the Character Creator goes up;
