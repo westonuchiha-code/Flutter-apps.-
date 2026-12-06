@@ -124,6 +124,8 @@ Moves are Fable work (Opus doesn't do them well); on hold with the dances.
 
 ## Clothes fixes (owner, 2026-12-06)
 
+- Hands: both sides are painted like the back of the hand; the palm side
+  should look like a palm (lighter, softer shading, no knuckles/nails).
 - Shirt + jacket: odd clipping at the neck with certain combinations.
   Find which pairs (a sheet of every top under every open jacket, neck
   close-up) and fix the collar/neckline layering.
