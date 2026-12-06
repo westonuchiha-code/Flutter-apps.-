@@ -730,7 +730,12 @@ class _RowPanelState extends State<RowPanel> {
     );
   }
 
-  Widget _header(String title, String? position, {Widget? trailing}) => Padding(
+  Widget _header(
+    String title,
+    String? position, {
+    Widget? trailing,
+    String? under,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
     child: Row(
       children: [
@@ -750,11 +755,19 @@ class _RowPanelState extends State<RowPanel> {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            title.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
+              ),
+              if (under != null)
+                Text(under, maxLines: 1, style: Cc.small(13, color: Cc.text)),
+            ],
           ),
         ),
         if (position != null)
@@ -855,34 +868,42 @@ class _RowPanelState extends State<RowPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header('${r.label}: your own', null),
-        Container(height: 2, color: Cc.cyan),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Container(
-              width: widget.compact ? 64 : 96,
-              height: widget.compact ? 40 : 56,
-              decoration: BoxDecoration(
-                color: Color(c),
-                border: Border.all(color: Cc.text, width: 2),
+        // (The colour being mixed sits in the heading, so the three
+        // sliders and both buttons fit under it without scrolling.)
+        _header(
+          widget.compact ? r.label : '${r.label}: your own',
+          null,
+          under: widget.compact ? hexOf(c) : null,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: 8),
+              Container(
+                width: widget.compact ? 56 : 72,
+                height: widget.compact ? 40 : 44,
+                decoration: BoxDecoration(
+                  color: Color(c),
+                  border: Border.all(color: Cc.text, width: 2),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(hexOf(c), style: Cc.head(widget.compact ? 15 : 22)),
-                  Text(
-                    'R ${(c >> 16) & 255}  G ${(c >> 8) & 255}  B ${c & 255}',
-                    style: Cc.small(widget.compact ? 12 : 16, color: Cc.dim),
-                  ),
-                ],
-              ),
-            ),
-          ],
+              if (!widget.compact) ...[
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(hexOf(c), style: Cc.head(19)),
+                    Text(
+                      'R ${(c >> 16) & 255}  G ${(c >> 8) & 255}  B ${c & 255}',
+                      style: Cc.small(14, color: Cc.dim),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
+        Container(height: 2, color: Cc.cyan),
         const SizedBox(height: 6),
         Expanded(
           child: SingleChildScrollView(

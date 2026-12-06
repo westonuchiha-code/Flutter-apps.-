@@ -373,18 +373,16 @@ class PadKeyboardState extends State<PadKeyboard> {
               const SizedBox(height: 8),
               SizedBox(
                 width: key * 10,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      hint(PadButton.south, 'Type'),
-                      hint(PadButton.west, 'Rub out'),
-                      hint(PadButton.north, 'Space'),
-                      if (!widget.upper) hint(PadButton.select, 'Aa'),
-                      hint(PadButton.start, 'Done'),
-                      hint(PadButton.east, 'Cancel'),
-                    ],
-                  ),
+                child: Wrap(
+                  runSpacing: 4,
+                  children: [
+                    hint(PadButton.south, 'Type'),
+                    hint(PadButton.west, 'Rub out'),
+                    hint(PadButton.north, 'Space'),
+                    if (!widget.upper) hint(PadButton.select, 'Aa'),
+                    hint(PadButton.start, 'Done'),
+                    hint(PadButton.east, 'Cancel'),
+                  ],
                 ),
               ),
             ],
