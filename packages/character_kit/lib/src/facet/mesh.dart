@@ -100,6 +100,12 @@ class FacetBuilder {
 
   Vector3 pos(int i) => _pos[i];
 
+  /// How many corner points there are so far.
+  int get vertCount => _pos.length;
+
+  /// Makes corner point [i] follow [w].
+  void setWeight(int i, Wt w) => _wt[i] = w;
+
   /// Adds everything in [o] (built for the same page).
   void addAll(FacetBuilder o) {
     final at = _pos.length;

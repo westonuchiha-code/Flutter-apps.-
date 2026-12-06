@@ -225,7 +225,9 @@ void _build(FacetBuilder b, FacetSpec s, double side, _Cut cut) {
     band(r2, r3, from, n - from);
     final lid = [for (var k = from; k <= n - from; k++) r3[k]];
     b.polyFacing(lid, [for (final i in lid) tx(i)], centre);
-    b.polyFacing(r2, [for (final _ in r2) dark], centre - Vector3(0, sole, 0));
+    // (Closed over with its own cloth: what shows of it under a hem
+    // that lies on the instep is shoe, not a hole.)
+    b.polyFacing(r2, [for (final i in r2) tx(i)], centre - Vector3(0, sole, 0));
     return;
   }
   band(r2, r3);
