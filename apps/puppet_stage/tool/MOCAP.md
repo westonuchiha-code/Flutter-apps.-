@@ -120,6 +120,13 @@ choices in its own folder:
 | `video11/` | breaking on 1980s television (`eDMv3IHGpnA`), 126 BPM | `full` (4 poses), `a`-`d` (one dancer per shot) |
 | `video12/` | dance in a field (`c17xydS2vgU`), 119 BPM, 60 fps | `full` |
 | `video13/` | band studio video (`2Evvgqap-2s`), 120 BPM, 24 fps | `full` (3 poses), `mid` (the singer) |
+| `video14/` | anatomy CGI of a cross (`meUNR0SgSXw`), 240p, 15 fps; punches, see `NOTES_punches.md` | `full` (2 poses) |
+| `video15/` | every type of punch (`qoKPQTpkL9w`); punches | `clip` (x 380-854, the example clip), `full` (3 poses) |
+| `video16/` | reading punches, head movement (`QTgajjJFoqo`); defence | `full` (3 poses) |
+| `video17/` | parkour short film (`uqOWoeJ7bpo`); see `NOTES_parkour.md` | `full` |
+| `video18/` | playground parkour, follow-cam (`YvhOTBwU3sc`); cartoony parkour | `full` |
+| `video19/` | longsword fight choreography (`vpCWc2dsx8s`); see `NOTES_sword.md` | `full`, `grey`, `white` (one fighter each) |
+| `video20/` | longsword lesson, basic attack (`dvu-XUu2ytY`); swords | `full` (3 poses) |
 
 More tools and options since the first videos:
 
@@ -148,4 +155,5 @@ opens the video for `--sheets`; without it, it takes the picture's size
 from `size` in `steps.json`). Run MediaPipe in a scratch venv (`pip install
 mediapipe`, model `pose_landmarker_heavy.task`) with `python -I`.
 `NOTES_2026-12-05.md` lists, per video, the sections that loop well and
-what is still to make from them.
+what is still to make from them; `NOTES_punches.md`, `NOTES_parkour.md`
+and `NOTES_sword.md` catalog the fighting and movement references.
