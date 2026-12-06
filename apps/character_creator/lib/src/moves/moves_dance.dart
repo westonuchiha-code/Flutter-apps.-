@@ -44,6 +44,7 @@ const danceOrder = [
   'clubPoint', 'clubHips', 'clubSpread', 'clubWave', 'clubHop', 'clubCheer',
   'clubLow', 'clubCall', 'chainClub', 'chainClubB',
   'maskFeet', 'maskFeetB',
+  'fieldKnees', 'fieldWings', 'fieldStomp', 'fieldSway',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].

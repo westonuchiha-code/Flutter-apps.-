@@ -1,0 +1,206 @@
+{
+ "k1": {
+  "file": "k1",
+  "dancer": "full",
+  "start": 9.558333333333334,
+  "period": 1.9966386554621849,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 120,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   200,
+   116,
+   781,
+   697
+  ]
+ },
+ "k2": {
+  "file": "k2",
+  "dancer": "full",
+  "start": 23.450000000000003,
+  "period": 1.9966386554621849,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 120,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   152,
+   110,
+   753,
+   712
+  ]
+ },
+ "k3": {
+  "file": "k3",
+  "dancer": "full",
+  "start": 19.141666666666666,
+  "period": 2.0571428571428574,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 123,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   242,
+   151,
+   749,
+   659
+  ]
+ },
+ "k4": {
+  "file": "k4",
+  "dancer": "full",
+  "start": 34.43333333333334,
+  "period": 1.9159663865546217,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 115,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   217,
+   135,
+   753,
+   671
+  ]
+ },
+ "k5": {
+  "file": "k5",
+  "dancer": "full",
+  "start": 36.891666666666666,
+  "period": 1.895798319327731,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 114,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   212,
+   139,
+   812,
+   739
+  ]
+ },
+ "k7": {
+  "file": "k7",
+  "dancer": "full",
+  "start": 53.99166666666667,
+  "period": 1.895798319327731,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 114,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   148,
+   141,
+   666,
+   659
+  ]
+ },
+ "k8": {
+  "file": "k8",
+  "dancer": "full",
+  "start": 29.35,
+  "period": 2.0571428571428574,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 123,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   170,
+   81,
+   790,
+   701
+  ]
+ },
+ "k9": {
+  "file": "k9",
+  "dancer": "full",
+  "start": 62.2,
+  "period": 2.1176470588235294,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 127,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   161,
+   102,
+   672,
+   613
+  ]
+ },
+ "fieldKnees": {
+  "file": "k2",
+  "dancer": "full",
+  "start": 23.450000000000003,
+  "period": 1.9966386554621849,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 120,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   152,
+   110,
+   753,
+   712
+  ]
+ },
+ "fieldWings": {
+  "file": "k4",
+  "dancer": "full",
+  "start": 34.43333333333334,
+  "period": 1.9159663865546217,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 115,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   217,
+   135,
+   753,
+   671
+  ]
+ },
+ "fieldStomp": {
+  "file": "k5",
+  "dancer": "full",
+  "start": 36.891666666666666,
+  "period": 1.895798319327731,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 114,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   212,
+   139,
+   812,
+   739
+  ]
+ },
+ "fieldSway": {
+  "file": "k8",
+  "dancer": "full",
+  "start": 29.35,
+  "period": 2.0571428571428574,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 123,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   170,
+   81,
+   790,
+   701
+  ]
+ }
+}

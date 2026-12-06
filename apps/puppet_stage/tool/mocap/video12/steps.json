@@ -1,0 +1,60 @@
+{
+ "video": "ref.mp4",
+ "bpm": 119,
+ "size": [
+  958,
+  720
+ ],
+ "bias": "bias.json",
+ "biasRange": [
+  5,
+  64
+ ],
+ "tracks": {
+  "full": {
+   "file": "raw_full.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "fieldKnees",
+   "label": "Field Knees",
+   "file": "k2",
+   "start": 22.6,
+   "end": 27.900000000000002,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "fieldWings",
+   "label": "Field Wings",
+   "file": "k4",
+   "start": 31.6,
+   "end": 36.9,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "fieldStomp",
+   "label": "Field Stomp",
+   "file": "k5",
+   "start": 35.0,
+   "end": 40.3,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "fieldSway",
+   "label": "Field Sway",
+   "file": "k8",
+   "start": 27.1,
+   "end": 32.4,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  }
+ ]
+}
