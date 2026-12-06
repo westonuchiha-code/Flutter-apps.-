@@ -2,7 +2,8 @@
 // for every lash style, plus "none" and the eye shape's own lashes, on a
 // few base characters (one with deep brown skin), in the PS1 look and a
 // sharper one. Each picture is drawn as the preview draws it on a stage
-// 960 device pixels tall (a 1080p screen), then the eye band is cut out.
+// 1280x960 device pixels (a 1080p TV); the band round both eyes is cut
+// out and shown at half size (the PS1 look's 240 lines stay 2 px a line).
 //
 //   cd apps/character_creator && /opt/flutter/bin/flutter test tool/lash_sheet_test.dart --dart-define=OUT=/some/dir/lashes.png
 //
