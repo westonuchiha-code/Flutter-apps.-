@@ -11,6 +11,7 @@ import 'package:character_creator/src/catalog.dart';
 import 'package:character_creator/src/controller.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
+import 'package:character_creator/src/widgets.dart' show AdjustNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
@@ -174,11 +175,87 @@ void main() {
     // Y: the tools.
     st.onPad(PadButton.north);
     await tester.pumpAndSettle();
-    expect(find.text('Mirror left and right'), findsOneWidget);
-    await tester.ensureVisible(find.text('Done'));
-    await tester.tap(find.text('Done'));
+    // A menu of pages: the tools first, the cursor on the one in hand.
+    final menu = tester.state<ToolsMenuState>(find.byType(ToolsMenu));
+    String? focused() {
+      final c = FocusManager.instance.primaryFocus?.context;
+      if (c == null) return null;
+      final t = find.descendant(
+        of: find.byElementPredicate((el) => el == c),
+        matching: find.byType(Text),
+      );
+      return t.evaluate().isEmpty ? null : tester.widget<Text>(t.first).data;
+    }
+
+    expect(menu.page, 0);
+    expect(focused(), 'Pencil');
+    // A on a tool picks it and goes back to painting.
+    menu.onPad(PadButton.right);
+    await tester.pump();
+    expect(focused(), 'Eraser');
+    menu.onPad(PadButton.south);
     await tester.pumpAndSettle();
-    expect(find.text('Mirror left and right'), findsNothing);
+    expect(find.byType(ToolsMenu), findsNothing);
+    expect(st.e.tool, PaintTool.eraser);
+    st.e.tool = PaintTool.brush;
+    // The bumpers flip the pages; the cursor lands on each one's first
+    // thing, and left and right change a setting there and then.
+    st.onPad(PadButton.north);
+    await tester.pumpAndSettle();
+    final menu2 = tester.state<ToolsMenuState>(find.byType(ToolsMenu));
+    menu2.onPad(PadButton.r1);
+    await tester.pumpAndSettle();
+    expect(menu2.page, 1);
+    expect(find.text('Mirror left and right'), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, isA<AdjustNode>());
+    final width = st.e.art.width;
+    menu2.onPad(PadButton.right);
+    await tester.pump();
+    expect(st.e.art.width, greaterThan(width));
+    // Every row of the page can be walked to.
+    final seen = <FocusNode?>{};
+    for (var i = 0; i < 12; i++) {
+      seen.add(FocusManager.instance.primaryFocus);
+      menu2.onPad(PadButton.down);
+      await tester.pump();
+    }
+    expect(seen.length, greaterThanOrEqualTo(5));
+    menu2.onPad(PadButton.r1);
+    await tester.pumpAndSettle();
+    expect(menu2.page, 2);
+    expect(FocusManager.instance.primaryFocus, isA<AdjustNode>());
+    final palette = st.e.palette;
+    menu2.onPad(PadButton.right);
+    await tester.pump();
+    expect(st.e.palette, isNot(palette));
+    // A colour of the palette can be picked there.
+    menu2.onPad(PadButton.down);
+    await tester.pump();
+    menu2.onPad(PadButton.right);
+    await tester.pump();
+    menu2.onPad(PadButton.south);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, isNot(isA<AdjustNode>()));
+    expect(st.e.palette.colors, contains(st.e.color));
+    menu2.onPad(PadButton.r1);
+    await tester.pumpAndSettle();
+    expect(menu2.page, 3);
+    expect(focused(), 'Load art from the Locker');
+    // (Round again to the tools, and back.)
+    menu2.onPad(PadButton.r1);
+    await tester.pumpAndSettle();
+    expect(menu2.page, 0);
+    menu2.onPad(PadButton.l1);
+    await tester.pumpAndSettle();
+    expect(menu2.page, 3);
+    // B closes it.
+    menu2.onPad(PadButton.east);
+    await tester.pumpAndSettle();
+    expect(find.byType(ToolsMenu), findsNothing);
+    // With a controller nothing to press is on the page itself.
+    expect(find.byKey(const Key('paintUse')), findsNothing);
+    expect(find.byKey(const Key('paintTools')), findsNothing);
+    st.e.tool = PaintTool.pencil;
     await tester.runAsync(st.saveToLocker);
     await tester.pump();
     final saved = (await tester.runAsync(
