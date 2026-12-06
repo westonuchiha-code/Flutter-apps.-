@@ -160,11 +160,19 @@ final _layers = <String, _Layer>{
   'point': (p) {
     final go = _rise(p / 0.45), back = _rise((p - 0.45) / 0.4);
     final lean = go - 0.35 * back;
+    // A nod as the finger lands: down, and settling back up.
+    final n = ((p - 0.17) / 0.3).clamp(0.0, 1.0);
+    final nod = math.sin(math.pi * n) * math.sin(math.pi * n) * (1 - 0.4 * n);
+    // The other arm: thrown back a little as the body turns in behind the
+    // point, the elbow giving, then swinging forward and settling.
+    final q = ((p - 0.04) / 0.62).clamp(0.0, 1.0);
+    final swing = math.sin(_tau * q) * (1 - q) * _rise(q / 0.15);
     return {
       'spine': (4 * lean, -3 * lean, -1.5 * lean),
-      'neck': (-2 * lean, 0, 0),
-      'upperArmL': (6 * lean, 0, 3 * lean),
-      'lowerArmL': (-10 * lean, 0, 0),
+      'neck': (-2 * lean + 3 * nod, 0, 0),
+      'head': (8 * nod, 0, 0),
+      'upperArmL': (6 * lean + 13 * swing, 0, 3 * lean + 3 * swing.abs()),
+      'lowerArmL': (-10 * lean - 9 * go - 14 * swing.abs(), 0, 0),
     };
   },
   // Standing: breathing, and the weight drifting to one foot and back.
@@ -341,6 +349,15 @@ Move humanMove(Move m) {
     ];
   }
   final keys = <(double, Pose)>[];
+  // The legs carry the weight through the whole move if they do anywhere.
+  final carried =
+      _weight[m.id] != null ||
+      m.keys.any(
+        (k) =>
+            (k.$2['lift']?.$1 ?? 0) != 0 ||
+            (k.$2['slide']?.$1 ?? 0) != 0 ||
+            (k.$2['slide']?.$2 ?? 0) != 0,
+      );
   for (var i = 0; i <= steps; i++) {
     final t = i == steps ? d : d * i / steps;
     final k = (wrap && i == steps) ? 0 : i * fine;
@@ -384,7 +401,9 @@ Move humanMove(Move m) {
       final lift = (pose['lift']?.$1 ?? 0) + w.$1;
       final slide = pose['slide'] ?? (0.0, 0.0, 0.0);
       final (x, z) = (slide.$1 + w.$2, slide.$2 + w.$3);
-      if (lift != 0 || x != 0 || z != 0) {
+      // (in every key or in none: a weight that passes through nothing
+      // on a key must not let go of the knees for that one key)
+      if (carried || lift != 0 || x != 0 || z != 0) {
         pose = {
           ...pose,
           'lift': (lift, 0, 0),

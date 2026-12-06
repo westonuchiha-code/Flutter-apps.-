@@ -109,6 +109,14 @@ in the Character Creator session on Saturday at 5 pm.
     proposed there, waiting for the owner's OK) Exports for games: one written standard for what an export contains,
     plus attach points (hand grip for weapons, seats for rides).
 16. Weapons and vehicle creator, plus a small test yard to try things out.
+    (owner, 2026-12-06) A suite of separate creator apps sharing the Asset
+    Locker: Character Creator (people + rides), an Item Creator (swords,
+    shields, bats, mics, bags; slots/colourways like ride_kit), cars later.
+    Start with a basic sword and shield to hold plus game-action move groups
+    in the Moves page: Combat (real punches from the owner's videos, kicks,
+    block, dodge, hit reactions, heavy knockdown), Sword (ready, 3-hit combo,
+    block, parry), Shield (block, bash, walk guarded), Skate (push, ollie,
+    kickflip, grind, bail). Each move says what it holds.
 17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
     scooters and bikes.
 18. itch.io: remove the parody tees before the Character Creator goes up;

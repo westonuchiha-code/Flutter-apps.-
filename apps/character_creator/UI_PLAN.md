@@ -92,6 +92,20 @@ then 4 and 5. Screenshots at each step.
   (the shot's name shows over the preview) and the shots are in the menu.
 - **Safe area**: 4 % at the sides, 3 % top and bottom.
 
+- **My saves and the Locker picker**: full-screen tabs the bumpers flip
+  (Characters, Rides, Asset Locker); A loads, X deletes, B closes. The
+  small bins and Close are only drawn for touch and the mouse.
+- **Paint page**: with a controller there is nothing to press on the page;
+  the tool in hand is shown, and Y opens a Tools menu of four pages (Tools,
+  the tool's settings, Colours, Picture). Touch and mouse get finger-sized
+  buttons.
+- **On-screen keyboard**: a hardware keyboard types into it; Backspace only
+  rubs out a letter (it never closes), Esc cancels, Enter is Done. The
+  prompts wrap onto a second line on the Retroid instead of being cut off.
+- **Colour mixer**: the colour being mixed sits in the heading, so the three
+  sliders and both buttons fit without scrolling on a TV (three sliders show
+  on the Retroid).
+
 ## Sources
 
 - [Android: game controller recommended practices](https://developer.android.com/games/sdk/game-controller/recommended-practices)

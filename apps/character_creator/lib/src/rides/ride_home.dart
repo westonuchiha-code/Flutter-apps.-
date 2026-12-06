@@ -346,7 +346,11 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) return;
     if (!mounted) return;
-    final info = await pickCreation(context, locker);
+    final info = await pickCreation(
+      context,
+      locker,
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
@@ -369,6 +373,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       characters: widget.characters,
       rides: s.library,
       ridesFirst: true,
+      pad: inputMode == InputMode.pad ? padKind : null,
     );
     if (!mounted) return;
     switch (pick) {

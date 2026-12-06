@@ -155,78 +155,85 @@ class _StepperRowState extends State<StepperRow> {
     canRequestFocus: false,
     onTap: () => widget.onStep(dir),
     child: Container(
-      width: fingerUi(context) ? fingerSize : 40,
-      height: fingerUi(context) ? fingerSize : 40,
+      width: fingerSize,
+      height: fingerSize,
       color: Cc.orange,
-      child: Icon(icon, color: Cc.ink, size: 26),
+      child: Icon(icon, color: Cc.ink, size: 30),
     ),
   );
 
   @override
-  Widget build(BuildContext context) => Focus(
-    focusNode: _node,
-    onFocusChange: (f) => setState(() => _focused = f),
-    onKeyEvent: (node, e) {
-      if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+  Widget build(BuildContext context) {
+    final compact = compactUi(context);
+    return Focus(
+      focusNode: _node,
+      onFocusChange: (f) => setState(() => _focused = f),
+      onKeyEvent: (node, e) {
+        if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
+          return KeyEventResult.ignored;
+        }
+        if (e.logicalKey == LogicalKeyboardKey.arrowLeft) {
+          widget.onStep(-1);
+          return KeyEventResult.handled;
+        }
+        if (e.logicalKey == LogicalKeyboardKey.arrowRight) {
+          widget.onStep(1);
+          return KeyEventResult.handled;
+        }
         return KeyEventResult.ignored;
-      }
-      if (e.logicalKey == LogicalKeyboardKey.arrowLeft) {
-        widget.onStep(-1);
-        return KeyEventResult.handled;
-      }
-      if (e.logicalKey == LogicalKeyboardKey.arrowRight) {
-        widget.onStep(1);
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    },
-    child: Container(
-      decoration: BoxDecoration(
-        color: Cc.ink,
-        border: Border.all(
-          color: _focused ? Cc.cyan : Cc.line,
-          width: _focused ? 3 : 1.5,
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: _focused ? const Color(0xFF232262) : Cc.ink,
+          border: Border.all(
+            color: _focused ? Cc.cyan : Cc.line,
+            width: _focused ? 3 : 1.5,
+          ),
         ),
-      ),
-      child: Row(
-        children: [
-          _arrow(Icons.arrow_left, -1),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              // (Small screens: the name gets two lines, a size down.)
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    if (!compactUi(context))
+        child: Row(
+          children: [
+            _arrow(Icons.arrow_left, -1),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                // (Small screens: the name over the value, a size down.)
+                child: Text.rich(
+                  TextSpan(
+                    children: [
                       TextSpan(
-                        text: '${widget.label.toUpperCase()}  ',
-                        style: Cc.label(12, color: Cc.dim),
+                        text: compact
+                            ? '${widget.label}\n'
+                            : '${widget.label}   ',
+                        style: Cc.label(compact ? 12 : 17, color: Cc.dim),
                       ),
-                    TextSpan(
-                      text: widget.value,
-                      style: compactUi(context)
-                          ? Cc.head(14).copyWith(height: 1.05)
-                          : Cc.head(16),
-                    ),
-                  ],
+                      TextSpan(
+                        text: widget.value,
+                        style: compact
+                            ? Cc.head(15).copyWith(height: 1.05)
+                            : Cc.head(21),
+                      ),
+                    ],
+                  ),
+                  maxLines: compact ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                 ),
-                maxLines: compactUi(context) ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
               ),
             ),
-          ),
-          if (widget.position != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(widget.position!, style: Cc.small(11, color: Cc.dim)),
-            ),
-          _arrow(Icons.arrow_right, 1),
-        ],
+            if (widget.position != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  widget.position!,
+                  style: Cc.small(compact ? 12 : 15, color: Cc.dim),
+                ),
+              ),
+            _arrow(Icons.arrow_right, 1),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Ready-made colourings as chips with their colours in them.
@@ -620,40 +627,76 @@ class _SliderRowState extends State<SliderRow> {
 }
 
 /// A labelled on/off switch.
-class ToggleRow extends StatelessWidget {
+class ToggleRow extends StatefulWidget {
   const ToggleRow({
     super.key,
     required this.label,
     required this.value,
     required this.onChanged,
+    this.note,
   });
   final String label;
+
+  /// A line under the label saying what it does.
+  final String? note;
   final bool value;
   final ValueChanged<bool> onChanged;
+
+  @override
+  State<ToggleRow> createState() => _ToggleRowState();
+}
+
+class _ToggleRowState extends State<ToggleRow> {
+  bool _focused = false;
 
   // The whole row is one target (A toggles it): a switch alone at the
   // right edge was out of the d-pad's reach from the sliders above.
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => onChanged(!value),
-    focusColor: Cc.cyan.withValues(alpha: 0.18),
-    child: SizedBox(
-      height: fingerUi(context) ? fingerSize : 40,
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: Cc.label(13))),
-          ExcludeFocus(
-            child: Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: Cc.amber,
-              activeTrackColor: Cc.orange,
-            ),
+  Widget build(BuildContext context) {
+    final compact = compactUi(context);
+    return InkWell(
+      onTap: () => widget.onChanged(!widget.value),
+      onFocusChange: (f) => setState(() => _focused = f),
+      focusColor: Colors.transparent,
+      child: Container(
+        constraints: BoxConstraints(minHeight: compact ? fingerSize : 56),
+        decoration: BoxDecoration(
+          color: _focused ? const Color(0xFF232262) : Colors.transparent,
+          border: Border.all(
+            color: _focused ? Cc.cyan : Colors.transparent,
+            width: 3,
           ),
-        ],
+        ),
+        padding: const EdgeInsets.only(left: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.label, style: Cc.label(compact ? 14 : 19)),
+                  if (widget.note != null)
+                    Text(
+                      widget.note!,
+                      style: Cc.label(compact ? 12 : 16, color: Cc.dim),
+                    ),
+                ],
+              ),
+            ),
+            ExcludeFocus(
+              child: Switch(
+                value: widget.value,
+                onChanged: widget.onChanged,
+                activeThumbColor: Cc.amber,
+                activeTrackColor: Cc.orange,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A small heading over a group of choices.

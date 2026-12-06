@@ -47,23 +47,11 @@ class PaintArtPanel extends StatelessWidget {
       ),
       px.ArtSwitch() => _Full(
         MergeSemantics(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c.label, style: Cc.label(13)),
-                    if (c.subtitle != null)
-                      Text(c.subtitle!, style: Cc.label(11, color: Cc.dim)),
-                  ],
-                ),
-              ),
-              Switch(
-                value: c.get(),
-                onChanged: (v) => e.setArt(() => c.set(v)),
-              ),
-            ],
+          child: ToggleRow(
+            label: c.label,
+            note: c.subtitle,
+            value: c.get(),
+            onChanged: (v) => e.setArt(() => c.set(v)),
           ),
         ),
       ),
@@ -73,7 +61,7 @@ class PaintArtPanel extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (c.label != null)
-              Text(c.label!, style: Cc.label(13, color: Cc.dim)),
+              Text(c.label!, style: Cc.label(_f(context, 13), color: Cc.dim)),
             for (var i = 0; i < c.options.length; i++)
               ChoiceChip(
                 label: Text(c.options[i]),
@@ -84,7 +72,9 @@ class PaintArtPanel extends StatelessWidget {
           ],
         ),
       ),
-      px.ArtNote() => _Full(Text(c.text, style: Cc.label(12, color: Cc.dim))),
+      px.ArtNote() => _Full(
+        Text(c.text, style: Cc.label(_f(context, 12), color: Cc.dim)),
+      ),
       px.ArtSwatches() => _Full(
         _Swatches(c: c, onPick: (v) => e.setArt(() => c.pick(v))),
       ),
@@ -121,6 +111,10 @@ class PaintArtPanel extends StatelessWidget {
   }
 }
 
+/// A text size: as given on a small screen, bigger on a big one.
+double _f(BuildContext context, double size) =>
+    compactUi(context) ? size : (size * 1.4).roundToDouble();
+
 /// Marks a settings tile that takes the whole row.
 class _Full extends StatelessWidget {
   const _Full(this.child);
@@ -148,10 +142,13 @@ class _SliderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 40,
+    height: fingerSize,
     child: Row(
       children: [
-        SizedBox(width: 84, child: Text(label, style: Cc.label(13))),
+        SizedBox(
+          width: _f(context, 84),
+          child: Text(label, style: Cc.label(_f(context, 13))),
+        ),
         Expanded(
           child: Slider(
             value: value,
@@ -162,11 +159,11 @@ class _SliderRow extends StatelessWidget {
           ),
         ),
         SizedBox(
-          width: 48,
+          width: _f(context, 48),
           child: Text(
             display(value),
             textAlign: TextAlign.end,
-            style: Cc.label(12, color: Cc.dim),
+            style: Cc.label(_f(context, 12), color: Cc.dim),
           ),
         ),
       ],
@@ -188,8 +185,9 @@ class _Swatches extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(c.label, style: Cc.label(13)),
-          if (c.note != null) Text(c.note!, style: Cc.label(11, color: Cc.dim)),
+          Text(c.label, style: Cc.label(_f(context, 13))),
+          if (c.note != null)
+            Text(c.note!, style: Cc.label(_f(context, 11), color: Cc.dim)),
           const SizedBox(height: 4),
           Wrap(
             spacing: 4,
@@ -203,8 +201,8 @@ class _Swatches extends StatelessWidget {
                   child: InkWell(
                     onTap: () => onPick(col),
                     child: Container(
-                      width: 28,
-                      height: 28,
+                      width: fingerSize,
+                      height: fingerSize,
                       decoration: BoxDecoration(
                         color: Color(col),
                         border: Border.all(
