@@ -99,6 +99,39 @@ whole body moves and that planted feet stay put;
 through each other (nothing over 1.2 cm). `tool/juno_clips_test.dart` prints
 the same check for every clip it renders, crossfades included.
 
+## Clean-up and spacing (in the app, every measured step)
+
+`lib/src/dance_cleanup.dart` runs on the decoded keys of every measured
+step (`danceCleanup(id)` in `moves_dance.dart`; the steps played as
+measured or owned elsewhere are listed in `_asMeasured`, and `_cleanups`
+holds the exceptions, e.g. `creep`'s right arm mirrors the left):
+
+- **Twists and flips**: an arm's turn about its own length is unwrapped,
+  smoothed and held within the shoulder's and fore arm's range; a knee's
+  direction (round the hip-ankle line) is unwrapped and smoothed, turning
+  the thigh so the ankle stays put.
+- **Behind the back**: one camera cannot tell in front from behind; an
+  upper arm swung far round behind the back is put in front, smaller
+  swings are softly held under 50 degrees.
+- **Smoothing**: jitter out (zig-zags hardest, hits kept), the loop's seam
+  eased through (upper body; the hips and legs carry the planted feet),
+  then twice the keys (Catmull-Rom in each joint's own space).
+- **Lifted feet** point their toes down (more the higher the foot), never
+  into the floor.
+- **Spacing**: hands, fore arms, elbows and upper arms keep clear of the
+  torso, head, thighs and each other, and a lifted leg clear of the other
+  leg, on Juno, Kei and Bo: per-key turns at the shoulders and hips in
+  `lib/src/dance_spacing_data.dart`, worked out by
+  `flutter test tool/dance_spacing_test.dart` (run it again after changing a
+  step or the clean-up). Planted legs are never moved. `lib/src/spacing.dart`
+  then keeps each arm off its own figure's body as the clip is built.
+
+Checks: `test/dance_flip_test.dart` (no flip, twist, backward knee, arm
+behind the back or jump; limits in `tool/motion_scan.dart`, which
+`tool/motion_scan_test.dart` prints for every dance), and
+`test/dance_spacing_test.dart`. `tool/mocap_fix_gif_test.dart` makes
+before/after GIFs of a change (dump the old motion first with `DUMP=`).
+
 ## Scripts in the repo
 
 The Python scripts live in `tool/mocap/` (`track.py`, `prep.py`, `shots.py`,
