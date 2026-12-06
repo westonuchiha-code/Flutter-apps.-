@@ -11,7 +11,15 @@
 library;
 
 export 'src/facet/body.dart'
-    show Tex, faceCorners, faceSurface, facetBindJoints, fistGrip, headOutline;
+    show
+        Tex,
+        faceCorners,
+        faceSurface,
+        facetBindJoints,
+        fistGrip,
+        headOutline,
+        headSection,
+        headSurfaceToward;
 export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';

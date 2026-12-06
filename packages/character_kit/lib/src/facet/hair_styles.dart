@@ -211,9 +211,12 @@ extension _Cut on _Hair {
     double wild = 1,
     double taper = 0.62,
     double? twist,
+    List<double>? scalp,
   }) {
     // ([wild]: how unlike each other they are (braids: neater, 0.3);
-    // [taper]: how thick the end is beside the middle.)
+    // [taper]: how thick the end is beside the middle; [scalp]: the
+    // hairline of the cap they grow from, per step: a loc that would
+    // begin below it, by the face, grows from it instead, and hangs.)
     final rnd = math.Random(count * 31 + lock * 7 + 5);
     final step = (to - from) / count;
     for (var i = 0; i < count; i++) {
@@ -228,8 +231,10 @@ extension _Cut on _Hair {
       final lean = (rnd.nextDouble() - 0.5) * step * 1.1 * wild;
       final bend = (rnd.nextDouble() - 0.5) * step * 0.7 * wild;
       final n = ys.length;
+      final root = scalp == null ? null : rootOn(scalp, a, ys.first);
       rope(
         [
+          ?root,
           for (var k = 0; k < n; k++)
             drape(
               a + (k == 0 ? 0 : (k == n - 1 ? lean : bend + lean * 0.4)),
@@ -240,6 +245,7 @@ extension _Cut on _Hair {
             ),
         ],
         [
+          if (root != null) rr * 0.8,
           for (var k = 0; k < n; k++)
             rr * (k == 0 ? 0.85 : (k == n - 1 ? taper : 1)),
         ],
@@ -274,6 +280,18 @@ extension _Cut on _Hair {
       u: u + 0.5,
       lined: lined,
     );
+  }
+
+  /// Where a rope of hair at [angle] that would begin [y] head heights up
+  /// grows from on the scalp: just above the hairline [edgeY] of the cap
+  /// over it, on the head, if [y] is below that (by the face: it would
+  /// float there); else null (it already begins under the cap).
+  Vector3? rootOn(List<double> edgeY, double angle, double y) {
+    final k = (angle % _n + _n) % _n, i = k.floor();
+    final edge =
+        edgeY[i % _n] + (edgeY[(i + 1) % _n] - edgeY[i % _n]) * (k - i);
+    if (y >= edge + 0.02) return null;
+    return onHead(around(angle, edge + 0.06, 0), 0.01 * hh);
   }
 
   /// A point of hair hanging round the head at [angle], [y] head heights
@@ -878,11 +896,7 @@ extension _Round on _Hair {
       (0.76, 1.0),
       (0.93, 1.0),
     ];
-    final under = [
-      for (var k = 0; k < _n; k++)
-        b.vert(around(k.toDouble(), edgeY[k] + 0.05, 0.01 * hh), _w),
-    ];
-    final rings = [
+    final ringsAt = [
       for (final (t, out) in levels)
         [
           for (var k = 0; k < _n; k++)
@@ -892,13 +906,21 @@ extension _Round on _Hair {
               // (Above the skull the ball closes in over the crown.)
               final up = y <= 0.9 ? 0.0 : (y - 0.9) / (topY - 0.9);
               final close = math.sqrt(1 - up * up);
-              return b.vert(
-                Vector3(p.x * close, s.chinY + y * hh, p.z * close),
-                _w,
-              );
+              return Vector3(p.x * close, s.chinY + y * hh, p.z * close);
             }(),
         ],
     ];
+    final under = [
+      for (var k = 0; k < _n; k++)
+        b.vert(
+          tuck(around(k.toDouble(), edgeY[k] + 0.05, 0.01 * hh), ringsAt[0][k]),
+          _w,
+        ),
+    ];
+    final rings = [
+      for (final ring in ringsAt) [for (final p in ring) b.vert(p, _w)],
+    ];
+    seal(under, v: 0.94);
     final top = b.vert(Vector3(0, s.chinY + topY * hh, -0.03 * hh), _w);
     const vs = [0.86, 0.66, 0.46, 0.28, 0.12];
     for (var k = 0; k < _n; k++) {
@@ -1110,14 +1132,19 @@ extension _Shaped on _Hair {
       );
     }
 
+    final (y0, scale0) = levels.first;
     final rings = [
       [
         for (var k = 0; k < _n; k++)
-          b.vert(around(k.toDouble(), edgeY[k], pad), _w),
+          b.vert(
+            tuck(around(k.toDouble(), edgeY[k], pad), at(k, y0, scale0)),
+            _w,
+          ),
       ],
       for (final (y, scale) in levels)
         [for (var k = 0; k < _n; k++) b.vert(at(k, y, scale), _w)],
     ];
+    seal(rings.first, v: 0.86);
     final (topY, topScale) = levels.last;
     final mid = at(0, topY + cap, 0)..x = 0;
     final top = b.vert(mid + Vector3(0, 0, -0.03 * hh * topScale), _w);
@@ -1244,6 +1271,7 @@ void buildLongLocsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     [0.035 * hh, 0.075 * hh, 0.055 * hh],
     0.078 * hh,
     hem: (a) => a.abs() > 2.6 ? -0.02 : (a.abs() > 1.6 ? -0.6 : -0.78),
+    scalp: _locScalp,
   );
 }
 
@@ -1355,8 +1383,10 @@ void buildGoddessLocsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     final kick = i.isOdd ? 0.5 : -0.5;
     final lift = rnd.nextDouble() * 0.03 * hh;
     final rr = (0.062 + rnd.nextDouble() * 0.022) * hh;
+    final root = h.rootOn(_locScalp, a, 0.62);
     h.rope(
       [
+        ?root,
         h.drape(a, 0.62, 0.035 * hh + lift),
         h.drape(
           a + (rnd.nextDouble() - 0.5) * 0.3,
@@ -1367,7 +1397,7 @@ void buildGoddessLocsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
         h.drape(a + kick * 0.6, end + 0.12, 0.09 * hh + lift),
         h.drape(a - kick * 0.2, end - (i.isOdd ? 0.0 : 0.06), 0.13 * hh),
       ],
-      [rr * 0.9, rr, rr * 1.2, rr * 0.8],
+      [if (root != null) rr * 0.8, rr * 0.9, rr, rr * 1.2, rr * 0.8],
       i * 3,
       twist: 0.6,
     );
@@ -1475,11 +1505,30 @@ extension _Braided on _Hair {
       ]);
     }
     // (The last strip each side: down to the hairline over the ear.)
-    final grid = [
-      [for (final (a, _) in cols.first) b.vert(at(a, edge(a)), _w)],
-      for (final col in cols) [for (final (a, y) in col) b.vert(at(a, y), _w)],
-      [for (final (a, _) in cols.last) b.vert(at(a, edge(a)), _w)],
+    final pts = [
+      [for (final (a, _) in cols.first) at(a, edge(a))],
+      for (final col in cols) [for (final (a, y) in col) at(a, y)],
+      [for (final (a, _) in cols.last) at(a, edge(a))],
     ];
+    // (Its edge, the hairline all round, lies on the head.)
+    final last = pts.length - 1;
+    final grid = [
+      for (var c = 0; c <= last; c++)
+        [
+          for (var r = 0; r < steps; r++)
+            b.vert(
+              c == 0 || c == last
+                  ? tuck(pts[c][r], pts[c == 0 ? 1 : last - 1][r])
+                  : (r == 0 || r == steps - 1
+                        ? tuck(pts[c][r], pts[c][r == 0 ? 1 : steps - 2])
+                        : pts[c][r]),
+              _w,
+            ),
+        ],
+    ];
+    // (Under the bulge of the back of the skull the nape's edge cannot
+    // come all the way down: closed beneath.)
+    seal([for (final col in grid) col.last], v: 0.4, closed: false);
     for (var c = 0; c + 1 < grid.length; c++) {
       final u0 = 0.02 + 0.12 * ((c + 7) % 8), u1 = u0 + 0.12;
       for (var r = 0; r + 1 < steps; r++) {
@@ -1557,6 +1606,7 @@ void buildBoxBraidsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     wild: 0.4,
     taper: 0.85,
     twist: 0,
+    scalp: _locScalp,
   );
 }
 
@@ -1920,13 +1970,12 @@ void buildLibertySpikesHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
 
 /// Bald, with the shadow of where the hair would grow.
 void buildBaldHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
-  final h = _Hair(b, s);
-  h.dome(
+  // (On the skull itself, round over the crown: a bald head, not the
+  // block a cap of hair would be.)
+  _Hair(b, s).skull(
     [0.3, 0.32, 0.46, 0.62, 0.76, 0.82, 0.83, 0.82, 0.76, 0.62, 0.46, 0.32],
     0.008 * s.head.height,
     topY: 1.04,
-    shoulder: 0.9,
-    shoulderY: 0.972,
   );
 }
 

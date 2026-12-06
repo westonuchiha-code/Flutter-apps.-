@@ -767,6 +767,92 @@ double faceSurface(FacetSpec s, double x, double y) {
   return z + s.headZ;
 }
 
+/// The head's own section at height [y] (head heights above the chin):
+/// the eight corners of its facets there, (x, z) in metres. Above the
+/// top ring it closes in to the crown's point.
+List<(double, double)> headSection(FacetSpec s, double y) {
+  final h = s.head, hh = h.height;
+  double kx(int ring) =>
+      h.width * (ring == 0 ? h.chin : (ring == 1 ? h.jaw : 1));
+  List<(double, double)> ring(int i) {
+    final r = _headRings[i], k = kx(i) * hh;
+    return [
+      (0, r.$9 * hh),
+      (r.$7 * k, r.$8 * hh),
+      (r.$2 * k, r.$3 * hh),
+      (r.$5 * k, r.$6 * hh),
+      (0, r.$4 * hh),
+      (-r.$5 * k, r.$6 * hh),
+      (-r.$2 * k, r.$3 * hh),
+      (-r.$7 * k, r.$8 * hh),
+    ];
+  }
+
+  List<(double, double)> mix(
+    List<(double, double)> a,
+    List<(double, double)> c,
+    double t,
+  ) => [
+    for (var k = 0; k < 8; k++)
+      (
+        a[k].$1 + (c[k].$1 - a[k].$1) * t,
+        a[k].$2 + (c[k].$2 - a[k].$2) * t + s.headZ,
+      ),
+  ];
+
+  final last = _headRings.length - 1;
+  if (y >= _headRings[last].$1) {
+    // (The crown: the top ring closing in to the point over it.)
+    final t = ((y - _headRings[last].$1) / (1 - _headRings[last].$1)).clamp(
+      0.0,
+      1.0,
+    );
+    return mix(ring(last), [for (var k = 0; k < 8; k++) (0, -0.04 * hh)], t);
+  }
+  var i = 0;
+  while (i + 2 < _headRings.length && y > _headRings[i + 1].$1) {
+    i++;
+  }
+  final a = _headRings[i], c = _headRings[i + 1];
+  final t = ((y - a.$1) / (c.$1 - a.$1)).clamp(0.0, 1.0);
+  return mix(ring(i), ring(i + 1), t);
+}
+
+/// Where the head's own facets are at height [y] (head heights), going
+/// out from the middle of its section there toward the point ([px],
+/// [pz]) (metres): the middle and the point on the surface, (x, z).
+((double, double), (double, double)) headSurfaceToward(
+  FacetSpec s,
+  double y,
+  double px,
+  double pz,
+) {
+  final pts = headSection(s, y);
+  var cx = 0.0, cz = 0.0;
+  for (final (x, z) in pts) {
+    cx += x / pts.length;
+    cz += z / pts.length;
+  }
+  final dx = px - cx, dz = pz - cz;
+  final len = math.sqrt(dx * dx + dz * dz);
+  if (len < 1e-9) return ((cx, cz), (cx, cz));
+  final ux = dx / len, uz = dz / len;
+  var best = 0.0;
+  for (var k = 0; k < pts.length; k++) {
+    final (ax, az) = pts[k];
+    final (bx, bz) = pts[(k + 1) % pts.length];
+    // c + u t = a + (b - a) w
+    final ex = bx - ax, ez = bz - az;
+    final det = ux * -ez - uz * -ex;
+    if (det.abs() < 1e-12) continue;
+    final rx = ax - cx, rz = az - cz;
+    final t = (rx * -ez - rz * -ex) / det;
+    final w = (ux * rz - uz * rx) / det;
+    if (w >= -1e-9 && w <= 1 + 1e-9 && t > best) best = t;
+  }
+  return ((cx, cz), (cx + ux * best, cz + uz * best));
+}
+
 /// The face's corners at height [y] (head heights): how far from the
 /// middle its cheek facet ends, and where the side of the head is.
 (double cheek, double side) faceCorners(FacetSpec s, double y) {

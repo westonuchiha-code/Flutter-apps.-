@@ -87,6 +87,21 @@ void main() {
     expect(subject.validate(subject.shuffle(d, 'wheels', 4)), isEmpty);
   });
 
+  test('shuffling clears placed stickers; undo brings them back', () {
+    final c = RideController();
+    c.set(
+      c.design.copyWith(
+        decals: const [ItemDecal(part: 'deckBottom', art: 'x')],
+      ),
+    );
+    final before = c.design;
+    c.randomise(null);
+    expect(c.design.decals, isEmpty);
+    c.undo();
+    expect(sameRide(c.design, before), isTrue);
+    expect(c.design.decals, hasLength(1));
+  });
+
   test('undo, redo, slider drags as one step, refusals', () {
     final c = RideController();
     final start = c.design;
