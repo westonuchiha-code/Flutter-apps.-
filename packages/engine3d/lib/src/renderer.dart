@@ -21,6 +21,7 @@ class RenderOptions {
     this.drawDistance = 40,
     this.lighting = true,
     this.smoothTextures = false,
+    this.wobbleStep = 1,
   });
 
   /// Clean modern-ish look: full resolution, steady vertices, filtering.
@@ -36,6 +37,10 @@ class RenderOptions {
 
   /// Snap vertices to whole pixels of the internal picture.
   final bool wobble;
+
+  /// With [wobble], the snap in pixels of the internal picture: 1 is the
+  /// PS1's whole pixels, 0.5 snaps to half pixels (a lighter wobble).
+  final double wobbleStep;
   final bool fog;
 
   /// Nothing beyond this distance is drawn.
@@ -50,6 +55,7 @@ class RenderOptions {
     double? drawDistance,
     bool? lighting,
     bool? smoothTextures,
+    double? wobbleStep,
   }) => RenderOptions(
     lowRes: lowRes ?? this.lowRes,
     wobble: wobble ?? this.wobble,
@@ -57,6 +63,7 @@ class RenderOptions {
     drawDistance: drawDistance ?? this.drawDistance,
     lighting: lighting ?? this.lighting,
     smoothTextures: smoothTextures ?? this.smoothTextures,
+    wobbleStep: wobbleStep ?? this.wobbleStep,
   );
 }
 
@@ -189,7 +196,18 @@ class Renderer {
     stats
       ..drawCalls = 0
       ..images = 0;
-    if (o.lowRes > 0 && o.lowRes < size.height) {
+    // Device pixels per unit of this canvas: the screen's ratio times any
+    // scale already on the canvas (a zoomed thumbnail, say). A low
+    // resolution only applies when it is below the device pixels drawn.
+    final m = canvas.getTransform();
+    final s = math.max(
+      1e-6,
+      (math.sqrt(m[0] * m[0] + m[1] * m[1]) +
+              math.sqrt(m[4] * m[4] + m[5] * m[5])) /
+          2 *
+          pixelRatio,
+    );
+    if (o.lowRes > 0 && o.lowRes < size.height * s) {
       final ih = o.lowRes,
           iw = math.max(1, (o.lowRes * size.width / size.height).round());
       if (lowResMode == LowResMode.image) {
@@ -207,7 +225,7 @@ class Renderer {
           ..images = 1
           ..drawCalls += 1;
       } else {
-        _paintLayer(canvas, size, iw, ih, scene, camera, o, pixelRatio);
+        _paintLayer(canvas, size, iw, ih, scene, camera, o, s);
       }
       stats
         ..width = iw
@@ -224,7 +242,7 @@ class Renderer {
   /// The low-resolution picture without an image of its own: drawn at one
   /// device pixel per picture pixel into a layer, which a nearest-neighbour
   /// matrix filter enlarges to [size]. The layer's render target is the
-  /// engine's to pool and reuse.
+  /// engine's to pool and reuse. [s] is device pixels per canvas unit.
   void _paintLayer(
     ui.Canvas canvas,
     ui.Size size,
@@ -233,14 +251,8 @@ class Renderer {
     Scene scene,
     Camera camera,
     RenderOptions o,
-    double pixelRatio,
+    double s,
   ) {
-    // Device pixels per unit of this canvas: the screen's ratio times any
-    // scale already on the canvas (a zoomed thumbnail, say).
-    final m = canvas.getTransform();
-    final sx = math.sqrt(m[0] * m[0] + m[1] * m[1]),
-        sy = math.sqrt(m[4] * m[4] + m[5] * m[5]);
-    final s = math.max(1e-6, (sx + sy) / 2 * pixelRatio);
     // Enlargement from the small drawing (iw×ih units of 1/s) to [size].
     final fx = size.width * s / iw, fy = size.height * s / ih;
     final small = ui.Rect.fromLTWH(0, 0, iw / s, ih / s);
@@ -424,7 +436,7 @@ class Renderer {
               half,
               cx,
               cy,
-              o.wobble,
+              o.wobble ? o.wobbleStep : 0,
             );
           }
         }
@@ -452,15 +464,18 @@ class Renderer {
     double half,
     double cx,
     double cy,
-    bool wobble,
+    double snap,
   ) {
     final t = _used < _pool.length ? _pool[_used] : (_pool..add(_Tri())).last;
     var k = 0;
     for (final v in [a, b, c]) {
       var sx = cx + v.x * f / -v.z * half, sy = cy - v.y * f / -v.z * half;
-      if (wobble) {
+      if (snap == 1) {
         sx = sx.roundToDouble();
         sy = sy.roundToDouble();
+      } else if (snap > 0) {
+        sx = (sx / snap).roundToDouble() * snap;
+        sy = (sy / snap).roundToDouble() * snap;
       }
       t.xy[k * 2] = sx;
       t.xy[k * 2 + 1] = sy;

@@ -163,4 +163,55 @@ void main() {
     // Sky + the layer + at least one call per batch.
     expect(r.stats.drawCalls, greaterThanOrEqualTo(r.stats.batches + 2));
   });
+
+  test('a low resolution counts device pixels, not logical ones', () async {
+    // A 4x screen (a phone, the Retroid) with an 80×60 view: 120 lines is
+    // below its 240 device pixels, so it is drawn at 120, not at full size.
+    final scene = await _scene();
+    final r = Renderer();
+    final rec = ui.PictureRecorder();
+    r.paint(
+      ui.Canvas(rec),
+      const ui.Size(80, 60),
+      scene,
+      Camera(position: Vector3(0, 0.5, 0), pitch: -0.15),
+      const RenderOptions(lowRes: 120),
+      pixelRatio: 4,
+    );
+    rec.endRecording().dispose();
+    expect(r.stats.height, 120);
+    // At or above the device pixels: drawn at full size.
+    final rec2 = ui.PictureRecorder();
+    r.paint(
+      ui.Canvas(rec2),
+      const ui.Size(80, 60),
+      scene,
+      Camera(position: Vector3(0, 0.5, 0), pitch: -0.15),
+      const RenderOptions(lowRes: 240),
+      pixelRatio: 4,
+    );
+    rec2.endRecording().dispose();
+    expect(r.stats.height, 60);
+  });
+
+  test('a smaller wobble step wobbles less', () async {
+    final scene = await _scene();
+    const base = RenderOptions(lowRes: 0, fog: false);
+    final steady = await _shot(
+      scene,
+      LowResMode.layer,
+      o: base.copyWith(wobble: false),
+    );
+    Future<double> off(double step) async => _diff(
+      steady,
+      await _shot(scene, LowResMode.layer, o: base.copyWith(wobbleStep: step)),
+    );
+    final whole = await off(1), half = await off(0.5), big = await off(4);
+    // ignore: avoid_print
+    print('wobble vs steady: 4 px $big, 1 px $whole, 0.5 px $half');
+    expect(whole, greaterThan(0));
+    expect(half, lessThan(whole));
+    expect(big, greaterThan(whole));
+    expect(const RenderOptions().wobbleStep, 1, reason: 'the PS1 look');
+  });
 }
