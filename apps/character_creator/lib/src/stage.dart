@@ -228,10 +228,19 @@ abstract final class StageStats {
 }
 
 /// The height [d]'s whole-body shots are framed for: its body type's own
-/// height at the tallest the Height slider goes (the sliders don't
-/// change it, so changing the height shows).
+/// height at the tallest the sliders go (Height, torso and neck length;
+/// the sliders don't change it, so changing the height shows).
 double fullBodyReference(CharacterDesign d) =>
-    d.copyWith(proportions: const Proportions()).toSpec().height *
+    d
+        .copyWith(
+          proportions: const Proportions(),
+          tweaks: const BodyTweaks(
+            torsoLength: BodyTweaks.max,
+            neckLength: BodyTweaks.max,
+          ),
+        )
+        .toSpec()
+        .height *
     Proportions.max;
 
 /// The live preview: the character on a turntable, idling (or playing

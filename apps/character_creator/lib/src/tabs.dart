@@ -475,6 +475,7 @@ List<PageRow> _bodyType(TabCtx ctx) {
 
 List<PageRow> _bodyShape(TabCtx ctx) {
   final p = ctx.d.proportions;
+  final t = ctx.d.tweaks;
   Proportions with_(String k, double v) =>
       Proportions.fromJson({...p.toJson(), k: v});
   return [
@@ -496,14 +497,42 @@ List<PageRow> _bodyShape(TabCtx ctx) {
           group: 'prop.$key',
         ),
       ),
+    HeadingRow('Part by part'),
+    for (final id in BodyTweaks.ids)
+      NumberRow(
+        BodyTweaks.labels[id]!,
+        id: 'tweak.$id',
+        value: t[id],
+        min: BodyTweaks.min,
+        max: BodyTweaks.max,
+        rest: 0,
+        onChanged: (v) => ctx.set(
+          ctx.d.copyWith(tweaks: t.withValue(id, _snapTweak(v))),
+          group: 'tweak.$id',
+        ),
+      ),
+    ActionRow(
+      'Parts as measured',
+      icon: Icons.restart_alt,
+      run: (_) => ctx.set(ctx.d.copyWith(tweaks: const BodyTweaks())),
+      help: 'Every part back to the body type\'s own shape.',
+    ),
     ActionRow(
       'As measured',
       icon: Icons.restart_alt,
-      run: (_) => ctx.set(ctx.d.copyWith(proportions: const Proportions())),
-      help: 'Every proportion back to the body type\'s own.',
+      run: (_) => ctx.set(
+        ctx.d.copyWith(
+          proportions: const Proportions(),
+          tweaks: const BodyTweaks(),
+        ),
+      ),
+      help: 'Every proportion and part back to the body type\'s own.',
     ),
   ];
 }
+
+/// A part slider's value on its step (so stepping back lands on 0).
+double _snapTweak(double v) => (v * 10).round() / 10;
 
 List<PageRow> _skinRows(TabCtx ctx) {
   final natural = [

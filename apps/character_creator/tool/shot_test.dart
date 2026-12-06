@@ -69,6 +69,15 @@ List<String> _pad(String b, [int n = 1]) => [for (var i = 0; i < n; i++) b];
 /// To the custom colour cell of an open swatch grid, and into the mixer.
 final _toMixer = [..._pad('up', 8), ..._pad('left', 12), 'south'];
 
+final _bodySliders = [
+  ..._pad('down', 7),
+  ..._pad('right', 4),
+  ..._pad('down', 2),
+  ..._pad('right', 5),
+  ..._pad('down', 4),
+  ..._pad('left', 3),
+];
+
 /// What is pressed on a page before its picture is taken: a controller's
 /// buttons, or "menu", "rename" and "help".
 final _steps = <String, List<String>>{
@@ -77,6 +86,10 @@ final _steps = <String, List<String>>{
   'tv_pad_clean': ['select'],
   'tv_pad_shape': [..._pad('down', 2), ..._pad('right', 3)],
   // Juno (slim, long legs) at the shortest and the tallest, the ruler up.
+  // The part by part body sliders (a few moved, the cursor down among
+  // them).
+  'tv_pad_body_sliders': _bodySliders,
+  'retroid_pad_body_sliders': _bodySliders,
   'tv_pad_height_short': _pad('left', 30),
   'tv_pad_height_normal': [],
   'tv_pad_height_tall': _pad('right', 30),
@@ -228,6 +241,8 @@ void main() {
     ('tv_pad_clean', tv, cat('body'), 0),
     ('tv_keys_body', tv, cat('body'), 0),
     ('tv_pad_shape', tv, cat('body'), sub('body', 'Shape')),
+    ('tv_pad_body_sliders', tv, cat('body'), sub('body', 'Shape')),
+    ('retroid_pad_body_sliders', retroid, cat('body'), sub('body', 'Shape')),
     ('tv_pad_height_short', tv, cat('body'), sub('body', 'Shape')),
     ('tv_pad_height_normal', tv, cat('body'), sub('body', 'Shape')),
     ('tv_pad_height_tall', tv, cat('body'), sub('body', 'Shape')),

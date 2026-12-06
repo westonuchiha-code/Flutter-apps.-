@@ -30,6 +30,7 @@ import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
+import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
@@ -326,6 +327,13 @@ void main() {
           );
           home.handlePad(PadButton.down);
           await tester.pump();
+          if (c.id == 'body' && s.label == 'Shape') {
+            // (Every body slider is a row here, so the walk reaches it.)
+            final keys = {for (final r in d.rows) r.id};
+            for (final id in BodyTweaks.ids) {
+              expect(keys, contains('tweak.$id'), reason: '$screen $id');
+            }
+          }
           await d.reach();
           await d.everyRow();
           await d.backOut();

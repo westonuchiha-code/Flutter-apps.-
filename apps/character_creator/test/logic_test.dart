@@ -98,6 +98,72 @@ void main() {
     expect(back.validate(), isEmpty);
   });
 
+  test('body sliders: saved and loaded, undone as one step', () async {
+    final dir = Directory.systemTemp.createTempSync('creator_tweaks');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final lib = CharacterLibrary(AppStorage(dir));
+    var t = const BodyTweaks();
+    for (final (i, id) in BodyTweaks.ids.indexed) {
+      t = t.withValue(id, (i.isEven ? 1 : -1) * (i + 1) / 10);
+    }
+    final a = junoDesign.copyWith(name: 'Tweaked', tweaks: t);
+    expect(a.validate(), isEmpty);
+    await lib.save(a);
+    final again = CharacterLibrary(AppStorage(dir));
+    await again.load();
+    final got = again.items.single;
+    expect(got.toJson(), a.toJson());
+    for (final id in BodyTweaks.ids) {
+      expect(got.tweaks[id], t[id], reason: id);
+    }
+    final back = characterFromBytes(characterBytes(a));
+    expect(back.tweaks.values, t.values);
+
+    // A drag on one slider is one undo step.
+    final c = CreatorController();
+    final start = c.design;
+    for (var i = 1; i <= 4; i++) {
+      c.set(
+        c.design.copyWith(tweaks: c.design.tweaks.withValue('hips', i / 10)),
+        group: 'tweak.hips',
+      );
+    }
+    expect(c.design.tweaks.hips, closeTo(0.4, 1e-9));
+    c.undo();
+    expect(c.design.toJson(), start.toJson());
+  });
+
+  test('a save from before the body sliders loads unchanged', () {
+    final old = junoDesign.toJson()..remove('tweaks');
+    expect(old.containsKey('tweaks'), isFalse);
+    final d = CharacterDesign.fromJson(old);
+    expect(d.tweaks.isIdentity, isTrue);
+    expect(d.toJson(), old);
+    expect(d.toJson().containsKey('tweaks'), isFalse);
+    expect(d.toSpec().height, junoDesign.toSpec().height);
+  });
+
+  test('a shuffled body moves the part sliders only a little', () {
+    var moved = 0;
+    for (var seed = 1; seed <= 20; seed++) {
+      for (final what in [Shuffle.body, Shuffle.all]) {
+        final d = shuffle(junoDesign, what, seed);
+        for (final v in d.tweaks.values.values) {
+          expect(v.abs(), lessThanOrEqualTo(0.3 + 1e-9));
+        }
+        if (!d.tweaks.isIdentity) moved++;
+      }
+      // (Other tabs leave them be.)
+      final h = shuffle(
+        junoDesign.copyWith(tweaks: const BodyTweaks(hips: 0.5)),
+        Shuffle.hair,
+        seed,
+      );
+      expect(h.tweaks.hips, 0.5);
+    }
+    expect(moved, greaterThan(30));
+  });
+
   test('menu blips render as WAV files', () {
     for (final b in Blip.values) {
       final wav = renderBlip(b);

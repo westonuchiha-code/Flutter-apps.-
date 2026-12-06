@@ -28,6 +28,11 @@ apps, and later for the music video maker.
   the Height slider really makes the character taller or shorter in the
   picture; slider changes don't move the camera. While the Height row has
   the cursor a ruler stands beside the character (`1.56 m · 5'1"`).
+- **Body › Shape** has the five proportions (percent) and, under "Part by
+  part", the ten `BodyTweaks` sliders (neck to feet, -10..+10, 0 = the
+  body type's own). "Parts as measured" resets those, "As measured"
+  everything. Shuffling the body (or everything) moves about half of them
+  a little (at most ±3); the other tabs leave them be.
 - **Each slot's own colours:** a colour row or colourway on the Top,
   Bottoms, Shoes or Socks page changes that slot alone. It is kept as
   `<slot>:<channel>` in the design's colours (`ColorScope` in character_kit;

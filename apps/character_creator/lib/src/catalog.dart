@@ -281,6 +281,18 @@ CharacterDesign withAccessory(CharacterDesign d, PartSlot slot, String? id) =>
 CharacterDesign withOuter(CharacterDesign d, String? id) =>
     id == null ? d.withoutOuter : d.copyWith(outer: id);
 
+/// Small part by part changes for a shuffled body: about half the
+/// sliders move, never more than a third of the way.
+BodyTweaks _shuffledTweaks(math.Random rnd) {
+  var t = const BodyTweaks();
+  for (final id in BodyTweaks.ids) {
+    if (rnd.nextBool()) {
+      t = t.withValue(id, (rnd.nextInt(7) - 3) / 10);
+    }
+  }
+  return t;
+}
+
 /// What the randomiser can change: everything, or one tab's worth.
 enum Shuffle { all, body, face, hair, clothes, extras, jewels, prints }
 
@@ -296,12 +308,16 @@ CharacterDesign? _shuffleOnce(CharacterDesign d, Shuffle what, int seed) {
   };
   final rnd = math.Random(seed);
   final CharacterDesign out = switch (what) {
-    Shuffle.all => r.copyWith(name: d.name),
+    Shuffle.all => r.copyWith(name: d.name, tweaks: _shuffledTweaks(rnd)),
     Shuffle.extras => shuffleWear(d, seed),
     Shuffle.prints => shufflePrints(d, seed),
     Shuffle.jewels => shuffleWear(d, seed, slots: shuffledJewels),
     Shuffle.body => withColors(
-      d.copyWith(body: r.body, proportions: r.proportions),
+      d.copyWith(
+        body: r.body,
+        proportions: r.proportions,
+        tweaks: _shuffledTweaks(rnd),
+      ),
       pick([ColorChannel.skin]),
     ),
     Shuffle.face => withColors(
