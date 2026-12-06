@@ -1,0 +1,138 @@
+{
+ "m1": {
+  "file": "m1",
+  "dancer": "mid",
+  "start": 34.041666666666664,
+  "period": 1.88,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 45,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   122,
+   110,
+   492,
+   479
+  ]
+ },
+ "m2": {
+  "file": "m2",
+  "dancer": "mid",
+  "start": 119.6875,
+  "period": 2.1,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 50,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   119,
+   78,
+   522,
+   481
+  ]
+ },
+ "m3": {
+  "file": "m3",
+  "dancer": "mid",
+  "start": 42.02083333333333,
+  "period": 1.88,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 45,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   150,
+   119,
+   505,
+   475
+  ]
+ },
+ "m4": {
+  "file": "m4",
+  "dancer": "mid",
+  "start": 63.729166666666664,
+  "period": 4.24,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 102,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   145,
+   127,
+   490,
+   472
+  ]
+ },
+ "m5": {
+  "file": "m5",
+  "dancer": "mid",
+  "start": 104.25,
+  "period": 4.16,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 100,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   142,
+   128,
+   498,
+   484
+  ]
+ },
+ "m6": {
+  "file": "m6",
+  "dancer": "mid",
+  "start": 129.66666666666666,
+  "period": 3.76,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 90,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   150,
+   124,
+   500,
+   474
+  ]
+ },
+ "singSway": {
+  "file": "m1",
+  "dancer": "mid",
+  "start": 34.041666666666664,
+  "period": 1.88,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 45,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   122,
+   110,
+   492,
+   479
+  ]
+ },
+ "singReach": {
+  "file": "m4",
+  "dancer": "mid",
+  "start": 63.729166666666664,
+  "period": 4.24,
+  "count": 1,
+  "fps": 24.0,
+  "frames": 102,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   145,
+   127,
+   490,
+   472
+  ]
+ }
+}

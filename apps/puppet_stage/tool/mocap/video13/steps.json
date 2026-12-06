@@ -1,0 +1,36 @@
+{
+ "video": "ref.mp4",
+ "bpm": 120,
+ "size": [
+  854,
+  480
+ ],
+ "bias": "bias.json",
+ "tracks": {
+  "mid": {
+   "file": "raw_mid.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "singSway",
+   "label": "Sing Sway",
+   "file": "m1",
+   "start": 34.0,
+   "end": 39.0,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "mid"
+  },
+  {
+   "id": "singReach",
+   "label": "Sing Reach",
+   "file": "m4",
+   "start": 62,
+   "end": 70,
+   "beats": 8,
+   "cycles": 1,
+   "dancer": "mid"
+  }
+ ]
+}

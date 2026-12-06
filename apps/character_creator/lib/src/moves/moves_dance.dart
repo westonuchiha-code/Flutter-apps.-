@@ -47,6 +47,7 @@ const danceOrder = [
   'fieldKnees', 'fieldWings', 'fieldStomp', 'fieldSway',
   'breakRock', 'breakPop', 'breakCross',
   'gogoElbows', 'gogoSwing', 'gogoStep',
+  'singSway', 'singReach',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].
