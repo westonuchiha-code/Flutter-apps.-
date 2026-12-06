@@ -15,16 +15,17 @@ import 'spec.dart';
 const lashStyles = [
   FaceFeature('none', 'None'),
   FaceFeature('natural', 'Natural'),
-  FaceFeature('long', 'Long'),
   FaceFeature('catFlick', 'Wing'),
   FaceFeature('spiky', 'Spiky'),
 ];
 
 /// Styles that were dropped (thin hairs that never read at face-page
-/// size), each as the kept style nearest to it: old saves keep lashes.
+/// size, and Long), each as the kept style nearest to it: old saves
+/// keep lashes.
 const _oldLashStyles = {
   'wispy': 'natural',
-  'doll': 'long',
+  'doll': 'natural',
+  'long': 'natural',
   'bottom60s': 'natural',
   'clumpy': 'spiky',
 };
@@ -322,12 +323,6 @@ void paintLashes(
       liner(0.5, 1, 1);
       lash(0.58, 0.8, 1.7 * k);
       lash(0.8, 1.02, 2.3 * k, lean: 0.3);
-    case 'long':
-      // Three long points swept out from the outer corner, like a fan.
-      liner(0.4, 1, 1);
-      lash(0.52, 0.74, 2.4 * k, lean: 0.5);
-      lash(0.7, 0.92, 3.2 * k, lean: 0.9);
-      lash(0.86, 1.06, 3.9 * k, lean: 1.4);
     case 'catFlick':
       // A heavy line thickening to the corner, swept out and up past it.
       liner(0.45, 1, 1.4);

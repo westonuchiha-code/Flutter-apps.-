@@ -440,7 +440,8 @@ void main() {
       for (final (was, now) in [
         ('wispy', 'natural'),
         ('bottom60s', 'natural'),
-        ('doll', 'long'),
+        ('doll', 'natural'),
+        ('long', 'natural'),
         ('clumpy', 'spiky'),
       ]) {
         expect(FaceDesign.fromJson({...old, 'lashStyle': was}).lashStyle, now);
