@@ -147,7 +147,7 @@ final List<FacetPart> builtinParts = [
     id: 'afro',
     label: 'Round afro',
     build: buildAfroHair,
-    paintHair: paintCurlHair,
+    paintHair: paintCoilHair,
     hairline: 0.8,
     fringeShadow: 0.68,
     sideHair: 0.1,
@@ -507,6 +507,8 @@ final List<FacetPart> builtinParts = [
     id: 'steppedBlocks',
     label: 'Blocky stepped hair',
     build: buildSteppedHair,
+    // (Its under side, in to the head, costs a few more.)
+    triangles: 216,
     hairline: 0.82,
     fringeShadow: 0.74,
     sideHair: 0.1,

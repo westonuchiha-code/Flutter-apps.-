@@ -75,6 +75,62 @@ void paintCurlHair(Painter p, FacetSpec s) {
   }
 }
 
+/// Soft tight coils (a picked-out afro): no rows and no rings, only small
+/// clumps of light with a fleck of shade under each, every one its own
+/// size and place, thick over a ground that goes from the crown's light
+/// (the top of the picture) to deep shade underneath in ragged steps.
+void paintCoilHair(Painter p, FacetSpec s) {
+  final c = s.palette;
+  final w = p.w, h = p.h;
+  final rnd = math.Random(73);
+  final deep = mixColor(c.hairShade, c.line, 0.4);
+  final half = mixColor(c.hair, c.hairShade, 0.5);
+  final soft = mixColor(c.hair, c.hairLight, 0.45);
+  final glow = mixColor(c.hairLight, _white, 0.25);
+  // The ground, top to bottom; each step's edge ragged, column by column.
+  final tones = [soft, c.hair, half, c.hairShade, deep];
+  const steps = [0.2, 0.5, 0.72, 0.89];
+  p.fill(tones.first);
+  for (var i = 0; i < steps.length; i++) {
+    for (var x = 0.0; x < w; x++) {
+      p.rect(
+        x,
+        h * steps[i] + (i == 3 ? 0 : rnd.nextInt(5) - 2),
+        x + 1,
+        h,
+        tones[i + 1],
+      );
+    }
+  }
+  int zone(double y) {
+    var z = 0;
+    while (z < steps.length && y / h >= steps[z]) {
+      z++;
+    }
+    return z;
+  }
+
+  // The coils.
+  final lights = [glow, c.hairLight, c.hair, half, c.hairShade];
+  final darks = [c.hair, half, c.hairShade, deep, deep];
+  for (var i = 0; i < 620; i++) {
+    final x = rnd.nextDouble() * w, y = rnd.nextDouble() * h * 0.9;
+    final r = 0.55 + rnd.nextDouble() * 0.6;
+    final z = zone(y);
+    bool dot(double px, double py, double cx, double cy, double rr) {
+      // (Round the picture's edge: the hair goes round the head.)
+      var dx = (px - cx).abs();
+      if (dx > w / 2) dx = w - dx;
+      final dy = py - cy;
+      return dx * dx + dy * dy <= rr * rr;
+    }
+
+    final sx = x + 0.5 + rnd.nextDouble() * 0.5, sy = y + r * 0.9;
+    p.shape(0, sy - r, w, sy + r, (px, py) => dot(px, py, sx, sy, r), darks[z]);
+    p.shape(0, y - r, w, y + r, (px, py) => dot(px, py, x, y, r), lights[z]);
+  }
+}
+
 /// Stubble: hair cut to the scalp. The hair's colour thinned over skin
 /// in dots, a band of light over the crown, fading out to skin at the
 /// hairline (the bottom edge a cap of hair takes: 0.42 down the picture).

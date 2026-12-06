@@ -200,15 +200,10 @@ void main() {
   // (A head is about 24 cm tall on an adult: 0.015 of it is under 4 mm.)
   const most = 0.015;
 
-  // Blocky stepped hair is a bell of tiers open beneath, widest at the
-  // jaw: its lower edge is a hem that hangs, not a cap's edge.
-  const hems = {'steppedBlocks'};
-
   group('hair meets the head', () {
     test('every cap of hair sits on it: nothing shows under its edge', () {
       final gaps = <String>[];
       for (final id in styles) {
-        if (hems.contains(id)) continue;
         for (final d in facetBaseDesigns) {
           final h = _hairOf(d.copyWith(hair: id));
           final (gap, poke) = h.capEdge();

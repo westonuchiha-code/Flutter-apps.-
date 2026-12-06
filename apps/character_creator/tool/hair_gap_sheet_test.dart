@@ -13,6 +13,7 @@
 //   CAST=Juno,Kei,Bo      base characters (the default)
 //   LOOKS=ps1,clean       FacetLook names (the default)
 //   CELL=128              a picture's size on the sheet (drawn at twice it)
+//   VIEWS=front,side,back views to draw (default: all six)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -29,12 +30,13 @@ const _hairs = String.fromEnvironment('HAIRS');
 const _cast = String.fromEnvironment('CAST', defaultValue: 'Juno,Kei,Bo');
 const _looks = String.fromEnvironment('LOOKS', defaultValue: 'ps1,clean');
 const _cell = int.fromEnvironment('CELL', defaultValue: 128);
+const _viewNames = String.fromEnvironment('VIEWS');
 
 const _gap = 2, _groupGap = 8, _head = 34, _side = 130;
 const _bg = 0xFF3A3F47;
 
 // (Name, turn round the character, pitch: below looks up, above down.)
-const _views = [
+const _allViews = [
   ('front', 0.0, -0.03),
   ('3/4', 0.75, -0.03),
   ('side', math.pi / 2, -0.03),
@@ -42,6 +44,13 @@ const _views = [
   ('below', 0.5, 0.42),
   ('above', 0.5, -0.5),
 ];
+
+final _views = _viewNames.isEmpty
+    ? _allViews
+    : [
+        for (final n in _viewNames.split(','))
+          _allViews.firstWhere((v) => v.$1 == n),
+      ];
 
 /// The head and what hangs from it to the shoulders, from [yaw]/[pitch].
 Camera _headCamera(FacetSpec s, double yaw, double pitch, {double fov = 26}) {
