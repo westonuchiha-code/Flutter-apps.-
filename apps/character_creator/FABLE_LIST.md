@@ -109,6 +109,9 @@ committed; the uploads don't last, so find them again by YouTube id):
   6384 frames; owner, 2026-12-06: "More dance").
 - **"Leek Dance Farm Girl"** (YouTube `c17xydS2vgU`, 720p at 60 fps,
   80 s, 4793 frames; owner, 2026-12-06: "More dance").
+- **"Mono No Aware" cover compilation** (YouTube `2Evvgqap-2s`, sent at
+  480p and 24 fps, 140 s, 3358 frames; owner, 2026-12-06: "More dance";
+  a higher-quality copy can come from that YouTube link).
 - **"Dance MoCap 06 UE4"** (YouTube `50SD2hLjCzo`, 1080p, 2.5 min;
   owner, 2026-12-05: "Another dance vid for mocap"). Track it and turn
   its best loops into steps.
