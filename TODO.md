@@ -121,6 +121,10 @@ all saving to the Asset Locker.
 
 - [FABLE] Afro: the pattern reads like a turtle shell; find a better way
   to do that style.
+- [FABLE] Leftovers from the gap fix: stepped blocks is open underneath
+  (you can look up into it); pompadour shows the cap under its roll; in
+  blunt bob, hime cut, mane80s, wavy mane, shaggy surfer and victory rolls
+  a piece by the face starts slightly below the hairline.
 - Cornrows: the braids hanging off the back don't match the cornrows
   drawn on the head.
 
