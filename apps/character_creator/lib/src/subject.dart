@@ -130,7 +130,8 @@ class _CharacterView extends SubjectView {
   void dispose() => c.dispose();
 }
 
-/// What the title bar's switch offers. A ride's design is ride_kit's
-/// `ItemDesign` (exported here); its [EditSubject] is `RideSubject` in
-/// rides/ride_subject.dart.
-enum SubjectKind { character, rides }
+/// The creators of the suite, reached from the Start menu. A ride's
+/// design is ride_kit's `ItemDesign` (exported here); its [EditSubject]
+/// is `RideSubject` in rides/ride_subject.dart. A weapon's is
+/// character_kit's `WeaponDesign` (weapons/).
+enum SubjectKind { character, rides, weapons }

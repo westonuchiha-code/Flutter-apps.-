@@ -22,6 +22,7 @@ import 'package:character_creator/src/tabs.dart';
 import 'package:character_creator/src/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:character_creator/src/weapons/weapon_tabs.dart';
 import 'package:ride_kit/ride_kit.dart';
 
 const _screens = [
@@ -122,29 +123,47 @@ void main() {
         tester,
       ) async {
         await _pump(tester, size, subject: subject);
-        final CreatorInput input = subject == SubjectKind.rides
-            ? tester.state<RideHomeState>(find.byType(RideHome))
-            : tester.state<CreatorHomeState>(find.byType(CreatorHome));
+        final CreatorInput input = switch (subject) {
+          SubjectKind.rides => tester.state<RideHomeState>(
+            find.byType(RideHome),
+          ),
+          SubjectKind.weapons => tester.state<WeaponHomeState>(
+            find.byType(WeaponHome),
+          ),
+          SubjectKind.character => tester.state<CreatorHomeState>(
+            find.byType(CreatorHome),
+          ),
+        };
         input.setInputMode(InputMode.touch);
         final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
-        Object design() => subject == SubjectKind.rides
-            ? home.rides.ctl.design.toJson().toString()
-            : home.ctl.design.toJson().toString();
-        final pages = subject == SubjectKind.rides
-            ? [
-                for (final (ci, c) in rideCategories(skateboardType).indexed)
-                  for (var pi = 0; pi < c.pages.length; pi++)
-                    (ci, pi, '${c.label} › ${c.pages[pi].label}'),
-              ]
-            : [
-                for (final (ci, c) in categories.indexed)
-                  for (var si = 0; si < c.subs.length; si++)
-                    (ci, si, '${c.label} › ${c.subs[si].label}'),
-              ];
+        Object design() => switch (subject) {
+          SubjectKind.rides => home.rides.ctl.design.toJson().toString(),
+          SubjectKind.weapons => home.weapons.ctl.design.toJson().toString(),
+          SubjectKind.character => home.ctl.design.toJson().toString(),
+        };
+        final pages = switch (subject) {
+          SubjectKind.rides => [
+            for (final (ci, c) in rideCategories(skateboardType).indexed)
+              for (var pi = 0; pi < c.pages.length; pi++)
+                (ci, pi, '${c.label} › ${c.pages[pi].label}'),
+          ],
+          SubjectKind.weapons => [
+            for (final (ci, c) in weaponCategories.indexed)
+              for (var pi = 0; pi < c.pages.length; pi++)
+                (ci, pi, '${c.label} › ${c.pages[pi].label}'),
+          ],
+          SubjectKind.character => [
+            for (final (ci, c) in categories.indexed)
+              for (var si = 0; si < c.subs.length; si++)
+                (ci, si, '${c.label} › ${c.subs[si].label}'),
+          ],
+        };
         var grids = 0, arrows = 0;
         for (final (ci, pi, label) in pages) {
           if (subject == SubjectKind.rides) {
             (input as RideHomeState).goCategory(ci, pageIndex: pi);
+          } else if (subject == SubjectKind.weapons) {
+            (input as WeaponHomeState).goCategory(ci, pageIndex: pi);
           } else {
             home.goCategory(ci, subIndex: pi);
           }
@@ -221,7 +240,14 @@ void main() {
             _noRefusal('$label: $id');
           }
         }
-        expect(arrows, greaterThan(pages.length), reason: 'arrows changed it');
+        // (The weapon's pages have a row each.)
+        expect(
+          arrows,
+          subject == SubjectKind.weapons
+              ? greaterThanOrEqualTo(pages.length)
+              : greaterThan(pages.length),
+          reason: 'arrows changed it',
+        );
         expect(grids, greaterThan(0));
       }, timeout: const Timeout(Duration(minutes: 8)));
     }

@@ -146,6 +146,22 @@ registry. Everything of it is in `lib/src/rides/`:
 - Not yet: `.glb` export of a ride, Locker pictures as stickers, a character
   standing on the ride (`RideAttach` has the feet), bike and motor scooter.
 
+**Built: the Weapon Creator** (Start menu: Weapon Creator, beside the
+Ride Creator), in `lib/src/weapons/`, the same way as the rides:
+`weapon_home.dart` (a `part` of home.dart: `WeaponHome`, `WeaponSession`),
+`weapon_tabs.dart` (Start: My weapons and every ready-made one; Type;
+Colours), `weapon_controller.dart` (undo/redo, preview, `WeaponLibrary` =
+weapons.json, Locker bytes), `weapon_render.dart` (models off the UI
+thread, `WeaponDisplay` on the turntable, thumbnails), `weapon_stage.dart`
+(`WeaponCam`, the turning preview). The weapons are character_kit's
+(`weapons.dart`: short and long sword, round and kite shield, their
+colourways), saved as Asset Locker presets of `kind: weapon`. The
+character carries them from the Gear page (`tabs_gear.dart`): a sword in
+the right hand (the figure is built with a fist), a shield on the left
+arm, from the built-ins, the saves or the Locker; kept in the character's
+design (`rightHand`, `leftArm`: old files load unchanged), and the moves
+play with them on.
+
 The design it was built to:
 
 - **One editor, several subjects.** `EditSubject<D>` (in

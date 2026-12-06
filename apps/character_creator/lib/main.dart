@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show leftStickAsDpad;
 import 'package:window_manager/window_manager.dart';
 
+import 'src/weapons/weapon_controller.dart';
 import 'src/backdrops/backdrop.dart';
 import 'src/controller.dart';
 import 'src/graphics_safety.dart';
@@ -114,6 +115,7 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
   // catcher's breadcrumbs (app_shell's Breadcrumbs).
   final _character = CreatorController();
   final _ride = RideController();
+  final _weapon = WeaponController();
 
   bool? _full;
 
@@ -135,6 +137,13 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
       () => _ride.design.toJson(),
       () => _ride.preview?.toJson(),
       () => _ride.problem,
+    );
+    noteDesignChanges(
+      'weapon',
+      _weapon,
+      () => _weapon.design.toJson(),
+      () => _weapon.preview?.toJson(),
+      () => null,
     );
   }
 
@@ -204,7 +213,12 @@ class _CreatorAppState extends State<CreatorApp> with WidgetsBindingObserver {
       thumbs: thumbs,
       child:
           widget.home ??
-          CreatorHome(sfx: _sfx, controller: _character, rideController: _ride),
+          CreatorHome(
+            sfx: _sfx,
+            controller: _character,
+            rideController: _ride,
+            weaponController: _weapon,
+          ),
     ),
   );
 }

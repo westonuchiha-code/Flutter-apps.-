@@ -1,6 +1,6 @@
 // A chaos run through the real app (run on Windows by chaos.yml): the
 // owner's way of playing, a controller only, mashed fast. Randomise
-// hammered, every category and page, every button, rides too. Fails on
+// hammered, every category and page, every button, rides and weapons too. Fails on
 // any error the app reports, and the job fails if the app dies.
 //   flutter test integration_test/chaos_test.dart -d windows
 import 'dart:math' as math;
@@ -169,8 +169,8 @@ void main() {
             _pad(tester, PadButton.east);
             await wait(200);
           }
-          // (The menu's "Make a ride" may have been pressed.)
-          if (find.byType(RideHome).evaluate().isNotEmpty) {
+          // (The menu's Ride or Weapon Creator may have been pressed.)
+          if (home.subject != SubjectKind.character) {
             home.setSubject(SubjectKind.character);
             await wait(1500);
           }
@@ -207,6 +207,19 @@ void main() {
       await wait(120);
     }
     debugPrint('rides: ok');
+    // 4b. The Weapon Creator: the same mashing.
+    home.setSubject(SubjectKind.weapons);
+    await wait(1500);
+    for (var i = 0; i < 400; i++) {
+      final b = mash[rnd.nextInt(mash.length)];
+      _pad(tester, b);
+      await wait(rnd.nextInt(3) == 0 ? 0 : 20);
+    }
+    for (var i = 0; i < 4; i++) {
+      _pad(tester, PadButton.east);
+      await wait(120);
+    }
+    debugPrint('weapons: ok');
     home.setSubject(SubjectKind.character);
     await wait(1500);
 
@@ -237,6 +250,11 @@ void _pad(WidgetTester tester, PadButton b) {
   final ride = find.byType(RideHome, skipOffstage: false);
   if (ride.evaluate().isNotEmpty) {
     tester.state<RideHomeState>(ride).handlePad(b);
+    return;
+  }
+  final weapon = find.byType(WeaponHome, skipOffstage: false);
+  if (weapon.evaluate().isNotEmpty) {
+    tester.state<WeaponHomeState>(weapon).handlePad(b);
     return;
   }
   // (A dialog or page on top — the menu, the keyboard, Paint — takes the

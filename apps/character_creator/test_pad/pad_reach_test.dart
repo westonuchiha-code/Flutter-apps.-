@@ -30,6 +30,8 @@ import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
+import 'package:character_creator/src/weapons/weapon_controller.dart';
+import 'package:character_creator/src/weapons/weapon_tabs.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +44,7 @@ Future<CreatorHomeState> _pump(
   required int sub,
   required Size size,
   SubjectKind subject = SubjectKind.character,
+  List<WeaponDesign> weapons = const [],
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -62,6 +65,9 @@ Future<CreatorHomeState> _pump(
           sfx: Sfx(enabled: false),
           library: CharacterLibrary(services.storage)..loaded = true,
           rideLibrary: RideLibrary(services.storage)..loaded = true,
+          weaponLibrary: WeaponLibrary(services.storage)
+            ..loaded = true
+            ..items.addAll(weapons),
           startCategory: cat,
           startSub: sub,
           startSubject: subject,
@@ -394,21 +400,54 @@ void main() {
       }
     }
 
-    for (final rideMode in [false, true]) {
+    for (final (ci, c) in weaponCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets('$screen: the pad drives weapon ${c.label} › '
+            '${p.label}', (tester) async {
+          // (A saved weapon, so the Start page has its My weapons row.)
+          await _pump(
+            tester,
+            cat: ci,
+            sub: pi,
+            size: size,
+            subject: SubjectKind.weapons,
+            weapons: const [WeaponDesign('kiteShield', 'moss', 'Old guard')],
+          );
+          final w = tester.state<WeaponHomeState>(find.byType(WeaponHome));
+          final d = _Driver(
+            tester,
+            w,
+            () => jsonEncode(w.ctl.design.toJson()),
+            '$screen weapon ${c.label} › ${p.label}',
+          );
+          w.handlePad(PadButton.down);
+          await tester.pump();
+          await d.reach();
+          await d.everyRow();
+          await d.backOut();
+          expect(w.category.id, c.id, reason: 'the page never left');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    for (final subject in SubjectKind.values) {
       testWidgets('$screen: the pad drives every page of the Start menu '
-          '(${rideMode ? 'ride' : 'character'})', (tester) async {
-        await _pump(
-          tester,
-          cat: 1,
-          sub: 0,
-          size: size,
-          subject: rideMode ? SubjectKind.rides : SubjectKind.character,
-        );
-        final CreatorInput input = rideMode
-            ? tester.state<RideHomeState>(find.byType(RideHome))
-            : tester.state<CreatorHomeState>(find.byType(CreatorHome));
+          '(${subject.name})', (tester) async {
+        await _pump(tester, cat: 1, sub: 0, size: size, subject: subject);
+        final CreatorInput input = switch (subject) {
+          SubjectKind.rides => tester.state<RideHomeState>(
+            find.byType(RideHome),
+          ),
+          SubjectKind.weapons => tester.state<WeaponHomeState>(
+            find.byType(WeaponHome),
+          ),
+          SubjectKind.character => tester.state<CreatorHomeState>(
+            find.byType(CreatorHome),
+          ),
+        };
         input.setInputMode(InputMode.pad);
-        await _menuPages(tester, input, size, ride: rideMode);
+        await _menuPages(tester, input, size, subject: subject);
       });
     }
 
@@ -451,8 +490,13 @@ Future<void> _menuPages(
   WidgetTester tester,
   CreatorInput input,
   Size screen, {
-  required bool ride,
+  required SubjectKind subject,
 }) async {
+  final what = switch (subject) {
+    SubjectKind.character => 'character',
+    SubjectKind.rides => 'ride',
+    SubjectKind.weapons => 'weapon',
+  };
   Future<void> press(PadButton b) async {
     input.handlePad(b);
     for (var i = 0; i < 12; i++) {
@@ -512,11 +556,14 @@ Future<void> _menuPages(
   }
   final want = [
     'Resume', 'Undo', 'Redo', 'Name: ', 'Randomise everything', //
-    ride ? 'Make a character' : 'Make a ride',
-    ride ? 'Save ride' : 'Save character',
-    'My saves', 'Load from Asset Locker', 'Export 3D model', //
+    if (subject != SubjectKind.character) 'Character Creator',
+    if (subject != SubjectKind.rides) 'Ride Creator',
+    if (subject != SubjectKind.weapons) 'Weapon Creator',
+    'Save $what',
+    'My saves', 'Load from Asset Locker',
+    if (subject != SubjectKind.weapons) 'Export 3D model',
     'Export picture', 'Look', 'Backdrop', 'Camera', 'Text size',
-    if (!ride) 'Moves and poses',
+    if (subject == SubjectKind.character) 'Moves and poses',
     'Controls', 'Settings', 'About',
   ];
   expect(seen.length, want.length, reason: 'the rows: $seen');
