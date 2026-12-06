@@ -24,10 +24,12 @@ import 'package:character_creator/src/catalog.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/pad_core.dart';
+import 'package:character_creator/src/paint/paint_editor.dart';
 import 'package:character_creator/src/paint/paint_page.dart';
 import 'package:character_creator/src/paint/paint_print.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/rides/ride_tabs.dart';
+import 'package:character_creator/src/saves.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
@@ -96,11 +98,34 @@ final _steps = <String, List<String>>{
   'tv_pad_menu_more': ['menu', 'l1'],
   'tv_pad_camera': ['north', 'south'],
   'retroid_pad_menu': ['menu'],
+  'tv_pad_saves': ['saves'],
+  'tv_pad_locker': ['locker'],
+  'retroid_pad_saves': ['saves'],
+  'retroid_pad_locker': ['locker'],
+  'phone_touch_saves': ['saves'],
+  'tv_pad_moves_grid': ['down', 'south', 'down', 'right'],
+  'retroid_pad_moves': ['down'],
+  'retroid_pad_moves_grid': ['down', 'south', 'down'],
+  'retroid_pad_pose_grid': ['south', 'right'],
+  'retroid_pad_mood_grid': ['south', 'right'],
+  'retroid_pad_keyboard': ['rename'],
+  'retroid_pad_ride_shape': ['south', 'right'],
+  'retroid_pad_ride_stickers': [..._pad('down', 3), 'right'],
+  'retroid_pad_ride_colours': [..._pad('down', 2), 'south'],
+  'phone_touch_keyboard': ['rename'],
   'retroid_pad_help': ['help'],
   'phone_touch_menu': ['menu'],
   'tv_pad_keyboard': ['rename'],
   'tv1080_pad_paint': ['paint'],
   'tv1080_pad_paint_tools': ['paint', 'paintTools'],
+  'tv1080_pad_paint_brush': ['paint', 'brush', 'paintTools', 'page1'],
+  'tv1080_pad_paint_colours': ['paint', 'paintTools', 'page2'],
+  'tv1080_pad_paint_picture': ['paint', 'paintTools', 'page3'],
+  'tv1080_touch_paint': ['paint'],
+  'retroid_pad_paint_brush': ['paint', 'brush', 'paintTools', 'page1'],
+  'retroid_pad_paint_picture': ['paint', 'paintTools', 'page3'],
+  'retroid_touch_paint': ['paint'],
+  'phone_touch_paint_tools': ['paint', 'paintTools'],
   'retroid_pad_paint': ['paint'],
   'retroid_pad_paint_tools': ['paint', 'paintTools'],
   'phone_touch_paint': ['paint'],
@@ -171,9 +196,7 @@ void main() {
         ('touch_${sn}_ride_${rideCats[c].id}', screen, c, 0),
     ],
   ];
-  for (final (name, screen, c, p) in [
-    ...pages,
-    ...touch,
+  final shots = [
     ('tv_pad_body', tv, cat('body'), 0),
     for (final (sn, screen) in [('tv1080', tv1080), ('tv4k', tv4k)]) ...[
       ('${sn}_pad_body', screen, cat('body'), 0),
@@ -188,6 +211,13 @@ void main() {
     ('tv_pad_camera', tv, cat('body'), 0),
     ('tv1080_pad_paint', tv1080, cat('prints'), 0),
     ('tv1080_pad_paint_tools', tv1080, cat('prints'), 0),
+    for (final n in ['pad_paint_brush', 'pad_paint_colours', 'touch_paint'])
+      ('tv1080_$n', tv1080, cat('prints'), 0),
+    ('tv1080_pad_paint_picture', tv1080, cat('prints'), 0),
+    ('retroid_pad_paint_brush', retroid, cat('prints'), 0),
+    ('retroid_pad_paint_picture', retroid, cat('prints'), 0),
+    ('retroid_touch_paint', retroid, cat('prints'), 0),
+    ('phone_touch_paint_tools', phone, cat('prints'), 0),
     ('retroid_pad_paint', retroid, cat('prints'), 0),
     ('retroid_pad_paint_tools', retroid, cat('prints'), 0),
     ('phone_touch_paint', phone, cat('prints'), 0),
@@ -228,6 +258,31 @@ void main() {
     ('retroid_pad_ride_graphic', retroid, rcat('graphic'), 0),
     ('phone_touch_top', phone, cat('clothes'), 0),
     ('phone_touch_top_grid', phone, cat('clothes'), 0),
+    ('tv_pad_saves', tv, 0, 0),
+    ('tv_pad_locker', tv, 0, 0),
+    ('retroid_pad_saves', retroid, 0, 0),
+    ('retroid_pad_locker', retroid, 0, 0),
+    ('phone_touch_saves', phone, 0, 0),
+    ('tv_pad_moves_grid', tv, cat('moves'), 0),
+    ('retroid_pad_moves', retroid, cat('moves'), 0),
+    ('retroid_pad_moves_grid', retroid, cat('moves'), 0),
+    ('retroid_pad_pose_grid', retroid, cat('moves'), 1),
+    ('retroid_pad_mood_grid', retroid, cat('face'), sub('face', 'Mood')),
+    ('retroid_pad_keyboard', retroid, 0, 0),
+    ('phone_touch_keyboard', phone, 0, 0),
+    ('retroid_pad_ride_shape', retroid, rcat('deck'), 0),
+    ('retroid_pad_ride_stickers', retroid, rcat('extras'), 1),
+    ('retroid_pad_ride_colours', retroid, rcat('colours'), 0),
+  ];
+  // (Every TV picture can also be taken at 1920×1080: 'tv1080_…'.)
+  final names = {for (final s in shots) s.$1};
+  for (final (name, screen, c, p) in [
+    ...pages,
+    ...touch,
+    ...shots,
+    for (final (name, screen, c, p) in shots)
+      if (screen == tv && !names.contains(name.replaceFirst('tv_', 'tv1080_')))
+        (name.replaceFirst('tv_', 'tv1080_'), tv1080, c, p),
   ]) {
     if (only.isNotEmpty &&
         !only
@@ -306,6 +361,59 @@ void main() {
             input.handlePad(PadButton.start);
           case 'rename':
             (input as dynamic).rename();
+          case 'saves' || 'locker':
+            // A few saves with their pictures, then the screen.
+            final home = input as CreatorHomeState;
+            final lib = CharacterLibrary(services.storage)..loaded = true;
+            await tester.runAsync(() async {
+              final locker = services.locker;
+              if (step == 'locker' && !locker.ready) await locker.connect();
+              for (final n in [
+                'Juno',
+                'Captain Marmalade',
+                'Rex',
+                'Mina the Brave',
+                'Old Tom',
+                'Pixel',
+                'DJ Low Battery',
+              ]) {
+                final d = home.ctl.design.copyWith(name: n);
+                final thumb = await home.picture(256);
+                await lib.save(d, thumb: thumb);
+                if (step == 'locker') {
+                  await locker.save(
+                    type: AssetType.preset,
+                    name: n,
+                    bytes: characterBytes(d),
+                    extension: 'json',
+                    tags: const ['character', 'character creator'],
+                    thumbnail: thumb,
+                    extra: const {'kind': CharacterDesign.kind},
+                  );
+                }
+              }
+            });
+            if (step == 'saves') {
+              unawaited(
+                showSaves(
+                  // ignore: use_build_context_synchronously
+                  home.context,
+                  characters: lib,
+                  rides: RideLibrary(services.storage)..loaded = true,
+                  pad: home.inputMode == InputMode.pad ? home.padKind : null,
+                ),
+              );
+            } else {
+              unawaited(
+                pickCreation(
+                  // ignore: use_build_context_synchronously
+                  home.context,
+                  services.locker,
+                  pad: home.inputMode == InputMode.pad ? home.padKind : null,
+                ),
+              );
+            }
+            await wait(40);
           case 'paint':
             // The Paint page, opened from its row; the pad's hints on.
             final ctl = (input as CreatorHomeState).ctl;
@@ -336,6 +444,13 @@ void main() {
             unawaited(
               tester.state<PaintPageState>(find.byType(PaintPage)).openTools(),
             );
+          case 'brush':
+            tester.state<PaintPageState>(find.byType(PaintPage)).e.tool =
+                PaintTool.brush;
+          case 'page1' || 'page2' || 'page3':
+            tester
+                .state<ToolsMenuState>(find.byType(ToolsMenu))
+                .goPage(int.parse(step.substring(4)));
           case 'help':
             input.helpOpen = true;
             // ignore: invalid_use_of_protected_member

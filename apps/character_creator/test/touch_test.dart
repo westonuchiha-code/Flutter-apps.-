@@ -283,13 +283,15 @@ void main() {
       expect(find.byType(SavesDialog), findsOneWidget);
       await _reachable(
         tester,
-        find.ancestor(
-          of: find.byTooltip('Close'),
-          matching: find.byType(IconButton),
-        ),
+        find.byKey(const Key('pickClose')),
         'saves: Close',
       );
-      await tester.tap(find.byTooltip('Close'));
+      for (final t in ['pickTab1', 'pickTab2', 'pickTab0']) {
+        await _reachable(tester, find.byKey(ValueKey(t)), 'saves: $t');
+        await tester.tap(find.byKey(ValueKey(t)));
+        await _frames(tester, 5);
+      }
+      await tester.tap(find.byKey(const Key('pickClose')));
       await _frames(tester, 10);
       expect(find.byType(SavesDialog), findsNothing);
       expect(padScopes, isEmpty);

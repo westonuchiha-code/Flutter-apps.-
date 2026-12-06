@@ -1090,7 +1090,12 @@ class RowTile extends StatelessWidget {
               children: [
                 GestureDetector(onTap: onPoint, child: label),
                 const SizedBox(height: 1),
-                SizedBox(height: fingerSize, child: controls),
+                // (Finger sized for fingers; with a controller the rows
+                // are shorter, so more of them show.)
+                SizedBox(
+                  height: pad == null ? fingerSize : 38,
+                  child: controls,
+                ),
               ],
             ),
           );

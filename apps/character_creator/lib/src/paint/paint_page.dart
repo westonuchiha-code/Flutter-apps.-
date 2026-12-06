@@ -15,6 +15,7 @@ import 'package:pad_input/pad_input.dart';
 import 'package:pixel_kit/pixel_kit.dart' as px;
 
 import '../pad_core.dart';
+import '../saves.dart' show PickFrame, QuestionOption, questionTitle;
 import '../theme.dart';
 import '../widgets.dart';
 import 'art_panel.dart';
@@ -144,26 +145,20 @@ class PaintPageState extends State<PaintPage> {
     final keep = await showDialog<bool>(
       context: context,
       builder: (context) => PadFocus(
-        child: AlertDialog(
-          title: Text('LEAVE THE PAINTING?', style: Cc.head(20)),
-          content: Text(
-            'Use it, or go back without it.',
-            style: Cc.label(14, color: Cc.dim),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Keep painting'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Leave without it'),
-            ),
-            TextButton(
-              autofocus: true,
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Use it'),
-            ),
+        child: SimpleDialog(
+          title: questionTitle(context, 'LEAVE THE PAINTING?'),
+          children: [
+            for (final (v, icon, label) in [
+              (true, Icons.check, 'Use it'),
+              (false, Icons.logout, 'Leave without it'),
+              (null, Icons.brush_outlined, 'Keep painting'),
+            ])
+              QuestionOption(
+                icon: icon,
+                label: label,
+                autofocus: v == true,
+                onPressed: () => Navigator.pop(context, v),
+              ),
           ],
         ),
       ),
@@ -283,13 +278,20 @@ class PaintPageState extends State<PaintPage> {
     e.setColor(c[((i < 0 ? 0 : i + d) % c.length + c.length) % c.length]);
   }
 
-  /// The tools sheet: every tool, its settings, palettes, the Locker.
+  /// The tools menu (Y, or the Tools button): pages the bumpers flip
+  /// through. Every tool, the settings of the one in use, the palettes,
+  /// and what to do with the picture.
   Future<void> openTools() async {
     e.strokeEnd();
+    final pad = mode == InputMode.pad;
     final act = await showDialog<String>(
       context: context,
-      builder: (context) => PadFocus(
-        child: _ToolsSheet(e: e, steppers: mode == InputMode.pad),
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        child: ToolsMenu(
+          e: e,
+          pad: pad ? widget.padKind ?? PadInput.instance.kind : null,
+        ),
       ),
     );
     if (!mounted) return;
@@ -300,6 +302,10 @@ class PaintPageState extends State<PaintPage> {
         await loadFromLocker();
       case 'clear':
         e.clear();
+      case 'use':
+        _use();
+      case 'leave':
+        await _leave();
     }
   }
 
@@ -348,109 +354,184 @@ class PaintPageState extends State<PaintPage> {
 
   Widget _layout(BuildContext context, BoxConstraints box) {
     final wide = box.maxWidth > box.maxHeight;
-    final small = box.maxHeight < 480 || box.maxWidth < 480;
+    final small = box.maxHeight < 520 || box.maxWidth < 760;
+    final pad = mode == InputMode.pad;
     _sideways = wide && t.sideways;
     final canvas = _canvas();
     final preview = ClipRect(child: widget.preview);
-    return Column(
-      children: [
-        _topBar(small),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-            child: _sideways || !wide && t.width >= t.height
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // (The page lies on its side, or is a wide page on
-                      // a tall screen: as tall as it needs, the model
-                      // gets the rest.)
-                      SizedBox(
-                        height: math.min(
-                          box.maxHeight * 0.5,
-                          (box.maxWidth - 28) *
-                                  (_sideways
-                                      ? t.width / t.height
-                                      : t.height / t.width) +
-                              18,
+    final note = t.note.isEmpty
+        ? null
+        : Text(t.note, style: Cc.label(small ? 13 : 17, color: Cc.dim));
+    // (A TV cuts its edges off: everything stays inside them.)
+    final sx = small ? 0.0 : (box.maxWidth * 0.04).clamp(12.0, 64.0);
+    final sy = small ? 0.0 : (box.maxHeight * 0.03).clamp(6.0, 28.0);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(sx, sy, sx, sy),
+      child: Column(
+        children: [
+          _topBar(small),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+              child: _sideways || !wide && t.width >= t.height
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // (The page lies on its side, or is a wide page on
+                        // a tall screen: as tall as it needs, the model
+                        // gets the rest.)
+                        SizedBox(
+                          height: math.min(
+                            box.maxHeight * 0.5,
+                            (box.maxWidth - 2 * sx - 28) *
+                                    (_sideways
+                                        ? t.width / t.height
+                                        : t.height / t.width) +
+                                18,
+                          ),
+                          child: canvas,
                         ),
-                        child: canvas,
-                      ),
-                      const SizedBox(height: 6),
-                      Expanded(child: BevelPanel(child: preview)),
-                      if (!_sideways && t.note.isNotEmpty)
-                        Text(t.note, style: Cc.label(13, color: Cc.dim)),
-                    ],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(flex: 5, child: canvas),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 4,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(child: BevelPanel(child: preview)),
-                            const SizedBox(height: 6),
-                            if (t.note.isNotEmpty)
-                              Text(t.note, style: Cc.label(13, color: Cc.dim)),
-                          ],
+                        const SizedBox(height: 6),
+                        Expanded(child: BevelPanel(child: preview)),
+                        if (!_sideways) ?note,
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 5, child: canvas),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 4,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: BevelPanel(child: preview)),
+                              const SizedBox(height: 6),
+                              ?note,
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
-        ),
-        _toolStrip(small),
-        _paletteStrip(small),
-        _legend(),
-      ],
+          // (A controller picks its tool in the Tools menu: the strip of
+          // them is for fingers and the mouse.)
+          if (!pad) _toolStrip(small),
+          _paletteStrip(small),
+          _legend(small),
+        ],
+      ),
     );
   }
 
-  Widget _topBar(bool small) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Row(
-      children: [
-        _bar(Icons.arrow_back, 'Back', _leave),
-        Expanded(
-          child: Text(
-            widget.title.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Cc.head(small ? 16 : 22),
+  Widget _topBar(bool small) {
+    final pad = mode == InputMode.pad;
+    final title = Expanded(
+      child: Text(
+        widget.title.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Cc.head(small ? 17 : 26, color: pad ? Cc.amber : Cc.text),
+      ),
+    );
+    if (pad) {
+      // Nothing to press up here: what is in hand, to read.
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12, small ? 4 : 2, 8, small ? 4 : 8),
+        child: Row(children: [title, _inHand(small)]),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          _bar(Icons.arrow_back, 'Back', _leave, small),
+          title,
+          _bar(Icons.undo, 'Undo', e.canUndo ? e.undo : null, small),
+          _bar(Icons.redo, 'Redo', e.canRedo ? e.redo : null, small),
+          if (small)
+            _bar(Icons.tune, 'Tools', openTools, small, key: 'paintTools')
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: OutlinedButton.icon(
+                key: const Key('paintTools'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(fingerSize, fingerSize),
+                  foregroundColor: Cc.text,
+                  side: const BorderSide(color: Cc.bevelHi, width: 1.5),
+                ),
+                onPressed: openTools,
+                icon: const Icon(Icons.tune, size: 24),
+                label: Text('Tools', style: Cc.head(19)),
+              ),
+            ),
+          const SizedBox(width: 4),
+          FilledButton.icon(
+            key: const Key('paintUse'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(fingerSize, fingerSize),
+            ),
+            onPressed: _use,
+            icon: Icon(Icons.check, size: small ? 20 : 24),
+            label: Text(
+              'Use it',
+              style: Cc.head(
+                small ? 15 : 19,
+                color: Cc.ink,
+              ).copyWith(shadows: const []),
+            ),
           ),
-        ),
-        _bar(Icons.undo, 'Undo', e.canUndo ? e.undo : null),
-        _bar(Icons.redo, 'Redo', e.canRedo ? e.redo : null),
-        if (!small) ...[
-          _bar(Icons.folder_open_outlined, 'Load art', loadFromLocker),
-          _bar(Icons.save_outlined, 'Save to the Asset Locker', saveToLocker),
         ],
-        _bar(Icons.tune, 'Tools and settings', openTools, key: 'paintTools'),
-        const SizedBox(width: 4),
-        FilledButton.icon(
-          key: const Key('paintUse'),
-          onPressed: _use,
-          icon: const Icon(Icons.check, size: 18),
-          label: const Text('Use it'),
-        ),
+      ),
+    );
+  }
+
+  /// The tool in hand and its size, to read (a controller's top bar).
+  Widget _inHand(bool small) => Container(
+    padding: EdgeInsets.symmetric(horizontal: small ? 8 : 12, vertical: 4),
+    decoration: BoxDecoration(
+      color: Cc.ink,
+      border: Border.all(color: Cc.line, width: 1.5),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(e.tool.icon, color: Cc.amber, size: small ? 20 : 26),
+        SizedBox(width: small ? 6 : 8),
+        Text(e.tool.label, style: Cc.head(small ? 15 : 20)),
+        if (e.tool.sized) ...[
+          SizedBox(width: small ? 8 : 12),
+          Text(
+            'Size ${e.shownSize}',
+            style: Cc.label(small ? 14 : 19, color: Cc.dim),
+          ),
+        ],
       ],
     ),
   );
 
-  Widget _bar(IconData icon, String tip, VoidCallback? onTap, {String? key}) =>
-      IconButton(
-        key: key == null ? null : Key(key),
-        icon: Icon(icon),
-        tooltip: tip,
-        color: Cc.text,
-        disabledColor: Cc.line,
-        visualDensity: VisualDensity.compact,
-        onPressed: onTap,
-      );
+  Widget _bar(
+    IconData icon,
+    String tip,
+    VoidCallback? onTap,
+    bool small, {
+    String? key,
+  }) => IconButton(
+    key: key == null ? null : Key(key),
+    icon: Icon(icon),
+    iconSize: small ? 24 : 30,
+    constraints: const BoxConstraints(
+      minWidth: fingerSize,
+      minHeight: fingerSize,
+    ),
+    tooltip: tip,
+    color: Cc.text,
+    disabledColor: Cc.line,
+    onPressed: onTap,
+  );
 
   Widget _canvas() => BevelPanel(
     color: Cc.ink,
@@ -518,7 +599,7 @@ class PaintPageState extends State<PaintPage> {
   );
 
   Widget _toolStrip(bool small) => SizedBox(
-    height: small ? 40 : 48,
+    height: small ? fingerSize + 2 : 58,
     child: Row(
       children: [
         Expanded(
@@ -532,7 +613,7 @@ class PaintPageState extends State<PaintPage> {
                   child: _ToolButton(
                     tool: tool,
                     on: e.tool == tool,
-                    size: small ? 38 : 46,
+                    size: small ? fingerSize : 56,
                     onTap: () => e.tool = tool,
                   ),
                 ),
@@ -544,19 +625,16 @@ class PaintPageState extends State<PaintPage> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                icon: const Icon(Icons.remove),
-                tooltip: 'Smaller',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => e.bumpSize(-1),
+              _bar(Icons.remove, 'Smaller', () => e.bumpSize(-1), small),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 28),
+                child: Text(
+                  '${e.shownSize}',
+                  textAlign: TextAlign.center,
+                  style: Cc.head(small ? 18 : 24, color: Cc.amber),
+                ),
               ),
-              Text('${e.shownSize}', style: Cc.head(18, color: Cc.amber)),
-              IconButton(
-                icon: const Icon(Icons.add),
-                tooltip: 'Bigger',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => e.bumpSize(1),
-              ),
+              _bar(Icons.add, 'Bigger', () => e.bumpSize(1), small),
             ],
           ),
         ),
@@ -565,7 +643,10 @@ class PaintPageState extends State<PaintPage> {
   );
 
   Widget _paletteStrip(bool small) {
-    final cell = small ? 30.0 : 36.0;
+    // (Finger sized where fingers pick them.)
+    final cell = mode == InputMode.pad
+        ? (small ? 30.0 : 44.0)
+        : (small ? 44.0 : 50.0);
     return SizedBox(
       height: cell + 8,
       child: Row(
@@ -625,56 +706,58 @@ class PaintPageState extends State<PaintPage> {
     ),
   );
 
-  Widget _legend() {
+  Widget _legend(bool small) {
     if (mode != InputMode.pad) return const SizedBox.shrink();
     final kind = widget.padKind ?? PadInput.instance.kind;
     Widget item(List<PadButton> buttons, String what) => Padding(
-      padding: const EdgeInsets.only(right: 16),
+      padding: EdgeInsets.only(right: small ? 16 : 26),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final b in buttons)
             Padding(
               padding: const EdgeInsets.only(right: 3),
-              child: PadGlyph(b, kind),
+              child: PadGlyph(b, kind, size: small ? 22 : 30),
             ),
-          const SizedBox(width: 3),
-          Text(what, style: Cc.label(14, color: Cc.dim)),
+          SizedBox(width: small ? 3 : 6),
+          Text(what, style: Cc.label(small ? 14 : 19, color: Cc.text)),
         ],
       ),
     );
     final items = [
       item(const [PadButton.left, PadButton.right], 'Move'),
       item(const [PadButton.south], 'Paint'),
-      item(const [PadButton.l2, PadButton.r2], 'Size'),
-      item(const [PadButton.l1, PadButton.r1], 'Colour'),
       item(const [PadButton.north], 'Tools'),
+      item(const [PadButton.l1, PadButton.r1], 'Colour'),
+      item(const [PadButton.l2, PadButton.r2], 'Size'),
       item(const [PadButton.west], 'Undo'),
       item(const [PadButton.select], 'Redo'),
       item(const [PadButton.r3], 'Eyedropper'),
       item(const [PadButton.start], 'Use it'),
       item(const [PadButton.east], 'Back'),
     ];
-    // Every prompt in sight (a pad can't scroll them): two lines on a
-    // narrow screen, shrunk to fit if they must be.
+    // Every prompt in sight (a pad can't scroll them), at the size the
+    // rest of the creator's are: two lines, shrunk to fit only if they
+    // must be.
     Widget line(List<Widget> of) => SizedBox(
-      height: 32,
+      height: small ? 32 : 42,
       child: FittedBox(
         fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
         child: Row(mainAxisSize: MainAxisSize.min, children: of),
       ),
     );
-    return LayoutBuilder(
-      builder: (context, box) => Container(
-        width: double.infinity,
-        color: Cc.bevelLo,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
-        child: box.maxWidth < 760
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [line(items.sublist(0, 5)), line(items.sublist(5))],
-              )
-            : line(items),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Cc.line)),
+      ),
+      margin: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [line(items.sublist(0, 5)), line(items.sublist(5))],
       ),
     );
   }
@@ -696,137 +779,321 @@ px.PaintedArt? artFromBytes(List<int> bytes, String extension) {
   }
 }
 
-class _ToolButton extends StatelessWidget {
+class _ToolButton extends StatefulWidget {
   const _ToolButton({
     required this.tool,
     required this.on,
     required this.onTap,
-    this.size = 46,
+    this.size = 48,
     this.labelled = false,
+    this.autofocus = false,
   });
   final PaintTool tool;
-  final bool on, labelled;
+  final bool on, labelled, autofocus;
   final double size;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tool.label,
-    child: Material(
-      color: on ? Cc.orange : Cc.panelHi,
-      child: InkWell(
-        key: Key('tool-${tool.name}'),
-        onTap: onTap,
-        focusColor: Cc.cyan.withValues(alpha: 0.45),
-        child: SizedBox(
-          width: labelled ? 84 : size,
-          height: labelled ? 58 : size,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(tool.icon, size: 22, color: on ? Cc.ink : Cc.text),
-              if (labelled)
-                Text(
-                  tool.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Cc.label(12, color: on ? Cc.ink : Cc.text),
+  State<_ToolButton> createState() => _ToolButtonState();
+}
+
+class _ToolButtonState extends State<_ToolButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tool = widget.tool, on = widget.on;
+    final big = !compactUi(context);
+    final ink = on ? Cc.ink : Cc.text;
+    return Tooltip(
+      message: tool.label,
+      child: Material(
+        color: on ? Cc.orange : Cc.night,
+        child: InkWell(
+          key: Key('tool-${tool.name}'),
+          autofocus: widget.autofocus,
+          onTap: widget.onTap,
+          onFocusChange: (f) => setState(() => _focused = f),
+          focusColor: Colors.transparent,
+          child: Container(
+            width: widget.labelled ? (big ? 150 : 96) : widget.size,
+            height: widget.labelled ? (big ? 92 : 62) : widget.size,
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: _focused ? Cc.cyan : Cc.line,
+                width: _focused ? 4 : 1.5,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  tool.icon,
+                  size: widget.labelled && big ? 34 : 24,
+                  color: ink,
                 ),
-            ],
+                if (widget.labelled)
+                  Text(
+                    tool.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Cc.label(big ? 19 : 13, color: ink),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// The sheet Y (or the tune button) opens: tools, the settings of the
-/// one in use, palettes, and the Locker.
-class _ToolsSheet extends StatelessWidget {
-  const _ToolsSheet({required this.e, required this.steppers});
+/// The menu Y (or the Tools button) opens, in pages the bumpers flip
+/// through: Tools, the settings of the one in hand, Colours (the
+/// palettes) and Picture (the Locker, wiping, using it, leaving).
+/// Pops with what to do next: load, save, clear, use, leave, or null.
+class ToolsMenu extends StatefulWidget {
+  const ToolsMenu({super.key, required this.e, this.pad});
   final PaintEditor e;
-  final bool steppers;
+
+  /// The controller in use (null: fingers, the mouse).
+  final PadKind? pad;
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: Cc.panel,
-    insetPadding: const EdgeInsets.all(12),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 640),
+  State<ToolsMenu> createState() => ToolsMenuState();
+}
+
+class ToolsMenuState extends State<ToolsMenu> {
+  /// 0 tools, 1 the tool's settings, 2 colours, 3 the picture.
+  int page = 0;
+  final _body = FocusNode(debugLabel: 'tools menu', skipTraversal: true);
+
+  PaintEditor get e => widget.e;
+
+  @override
+  void initState() {
+    super.initState();
+    _enter();
+  }
+
+  @override
+  void dispose() {
+    _body.dispose();
+    super.dispose();
+  }
+
+  /// Puts the cursor on the page's first thing (or the one in use).
+  void _enter() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    // (The Tools page puts it on the tool in hand itself.)
+    if (page == 0) return;
+    FocusNode? first;
+    for (final n in _body.descendants) {
+      if (!n.canRequestFocus || n.skipTraversal || n.context == null) continue;
+      // (Rows nest things of their own: the topmost, then the widest.)
+      final a = n.rect, b = first?.rect;
+      if (b == null ||
+          a.top < b.top - 1 ||
+          (a.top - b.top).abs() <= 1 && a.width > b.width) {
+        first = n;
+      }
+    }
+    first?.requestFocus();
+  });
+
+  void goPage(int p) {
+    setState(() => page = (p + 4) % 4);
+    _enter();
+  }
+
+  /// A controller's button (also what tests press).
+  void onPad(PadButton b) {
+    switch (b) {
+      case PadButton.l1:
+        goPage(page - 1);
+      case PadButton.r1:
+        goPage(page + 1);
+      default:
+        PadFocus.press(context, b);
+    }
+  }
+
+  void _pick(PaintTool tool) {
+    e.tool = tool;
+    // (A controller goes straight back to painting with it.)
+    if (widget.pad != null) Navigator.pop(context);
+  }
+
+  List<Widget> _page(BuildContext context, bool big) {
+    switch (page) {
+      case 0:
+        return [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final tool in PaintTool.values)
+                _ToolButton(
+                  tool: tool,
+                  on: e.tool == tool,
+                  labelled: true,
+                  autofocus: e.tool == tool,
+                  onTap: () => _pick(tool),
+                ),
+            ],
+          ),
+        ];
+      case 1:
+        return [
+          if (e.tool.art == null && e.tool.sized)
+            StepperRow(
+              label: 'Size',
+              value: '${e.size} px',
+              onStep: e.bumpSize,
+            ),
+          PaintArtPanel(e: e, steppers: widget.pad != null),
+          ToggleRow(
+            label: 'Mirror left and right',
+            value: e.mirror,
+            onChanged: e.setMirror,
+          ),
+        ];
+      case 2:
+        final pi = paintPalettes.indexOf(e.palette);
+        final cell = big ? 64.0 : fingerSize;
+        return [
+          StepperRow(
+            label: 'Palette',
+            value: e.palette.name,
+            position: '${pi + 1}/${paintPalettes.length}',
+            onStep: (d) => e.setPalette(
+              paintPalettes[(pi + d + paintPalettes.length) %
+                  paintPalettes.length],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final c in e.palette.colors)
+                _ColourCell(
+                  color: c,
+                  size: cell,
+                  on: c == e.color,
+                  onTap: () => e.setColor(c),
+                ),
+            ],
+          ),
+        ];
+      default:
+        return [
+          for (final (id, icon, label) in const [
+            ('load', Icons.folder_open_outlined, 'Load art from the Locker'),
+            ('save', Icons.save_outlined, 'Save a copy to the Locker'),
+            ('clear', Icons.delete_outline, 'Wipe the page'),
+            ('use', Icons.check, 'Use it'),
+            ('leave', Icons.logout, 'Leave'),
+          ])
+            QuestionOption(
+              key: Key('paint-$id'),
+              icon: icon,
+              label: label,
+              onPressed: () => Navigator.pop(context, id),
+            ),
+        ];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final big = !compactUi(context);
+    return PadListener(
+      onButton: onPad,
       child: ListenableBuilder(
         listenable: e,
-        builder: (context, _) {
-          final pi = paintPalettes.indexOf(e.palette);
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SectionTitle('Tools'),
-                Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    for (final tool in PaintTool.values)
-                      _ToolButton(
-                        tool: tool,
-                        on: e.tool == tool,
-                        labelled: true,
-                        onTap: () => e.tool = tool,
-                      ),
-                  ],
-                ),
-                SectionTitle(e.tool.label),
-                if (e.tool.art == null && e.tool.sized)
-                  StepperRow(
-                    label: 'Size',
-                    value: '${e.size} px',
-                    onStep: e.bumpSize,
-                  ),
-                PaintArtPanel(e: e, steppers: steppers),
-                ToggleRow(
-                  label: 'Mirror left and right',
-                  value: e.mirror,
-                  onChanged: e.setMirror,
-                ),
-                const SectionTitle('Palette'),
-                StepperRow(
-                  label: 'Colours',
-                  value: e.palette.name,
-                  position: '${pi + 1}/${paintPalettes.length}',
-                  onStep: (d) => e.setPalette(
-                    paintPalettes[(pi + d + paintPalettes.length) %
-                        paintPalettes.length],
-                  ),
-                ),
-                const SectionTitle('Picture'),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final (id, icon, label) in const [
-                      ('load', Icons.folder_open_outlined, 'Load art'),
-                      ('save', Icons.save_outlined, 'Save to the Locker'),
-                      ('clear', Icons.delete_outline, 'Wipe the page'),
-                    ])
-                      TextButton.icon(
-                        key: Key('paint-$id'),
-                        onPressed: () => Navigator.pop(context, id),
-                        icon: Icon(icon, size: 18),
-                        label: Text(label),
-                      ),
-                    TextButton.icon(
-                      autofocus: true,
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.check, size: 18),
-                      label: const Text('Done'),
-                    ),
-                  ],
-                ),
-              ],
+        builder: (context, _) => PickFrame(
+          title: 'TOOLS',
+          maxWidth: big ? 860 : 760,
+          pad: widget.pad,
+          tabs: ['Tools', e.tool.label, 'Colours', 'Picture'],
+          tab: page,
+          onTab: goPage,
+          prompts: [
+            (PadButton.south, page == 1 ? 'Switch' : 'Choose'),
+            if (page == 1 || page == 2) (PadButton.left, 'Change'),
+            (PadButton.east, 'Done'),
+          ],
+          child: Focus(
+            focusNode: _body,
+            canRequestFocus: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _page(context, big),
+              ),
             ),
-          );
-        },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A colour of the palette, to pick (the cursor's edge round it).
+class _ColourCell extends StatefulWidget {
+  const _ColourCell({
+    required this.color,
+    required this.size,
+    required this.on,
+    required this.onTap,
+  });
+  final int color;
+  final double size;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  State<_ColourCell> createState() => _ColourCellState();
+}
+
+class _ColourCellState extends State<_ColourCell> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: widget.on,
+    label: px.hexOf(widget.color),
+    child: InkWell(
+      onTap: widget.onTap,
+      onFocusChange: (f) => setState(() => _focused = f),
+      focusColor: Colors.transparent,
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: Color(widget.color),
+          border: Border.all(
+            color: _focused
+                ? Cc.cyan
+                : widget.on
+                ? Cc.amber
+                : Cc.bevelHi,
+            width: _focused || widget.on ? 4 : 1,
+          ),
+        ),
+        child: widget.on
+            ? Icon(
+                Icons.check,
+                size: widget.size * 0.5,
+                color: Color(widget.color).computeLuminance() > 0.5
+                    ? Cc.ink
+                    : Cc.text,
+              )
+            : null,
       ),
     ),
   );
@@ -838,32 +1105,33 @@ class PadFocus extends StatelessWidget {
   const PadFocus({super.key, required this.child});
   final Widget child;
 
+  /// What [b] does to the thing with the cursor in the dialog on top.
+  static void press(BuildContext context, PadButton b) {
+    final focus = FocusManager.instance.primaryFocus;
+    switch (b) {
+      case PadButton.left || PadButton.right when focus is AdjustNode:
+        focus.onAdjust?.call(b == PadButton.left ? -1 : 1);
+      case PadButton.up:
+        focus?.focusInDirection(TraversalDirection.up);
+      case PadButton.down:
+        focus?.focusInDirection(TraversalDirection.down);
+      case PadButton.left:
+        focus?.focusInDirection(TraversalDirection.left);
+      case PadButton.right:
+        focus?.focusInDirection(TraversalDirection.right);
+      case PadButton.south:
+        final c = focus?.context;
+        if (c != null) Actions.maybeInvoke(c, const ActivateIntent());
+      case PadButton.east || PadButton.north:
+        Navigator.of(context).maybePop();
+      default:
+        break;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => PadListener(
-    onButton: (b) {
-      final focus = FocusManager.instance.primaryFocus;
-      switch (b) {
-        case PadButton.left || PadButton.right when focus is AdjustNode:
-          focus.onAdjust?.call(b == PadButton.left ? -1 : 1);
-        case PadButton.up:
-          focus?.focusInDirection(TraversalDirection.up);
-        case PadButton.down:
-          focus?.focusInDirection(TraversalDirection.down);
-        case PadButton.left:
-          focus?.focusInDirection(TraversalDirection.left);
-        case PadButton.right:
-          focus?.focusInDirection(TraversalDirection.right);
-        case PadButton.south:
-          final c = focus?.context;
-          if (c != null) Actions.maybeInvoke(c, const ActivateIntent());
-        case PadButton.east || PadButton.north:
-          Navigator.of(context).maybePop();
-        default:
-          break;
-      }
-    },
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      PadListener(onButton: (b) => press(context, b), child: child);
 }
 
 /// The page as it is seen: the thing's colour where the paint will show,

@@ -69,7 +69,12 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    // A tab each; rides are the second.
     expect(find.text('Juno'), findsOneWidget);
+    expect(find.text('CHARACTERS 1'), findsOneWidget);
+    await tester.tap(find.text('RIDES 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Juno'), findsNothing);
     expect(find.text('My board'), findsOneWidget);
     // Everything to tap is finger sized.
     for (final e in find.byType(InkWell).evaluate()) {
