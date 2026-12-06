@@ -122,6 +122,19 @@ all saving to the Asset Locker.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
 
+## Clear plastic and glass everywhere (owner, 2026-12-06)
+
+The owner loves the Ride Creator's transparent plastics. Use the same idea
+across the game:
+- Weapons: glass / clear-plastic swords and shields, or clear parts (a
+  glass blade, a clear guard, a see-through shield face).
+- Clothes: e.g. a clear plastic jacket you can see the clothes through, and
+  the plastic's tint changes the colour of what's under it (a trick of
+  light: multiply the tint over what's behind). Not armour (you couldn't
+  see under it), but most other pieces.
+- Engine side: see-through surfaces are sorted triangles with no depth
+  buffer, so a clear layer has to be drawn after what's under it.
+
 ## Hair fixes after the gap fix (owner, 2026-12-06)
 
 - [FABLE] Afro: the pattern reads like a turtle shell; find a better way
