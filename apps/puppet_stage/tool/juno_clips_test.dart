@@ -625,6 +625,13 @@ void main() {
       );
       final shape = BodyShape.facet(juno)..calibrate(jointWorlds(b.root));
       final cl = clipsFor(c);
+      // RAW=true: the basic moves exactly as posed (to set beside what is
+      // played).
+      if (const bool.fromEnvironment('RAW')) {
+        for (final m in keyedMoves) {
+          cl[m.id] = buildClip(m, c);
+        }
+      }
       for (final s in spec.segs) {
         expect(cl.containsKey(s.move), isTrue, reason: s.move);
       }

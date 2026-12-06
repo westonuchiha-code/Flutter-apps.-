@@ -1,0 +1,36 @@
+{
+ "ref6Idle": {
+  "file": "i1",
+  "dancer": "front",
+  "start": 29.55,
+  "period": 2.4,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 144,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   -64,
+   98,
+   980,
+   1142
+  ]
+ },
+ "ref6Wave": {
+  "file": "w1",
+  "dancer": "front",
+  "start": 59.49166666666667,
+  "period": 1.2,
+  "count": 1,
+  "fps": 60.0,
+  "frames": 72,
+  "beats": 2,
+  "video": "ref.mp4",
+  "box": [
+   -134,
+   73,
+   958,
+   1165
+  ]
+ }
+}

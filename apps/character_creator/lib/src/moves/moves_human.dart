@@ -22,6 +22,9 @@
 import 'dart:math' as math;
 
 import 'moves.dart';
+import 'moves_dance.dart';
+import 'moves_gait.dart';
+import 'moves_more.dart';
 
 /// How stiffly each joint follows where its keys send it (a spring's rate,
 /// 1/s: lower is looser and later). Legs, feet and the hips' own travel are
@@ -63,6 +66,74 @@ Pose _breath(double phase, [double size = 1]) {
     'lift': (0.002 * s, 0, 0),
   };
 }
+
+/// Where the weight goes in each move that leaves the legs alone: (hips up,
+/// to the side, forward) in a pose's 'lift' and 'slide' units, from the
+/// phase and the pose so far. The legs then bend to keep the feet standing
+/// ([plantedLegs]).
+final _weight = <String, (double, double, double) Function(double, Pose)>{
+  // Standing: the weight drifts to one foot and back.
+  'idle': (p, _) =>
+      (-0.004 - 0.002 * math.cos(2 * _tau * p), 0.013 * math.cos(_tau * p), 0),
+  'talk': (p, _) => (
+    -0.007 * math.pow(math.sin(_tau * p), 2),
+    0.009 * math.sin(_tau * p),
+    0.004 * math.sin(2 * _tau * p),
+  ),
+  // Thinking: settled on one leg.
+  'think': (p, _) => (-0.006, 0.016 + 0.003 * math.sin(_tau * p), 0),
+  'nod': (p, _) => (-0.005 * (0.5 - 0.5 * math.cos(_tau * p)), 0, 0),
+  'shake': (p, _) => (-0.002, 0.004 * math.sin(_tau * p), 0),
+  'shrug': (p, _) => (0.01 * math.pow(math.sin(math.pi * p), 2), 0, 0),
+  // A little dip of the knees with each clap.
+  'clap': (p, _) => (-0.009 * (0.5 - 0.5 * math.cos(_tau * (p - 0.1))), 0, 0),
+  'clapHigh': (p, _) => (
+    -0.012 * (0.5 - 0.5 * math.cos(2 * _tau * p)),
+    0.008 * math.sin(_tau * p),
+    0,
+  ),
+  'wave': (p, _) => (-0.004, -0.012 + 0.003 * math.sin(_tau * p), 0),
+  // The hips go back as the body goes forward.
+  'bow': (_, pose) {
+    final e = ((pose['spine']?.$1 ?? 0) / 35).clamp(0.0, 1.0);
+    return (-0.012 * e, 0, -0.04 * e);
+  },
+  // The weight goes in behind the arm.
+  'punch': (_, pose) {
+    final e = _armOut(pose);
+    return (-0.014 * e, 0, 0.022 * e);
+  },
+  'point': (_, pose) {
+    final e = _armOut(pose);
+    return (-0.004 * e, 0, 0.014 * e);
+  },
+};
+
+/// How far forward the further arm is (0 down, 1 straight out).
+double _armOut(Pose pose) =>
+    (math.max(-(pose['upperArmL']?.$1 ?? 0), -(pose['upperArmR']?.$1 ?? 0)) /
+            90)
+        .clamp(0.0, 1.0);
+
+/// Moves whose upper body comes from a person: a measured clip of someone
+/// standing, or waving (moves_dance_data.dart, reference only), mirrored,
+/// and mixed this far (0 to 1) into our own keys. The legs and the weight
+/// stay ours.
+const _measured = <String, (String, double)>{
+  'idle': ('ref6Idle', 0.85),
+  'wave': ('ref6Wave', 0.5),
+};
+
+/// The joints of those moves that stay as we keyed them (the waving arm is
+/// ours: up high, not by the shoulder).
+const _oursStill = <String, Set<String>>{
+  'wave': {'upperArmR', 'lowerArmR'},
+};
+
+const _upperBody = [
+  'spine', 'chest', 'neck', 'head', //
+  'upperArmL', 'lowerArmL', 'upperArmR', 'lowerArmR',
+];
 
 /// What each move's body does on top of its keys.
 final _layers = <String, _Layer>{
@@ -205,7 +276,9 @@ Move humanMove(Move m) {
           ], wrap: wrap),
       ],
   };
+  final measured = wrap ? _measured[m.id] : null;
   final layer = _layers[m.id];
+  final ours = measured == null ? null : _oursStill[m.id] ?? const {};
   final breathes = wrap && layer == null && d >= 2;
   final steps = math.max(m.keys.length - 1, (d * 20).ceil());
   // The far ends follow the body as if on springs: they start late, swing
@@ -273,7 +346,21 @@ Move humanMove(Move m) {
         name: (track[name]![0][k], track[name]![1][k], track[name]![2][k]),
     };
     final phase = wrap && i == steps ? 0.0 : i / steps;
-    if (layer != null) pose = _add(pose, layer(phase));
+    if (measured != null) {
+      final person = mirrorPose(clipPose(measured.$1, phase));
+      pose = {
+        ...pose,
+        for (final j in _upperBody)
+          if (!ours!.contains(j))
+            j: turnBetween(pose[j] ?? (0.0, 0.0, 0.0), person[j]!, measured.$2),
+      };
+    }
+    if (layer != null) {
+      final extra = layer(phase);
+      // With a person's upper body, the layer only moves what stays ours.
+      if (ours != null) extra.removeWhere((j, _) => !ours.contains(j));
+      pose = _add(pose, extra);
+    }
     if (breathes) {
       final breath = _breath(phase, 0.8);
       if (_together.contains(m.id)) {
@@ -283,6 +370,25 @@ Move humanMove(Move m) {
           ..remove('upperArmR');
       }
       pose = _add(pose, breath);
+    }
+    // Legs the keys leave alone carry the weight: they bend and lean so
+    // the feet stay standing while the hips move.
+    // (not when the whole body tips over: 'hips' turns it, feet and all).
+    if (!names.contains('upperLegL') &&
+        !names.contains('upperLegR') &&
+        !names.contains('hips')) {
+      final w = _weight[m.id]?.call(phase, pose) ?? (0.0, 0.0, 0.0);
+      final lift = (pose['lift']?.$1 ?? 0) + w.$1;
+      final slide = pose['slide'] ?? (0.0, 0.0, 0.0);
+      final (x, z) = (slide.$1 + w.$2, slide.$2 + w.$3);
+      if (lift != 0 || x != 0 || z != 0) {
+        pose = {
+          ...pose,
+          'lift': (lift, 0, 0),
+          'slide': (x, z, 0),
+          ...plantedLegs(lift, x, z, level: m.levelFeet),
+        };
+      }
     }
     keys.add((t, pose));
   }

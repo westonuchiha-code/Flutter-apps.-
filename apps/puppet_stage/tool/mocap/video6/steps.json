@@ -1,0 +1,50 @@
+{
+ "video": "ref.mp4",
+ "bpm": 100,
+ "size": [
+  960,
+  1080
+ ],
+ "bias": "bias.json",
+ "tracks": {
+  "front": {
+   "file": "raw_front.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "ref6Idle",
+   "label": "Reference 6 standing",
+   "file": "i1",
+   "start": 29.0,
+   "end": 33.2,
+   "beats": 4,
+   "period": 2.4,
+   "cycles": 1,
+   "dancer": "front",
+   "gain": {
+    "arms": 1.0,
+    "chest": 1.0,
+    "hips": 1.0,
+    "bounce": 1.0
+   }
+  },
+  {
+   "id": "ref6Wave",
+   "label": "Reference 6 wave",
+   "file": "w1",
+   "start": 58.9,
+   "end": 61.6,
+   "beats": 2,
+   "period": 1.2,
+   "cycles": 1,
+   "dancer": "front",
+   "gain": {
+    "arms": 1.0,
+    "chest": 1.0,
+    "hips": 1.0,
+    "bounce": 1.0
+   }
+  }
+ ]
+}

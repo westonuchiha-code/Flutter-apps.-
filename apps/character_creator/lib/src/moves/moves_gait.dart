@@ -47,6 +47,7 @@ class Gait {
     required this.elbowSwing,
     required this.armOut,
     required this.kick,
+    required this.pullBack,
   });
 
   /// Metres the floor goes by in one cycle (two steps).
@@ -81,6 +82,9 @@ class Gait {
 
   /// How much the heel kicks up behind in the swing (0 walk, 1 run).
   final double kick;
+
+  /// How much of the floor's speed the foot has picked up as it lands.
+  final double pullBack;
 }
 
 const walkGait = Gait(
@@ -100,6 +104,7 @@ const walkGait = Gait(
   elbowSwing: 9,
   armOut: 6,
   kick: 0.15,
+  pullBack: 0.5,
 );
 
 const runGait = Gait(
@@ -119,6 +124,7 @@ const runGait = Gait(
   elbowSwing: 14,
   armOut: 8,
   kick: 1,
+  pullBack: 0.85,
 );
 
 double _ease(double u) => u * u * (3 - 2 * u);
@@ -163,8 +169,15 @@ double _ease(double u) => u * u * (3 - 2 * u);
   final from = (ball(d) + z0, y0);
   final to = (g.reach, _ankleY + 0.05 * math.sin(-g.strike / _deg));
   final u = (p - d) / (1 - d);
-  // The foot is carried through quickly at first, then reaches.
-  final along = _ease(math.pow(u, 0.85).toDouble());
+  // It leaves the floor going back with it, swings through, and is drawn
+  // back again before it lands, so it meets the floor at the floor's speed
+  // (a foot still swinging forward as it lands skids).
+  final span = to.$1 - from.$1;
+  final off = -g.speed * (1 - d) * 0.45, on = -g.speed * (1 - d) * g.pullBack;
+  final u2 = u * u, u3 = u2 * u;
+  final along =
+      ((u3 - 2 * u2 + u) * off + (-2 * u3 + 3 * u2) * span + (u3 - u2) * on) /
+      span;
   final up =
       g.clearance * math.pow(math.sin(math.pi * u), 1.3) +
       g.kick *
@@ -216,7 +229,12 @@ Move gaitMove(String id, String label, double duration, Gait g) {
     var h =
         g.high - g.dip * (0.5 + 0.5 * math.cos(2 * tau * (p - g.dipAt * 0.5)));
     final back = _hipX * math.sin(turnAt(p) / _deg);
-    for (final (f, side) in [(feet[i].$1, -1.0), (feet[i].$2, 1.0)]) {
+    for (final (f, side, q) in [
+      (feet[i].$1, -1.0, p),
+      (feet[i].$2, 1.0, (p + 0.5) % 1),
+    ]) {
+      // A foot in the air does not hold the pelvis down.
+      if (q > g.onFloor + 0.04 && q < 0.97) continue;
       final dz = f.$1 - side * back;
       const reach = _thigh + _shin - 0.004;
       if (dz.abs() < reach) {
@@ -272,4 +290,30 @@ Move gaitMove(String id, String label, double duration, Gait g) {
     ));
   }
   return Move(id, label, duration, keys);
+}
+
+/// Leg and foot angles that keep both feet standing where they are while
+/// the hips are [lift] up and slid [x] to the side and [z] forward (in the
+/// units of a pose's 'lift' and 'slide'). Hips above the legs' reach bring
+/// the heels up. [level]: the move levels its feet itself.
+Pose plantedLegs(double lift, double x, double z, {bool level = false}) {
+  const reach = _thigh + _shin - 0.004;
+  final dx = x * _size, dz = -z * _size;
+  var down = math.sqrt(math.pow(_hipY + lift * _size - _ankleY, 2) + dx * dx);
+  final most = math.sqrt(reach * reach - dz * dz);
+  var heel = 0.0;
+  if (down > most) {
+    heel = math.asin(((down - most) / _ballZ).clamp(0.0, 0.9));
+    down = most;
+  }
+  final (upper, lower) = _leg(dz, down);
+  final side = math.atan2(dx, _hipY + lift * _size - _ankleY) * _deg;
+  final foot = heel * _deg - (level ? 0 : upper + lower);
+  return {
+    for (final s in ['L', 'R']) ...{
+      'upperLeg$s': (upper, 0, -side),
+      'lowerLeg$s': (lower, 0, 0),
+      'foot$s': (foot, 0, side),
+    },
+  };
 }

@@ -245,6 +245,21 @@ List<Pose> _clip(String id) => _clipPoses[id] ??= [
       }(),
 ];
 
+/// The pose of the measured clip [id] at [phase] (0 to 1 round its loop).
+Pose clipPose(String id, double phase) {
+  final keys = _clip(id);
+  final at = (phase % 1) * keys.length;
+  final i = at.floor() % keys.length;
+  return _mix(keys[i], keys[(i + 1) % keys.length], at - at.floor());
+}
+
+/// Joint by joint, the rotation [t] of the way from [a] to [b].
+(double, double, double) turnBetween(
+  (double, double, double) a,
+  (double, double, double) b,
+  double t,
+) => _slerp(a, b, t);
+
 /// The [joints] of the measured clip [id] as a figure to lay over another
 /// step: read [rate] times as fast, starting [shift] beats in, and
 /// mirrored left to right with [mirror]; [spread] degrees lifts the upper
