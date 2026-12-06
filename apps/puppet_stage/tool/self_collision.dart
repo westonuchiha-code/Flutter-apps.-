@@ -30,10 +30,17 @@ class Part {
 /// One part inside another: [depth] metres; moving [a] along [normal]
 /// (or [b] the other way) takes it out.
 class Hit {
-  Hit(this.a, this.b, this.depth, this.normal);
+  Hit(this.a, this.b, this.depth, this.normal, [this.at, this.local]);
   final String a, b;
   final double depth;
   final Vector3 normal;
+
+  /// [normal] in the frame of [b]'s joint.
+  final Vector3? local;
+
+  /// Where in the world the two meet (halfway between their nearest
+  /// points).
+  final Vector3? at;
   String get pair => '$a-$b';
   @override
   String toString() => '$pair ${(depth * 100).toStringAsFixed(1)} cm';
@@ -49,10 +56,24 @@ Map<String, Matrix4> jointWorlds(Node root) {
 }
 
 class BodyShape {
-  BodyShape(this.parts, this.pairs);
+  BodyShape(this.parts, this.pairs, {this.restByDirection = false});
 
-  /// The collision body of a facet character (Juno, Kei, Bo ...).
-  factory BodyShape.facet(FacetSpec s) {
+  /// Whether a resting overlap is forgiven only in its own direction: a
+  /// chunky body's fore arm touches its sides at rest, which must not
+  /// hide the same fore arm pushed into its stomach.
+  final bool restByDirection;
+
+  /// The collision body of a facet character (Juno, Kei, Bo ...). With
+  /// [upperArms] the upper arms are in it too (against the torso, the
+  /// head and the other arm; see tool/kid_clipping_test.dart).
+  ///
+  /// With [restByDirection] a pair's resting overlap is only forgiven
+  /// where it meets the same way it does at rest (see [check]).
+  factory BodyShape.facet(
+    FacetSpec s, {
+    bool upperArms = false,
+    bool restByDirection = false,
+  }) {
     final parts = <Part>[];
     // The torso: an oval slice between each two rings of its outline, on
     // the joint that carries it.
@@ -92,6 +113,20 @@ class BodyShape {
     );
     for (final n in ['L', 'R']) {
       final side = n == 'L' ? 1.0 : -1.0;
+      if (upperArms) {
+        // From below the shoulder (which is always inside the torso) to
+        // short of the elbow (the elbow ball has that).
+        parts.add(
+          Part(
+            'upperArm$n',
+            'upperArm$n',
+            Vector3(0, -s.upperArm * 0.4, 0),
+            Vector3(0, -s.upperArm * 0.8, 0),
+            0.04,
+            group: 'upper$n',
+          ),
+        );
+      }
       parts.addAll([
         Part(
           'foreArm$n',
@@ -151,7 +186,16 @@ class BodyShape {
         ),
       ]);
     }
-    return BodyShape(parts, const [
+    return BodyShape(parts, restByDirection: restByDirection, [
+      if (upperArms) ...const [
+        ('upperL', 'torso'),
+        ('upperR', 'torso'),
+        ('upperL', 'head'),
+        ('upperR', 'head'),
+        ('armL', 'upperR'),
+        ('armR', 'upperL'),
+        ('upperL', 'upperR'),
+      ],
       ('legL', 'legR'),
       ('kneeL', 'kneeR'),
       ('kneeL', 'legR'),
@@ -179,12 +223,28 @@ class BodyShape {
   /// not a fault): taken off what [check] finds.
   final rest = <String, double>{};
 
+  /// Which way each resting overlap meets (in the second part's frame).
+  final restWay = <String, Vector3>{};
+
   /// Measures the resting overlaps from [worlds] (the bind pose).
   void calibrate(Map<String, Matrix4> worlds) {
     rest.clear();
+    restWay.clear();
     for (final h in _raw(worlds)) {
-      rest[h.pair] = math.max(rest[h.pair] ?? 0, h.depth);
+      if (h.depth > (rest[h.pair] ?? 0)) {
+        rest[h.pair] = h.depth;
+        if (h.local != null) restWay[h.pair] = h.local!;
+      }
     }
+  }
+
+  /// The resting overlap of [h]'s pair forgiven in its pose.
+  double _allowed(Hit h) {
+    final r = rest[h.pair] ?? 0;
+    if (!restByDirection || r == 0) return r;
+    final w = restWay[h.pair];
+    if (w == null || h.local == null) return r;
+    return r * w.dot(h.local!).clamp(0.0, 1.0);
   }
 
   /// Every pair of parts that overlap by more than [over] in the pose
@@ -192,8 +252,8 @@ class BodyShape {
   List<Hit> check(Map<String, Matrix4> worlds, {double over = 0}) {
     final out = <Hit>[];
     for (final h in _raw(worlds)) {
-      final d = h.depth - (rest[h.pair] ?? 0);
-      if (d > over) out.add(Hit(h.a, h.b, d, h.normal));
+      final d = h.depth - _allowed(h);
+      if (d > over) out.add(Hit(h.a, h.b, d, h.normal, h.at, h.local));
     }
     out.sort((p, q) => q.depth.compareTo(p.depth));
     return out;
@@ -227,7 +287,14 @@ class BodyShape {
     final depth = a.radius + b.radius - dist;
     if (depth <= 0) return null;
     final n = dist < 1e-6 ? Vector3(1, 0, 0) : d / dist;
-    return Hit(a.name, b.name, depth, n);
+    return Hit(
+      a.name,
+      b.name,
+      depth,
+      n,
+      (p + q) * 0.5,
+      wb.getRotation().transposed().transformed(n),
+    );
   }
 
   /// [a] (round) against the oval [b], in b's own frame with the width
@@ -247,8 +314,17 @@ class BodyShape {
     if (depth <= 0) return null;
     // Back out of the squeeze: the way out is steeper across the width.
     final nl = dist < 1e-6 ? Vector3(0, 0, 1) : Vector3(d.x * k, d.y, d.z);
-    final n = wb.getRotation().transformed(nl)..normalize();
-    return Hit(a.name, b.name, depth, n);
+    nl.normalize();
+    final n = wb.getRotation().transformed(nl);
+    final m = (p + q) * 0.5;
+    return Hit(
+      a.name,
+      b.name,
+      depth,
+      n,
+      wb.transformed3(Vector3(m.x / k, m.y, m.z)),
+      nl,
+    );
   }
 }
 
