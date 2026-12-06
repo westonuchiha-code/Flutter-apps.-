@@ -404,7 +404,7 @@ void _torso(Painter p, FacetSpec s, _Jacket k) {
   final w = p.w, h = p.h;
   final top = s.torso.last.y, bottom = s.torso.first.y;
   double row(double y) => (top - y) / (top - bottom) * h;
-  final rings = jacketRings(s);
+  final rings = jacketTopRings(s);
   final r = _Rows(s, rings, row);
   final hem = r.hem;
   final band = waistbandRow(s, row);

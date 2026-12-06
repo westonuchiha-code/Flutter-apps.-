@@ -13,11 +13,21 @@ import 'print_panel.dart';
 /// the first ring with the seat's last one just under it).
 List<TorsoRing> jacketRings(FacetSpec s) {
   if (s.outer.isNotEmpty) return s.outer;
+  return jacketTopRings(s);
+}
+
+/// The rings of a jacket worn as the top (zipped, or as the top under
+/// another jacket worn open), hem to collar: its own, as cut (under an
+/// open jacket [FacetSpec.torso] has them moved to the shell's heights,
+/// so they are read from [FacetSpec.topRings]), the seat below its hem
+/// left out. The torso picture's painters place things by these.
+List<TorsoRing> jacketTopRings(FacetSpec s) {
+  final rings = s.topRings.isEmpty ? s.torso : s.topRings;
   var at = 0;
-  for (var i = 1; i < s.torso.length && at == 0; i++) {
-    if ((s.torso[i].y - s.torso[i - 1].y).abs() < 0.012) at = i;
+  for (var i = 1; i < rings.length && at == 0; i++) {
+    if ((rings[i].y - rings[i - 1].y).abs() < 0.012) at = i;
   }
-  return s.torso.sublist(at);
+  return rings.sublist(at);
 }
 
 /// Painting the body on either picture: the whole wrap on the torso

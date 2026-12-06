@@ -135,10 +135,17 @@ List<TorsoRing> clearShell(
   }
 
   double most(double a, double b) => a > b ? a : b;
+  // Above the torso's top (a jacket's collar standing higher than the
+  // top's) the collar stands clear of the top's opening.
+  final last = inner.isEmpty ? null : inner.last;
   return [
     for (final r in shell)
       () {
-        final o = at(r.y);
+        final o =
+            at(r.y) ??
+            (last != null && r.y > last.y
+                ? (w: last.w, front: last.front, back: last.back)
+                : null);
         if (o == null) return r;
         return TorsoRing(
           r.y,
@@ -174,6 +181,62 @@ List<TorsoRing> underShell(List<TorsoRing> inner, List<TorsoRing> shell) {
     out.add(at(r.y));
   }
   return out..add(top);
+}
+
+/// [inner] (a top under the open jacket [shell], bottom to top: see
+/// [underShell]) with its collar tucked in under the jacket's. Where the
+/// top's collar would stand above the shell's (a funnel or stand-up
+/// collar under a low-necked shrug), or out through it (a wide collar
+/// under a narrow one), it ends as a plain neckline instead: no higher
+/// than the shell's collar, no wider than a tee's neckline ([neckR] is
+/// the neck's radius) and inside the shell by [gap], yet clear of the
+/// neck. A collar that sits inside the jacket's is left as it is.
+List<TorsoRing> tuckCollar(
+  List<TorsoRing> inner,
+  List<TorsoRing> shell,
+  double neckR,
+  double gap,
+) {
+  if (shell.isEmpty || inner.length < 2) return inner;
+  final collar = shell.last, top = inner.last;
+  final above = top.y > collar.y + 0.001;
+  final y = above ? collar.y : top.y;
+  final room = above ? collar : (_outlineAt(shell, y) ?? collar);
+  bool through(double own, double at) => own > at - gap;
+  if (!above &&
+      !through(top.w, room.w) &&
+      !through(top.front, room.front) &&
+      !through(top.back, room.back)) {
+    return inner;
+  }
+  // (As a tee's neckline; never closer to the neck than a quarter of the
+  // gap.)
+  final least = neckR * 1.08 + gap / 4;
+  double fit(double own, double at, double neckline) {
+    var v = own;
+    if (v > neckR * neckline) v = neckR * neckline;
+    if (v > at - gap) v = at - gap;
+    return v > least ? v : least;
+  }
+
+  // (Rings closer together than this would read as a hem.)
+  const apart = 0.008;
+  final out = [
+    for (final r in inner.sublist(0, inner.length - 1))
+      if (r.y < y - apart) r,
+  ];
+  final on = _outlineAt(inner, y) ?? top;
+  return out..add(
+    TorsoRing(
+      y,
+      fit(top.w, room.w, 1.8),
+      fit(top.front, room.front, 1.7),
+      fit(top.back, room.back, 1.65),
+      square: on.square,
+      z: on.z,
+      v: top.v,
+    ),
+  );
 }
 
 /// The height of the last hem fold of [torso] (two rings closer together
