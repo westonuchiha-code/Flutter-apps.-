@@ -34,7 +34,8 @@
    "dancer": "B",
    "gain": {
     "spread": 0.6,
-    "slide": 0.3
+    "slide": 0.3,
+    "bounce": 1.15
    },
    "plantSpeed": 2.0
   },
