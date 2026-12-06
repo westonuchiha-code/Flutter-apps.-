@@ -117,6 +117,11 @@ all saving to the Asset Locker.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
 
+## Small bugs (Sonnet)
+
+- Ride Creator: shuffle/randomise keeps the stickers you placed; it should
+  clear them (or shuffle them too) with the rest of the board.
+
 ## Hair fixes after the gap fix (owner, 2026-12-06)
 
 - [FABLE] Afro: the pattern reads like a turtle shell; find a better way
