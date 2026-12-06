@@ -102,6 +102,13 @@ cheaper models.
 4. Weapons: a short sword, a long sword, a round shield and a longer
    traditional shield.
 
+## Hair fixes after the gap fix (owner, 2026-12-06)
+
+- [FABLE] Afro: the pattern reads like a turtle shell; find a better way
+  to do that style.
+- Cornrows: the braids hanging off the back don't match the cornrows
+  drawn on the head.
+
 ## Dance backlog (on hold, owner 2026-12-06)
 
 Left from the owner's notes; Fable only (Opus doesn't do moves well).
