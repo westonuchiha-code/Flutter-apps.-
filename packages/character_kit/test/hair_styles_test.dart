@@ -91,7 +91,7 @@ void main() {
           expect(n, greaterThan(30), reason: id);
           expect(
             n,
-            lessThanOrEqualTo(FacetBudget.perSlot[PartSlot.hair]!),
+            lessThanOrEqualTo(FacetParts.hair(id)!.budget!),
             reason: id,
           );
           expect(
@@ -292,7 +292,7 @@ void main() {
           model.parts['hair']!.mesh.triangleCount +
               [for (final (_, mesh) in model.movers) mesh.mesh.triangleCount]
                   .reduce((a, b) => a + b),
-          lessThanOrEqualTo(FacetBudget.perSlot[PartSlot.hair]!),
+          lessThanOrEqualTo(FacetParts.hair(id)!.budget!),
           reason: id,
         );
         for (final (m, mesh) in model.movers) {

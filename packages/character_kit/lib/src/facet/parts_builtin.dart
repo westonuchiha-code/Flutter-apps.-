@@ -69,6 +69,8 @@ final List<FacetPart> builtinParts = [
     id: 'mane80s',
     label: 'Big teased mane',
     build: buildManeHair,
+    // (The under side closing its edge to the head costs a few more.)
+    triangles: 216,
     hairline: 0.8,
     fringeShadow: 0.62,
     sideHair: 0.1,
@@ -174,6 +176,8 @@ final List<FacetPart> builtinParts = [
     id: 'locsLong',
     label: 'Long locs',
     build: buildLongLocsHair,
+    // (The locks by the face reach up to the hairline.)
+    triangles: 216,
     movers: longLocMovers,
     paintHair: paintLocHair,
     hairline: 0.8,
@@ -283,6 +287,8 @@ final List<FacetPart> builtinParts = [
     id: 'boxBraids',
     label: 'Box braids',
     build: buildBoxBraidsHair,
+    // (The locks by the face reach up to the hairline.)
+    triangles: 216,
     movers: boxBraidMovers,
     paintHair: paintBoxBraidHair,
     hairline: 0.8,
@@ -543,6 +549,8 @@ final List<FacetPart> builtinParts = [
     id: 'spaceBuns',
     label: 'Space buns',
     build: buildSpaceBunsHair,
+    // (The under side closing its edge to the head costs a few more.)
+    triangles: 216,
     paintHair: paintTrimHair,
     hairline: 0.82,
     fringeShadow: 0.66,
@@ -810,6 +818,8 @@ final List<FacetPart> builtinParts = [
     id: 'drillTails',
     label: 'Giant drill twin-tails, ribbons',
     build: buildDrillTailsHair,
+    // (The under side closing its edge to the head costs a few more.)
+    triangles: 216,
     paintHair: paintTrimHair,
     hairline: 0.8,
     fringeShadow: 0.66,
