@@ -144,7 +144,17 @@ class FacetModel {
   Uint32List paintState(FaceState state) =>
       paintFaceState(spec, state.quantised, look.textureScale);
 
-  factory FacetModel.build(FacetSpec spec, [FacetLook look = FacetLook.ps1]) {
+  factory FacetModel.build(FacetSpec spec, [FacetLook look = FacetLook.ps1]) =>
+      FacetModel.holding(spec, look);
+
+  /// [build], with a hand that holds something (a sword's grip) closed
+  /// into a fist round `fistGrip`.
+  factory FacetModel.holding(
+    FacetSpec spec,
+    FacetLook look, {
+    bool left = false,
+    bool right = false,
+  }) {
     final body = FacetBuilder(Tex.page.toDouble());
     final under = FacetBuilder(Tex.page.toDouble());
     buildTorso(body, spec, under);
@@ -157,7 +167,7 @@ class FacetModel {
     for (final side in [1.0, -1.0]) {
       buildArm(body, spec, side);
       buildLeg(body, spec, side, hem: hem);
-      buildHand(body, spec, side);
+      buildHand(body, spec, side, fist: side > 0 ? left : right);
       buildShoe(body, spec, side);
       FacetParts.sockOf(spec)?.build?.call(body, spec, side);
     }

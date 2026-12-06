@@ -11,7 +11,7 @@
 library;
 
 export 'src/facet/body.dart'
-    show Tex, faceCorners, faceSurface, facetBindJoints, headOutline;
+    show Tex, faceCorners, faceSurface, facetBindJoints, fistGrip, headOutline;
 export 'src/facet/character.dart';
 export 'src/facet/design.dart';
 export 'src/facet/emotion.dart';
@@ -100,6 +100,7 @@ export 'src/facet/jewel.dart';
 export 'src/facet/lashes.dart'
     show lashStyle, lashStyleId, lashStyles, lashColors, EyeLids, eyeLidsOf;
 export 'src/facet/necklace.dart';
+export 'src/facet/weapons.dart';
 export 'src/facet/wardrobe/materials.dart'
     show jewelShine, materialHasTile, materialShine, materialTexel;
 export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;

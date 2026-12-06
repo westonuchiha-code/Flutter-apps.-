@@ -494,18 +494,38 @@ void buildLeg(FacetBuilder b, FacetSpec s, double side, {FacetBuilder? hem}) {
   }
 }
 
-/// A mitt: palm and fingers in one tapered block, and a thumb.
-void buildHand(FacetBuilder b, FacetSpec s, double side) {
+/// The middle of what a fist on [side] is closed round (bind pose): the
+/// grip runs front to back through here, the thumb side to the front.
+Vector3 fistGrip(FacetSpec s, double side) {
+  final th = s.handW * 0.24;
+  return Vector3(
+    side * (s.shoulderX - th),
+    s.shoulderY - s.upperArm - s.foreArm - s.handLen * 0.56,
+    0.003,
+  );
+}
+
+/// A mitt: palm and fingers in one tapered block, and a thumb. A [fist]
+/// is the same block closed round [fistGrip]: shorter and deeper, the
+/// fingers curled to the palm side, the thumb laid over them.
+void buildHand(FacetBuilder b, FacetSpec s, double side, {bool fist = false}) {
   final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
   final len = s.handLen, hw = s.handW / 2, th = s.handW * 0.24;
   const w = Wt(FJ.handL);
   // Levels down the hand: (drop, half width, half thickness, curl inward).
-  final levels = [
-    (0.0, hw * 0.62, th * 0.9, 0.0),
-    (0.5, hw * 1.08, th * 1.05, 0.004),
-    (0.82, hw * 1.0, th * 0.9, -0.004),
-    (1.0, hw * 0.72, th * 0.6, -0.016),
-  ];
+  final levels = fist
+      ? [
+          (0.0, hw * 0.62, th * 0.9, 0.0),
+          (0.28, hw * 1.05, th * 1.25, -th * 0.3),
+          (0.76, hw * 1.08, th * 2.0, -th),
+          (0.86, hw * 0.9, th * 1.6, -th),
+        ]
+      : [
+          (0.0, hw * 0.62, th * 0.9, 0.0),
+          (0.5, hw * 1.08, th * 1.05, 0.004),
+          (0.82, hw * 1.0, th * 0.9, -0.004),
+          (1.0, hw * 0.72, th * 0.6, -0.016),
+        ];
   final rings = <List<int>>[];
   for (final (drop, half, thick, curl) in levels) {
     final c = wrist + Vector3(curl, -drop * len, 0.006 * drop);
@@ -553,7 +573,9 @@ void buildHand(FacetBuilder b, FacetSpec s, double side) {
     t0 + Vector3(-th * 0.9, -len * 0.3, hw * 0.25),
     t0 + Vector3(th * 0.9, -len * 0.3, hw * 0.25),
   ];
-  final tip = t0 + Vector3(-th * 0.5, -len * 0.5, hw * 0.95);
+  final tip = fist
+      ? t0 + Vector3(-th * 2.2, -len * 0.46, hw * 0.55)
+      : t0 + Vector3(-th * 0.5, -len * 0.5, hw * 0.95);
   final bi = _ring(b, base, w, side: side);
   final ti = b.vert(
     Vector3(tip.x * side, tip.y, tip.z),
