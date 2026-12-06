@@ -144,6 +144,10 @@ void main() {
 
       sdl.plugged[9] = 7; // a Switch-style pad (Wii U Pro through SDL)
       source.read(true, {});
+      // (Later than an echo would come: a second player.)
+      for (var i = 0; i < SdlPadSource.echoReads; i++) {
+        source.read(false, {});
+      }
       expect(source.count(), (sony: 1, others: 1));
       sdl.held[9] = {13};
       final both = <PadButton>{};
@@ -162,6 +166,139 @@ void main() {
 
       source.close();
       expect(sdl.quitted, isTrue);
+    });
+
+    // The owner's Wii U Pro on Windows: Y (the top button) showed the
+    // camera and then shuffled, X shuffled and showed the camera. One pad
+    // seen twice, once by position (SDL's own driver: top = north) and
+    // once by the letters on it (an Xbox-style driver: Nintendo's X, on
+    // top, becomes the Xbox X, which is west), presses both at once.
+    group('one pad seen twice', () {
+      late FakeSdl sdl;
+      late SdlPadSource source;
+      final logs = <String>[];
+      setUp(() {
+        logs.clear();
+        sdl = FakeSdl()
+          ..plugged[3] =
+              2 // the Xbox-style driver's copy (XBOX360)
+          ..plugged[5] =
+              7 // SDL's own Wii U Pro driver
+          ..changed = true;
+        source = SdlPadSource(load: () => sdl, log: logs.add)..open();
+        source.read(false, {});
+      });
+
+      Set<PadButton> tap(Map<int, Set<int>> held) {
+        sdl.held
+          ..clear()
+          ..addAll(held);
+        final p = <PadButton>{};
+        source.read(false, p);
+        return p;
+      }
+
+      test('the top button is north only, every time', () {
+        for (var i = 0; i < 3; i++) {
+          expect(
+            tap({
+              5: {3},
+              3: {2},
+            }),
+            {PadButton.north},
+          );
+          expect(tap({}), isEmpty);
+        }
+        // The bottom one: south only (not also east, back).
+        expect(
+          tap({
+            5: {0},
+            3: {1},
+          }),
+          {PadButton.south},
+        );
+        expect(logs.where((l) => l.contains('echo')), hasLength(1));
+      });
+
+      test('an echo a read later is ignored until it is let go', () {
+        expect(
+          tap({
+            5: {3},
+          }),
+          {PadButton.north},
+        );
+        expect(
+          tap({
+            5: {3},
+            3: {2},
+          }),
+          {PadButton.north},
+        );
+        // The real press let go first: the echo still held stays quiet.
+        expect(
+          tap({
+            3: {2},
+          }),
+          isEmpty,
+        );
+        expect(tap({}), isEmpty);
+        // A slow echo after a quick tap.
+        expect(
+          tap({
+            5: {2},
+          }),
+          {PadButton.west},
+        );
+        expect(tap({}), isEmpty);
+        expect(
+          tap({
+            3: {3},
+          }),
+          isEmpty,
+        );
+        expect(tap({}), isEmpty);
+      });
+
+      test('a second pad used later still works', () {
+        expect(
+          tap({
+            5: {0},
+          }),
+          {PadButton.south},
+        );
+        expect(tap({}), isEmpty);
+        for (var i = 0; i < SdlPadSource.echoReads; i++) {
+          tap({});
+        }
+        expect(
+          tap({
+            3: {1},
+          }),
+          {PadButton.east},
+        );
+      });
+
+      test('through GamepadInput: one press, one button', () {
+        final got = <PadButton>[];
+        final input = GamepadInput(
+          onButton: got.add,
+          isActive: () => true,
+          sources: [source],
+        )..start();
+        for (var i = 0; i < 2; i++) {
+          sdl.held
+            ..clear()
+            ..addAll({
+              5: {3},
+              3: {2},
+            });
+          input.poll();
+          sdl.held.clear();
+          input.poll();
+        }
+        expect(got, [PadButton.north, PadButton.north]);
+        input.stop();
+      });
     });
 
     test('does not open when SDL3 is missing or fails to start', () {

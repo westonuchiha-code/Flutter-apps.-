@@ -180,6 +180,9 @@ class SdlPadSource implements PadSource, PadAxesSource {
     final api = _api;
     _api = null;
     _pads.clear();
+    _held.clear();
+    _muted.clear();
+    _lead = null;
     if (api == null) return;
     try {
       api.quit();
@@ -200,23 +203,105 @@ class SdlPadSource implements PadSource, PadAxesSource {
         _dirty = false;
         _reconcile(api);
       }
-      PadKind? touched;
-      for (final e in _pads.entries) {
-        final id = e.key;
+      _reads++;
+      final held = <int, Set<PadButton>>{};
+      final starting = <int>[];
+      for (final id in _pads.keys) {
         final mine = sdlPadPressed(
           button: (b) => api.button(id, b),
           axis: (a) => api.axis(id, a),
         );
         final a = sdlPadAxes((x) => api.axis(id, x));
         if (!a.idle && a.amount > (_axes?.amount ?? 0)) _axes = a;
-        if (mine.isEmpty) continue;
+        final before = _held[id] ?? const {};
+        _held[id] = mine;
+        if (mine.isEmpty) {
+          _muted.remove(id);
+          continue;
+        }
+        if (_muted.contains(id)) continue;
+        held[id] = mine;
+        if (mine.any((b) => !before.contains(b))) starting.add(id);
+      }
+      _dropEchoes(held, starting);
+      PadKind? touched;
+      for (final MapEntry(key: id, value: mine) in held.entries) {
         pressed.addAll(mine);
-        touched = e.value;
+        touched = _pads[id];
       }
       return touched;
     } catch (e) {
       log?.call('SDL3 read failed: $e');
       return null;
+    }
+  }
+
+  /// Reads so far, the pad last pressed first and when, the buttons each
+  /// pad held at the last read, and the pads ignored until let go.
+  int _reads = 0, _leadAt = -1000;
+  int? _lead;
+  final Map<int, Set<PadButton>> _held = {};
+  final Set<int> _muted = {}, _echoLogged = {};
+
+  /// How many reads (of [GamepadInput.tick]) after one pad's press another
+  /// pad's press counts as its echo.
+  static const echoReads = 3;
+
+  /// One controller seen twice (a Wii U Pro read by SDL's own driver and
+  /// again through an Xbox-style driver made for it, which goes by the
+  /// letters: its top button, X, is the Xbox pad's left one) would press
+  /// two buttons at once: Y would be camera and shuffle, A select and
+  /// back. So when a pad starts pressing just as another did, it is taken
+  /// for an echo and ignored until all its buttons are let go. Among pads
+  /// pressing at the same moment, the one in use wins, then one with a
+  /// layout of its own (not Xbox-style), then the first plugged in.
+  void _dropEchoes(Map<int, Set<PadButton>> held, List<int> starting) {
+    if (starting.isEmpty) return;
+    final recent = _reads - _leadAt <= echoReads;
+    final lead = _lead;
+    if (recent && lead != null && held.containsKey(lead)) {
+      for (final id in starting) {
+        if (id != lead) _mute(id, held);
+      }
+      if (starting.contains(lead)) _leadAt = _reads;
+      return;
+    }
+    if (recent && lead != null && !starting.contains(lead)) {
+      // The pad in use let go already: a slower echo of its press.
+      for (final id in starting) {
+        _mute(id, held);
+      }
+      return;
+    }
+    int rank(int id) {
+      if (id == lead) return 0;
+      final t = _api?.type(id) ?? 0;
+      return t == 2 || t == 3 ? 2 : 1; // XBOX360, XBOXONE
+    }
+
+    final winner =
+        (starting.toList()..sort((a, b) {
+              final r = rank(a).compareTo(rank(b));
+              return r != 0 ? r : a.compareTo(b);
+            }))
+            .first;
+    for (final id in starting) {
+      if (id != winner) _mute(id, held);
+    }
+    if (winner != lead) {
+      log?.call('SDL3: pressing on ${_api?.name(winner) ?? winner}');
+    }
+    _lead = winner;
+    _leadAt = _reads;
+  }
+
+  void _mute(int id, Map<int, Set<PadButton>> held) {
+    held.remove(id);
+    if (_muted.add(id) && _echoLogged.add(id)) {
+      log?.call(
+        'SDL3: ${_api?.name(id) ?? id} pressed with another pad; '
+        'ignored as its echo until let go',
+      );
     }
   }
 
@@ -226,6 +311,9 @@ class SdlPadSource implements PadSource, PadAxesSource {
     for (final gone in _pads.keys.where((id) => !ids.contains(id)).toList()) {
       api.close(gone);
       _pads.remove(gone);
+      _held.remove(gone);
+      _muted.remove(gone);
+      if (_lead == gone) _lead = null;
     }
     for (final id in ids) {
       if (_pads.containsKey(id) || !api.open(id)) continue;
