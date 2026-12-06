@@ -16,18 +16,34 @@ const lashStyles = [
   FaceFeature('none', 'None'),
   FaceFeature('natural', 'Natural'),
   FaceFeature('long', 'Long'),
-  FaceFeature('doll', 'Doll'),
-  FaceFeature('catFlick', 'Cat flick'),
-  FaceFeature('wispy', 'Wispy'),
-  FaceFeature('spiky', 'Spiky anime'),
-  FaceFeature('bottom60s', 'Bottom-heavy 60s'),
-  FaceFeature('clumpy', 'Clumpy mascara'),
+  FaceFeature('catFlick', 'Wing'),
+  FaceFeature('spiky', 'Spiky'),
 ];
+
+/// Styles that were dropped (thin hairs that never read at face-page
+/// size), each as the kept style nearest to it: old saves keep lashes.
+const _oldLashStyles = {
+  'wispy': 'natural',
+  'doll': 'long',
+  'bottom60s': 'natural',
+  'clumpy': 'spiky',
+};
+
+/// [id] as an id of [lashStyles]: a dropped style's nearest kept one,
+/// null for anything unknown.
+String? lashStyleId(Object? id) {
+  final now = _oldLashStyles[id] ?? id;
+  for (final l in lashStyles) {
+    if (l.id == now) return l.id;
+  }
+  return null;
+}
 
 /// The style [id] of [lashStyles], or null.
 FaceFeature? lashStyle(String? id) {
+  final now = lashStyleId(id);
   for (final l in lashStyles) {
-    if (l.id == id) return l;
+    if (l.id == now) return l;
   }
   return null;
 }
@@ -219,7 +235,7 @@ void paintLashes(
   bool happy = false,
 }) {
   final h = s.head;
-  final style = h.lashStyle;
+  final style = lashStyleId(h.lashStyle);
   // (The lashes switch is over any style: off, there are none.)
   if (!h.lashes || style == null || style == 'none') return;
   final col = h.lashColor ?? s.palette.line;
@@ -270,51 +286,21 @@ void paintLashes(
   }
   final up = shut && !arch ? 1.0 : -1.0;
 
-  // One lash at t: [len] long, leaning out (more toward the corner),
-  // [w] thick at its root (tapered when above one texel), curling out
-  // by [curl] at its tip.
-  void lash(
-    double t,
-    double len, {
-    double w = 1,
-    double lean = 0,
-    double curl = 0,
-  }) {
-    final (bx, by) = lid(t);
+  // One lash: a solid point standing on the lid from [t0] to [t1], [len]
+  // long, leaning out (more toward the corner). Its foot is sunk into
+  // the lid line, so the two are one shape.
+  void lash(double t0, double t1, double len, {double lean = 0}) {
+    final (ax, ay) = lid(t0);
+    final (bx, by) = lid(t1);
+    final t = (t0 + t1) / 2;
     var dx = 0.15 + 1.2 * t * t + lean, dy = 1.0;
     if (shut) dx += 0.3;
     final l = math.sqrt(dx * dx + dy * dy);
-    dx /= l;
-    dy /= l;
-    final tx = bx + d * dx * len + d * curl, ty = by + up * dy * len;
-    if (w <= 1) {
-      if (curl == 0) {
-        p.line(bx, by, tx, ty, col);
-      } else {
-        final mx = bx + d * dx * len * 0.6, my = by + up * dy * len * 0.7;
-        p.path([(bx, by), (mx, my), (tx, ty)], col);
-      }
-      return;
-    }
-    // A tapered spike: wide at the lid, a point at its tip.
-    final px = -up * dy * w / 2, py = d * dx * w / 2;
-    p.poly([(bx + px, by + py), (bx - px, by - py), (tx, ty)], col);
-  }
-
-  // Lower lashes, open eyes only (a smile's cheek covers them).
-  final lowLid = mode == EyeMode.open && !shut;
-  (double, double) low(double t) {
-    final u = t * 2 - 1;
-    var y = lids.lowY * math.sqrt(math.max(0, 1 - u * u * 0.8));
-    if (eye.lower > 0) {
-      y = math.min(y, ry + 0.8 - eye.lower * eh * 0.42);
-    }
-    return (ex + d * u * lids.rx * 0.9, ey + y);
-  }
-
-  void under(double t, double len, {double w = 1, double lean = 0.15}) {
-    final (bx, by) = low(t);
-    p.line(bx, by, bx + d * (lean + 0.5 * t) * len, by + len, col, width: w);
+    final mx = (ax + bx) / 2, my = (ay + by) / 2;
+    final tx = mx + d * dx / l * len, ty = my + up * dy / l * len;
+    p.poly([(ax, ay - up * 0.6), (bx, by - up * 0.6), (tx, ty)], col);
+    // (Its spine is a line, so no texel of it drops out on the PS1 page.)
+    p.line(mx, my, tx, ty, col);
   }
 
   // The lid line itself, thickened along part of it.
@@ -326,33 +312,22 @@ void paintLashes(
     );
   }
 
-  final k = shut ? 0.9 : 1.0;
+  // Every style is solid points joined to a darkened lid: single hairs a
+  // texel wide read as scratches on the face page (and under the eye, as
+  // stitches), so there are none.
+  final k = shut ? 0.8 : 1.0;
   switch (style) {
     case 'natural':
-      for (final (t, len) in [(0.55, 1.6), (0.75, 1.9), (0.94, 2.2)]) {
-        if (!shut || t > 0.5) lash(t, len * k);
-      }
+      // Two short points at the outer corner.
+      liner(0.5, 1, 1);
+      lash(0.58, 0.8, 1.7 * k);
+      lash(0.8, 1.02, 2.3 * k, lean: 0.3);
     case 'long':
-      for (final (t, len) in [
-        (0.3, 2.4),
-        (0.47, 2.9),
-        (0.63, 3.3),
-        (0.8, 3.6),
-        (0.96, 3.6),
-      ]) {
-        if (!shut || t > 0.45) lash(t, len * k, curl: shut ? 0 : 0.8);
-      }
-    case 'doll':
-      // Spaced evenly right across the lid, each curled round at its tip,
-      // and a few under the eye: a doll's painted lashes.
-      for (final t in [0.12, 0.32, 0.52, 0.72, 0.92]) {
-        lash(t, 2.4 * k, lean: -0.1, curl: shut ? 0.4 : 1.0);
-      }
-      if (lowLid) {
-        for (final t in [0.35, 0.6, 0.85]) {
-          under(t, 1.6);
-        }
-      }
+      // Three long points swept out from the outer corner, like a fan.
+      liner(0.4, 1, 1);
+      lash(0.52, 0.74, 2.4 * k, lean: 0.5);
+      lash(0.7, 0.92, 3.2 * k, lean: 0.9);
+      lash(0.86, 1.06, 3.9 * k, lean: 1.4);
     case 'catFlick':
       // A heavy line thickening to the corner, swept out and up past it.
       liner(0.45, 1, 1.4);
@@ -364,50 +339,12 @@ void paintLashes(
         (ox + d * 3.8, oy - rise),
         (ox - d * 0.2, oy + 1.2),
       ], col);
-    case 'wispy':
-      // Thin and uneven: long and short, leaning every which way.
-      for (final (t, len, lean) in [
-        (0.25, 1.3, -0.2),
-        (0.38, 2.6, 0.1),
-        (0.5, 1.2, 0.4),
-        (0.6, 3.0, -0.25),
-        (0.72, 1.7, 0.3),
-        (0.84, 3.2, 0.0),
-        (0.97, 2.1, 0.5),
-      ]) {
-        if (!shut || t > 0.45) lash(t, len * k, lean: lean);
-      }
     case 'spiky':
-      // Three or four thick points, anime style.
-      for (final (t, len, w) in [
-        (0.3, 2.2, 1.6),
-        (0.55, 3.2, 2.0),
-        (0.78, 3.6, 2.2),
-        (0.98, 3.2, 2.0),
-      ]) {
-        if (!shut || t > 0.5) lash(t, len * k, w: w, lean: 0.2);
-      }
-    case 'bottom60s':
-      // Short top lashes; under the eye, long painted strokes spaced
-      // apart.
-      for (final (t, len) in [(0.6, 1.6), (0.8, 2.0), (0.96, 2.2)]) {
-        lash(t, len * k);
-      }
-      if (lowLid) {
-        for (final t in [0.12, 0.32, 0.52, 0.72, 0.92]) {
-          under(t, 3.2, lean: 0.05);
-        }
-      }
-    case 'clumpy':
-      // Heavy mascara: a thick lid line and the lashes stuck in clumps.
-      liner(0, 1, shut ? 1.6 : 2);
-      for (final (t, len) in [(0.38, 2.6), (0.66, 3.2), (0.93, 3.4)]) {
-        if (!shut || t > 0.5) lash(t, len * k, w: 1.8, lean: 0.1);
-      }
-      if (lowLid) {
-        for (final t in [0.5, 0.82]) {
-          under(t, 1.8, w: 1.4);
-        }
-      }
+      // Four big points right along the lid, anime style.
+      liner(0.1, 1, 1);
+      lash(0.1, 0.36, 2.4 * k, lean: 0.2);
+      lash(0.33, 0.6, 3.2 * k, lean: 0.35);
+      lash(0.57, 0.83, 3.6 * k, lean: 0.45);
+      lash(0.8, 1.04, 3.4 * k, lean: 0.6);
   }
 }

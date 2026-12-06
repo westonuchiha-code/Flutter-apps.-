@@ -286,10 +286,7 @@ class FaceDesign {
       noseY: (j['noseY'] as num?)?.toDouble(),
       freckles: b('freckles', d.freckles),
       lashes: b('lashes', d.lashes),
-      lashStyle: lashStyles
-          .where((l) => l.id == j['lashStyle'])
-          .firstOrNull
-          ?.id,
+      lashStyle: lashStyleId(j['lashStyle']),
       lashColor: j['lashColor'] is int ? j['lashColor'] as int : null,
       ears: b('ears', d.ears),
       earSize: v('earSize', d.earSize),

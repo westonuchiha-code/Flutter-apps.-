@@ -436,6 +436,15 @@ void main() {
       // An unknown style is dropped. A colour alone tints the eyes' own
       // lashes (and nothing where the eyes have none).
       expect(FaceDesign.fromJson({...old, 'lashStyle': 'x'}).lashStyle, isNull);
+      // A dropped style loads as the kept one nearest to it.
+      for (final (was, now) in [
+        ('wispy', 'natural'),
+        ('bottom60s', 'natural'),
+        ('doll', 'long'),
+        ('clumpy', 'spiky'),
+      ]) {
+        expect(FaceDesign.fromJson({...old, 'lashStyle': was}).lashStyle, now);
+      }
       for (final e in eyes) {
         final plain = paintFaceState(
           _face(junoDesign, {'eyes': e}).toSpec(),
