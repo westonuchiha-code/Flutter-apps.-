@@ -303,12 +303,24 @@ abstract final class RideKit {
 
   /// [d] with the choices and colours of [area] (a [RideArea.id], or
   /// null: everything) picked at random; the same for the same [seed].
-  /// Decals are kept.
+  /// Stickers placed on the shuffled surfaces (all of them when [area] is
+  /// null) are removed: they belonged to the old look.
   static ItemDesign shuffle(ItemDesign d, String? area, int seed) {
     final t = of(d.type);
     if (t == null) return repair(d);
     final r = math.Random(seed);
     var out = repair(d);
+    final shot = area == null
+        ? null
+        : t.areas.where((a) => a.id == area).firstOrNull?.shot;
+    out = out.copyWith(
+      decals: [
+        for (final c in out.decals)
+          if (area != null &&
+              t.surfaces.any((u) => u.id == c.part && u.shot != shot))
+            c,
+      ],
+    );
     for (final s in t.slots) {
       if (area != null && s.area != area) continue;
       if (s.kind == RideSlotKind.addOn) {
