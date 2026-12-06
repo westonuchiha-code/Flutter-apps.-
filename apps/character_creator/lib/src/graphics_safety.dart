@@ -277,16 +277,22 @@ abstract final class GraphicsSafety {
   /// Whether texture builds and off-screen pictures take turns.
   static bool get serial => toggles.serial || gentle;
 
-  /// The preview's options for [look] (the PS1 look's low resolution
+  /// The preview's options for [look] (the look's low resolution
   /// dropped with CREATOR_LOWRES=0).
   static RenderOptions stage(FacetLook look) {
     final o = look.render.copyWith(fog: false);
     return toggles.lowRes ? o : o.copyWith(lowRes: 0);
   }
 
-  /// [lowRes] for an option picture in [look] (0 with CREATOR_LOWRES=0).
-  static int thumbLowRes(FacetLook look, int lowRes) =>
-      look == FacetLook.ps1 && toggles.lowRes ? lowRes : 0;
+  /// The low resolution for an option picture in [look], where [lowRes]
+  /// is the PS1 look's: scaled with the look's own (240 → 480 doubles it),
+  /// 0 for Clean and with CREATOR_LOWRES=0.
+  static int thumbLowRes(FacetLook look, int lowRes) {
+    final own = look.render.lowRes;
+    if (own == 0 || !toggles.lowRes) return 0;
+    final ps1 = FacetLook.ps1.render.lowRes;
+    return own == ps1 ? lowRes : (lowRes * own / ps1).round();
+  }
 
   // ---------------------------------------------------------------- gate
 

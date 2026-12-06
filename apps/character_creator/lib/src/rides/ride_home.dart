@@ -212,10 +212,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   void _cycleView() => _goShot(_shot + 1);
 
   @override
-  void toggleLook() {
-    setState(
-      () => s.look = s.look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
-    );
+  void toggleLook([int step = 1]) {
+    setState(() => s.look = s.look.step(step));
     saveLook(Shell.of(context).settings, s.look);
   }
 
@@ -478,7 +476,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         look: s.look,
         light: s.light,
         shot: _shotName,
-        onLook: (_) => toggleLook(),
+        onLook: toggleLook,
         onBackdrop: (_) => setState(() => s.light = !s.light),
         onShot: (d) => _goShot(_shot + d + _shots.length),
       ),

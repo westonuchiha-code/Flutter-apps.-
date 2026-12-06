@@ -48,6 +48,15 @@ void main() {
     expect(Renderer.mergeBatches, isTrue);
   });
 
+  test('option pictures scale their low resolution with the look', () {
+    GraphicsSafety.loadEnvironment(const {});
+    expect(GraphicsSafety.thumbLowRes(FacetLook.ps1, 120), 120);
+    expect(GraphicsSafety.thumbLowRes(FacetLook.r360, 120), 180);
+    expect(GraphicsSafety.thumbLowRes(FacetLook.r480, 120), 240);
+    expect(GraphicsSafety.thumbLowRes(FacetLook.r1080, 120), 540);
+    expect(GraphicsSafety.thumbLowRes(FacetLook.clean, 120), 0);
+  });
+
   test('enableGentle: before the settings exist, and after', () async {
     final dir = await Directory.systemTemp.createTemp('gfx');
     addTearDown(() => dir.delete(recursive: true));

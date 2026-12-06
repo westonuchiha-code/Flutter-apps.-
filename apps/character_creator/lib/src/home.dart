@@ -267,11 +267,10 @@ class CreatorHomeState extends State<CreatorHome>
 
   bool _lookRead = false;
 
+  /// Steps the look [step] places along PS1 … Clean, wrapping round.
   @override
-  void toggleLook() {
-    setState(
-      () => look = look == FacetLook.ps1 ? FacetLook.clean : FacetLook.ps1,
-    );
+  void toggleLook([int step = 1]) {
+    setState(() => look = look.step(step));
     saveLook(Shell.of(context).settings, look);
   }
 
@@ -538,7 +537,7 @@ class CreatorHomeState extends State<CreatorHome>
         look: look,
         light: light,
         shot: shotNames[_shot],
-        onLook: (_) => toggleLook(),
+        onLook: toggleLook,
         onBackdrop: (_) => setState(() => light = !light),
         onShot: (d) => _goShot(_shot + d + shotNames.length),
       ),
@@ -712,7 +711,7 @@ List<MenuPage> creatorMenuPages(
         'look',
         Icons.blur_on,
         'Look',
-        value: () => look == FacetLook.ps1 ? 'PS1' : 'Clean',
+        value: () => look.label,
         onStep: onLook,
       ),
       MenuEntry(

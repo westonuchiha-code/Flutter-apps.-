@@ -258,15 +258,31 @@ void main() {
       expect(home.look, FacetLook.ps1);
       home.handlePad(PadButton.select);
       await tester.pump();
-      expect(home.look, FacetLook.clean);
+      expect(home.look, FacetLook.r360);
       // (Remembered for the next run.)
       final settings = Shell.of(tester.element(find.byType(CreatorHome)))
           .settings;
+      expect(savedLook(settings), FacetLook.r360);
+      // Every look in order, then round from Clean to PS1.
+      for (final want in FacetLook.values.skip(2)) {
+        home.handlePad(PadButton.select);
+        await tester.pump();
+        expect(home.look, want);
+      }
       expect(savedLook(settings), FacetLook.clean);
       home.handlePad(PadButton.select);
       await tester.pump();
       expect(home.look, FacetLook.ps1);
       expect(savedLook(settings), FacetLook.ps1);
+      // Older saves ('ps1', 'clean') still load.
+      settings.set(lookSetting, 'clean');
+      expect(savedLook(settings), FacetLook.clean);
+      settings.set(lookSetting, 'ps1');
+      expect(savedLook(settings), FacetLook.ps1);
+      // The setting's choices are the looks, in order.
+      expect(lookSetting.choices, {
+        for (final l in FacetLook.values) l.name: l.label,
+      });
       expect(home.helpOpen, isFalse);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
       await tester.pump();

@@ -23,11 +23,11 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Skin | one skin (`<name>_skin`), every mesh node skinned to it |
 | Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear). `body`, `face` (holds the neutral face: swap its texture for other expressions), `hair`, and `gear` when something worn needs its own page |
-| Textures | PNG. PS1 look: nearest filtering (keep it: the pixels are the look). Clean look: linear |
+| Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
 | Animations | none in a plain export (Puppet Stage's exports add clips at 30 fps; their loop/beat details are in `extras.clips`) |
 
-File extras (three.js: `gltf.userData`): `character`, `look` (`ps1` or
-`clean`), `units`, `up`, `forward`, `height`, `hipsY`, `triangles`,
+File extras (three.js: `gltf.userData`): `character`, `look` (`ps1`,
+`r360`, `r480`, `r720`, `r1080` or `clean`), `units`, `up`, `forward`, `height`, `hipsY`, `triangles`,
 `vertices`, `faceMaterial`, `bodyTextureSize`, `faceTextureSize`,
 `textureFilter`, `vertexColors`, `joints`, `animationFps`.
 

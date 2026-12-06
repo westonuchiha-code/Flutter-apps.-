@@ -89,7 +89,7 @@ abstract final class AndroidPadAxes {
 /// camera shots, L3 goes back to the page's own; Y is camera mode (the
 /// d-pad turns the model, the triggers zoom, for pads without a right
 /// stick); Start is the menu (menu.dart: everything else is in it) and
-/// Select the PS1 or clean look.
+/// Select steps the look (PS1 … Clean).
 mixin CreatorInput<T extends StatefulWidget> on State<T> {
   InputMode inputMode = defaultTargetPlatform == TargetPlatform.android
       ? InputMode.touch
@@ -131,8 +131,9 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
   bool get canShuffle => true;
   void openMenu();
 
-  /// Select / View: the PS1 or the clean look.
-  void toggleLook();
+  /// Select / View: the next look (PS1, 360 … Clean, then PS1 again);
+  /// [step] -1 goes back one.
+  void toggleLook([int step = 1]);
 
   /// R3: the next camera shot. L3: back to the page's own.
   void nextShot();
@@ -428,7 +429,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
       keys: 'M',
       label: 'Menu: undo, name, save, load, export, looks, settings',
     ),
-    (buttons: [PadButton.select], keys: 'P', label: 'PS1 or clean look'),
+    (buttons: [PadButton.select], keys: 'P', label: 'Next look'),
     (buttons: [], keys: 'H', label: 'This help (Menu, More, Controls)'),
   ];
 
