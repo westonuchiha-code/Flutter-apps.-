@@ -88,9 +88,15 @@ for name, tr in cfg['tracks'].items():
     if 'x' in tr: bad |= (hip < tr['x'][0]) | (hip > tr['x'][1])
     # A jump of the whole body between frames is a cut or a lost track.
     step = np.abs(np.diff(np.nan_to_num(img[:, :, :2], nan=-999), axis=0)).mean(axis=(1, 2))
-    jump = np.zeros(len(hip), bool); jump[1:] = step > 0.035 * size[0]
-    for k in (-2, -1, 1, 2): bad |= np.roll(jump, k)
-    bad |= jump
+    # ("jump": that step as a part of the picture's width; "jumpPad": how
+    # many frames either side go with it.  Very fast dancing needs a
+    # higher step and no padding, or half its frames are thrown away.)
+    jump = np.zeros(len(hip), bool); jump[1:] = step > cfg.get('jump', 0.035) * size[0]
+    pad = int(cfg.get('jumpPad', 2))
+    for k in range(-pad, pad + 1):
+        if k: bad |= np.roll(jump, k)
+    # A frame after a gap is fine itself: only its step from the gap was big.
+    bad |= jump & ~np.roll(np.isnan(hip), 1) if pad == 0 else jump
     print(name, 'frames', len(hip), 'bad', int(bad.sum()), file=sys.stderr)
     img = fill(np.nan_to_num(img), bad); world = fill(np.nan_to_num(world), bad)
     # World: x right, y down, z away -> puppet: x left of her, y up, z facing.

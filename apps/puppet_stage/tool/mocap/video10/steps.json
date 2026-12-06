@@ -1,0 +1,60 @@
+{
+ "video": "ref.mp4",
+ "bpm": 100,
+ "size": [
+  1280,
+  720
+ ],
+ "bias": "bias.json",
+ "smooth": [
+  6.0,
+  8.0
+ ],
+ "tracks": {
+  "dancer": {
+   "file": "raw_dancer.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "maskFeet",
+   "label": "Mask Feet",
+   "file": "z2",
+   "start": 57.5,
+   "end": 61.1,
+   "beats": 2,
+   "cycles": 1,
+   "dancer": "dancer",
+   "keysPerBeat": 16,
+   "smooth": 0,
+   "gain": {
+    "arms": 0.45,
+    "chest": 0.5,
+    "head": 0.5,
+    "hips": 1.0,
+    "bounce": 1.0
+   }
+  },
+  {
+   "id": "maskFeetB",
+   "label": "Mask Feet B",
+   "file": "z5",
+   "start": 38.5,
+   "end": 42.1,
+   "beats": 2,
+   "cycles": 1,
+   "dancer": "dancer",
+   "keysPerBeat": 16,
+   "smooth": 1,
+   "gain": {
+    "arms": 0.45,
+    "chest": 0.5,
+    "head": 0.5,
+    "hips": 1.0,
+    "bounce": 0.8
+   }
+  }
+ ],
+ "jump": 0.06,
+ "jumpPad": 0
+}

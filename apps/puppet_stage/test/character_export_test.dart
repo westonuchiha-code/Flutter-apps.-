@@ -59,7 +59,7 @@ void main() {
           ...danceOrder,
         ]),
       );
-      expect(danceOrder.length, 56);
+      expect(danceOrder.length, 58);
 
       // Keys: 30 a second, from 0 to the move's length; unit quaternions
       // that never flip sign between neighbours.

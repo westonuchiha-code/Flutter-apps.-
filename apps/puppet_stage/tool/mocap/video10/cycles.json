@@ -1,0 +1,87 @@
+{
+ "z5": {
+  "file": "z5",
+  "dancer": "dancer",
+  "start": 39.88985,
+  "period": 1.2720000000000002,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 38,
+  "beats": 2,
+  "video": "ref.mp4",
+  "box": [
+   245,
+   10,
+   940,
+   705
+  ]
+ },
+ "z1": {
+  "file": "z1",
+  "dancer": "dancer",
+  "start": 31.865166666666667,
+  "period": 1.236,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 37,
+  "beats": 2,
+  "video": "ref.mp4",
+  "box": [
+   263,
+   -4,
+   996,
+   729
+  ]
+ },
+ "z2": {
+  "file": "z2",
+  "dancer": "dancer",
+  "start": 58.992266666666666,
+  "period": 1.212,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 36,
+  "beats": 2,
+  "video": "ref.mp4",
+  "box": [
+   223,
+   16,
+   908,
+   701
+  ]
+ },
+ "maskFeet": {
+  "file": "z2",
+  "dancer": "dancer",
+  "start": 58.992266666666666,
+  "period": 1.212,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 36,
+  "beats": 2,
+  "video": "ref.mp4",
+  "box": [
+   223,
+   16,
+   908,
+   701
+  ]
+ },
+ "maskFeetB": {
+  "file": "z5",
+  "dancer": "dancer",
+  "start": 39.88985,
+  "period": 1.2720000000000002,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 38,
+  "beats": 2,
+  "video": "ref.mp4",
+  "box": [
+   245,
+   10,
+   940,
+   705
+  ]
+ }
+}
