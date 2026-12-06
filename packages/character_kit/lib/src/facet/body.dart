@@ -495,7 +495,7 @@ void buildLeg(FacetBuilder b, FacetSpec s, double side, {FacetBuilder? hem}) {
 }
 
 /// The middle of what a fist on [side] is closed round (bind pose): the
-/// grip runs front to back through here, the thumb side to the front.
+/// grip runs front to back through here.
 Vector3 fistGrip(FacetSpec s, double side) {
   final th = s.handW * 0.24;
   return Vector3(
@@ -505,9 +505,10 @@ Vector3 fistGrip(FacetSpec s, double side) {
   );
 }
 
-/// A mitt: palm and fingers in one tapered block, and a thumb. A [fist]
-/// is the same block closed round [fistGrip]: shorter and deeper, the
-/// fingers curled to the palm side, the thumb laid over them.
+/// A mitt: palm and fingers in one tapered block, with no thumb (one
+/// that turned the wrong way in a move made the arm look broken). A
+/// [fist] is the same block closed round [fistGrip]: shorter and deeper,
+/// the fingers curled to the palm side.
 void buildHand(FacetBuilder b, FacetSpec s, double side, {bool fist = false}) {
   final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
   final len = s.handLen, hw = s.handW / 2, th = s.handW * 0.24;
@@ -565,27 +566,6 @@ void buildHand(FacetBuilder b, FacetSpec s, double side, {bool fist = false}) {
     }
   }
   b.polyFacing(rings.last, [for (final i in rings.last) tx(i)], centre);
-  // Thumb: a wedge on the front edge, pointing forward and down.
-  final t0 = wrist + Vector3(-th * 0.2, -len * 0.16, hw * 0.7);
-  final base = [
-    t0 + Vector3(th * 0.9, 0, 0),
-    t0 + Vector3(-th * 0.9, 0, 0),
-    t0 + Vector3(-th * 0.9, -len * 0.3, hw * 0.25),
-    t0 + Vector3(th * 0.9, -len * 0.3, hw * 0.25),
-  ];
-  final tip = fist
-      ? t0 + Vector3(-th * 2.2, -len * 0.46, hw * 0.55)
-      : t0 + Vector3(-th * 0.5, -len * 0.5, hw * 0.95);
-  final bi = _ring(b, base, w, side: side);
-  final ti = b.vert(
-    Vector3(tip.x * side, tip.y, tip.z),
-    side < 0 ? w.mirrored : w,
-  );
-  final inside = Vector3(t0.x * side, t0.y - len * 0.2, t0.z);
-  for (var k = 0; k < 4; k++) {
-    final q = [bi[k], bi[(k + 1) % 4], ti];
-    b.polyFacing(q, [for (final i in q) tx(i)], inside);
-  }
 }
 
 /// A chunky shoe: a thick sole, a blunt toe box and a collar round the
