@@ -59,9 +59,7 @@ final _polish = <String, Polish>{};
 /// Keys where the tracker slipped for one frame (every leg joint jerks
 /// away and straight back): their legs are set halfway between the keys
 /// on either side. Only keys where neither foot is planted.
-const _trackerSlips = <String, List<int>>{
-  'rogerRabbit': [2],
-};
+const _trackerSlips = <String, List<int>>{};
 
 const _legJoints = [
   'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //

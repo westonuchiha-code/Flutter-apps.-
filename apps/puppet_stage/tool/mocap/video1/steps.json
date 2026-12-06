@@ -30,7 +30,13 @@
    "dancers": [
     "A",
     "B"
-   ]
+   ],
+   "dancer": "B",
+   "gain": {
+    "spread": 0.6,
+    "slide": 0.3
+   },
+   "plantSpeed": 2.0
   },
   {
    "id": "tomAndJerry",
