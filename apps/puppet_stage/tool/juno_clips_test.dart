@@ -569,6 +569,11 @@ Future<Uint8List> _grab(ui.Picture p, int size) async {
 }
 
 /// The basic moves (SET=basic), three quarters on.
+/// The figure the clips are played on (FIGURE=Juno|Kei|Bo).
+final _figure = facetBaseSet.firstWhere(
+  (s) => s.name == const String.fromEnvironment('FIGURE', defaultValue: 'Juno'),
+);
+
 final basicClips = <ClipSpec>[
   for (final m in moves.take(moves.indexOf(moreMoves.first)))
     ClipSpec(
@@ -614,7 +619,7 @@ void main() {
     }
     test(spec.file, () async {
       Directory(out).createSync(recursive: true);
-      final b = await buildFacet(juno);
+      final b = await buildFacet(_figure);
       final c = Character(
         'human',
         b.root,
@@ -623,7 +628,7 @@ void main() {
         b.hipsY,
         liftRef: FacetCharacter.liftRef,
       );
-      final shape = BodyShape.facet(juno)..calibrate(jointWorlds(b.root));
+      final shape = BodyShape.facet(_figure)..calibrate(jointWorlds(b.root));
       final cl = clipsFor(c);
       // RAW=true: the basic moves exactly as posed (to set beside what is
       // played).

@@ -5,6 +5,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'animals.dart';
 import 'cast.dart';
+import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_dance.dart';
 import 'moves_gait.dart';
@@ -464,6 +465,15 @@ const _keyedMoves = <Move>[
       },
     ),
     (2.0, {..._arms}),
+  ]),
+  // (both played from their scores in moves_body.dart)
+  Move('bowSmall', 'Small bow', 1.2, loop: false, [
+    (0, {..._arms}),
+    (1.2, {..._arms}),
+  ]),
+  Move('bowDeep', 'Deep bow', 4.2, loop: false, [
+    (0, {..._arms}),
+    (4.2, {..._arms}),
   ]),
   Move('point', 'Point', 1.6, loop: false, [
     (0, {..._arms}),
@@ -1469,13 +1479,18 @@ const _keyedMoves = <Move>[
       },
     ),
   ]),
+  // A crowd's pump: the fist (closed: 'fistR') beside the shoulder, punched
+  // up past the head on the beat with the elbow still bent, never a
+  // straight arm; the other arm hangs loose and swings with the body.
   Move('fistPump', 'Fist pump', 0.7, levelFeet: true, [
     (
       0,
       {
-        'upperArmL': (0, 0, 10),
-        'upperArmR': (-40, 0, -30),
-        'lowerArmR': (-120, 0, 0),
+        'upperArmL': (7, 0, 9),
+        'lowerArmL': (-20, 0, 0),
+        'upperArmR': (-28, 0, -26),
+        'lowerArmR': (-128, 0, 0),
+        'fistR': (1, 0, 0),
         'head': (8, 0, 0),
         'lift': (-0.03, 0, 0),
       },
@@ -1483,9 +1498,11 @@ const _keyedMoves = <Move>[
     (
       0.15,
       {
-        'upperArmL': (0, 0, 10),
-        'upperArmR': (-10, 0, -165),
-        'lowerArmR': (-10, 0, 0),
+        'upperArmL': (-9, 0, 13),
+        'lowerArmL': (-36, 0, 0),
+        'upperArmR': (-82, 0, -30),
+        'lowerArmR': (-98, 0, 0),
+        'fistR': (1, 0, 0),
         'head': (-12, 0, 0),
         'lift': (0.02, 0, 0),
       },
@@ -1493,9 +1510,11 @@ const _keyedMoves = <Move>[
     (
       0.7,
       {
-        'upperArmL': (0, 0, 10),
-        'upperArmR': (-40, 0, -30),
-        'lowerArmR': (-120, 0, 0),
+        'upperArmL': (7, 0, 9),
+        'lowerArmL': (-20, 0, 0),
+        'upperArmR': (-28, 0, -26),
+        'lowerArmR': (-128, 0, 0),
+        'fistR': (1, 0, 0),
         'head': (8, 0, 0),
         'lift': (-0.03, 0, 0),
       },
@@ -1708,6 +1727,8 @@ const _keyedMoves = <Move>[
       },
     ),
   ]),
+  // (the arms are placed by hand_place.dart: these keys are the rest of
+  // the body, the head lifting into each clap)
   Move('clapHigh', 'Clap overhead', 1.4, levelFeet: true, [
     (
       0,
@@ -1716,44 +1737,47 @@ const _keyedMoves = <Move>[
         'upperArmR': (0, 0, -150),
         'lowerArmL': (0, 0, 20),
         'lowerArmR': (0, 0, -20),
+        'head': (0, 0, 0),
       },
     ),
     (
-      0.6,
+      0.35,
       {
         'upperArmL': (0, 0, 150),
         'upperArmR': (0, 0, -150),
         'lowerArmL': (0, 0, 20),
         'lowerArmR': (0, 0, -20),
+        'head': (-10, 0, 0),
       },
     ),
     (
       0.7,
       {
-        'upperArmL': (0, 0, 165),
-        'upperArmR': (0, 0, -165),
-        'lowerArmL': (0, 0, 15),
-        'lowerArmR': (0, 0, -15),
-        'head': (-10, 0, 0),
+        'upperArmL': (0, 0, 150),
+        'upperArmR': (0, 0, -150),
+        'lowerArmL': (0, 0, 20),
+        'lowerArmR': (0, 0, -20),
+        'head': (0, 0, 0),
       },
     ),
     (
-      1.3,
+      1.05,
       {
         'upperArmL': (0, 0, 150),
         'upperArmR': (0, 0, -150),
         'lowerArmL': (0, 0, 20),
         'lowerArmR': (0, 0, -20),
+        'head': (-10, 0, 0),
       },
     ),
     (
       1.4,
       {
-        'upperArmL': (0, 0, 165),
-        'upperArmR': (0, 0, -165),
-        'lowerArmL': (0, 0, 15),
-        'lowerArmR': (0, 0, -15),
-        'head': (-10, 0, 0),
+        'upperArmL': (0, 0, 150),
+        'upperArmR': (0, 0, -150),
+        'lowerArmL': (0, 0, 20),
+        'lowerArmR': (0, 0, -20),
+        'head': (0, 0, 0),
       },
     ),
   ]),
@@ -1830,9 +1854,10 @@ AnimationClip buildClip(Move m, Character c) {
   }
 
   final keys = [for (final k in m.keys) (k.$1, level(expand(k.$2)))];
-  const special = {'lift', 'rise', 'sit', 'slide'};
+  const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
+  names.addAll(placedHands(m.id));
   final hips = c.joints['hips']!;
   final restHips = Vector3(0, c.hipsY, 0);
   final size = c.hipsY / c.liftRef;
@@ -1867,6 +1892,25 @@ AnimationClip buildClip(Move m, Character c) {
     }
     channels.add(Channel(hips, AnimPath.translation, times, values));
   }
+  // A closed hand: the mitt drawn up short and thick ('fistL', 'fistR':
+  // 0 open to 1 closed).
+  for (final side in ['L', 'R']) {
+    final hand = c.joints['hand$side'];
+    if (hand == null || !keys.any((k) => k.$2.containsKey('fist$side'))) {
+      continue;
+    }
+    final open = _openHand[hand] ??= hand.scale.clone();
+    final values = Float32List(keys.length * 3);
+    for (var i = 0; i < keys.length; i++) {
+      final f = (keys[i].$2['fist$side']?.$1 ?? 0).clamp(0.0, 1.0);
+      values.setAll(i * 3, [
+        open.x * (1 + 0.75 * f),
+        open.y * (1 - 0.42 * f),
+        open.z * (1 - 0.08 * f),
+      ]);
+    }
+    channels.add(Channel(hand, AnimPath.scale, times, values));
+  }
   final clip = AnimationClip(
     m.id,
     channels,
@@ -1874,8 +1918,12 @@ AnimationClip buildClip(Move m, Character c) {
     loop: m.loop,
   );
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
+  placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
   return clip;
 }
+
+/// The size of each hand a move has closed into a fist, as it was made.
+final _openHand = Expando<Vector3>();
 
 /// Raises the hips in each key of [clip] by however far a sole or a knee
 /// of [c] would otherwise be under the floor (y = 0 where [c] stands).
@@ -1944,6 +1992,7 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
       Matrix4.inverted(knee).transformed3(Vector3(k.x, k.y - 0.05 * s, k.z)),
     ));
   }
+  var raise = <double>[];
   for (var i = 0; i < count; i++) {
     clip.apply(travel.times[i]);
     final w = worlds();
@@ -1951,7 +2000,26 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
     for (final (joint, p) in points) {
       low = math.min(low, w[joint]!.transformed3(p).y);
     }
-    if (low < -slack) travel.values[i * 3 + 1] -= low + slack;
+    raise.add(low < -slack ? -(low + slack) : 0);
+  }
+  // In a loop the hips rise into a lift and out of it, never in one
+  // key: each key's lift is at least what it needs and no corner sharper
+  // than its neighbours make it, round the seam too.
+  final round = clip.loop && count > 3;
+  final n = round ? count - 1 : count;
+  for (var pass = 0; round && pass < 3; pass++) {
+    raise = [
+      for (var i = 0; i < count; i++)
+        () {
+          final k = round ? i % n : i;
+          final a = round ? (k + n - 1) % n : math.max(0, k - 1);
+          final b = round ? (k + 1) % n : math.min(n - 1, k + 1);
+          return math.max(raise[k], (raise[a] + 2 * raise[k] + raise[b]) / 4);
+        }(),
+    ];
+  }
+  for (var i = 0; i < count; i++) {
+    travel.values[i * 3 + 1] += raise[i];
   }
   for (final e in was.entries) {
     c.joints[e.key]!.rotation = e.value;
@@ -1971,6 +2039,11 @@ void restPose(Character c) {
     if (node == null) continue;
     final r = c.rest[name];
     node.rotation = r == null ? Quaternion.identity() : euler(r.$1, r.$2, r.$3);
+  }
+  for (final side in ['L', 'R']) {
+    final hand = c.joints['hand$side'];
+    final open = hand == null ? null : _openHand[hand];
+    if (open != null) hand!.scale = open.clone();
   }
   c.joints['hips']!.position = Vector3(0, c.hipsY, 0);
 }
