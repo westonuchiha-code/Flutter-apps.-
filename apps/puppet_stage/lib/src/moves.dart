@@ -28,6 +28,7 @@ class Move {
     this.loop = true,
     this.rig = 'human',
     this.levelFeet = false,
+    this.grounded = false,
   });
   final String id, label;
 
@@ -40,6 +41,10 @@ class Move {
   /// the keys) so the soles stay level on the floor: a bent knee does not
   /// tip the toes into the ground.
   final bool levelFeet;
+
+  /// Lifts the hips, key by key, as far as it takes to keep the soles and
+  /// the knees of the figure it is built for out of the floor.
+  final bool grounded;
   final List<(double, Pose)> keys;
 }
 
@@ -1855,7 +1860,79 @@ AnimationClip buildClip(Move m, Character c) {
     }
     channels.add(Channel(hips, AnimPath.translation, times, values));
   }
-  return AnimationClip(m.id, channels, duration: m.duration, loop: m.loop);
+  final clip = AnimationClip(
+    m.id,
+    channels,
+    duration: m.duration,
+    loop: m.loop,
+  );
+  if (m.grounded) _ground(c, clip, keys.length);
+  return clip;
+}
+
+/// Raises the hips in each key of [clip] by however far a sole or a knee
+/// of [c] would otherwise be under the floor (y = 0 where [c] stands).
+void _ground(Character c, AnimationClip clip, int count) {
+  final hips = c.joints['hips'];
+  if (hips == null || c.joints['footL'] == null) return;
+  Channel? travel;
+  for (final ch in clip.channels) {
+    if (ch.target == hips && ch.path == AnimPath.translation) travel = ch;
+  }
+  if (travel == null) return;
+  Map<String, Matrix4> worlds() {
+    final out = <String, Matrix4>{};
+    for (final child in c.root.children) {
+      child.visit(Matrix4.identity(), (n, w) {
+        if (n.name.isNotEmpty) out[n.name] = w.clone();
+      });
+    }
+    return out;
+  }
+
+  final was = {
+    for (final e in c.joints.entries) e.key: e.value.rotation.clone(),
+  };
+  final at = hips.position.clone();
+  restPose(c);
+  final rest = worlds();
+  // The sole under each ankle (toe and heel) and the front of each knee,
+  // in their joints' own space.
+  final points = <(String, Vector3)>[];
+  for (final side in ['L', 'R']) {
+    final foot = rest['foot$side'], knee = rest['lowerLeg$side'];
+    if (foot == null || knee == null) continue;
+    final ankle = foot.getTranslation();
+    final s = ankle.y / 0.105;
+    // The corners of the sole.
+    for (final z in [0.235, -0.075]) {
+      for (final x in [-0.05, 0.05]) {
+        points.add((
+          'foot$side',
+          Matrix4.inverted(foot)
+              .transformed3(Vector3(ankle.x + x * s, 0, ankle.z + z * s)),
+        ));
+      }
+    }
+    final k = knee.getTranslation();
+    points.add((
+      'lowerLeg$side',
+      Matrix4.inverted(knee).transformed3(Vector3(k.x, k.y - 0.05 * s, k.z)),
+    ));
+  }
+  for (var i = 0; i < count; i++) {
+    clip.apply(travel.times[i]);
+    final w = worlds();
+    var low = 0.0;
+    for (final (joint, p) in points) {
+      low = math.min(low, w[joint]!.transformed3(p).y);
+    }
+    if (low < 0) travel.values[i * 3 + 1] -= low;
+  }
+  for (final e in was.entries) {
+    c.joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
 }
 
 /// Every move for [c].

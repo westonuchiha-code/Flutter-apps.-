@@ -90,6 +90,8 @@ final _weight = <String, (double, double, double) Function(double, Pose)>{
     0.008 * math.sin(_tau * p),
     0,
   ),
+  // Cheering: the knees give between each throw of the arms.
+  'cheer': (p, _) => (-0.035 * (0.5 + 0.5 * math.cos(_tau * p)), 0, 0),
   'wave': (p, _) => (-0.004, -0.012 + 0.003 * math.sin(_tau * p), 0),
   // The hips go back as the body goes forward.
   'bow': (_, pose) {
@@ -123,9 +125,9 @@ const _measured = <String, (String, double)>{
 };
 
 /// The joints of those moves that stay as we keyed them (the waving arm is
-/// ours: up high, not by the shoulder).
+/// ours: up high, not by the shoulder; the other hangs at the side).
 const _oursStill = <String, Set<String>>{
-  'wave': {'upperArmR', 'lowerArmR'},
+  'wave': {'upperArmR', 'lowerArmR', 'upperArmL', 'lowerArmL'},
 };
 
 const _upperBody = [
@@ -388,6 +390,18 @@ Move humanMove(Move m) {
         };
       }
     }
+    // Bent legs keyed without their feet: the soles stay flat on the floor.
+    if (!m.levelFeet &&
+        !names.contains('hips') &&
+        !names.contains('footL') &&
+        !names.contains('footR') &&
+        names.contains('upperLegL')) {
+      for (final side in ['L', 'R']) {
+        final u = pose['upperLeg$side'] ?? (0.0, 0.0, 0.0);
+        final l = pose['lowerLeg$side'] ?? (0.0, 0.0, 0.0);
+        pose['foot$side'] = (-(u.$1 + l.$1), 0, -u.$3);
+      }
+    }
     keys.add((t, pose));
   }
   return Move(
@@ -398,5 +412,7 @@ Move humanMove(Move m) {
     loop: m.loop,
     rig: m.rig,
     levelFeet: m.levelFeet,
+    // (falling over ends on the floor on purpose)
+    grounded: m.id != 'lie',
   );
 }
