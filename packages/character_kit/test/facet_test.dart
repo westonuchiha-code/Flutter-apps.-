@@ -13,7 +13,7 @@ const _junoGolden = <String, int>{
   'smile': 847790113,
   'blink': 2402817780,
   'talk': 174839675,
-  'mesh body': 1539170175,
+  'mesh body': 4237158423,
   'mesh head': 2998521648,
   'mesh hair': 2457567246,
   // (2026-12-03: the dark shade under her jacket's hem, a piece of its own;
