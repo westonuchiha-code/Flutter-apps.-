@@ -1013,8 +1013,10 @@ class CharacterDesign {
     // Open, the jacket's body is a shell over the top, clear of it; its
     // sleeves are the arms.
     var shell = const <TorsoRing>[];
+    double? topHemY;
     if (outerP != null && outerOpen) {
       final cut = need(outerP.fit, '$outer for "$body"')(form);
+      topHemY = foldedHemY(topFit.torso);
       final inner = underShell(topFit.torso, cut.torso);
       shell = clearShell(cut.torso, inner, 0.03 * form.unit);
       topFit = (torso: inner, arm: cut.arm);
@@ -1101,6 +1103,7 @@ class CharacterDesign {
           if (finishIn(slot) != FabricFinish.painted) slot: finishIn(slot).name,
       },
       outerPart: shell.isEmpty ? null : outer,
+      topHemY: shell.isEmpty ? null : topHemY,
       outer: shell,
       accessories: {
         for (final e in accessories.entries) e.key.name: e.value,
@@ -1360,6 +1363,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p) {
     scopes: s.scopes,
     necklaces: s.necklaces,
     outerPart: s.outerPart,
+    topHemY: s.topHemY == null ? null : y(s.topHemY!),
     outer: [
       for (final r in s.outer)
         TorsoRing(

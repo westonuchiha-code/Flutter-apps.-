@@ -376,6 +376,7 @@ class FacetSpec {
     this.number,
     this.outerPart,
     this.outer = const [],
+    this.topHemY,
     this.accessories = const {},
     this.sockPart,
     this.finishes = const {},
@@ -445,6 +446,7 @@ class FacetSpec {
       backName: backName,
       number: number,
       outerPart: outerPart,
+      topHemY: topHemY,
       outer: outer,
       accessories: accessories,
       sockPart: sockPart,
@@ -493,6 +495,11 @@ class FacetSpec {
   /// rings, hem to collar (the arms are then the jacket's sleeves).
   final String? outerPart;
   final List<TorsoRing> outer;
+
+  /// Where the top's own hem is when an open jacket is worn over it (the
+  /// top's rings under the shell are moved to the shell's heights, so the
+  /// hem can't be found from [torso] there); null: find it in [torso].
+  final double? topHemY;
 
   /// What is worn in the accessory slots: `AccessoryPart` ids by the
   /// slot's name ('head', 'neck' ...).

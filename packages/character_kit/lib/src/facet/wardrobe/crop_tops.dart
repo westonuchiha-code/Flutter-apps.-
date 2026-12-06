@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../body.dart';
 import '../fit.dart';
+import '../layer.dart';
 import '../mesh.dart';
 import '../paint.dart';
 import '../painter.dart';
@@ -140,13 +141,7 @@ TopFit _fit(BodyForm f, _Crop k) {
 
 /// The hem's row on the torso picture of [s]: the ring the seat's last
 /// one sits just under.
-double _hemY(FacetSpec s) {
-  var hemY = s.spineY;
-  for (var i = 1; i < s.torso.length; i++) {
-    if ((s.torso[i].y - s.torso[i - 1].y).abs() < 0.012) hemY = s.torso[i].y;
-  }
-  return hemY;
-}
+double _hemY(FacetSpec s) => topHemOf(s, s.spineY);
 
 /// Bare skin from the hem's row [hem] down to the waistband (the
 /// bottom's own, painted by [paintSeatOf]), with the navel and the light
