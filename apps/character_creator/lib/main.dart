@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show leftStickAsDpad;
 import 'package:window_manager/window_manager.dart';
 
+import 'src/backdrops/backdrop.dart';
 import 'src/controller.dart';
 import 'src/graphics_safety.dart';
 import 'src/look_setting.dart';
@@ -60,6 +61,7 @@ const appConfig = AppShellConfig(
     musicVolumeSetting,
     graphicsSetting,
     lookSetting,
+    backdropSetting,
     textSizeSetting,
   ],
   appBuilder: UiScale.wrap,

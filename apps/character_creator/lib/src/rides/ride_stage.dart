@@ -13,6 +13,7 @@ import '../frame_cap.dart';
 import '../graphics_safety.dart';
 import '../pad_core.dart';
 import '../settle.dart';
+import '../backdrops/backdrop.dart';
 import '../stage.dart' show CharacterStageState, StageBackdrop;
 import '../theme.dart';
 import 'ride_controller.dart';
@@ -143,7 +144,7 @@ class RideCam extends OrbitCam {
 }
 
 /// The live preview of a ride on a turntable, its wheels turning, in the
-/// PS1 or clean [look], over a light or dark backdrop.
+/// PS1 or clean [look], over a [backdrop].
 class RideStage extends StatefulWidget {
   const RideStage({
     super.key,
@@ -151,13 +152,13 @@ class RideStage extends StatefulWidget {
     required this.factory,
     required this.cam,
     this.look = FacetLook.ps1,
-    this.light = false,
+    this.backdrop = Backdrop.dark,
   });
   final RideController controller;
   final RideFactory factory;
   final RideCam cam;
   final FacetLook look;
-  final bool light;
+  final Backdrop backdrop;
 
   @override
   State<RideStage> createState() => RideStageState();
@@ -380,9 +381,11 @@ class RideStageState extends State<RideStage>
 
   /// The current frame as a PNG-ready picture ([size] in pixels).
   Future<ui.Image> snapshot(ui.Size size) async {
+    final lines = Backdrop.linesFor(widget.look);
+    await BackdropCache.instance.ensure(widget.backdrop, size, lines);
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
-    StageBackdrop.paintBackdrop(canvas, size, widget.light, _time);
+    paintBackdrop(canvas, size, widget.backdrop, t: _time, lines: lines);
     final was = widget.cam.aspect;
     widget.cam.aspect = size.width / size.height;
     _paint(canvas, size);
@@ -444,7 +447,8 @@ class RideStageState extends State<RideStage>
       fit: StackFit.expand,
       children: [
         StageBackdrop(
-          light: widget.light,
+          backdrop: widget.backdrop,
+          lines: Backdrop.linesFor(widget.look),
           phase: () => _time,
           repaint: _repaint,
         ),
@@ -453,7 +457,10 @@ class RideStageState extends State<RideStage>
           Center(
             child: Text(
               'LOADING…',
-              style: Cc.head(22, color: widget.light ? Cc.night : Cc.dim),
+              style: Cc.head(
+                22,
+                color: widget.backdrop.pale ? Cc.night : Cc.dim,
+              ),
             ),
           ),
       ],

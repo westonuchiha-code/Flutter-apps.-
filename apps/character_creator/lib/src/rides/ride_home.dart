@@ -18,7 +18,6 @@ class RideSession {
   final pages = <int, int>{};
   FacetLook look = FacetLook.ps1;
   bool lookRead = false;
-  bool light = false;
 
   /// The name the ride was last saved or loaded under.
   String? savedAs;
@@ -295,6 +294,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
 
   // ------------------------------------------------------------ actions
 
+  /// The backdrop (a setting, shared with the character's).
+  Backdrop get _backdrop => savedBackdrop(Shell.of(context).settings);
+
   Future<Uint8List?> picture(int size) async {
     final st = _stageKey.currentState;
     if (st == null || st.ride == null) return null;
@@ -479,10 +481,13 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         canUndo: ctl.canUndo,
         canRedo: ctl.canRedo,
         look: s.look,
-        light: s.light,
+        backdrop: _backdrop,
         shot: _shotName,
         onLook: toggleLook,
-        onBackdrop: (_) => setState(() => s.light = !s.light),
+        onBackdrop: (d) {
+          saveBackdrop(Shell.of(context).settings, _backdrop.step(d));
+          setState(() {});
+        },
         onShot: (d) => _goShot(_shot + d + _shots.length),
       ),
     );
@@ -557,7 +562,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
                 factory: s.factory!,
                 cam: cam,
                 look: s.look,
-                light: s.light,
+                backdrop: _backdrop,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('ride/${category.id}/${page.label}'),

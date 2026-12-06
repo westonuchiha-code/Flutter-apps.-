@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'backdrops/backdrop.dart';
 import 'frame_cap.dart';
 import 'controller.dart';
 import 'graphics_safety.dart';
@@ -234,21 +235,21 @@ double fullBodyReference(CharacterDesign d) =>
     Proportions.max;
 
 /// The live preview: the character on a turntable, idling (or playing
-/// [move]), in the PS1 or clean [look], over a light or dark backdrop.
+/// [move]), in the PS1 or clean [look], over a [backdrop].
 class CharacterStage extends StatefulWidget {
   const CharacterStage({
     super.key,
     required this.controller,
     required this.cam,
     this.look = FacetLook.ps1,
-    this.light = false,
+    this.backdrop = Backdrop.dark,
     this.move = 'selectIdle',
     this.ruler = false,
   });
   final CreatorController controller;
   final StageCam cam;
   final FacetLook look;
-  final bool light;
+  final Backdrop backdrop;
   final String move;
 
   /// Shows a ruler beside the character with its height (while the
@@ -603,6 +604,11 @@ class CharacterStageState extends State<CharacterStage>
   /// With a [pose] the character is put in it for the picture (and goes
   /// back to its move after).
   Future<ui.Image> snapshot(ui.Size size, {PortraitPose? pose}) async {
+    await BackdropCache.instance.ensure(
+      widget.backdrop,
+      size,
+      Backdrop.linesFor(widget.look),
+    );
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
     final anim = _anim, rig = _rig, c = _char;
@@ -615,7 +621,13 @@ class CharacterStageState extends State<CharacterStage>
         ..update(0);
       c.animate(_time);
     }
-    StageBackdrop.paintBackdrop(canvas, size, widget.light, _time);
+    paintBackdrop(
+      canvas,
+      size,
+      widget.backdrop,
+      t: _time,
+      lines: Backdrop.linesFor(widget.look),
+    );
     _renderer.paint(
       canvas,
       size,
@@ -673,7 +685,8 @@ class CharacterStageState extends State<CharacterStage>
       fit: StackFit.expand,
       children: [
         StageBackdrop(
-          light: widget.light,
+          backdrop: widget.backdrop,
+          lines: Backdrop.linesFor(widget.look),
           phase: () => _time,
           repaint: _repaint,
         ),
@@ -693,7 +706,7 @@ class CharacterStageState extends State<CharacterStage>
               widget.cam,
               _char!.model.spec.height,
               _repaint,
-              light: widget.light,
+              light: widget.backdrop.pale,
             ),
           ),
         if (_char == null)
@@ -701,7 +714,10 @@ class CharacterStageState extends State<CharacterStage>
             child: Text(
               _failed ? 'COULDN\'T BUILD THIS CHARACTER' : 'LOADING…',
               textAlign: TextAlign.center,
-              style: Cc.head(22, color: widget.light ? Cc.night : Cc.dim),
+              style: Cc.head(
+                22,
+                color: widget.backdrop.pale ? Cc.night : Cc.dim,
+              ),
             ),
           )
         else if (_failed)
@@ -710,7 +726,10 @@ class CharacterStageState extends State<CharacterStage>
             child: Text(
               'Couldn\'t build that change; showing the last one.',
               textAlign: TextAlign.center,
-              style: Cc.head(14, color: widget.light ? Cc.night : Cc.dim),
+              style: Cc.head(
+                14,
+                color: widget.backdrop.pale ? Cc.night : Cc.dim,
+              ),
             ),
           ),
       ],
@@ -831,75 +850,52 @@ class _RulerPainter extends CustomPainter {
       old.height != height || old.light != light;
 }
 
-/// The backdrop behind the character: a glowing gradient with diagonal
-/// stripes, like a late-90s select screen (or a pale studio one).
+/// The backdrop behind the character (see backdrops/backdrop.dart).
 class StageBackdrop extends StatelessWidget {
   const StageBackdrop({
     super.key,
-    required this.light,
+    required this.backdrop,
+    this.lines = 270,
     this.phase,
     this.repaint,
   });
-  final bool light;
+  final Backdrop backdrop;
 
-  /// Seconds into the scrolling of the stripes.
+  /// The lines its pictures are painted at ([Backdrop.linesFor]).
+  final int lines;
+
+  /// Seconds into its movement.
   final double Function()? phase;
   final Listenable? repaint;
 
-  static void paintBackdrop(Canvas c, Size s, bool light, [double t = 0]) {
-    final rect = Offset.zero & s;
-    c.drawRect(
-      rect,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(s.width * 0.5, s.height * 0.62),
-          math.max(s.width, s.height) * 0.75,
-          light
-              ? const [Color(0xFFFFF6E8), Color(0xFFC9C4EE)]
-              : const [Color(0xFF34318A), Color(0xFF0C0B1E)],
-        ),
-    );
-    final stripe = Paint()
-      ..color = (light ? Cc.night : Colors.white).withValues(alpha: 0.045)
-      ..strokeWidth = 18;
-    final shift = (t * 14) % 54;
-    for (var x = -s.height - 54 + shift; x < s.width; x += 54) {
-      c.drawLine(Offset(x, s.height), Offset(x + s.height, 0), stripe);
-    }
-    // A glow on the floor where the turntable stands.
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(s.width * 0.5, s.height * 0.86),
-        width: s.width * 0.9,
-        height: s.height * 0.22,
-      ),
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(s.width * 0.5, s.height * 0.86),
-          s.width * 0.45,
-          [
-            (light ? Cc.orange : Cc.cyan).withValues(alpha: 0.22),
-            Colors.transparent,
-          ],
-        ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _BackdropPainter(light, phase, repaint));
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _BackdropPainter(
+      backdrop,
+      lines,
+      phase,
+      Listenable.merge([repaint, BackdropCache.instance.changed]),
+    ),
+  );
 }
 
 class _BackdropPainter extends CustomPainter {
-  _BackdropPainter(this.light, this.phase, Listenable? repaint)
+  _BackdropPainter(this.backdrop, this.lines, this.phase, Listenable repaint)
     : super(repaint: repaint);
-  final bool light;
+  final Backdrop backdrop;
+  final int lines;
   final double Function()? phase;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      StageBackdrop.paintBackdrop(canvas, size, light, phase?.call() ?? 0);
+  void paint(Canvas canvas, Size size) => paintBackdrop(
+    canvas,
+    size,
+    backdrop,
+    t: phase?.call() ?? 0,
+    lines: lines,
+  );
 
   @override
-  bool shouldRepaint(_BackdropPainter old) => old.light != light;
+  bool shouldRepaint(_BackdropPainter old) =>
+      old.backdrop != backdrop || old.lines != lines;
 }

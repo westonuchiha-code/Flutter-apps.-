@@ -267,13 +267,13 @@ void main() {
         }
       }
       // A setting changes on the spot, and the menu stays.
-      final light = home.light;
+      final backdrop = home.backdrop;
       await tester.ensureVisible(find.text('VIEW'));
       await tester.tap(find.text('VIEW'));
       await _frames(tester, 5);
       await tester.tap(find.text('Backdrop'));
       await _frames(tester, 5);
-      expect(home.light, !light);
+      expect(home.backdrop, backdrop.step(1));
       expect(find.text('MENU'), findsOneWidget);
       await tester.ensureVisible(find.text('SAVE'));
       await tester.tap(find.text('SAVE'));

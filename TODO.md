@@ -52,6 +52,10 @@ in the Character Creator session on Saturday at 5 pm.
     tried in tests (d-pad, grids, colours, shuffle, Undo button, Start menu)
     undoes the first change, so it's in the PC's controller input; look
     there next.
+    (2026-12-06) Likely the same cause as Y shuffling: one Wii U Pro seen
+    twice by SDL (by position and, through an Xbox-style driver, by its
+    letters), so A also pressed B. pad_input now ignores the echo pad;
+    check again on the PC.
 9c. ✅ (2026-12-06) **Shirts change under a jacket**: a cropped top got
     longer under an open jacket. The crop tops' painter found its hem from
     the torso rings, which are moved to the jacket's heights under it; the

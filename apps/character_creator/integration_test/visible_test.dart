@@ -17,6 +17,7 @@ import 'package:character_creator/src/catalog.dart';
 import 'package:character_creator/src/graphics_safety.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/backdrops/backdrop.dart';
 import 'package:character_creator/src/stage.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:character_kit/facet.dart';
@@ -107,7 +108,7 @@ void main() {
       // The backdrop alone at the same size: what an empty stage shows.
       final rec = ui.PictureRecorder();
       final canvas = ui.Canvas(rec)..scale(dpr);
-      StageBackdrop.paintBackdrop(canvas, box.size, false);
+      paintBackdrop(canvas, box.size, Backdrop.dark);
       final empty = await rec.endRecording().toImage(shot.width, shot.height);
       final a = (await shot.toByteData())!.buffer.asUint8List();
       final b = (await empty.toByteData())!.buffer.asUint8List();
