@@ -81,6 +81,20 @@ void main() {
       expect(RideKit.validate(const ItemDesign(type: 'skateboard')), isEmpty);
     });
 
+    test('shuffle drops the stickers on what it shuffles', () {
+      final d = type.start.copyWith(
+        decals: const [
+          ItemDecal(part: 'deckBottom', art: 'x'),
+          ItemDecal(part: 'deckTop', art: 'x'),
+        ],
+      );
+      expect(RideKit.shuffle(d, null, 3).decals, isEmpty);
+      expect(RideKit.shuffle(d, 'graphic', 3).decals.map((c) => c.part), [
+        'deckTop',
+      ]);
+      expect(RideKit.shuffle(d, 'wheels', 3).decals.length, 2);
+    });
+
     test('shuffle is steady for a seed, valid, and keeps to its area', () {
       final start = type.start;
       final seen = <String>{};
