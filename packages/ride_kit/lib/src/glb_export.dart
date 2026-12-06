@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show FacetLook, argbToPng;
+import 'package:character_kit/facet.dart' show argbToPng;
 
 import 'model.dart';
 
@@ -173,7 +173,7 @@ Uint8List exportRideGlb(RideModel m) {
         un(c & 0xFF);
   }
   final image = view(argbToPng(page, m.pageSize, m.pageSize));
-  final ps1 = m.look == FacetLook.ps1;
+  final nearest = m.look.nearest;
   final at = m.attach;
   List<double> v3(dynamic v) => [_round(v.x), _round(v.y), _round(v.z)];
 
@@ -192,7 +192,7 @@ Uint8List exportRideGlb(RideModel m) {
       'triangles': triangles,
       'vertices': vertices,
       'textureSize': m.pageSize,
-      'textureFilter': ps1 ? 'nearest' : 'linear',
+      'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'wheelRadius': _round(m.wheelRadius),
       // Where a rider's soles go (a rider faces +Z).
@@ -238,8 +238,8 @@ Uint8List exportRideGlb(RideModel m) {
     ],
     'samplers': [
       {
-        'magFilter': ps1 ? 9728 : 9729,
-        'minFilter': ps1 ? 9728 : 9987,
+        'magFilter': nearest ? 9728 : 9729,
+        'minFilter': nearest ? 9728 : 9987,
         'wrapS': 33071,
         'wrapT': 33071,
       },

@@ -39,7 +39,10 @@ void main() {
         expect(extras['animationFps'], 30, reason: why);
         expect(
           extras['textureFilter'],
-          look == FacetLook.ps1 ? 'nearest' : 'linear',
+          // Unfiltered pixels up to 720; filtered for 1080 and Clean.
+          {FacetLook.r1080, FacetLook.clean}.contains(look)
+              ? 'linear'
+              : 'nearest',
           reason: why,
         );
         expect(extras['height'] as num, inInclusiveRange(1.0, 2.2));

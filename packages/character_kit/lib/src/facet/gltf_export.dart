@@ -94,7 +94,7 @@ FacetGlbInfo exportFacetGlbInfo(
   final b = _Buffers();
   final name = model.spec.name;
   final at = model.bindJoints;
-  final ps1 = model.look == FacetLook.ps1;
+  final nearest = model.look.nearest;
 
   // ---- nodes: 0 the character, 1..17 the joints, then the mesh nodes.
   const parents = {
@@ -358,7 +358,7 @@ FacetGlbInfo exportFacetGlbInfo(
       'faceMaterial': 'face',
       'bodyTextureSize': model.pageSize,
       'faceTextureSize': model.faceSize,
-      'textureFilter': ps1 ? 'nearest' : 'linear',
+      'textureFilter': nearest ? 'nearest' : 'linear',
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
       'joints': facetJoints,
       'animationFps': 30,
@@ -397,8 +397,8 @@ FacetGlbInfo exportFacetGlbInfo(
     'samplers': [
       {
         // PS1: hard texels. Clean: smooth.
-        'magFilter': ps1 ? 9728 : 9729,
-        'minFilter': ps1 ? 9728 : 9987,
+        'magFilter': nearest ? 9728 : 9729,
+        'minFilter': nearest ? 9728 : 9987,
         'wrapS': 33071,
         'wrapT': 33071,
       },

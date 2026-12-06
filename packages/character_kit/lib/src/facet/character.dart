@@ -14,20 +14,55 @@ import 'paint.dart';
 import 'parts.dart';
 import 'spec.dart';
 
-/// How a character is presented. The model is the same; [ps1] has the
-/// console's small 15-bit texture pages and is drawn with the wobble,
-/// [clean] has the same pictures drawn finer and is drawn steady.
+/// How a character is presented, from the PS1 to clean, in order. The
+/// model is the same; [ps1] has the console's small 15-bit texture pages
+/// and is drawn at 240 lines with the wobble, [clean] has the same
+/// pictures drawn finer and is drawn steady at the screen's resolution.
+/// The steps between raise the resolution and calm the wobble.
 enum FacetLook {
-  ps1(1, RenderOptions()),
-  clean(4, RenderOptions.clean);
+  ps1('PS1', 1, RenderOptions()),
+  r360('360', 2, RenderOptions(lowRes: 360)),
+  r480('480', 2, RenderOptions(lowRes: 480, wobbleStep: 0.5)),
+  r720('720', 4, RenderOptions(lowRes: 720, wobble: false, drawDistance: 120)),
+  r1080(
+    '1080',
+    4,
+    RenderOptions(
+      lowRes: 1080,
+      wobble: false,
+      smoothTextures: true,
+      drawDistance: 120,
+    ),
+  ),
+  clean('Clean', 4, RenderOptions.clean);
 
-  const FacetLook(this.textureScale, this.render);
+  const FacetLook(this.label, this.textureScale, this.render);
+
+  /// The short name to show ('PS1', '480', 'Clean').
+  final String label;
 
   /// Device pixels per PS1 texel in the texture pages.
   final int textureScale;
 
   /// How to draw scenes with these characters.
   final RenderOptions render;
+
+  /// Whether textures are drawn unfiltered (their pixels are the look).
+  bool get nearest => !render.smoothTextures;
+
+  /// The look [step] places on, wrapping round from [clean] to [ps1].
+  FacetLook step(int step) {
+    final n = FacetLook.values.length;
+    return FacetLook.values[((index + step) % n + n) % n];
+  }
+
+  /// The look saved as [name] (its [Enum.name]), or [ps1].
+  static FacetLook named(String? name) {
+    for (final l in FacetLook.values) {
+      if (l.name == name) return l;
+    }
+    return FacetLook.ps1;
+  }
 }
 
 /// A character as plain data: faceted, skinned pieces and texture pixels;
