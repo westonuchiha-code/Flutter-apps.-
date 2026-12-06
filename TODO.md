@@ -92,10 +92,11 @@ in the Character Creator session on Saturday at 5 pm.
      _rXJjhA1bvM: loopable sections) and the Haruhi Suzumiya dance (YouTube
      A9yyX1bb3lw: mix its moves with ours). Details in FABLE_LIST.md.
 
-## Fable this week (owner's order, 2026-12-06)
+## Fable today (owner's order, 2026-12-06)
 
-Fable's limit is nearly gone for months: one item at a time, tests and GIFs
-done by cheaper models.
+Budget: about 5% of the week's Fable for all four (10% at most). At least
+60% of the week must be left afterwards for whatever comes up. One item at
+a time; tests, GIFs and pushes done by cheaper models.
 1. Eyelashes (9a).
 2. Leg shading with shorts (8).
 3. Body sliders (6).
