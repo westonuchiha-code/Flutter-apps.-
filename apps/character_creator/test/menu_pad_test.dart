@@ -29,7 +29,10 @@ const _menu = {
   'resume': 'Resume', 'undo': 'Undo', 'redo': 'Redo', 'name': 'Name:', //
   'save': 'Save', 'saves': 'My saves', 'load': 'Load from', //
   'glb': 'Export 3D', 'png': 'Export picture', 'random': 'Randomise',
-  'ride': 'Make a ride', 'look': 'Look', 'backdrop': 'Backdrop', //
+  'ride': 'Ride Creator',
+  'weapon': 'Weapon Creator',
+  'look': 'Look',
+  'backdrop': 'Backdrop', //
   'shot': 'Camera', 'settings': 'Settings', 'about': 'About',
 };
 
@@ -308,7 +311,8 @@ void main() {
     expect(find.byType(SavesDialog), findsNothing);
     expect(home.ctl.design.toJson(), first.toJson());
     expect(first.toJson(), anyOf(equals(saved), equals(second)));
-    // The bumpers flip its tabs: rides, the Asset Locker, round again.
+    // The bumpers flip its tabs: rides, weapons, the Asset Locker, round
+    // again.
     await choose('saves');
     final saves = tester.state<SavesDialogState>(find.byType(SavesDialog));
     expect(saves.tab, 0);
@@ -317,12 +321,16 @@ void main() {
     expect(find.text('No rides saved yet.'), findsOneWidget);
     await press(PadButton.r1);
     expect(saves.tab, 2);
+    expect(find.text('No weapons saved yet.'), findsOneWidget);
+    await press(PadButton.r1);
+    expect(saves.tab, 3);
     expect(focusedText(), 'Open the Asset Locker');
     await press(PadButton.r1);
     expect(saves.tab, 0);
     await press(PadButton.l1);
     await press(PadButton.l1);
-    expect(saves.tab, 1);
+    expect(saves.tab, 2);
+    await press(PadButton.l1);
     await press(PadButton.l1);
     expect(focusedText(), library.items.first.name);
     // Nothing on it but the saves: no bins, no Close button to step over.

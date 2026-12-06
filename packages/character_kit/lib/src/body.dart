@@ -894,7 +894,7 @@ double gripRadius(HeldProp prop) => switch (prop) {
 };
 
 /// The middle of what the hand on [side] holds (bind pose): the grip's
-/// axis runs front to back through here, the thumb side to the front.
+/// axis runs front to back through here.
 Vector3 gripCentre(Proportions p, double side) {
   final r = gripRadius(p.spec.held(side)) * p.height / 1.75;
   final wrist = Vector3(
@@ -907,7 +907,8 @@ Vector3 gripCentre(Proportions p, double side) {
       Vector3(-side * (p.handT * 0.3 + r + fr * 0.4), -p.handLen * 0.5, 0.002);
 }
 
-/// Hands: a mitten with a thumb, or separate fingers (PS2). A hand that
+/// Hands: a mitten, or separate fingers (PS2), with no thumb (one that
+/// turned the wrong way in a move made the arm look broken). A hand that
 /// holds something is a fist closed round it.
 void buildHands(SkinBuilder b, Proportions p, Wardrobe wd, EraStyle era) {
   final hl = p.handLen, hw = p.handW, ht = p.handT;
@@ -997,13 +998,6 @@ void buildHands(SkinBuilder b, Proportions p, Wardrobe wd, EraStyle era) {
       rect.u1,
       rect.v1,
     );
-    final thumbRect = UvRect(
-      rect.u0,
-      rect.v0 + rect.h * 0.55,
-      rect.u1,
-      rect.v1,
-    );
-    final tr = ht * (big ? 0.75 : 0.55);
     if (fist) {
       // Fingers wrapped round the grip: from the knuckles down, under
       // and back up the palm side.
@@ -1053,57 +1047,8 @@ void buildHands(SkinBuilder b, Proportions p, Wardrobe wd, EraStyle era) {
           up: Vector3(0, 0, 1),
         );
       }
-      // The thumb closes over the front of the fingers.
-      strand(
-        b,
-        [
-          (
-            wrist + Vector3(inward * ht * 0.2, -hl * 0.14, hw * 0.55),
-            tr * 1.15,
-          ),
-          (wrist + Vector3(inward * ht * 1.3, -hl * 0.3, hw * 1.0), tr * 1.05),
-          (
-            Vector3(
-              g.x + inward * rc * 0.5,
-              g.y + rc * 0.9,
-              wrist.z + hw * 0.95,
-            ),
-            tr * 0.9,
-          ),
-          (
-            Vector3(
-              g.x + inward * rc * 1.0,
-              g.y + rc * 0.2,
-              wrist.z + hw * 0.8,
-            ),
-            tr * 0.6,
-          ),
-        ],
-        {h: 1},
-        sides: era.detail == 0 ? 3 : (era.fingers ? 5 : 4),
-        uv: rect.at(0.5, 0.7),
-        rect: thumbRect,
-        pointed: false,
-      );
       continue;
     }
-    // Thumb: from the front edge of the palm, down and forward.
-    strand(
-      b,
-      [
-        (wrist + Vector3(inward * ht * 0.2, -hl * 0.14, hw * 0.55), tr * 1.15),
-        if (era.detail >= 2)
-          (wrist + Vector3(inward * ht * 0.75, -hl * 0.36, hw * 1.02), tr),
-        (wrist + Vector3(inward * ht * 1.05, -hl * 0.55, hw * 1.02), tr * 0.8),
-        (wrist + Vector3(inward * ht * 1.05, -hl * 0.64, hw * 0.92), tr * 0.35),
-      ],
-      {h: 1},
-      sides: era.detail == 0 ? 3 : (era.fingers ? 5 : 4),
-      uv: rect.at(0.5, 0.7),
-      rect: thumbRect,
-      flatten: 0.85,
-      pointed: false,
-    );
     if (fingers) {
       final zs = [0.68, 0.23, -0.23, -0.66];
       final lens = [0.36, 0.4, 0.38, 0.3];

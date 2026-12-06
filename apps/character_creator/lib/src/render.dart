@@ -10,6 +10,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'graphics_safety.dart';
+import 'weapons/weapon_render.dart';
 
 /// A model to build off the UI thread: the design (as JSON, so it can be
 /// sent) and the look's index.
@@ -17,10 +18,15 @@ typedef ModelJob = (Map<String, Object?>, int);
 
 /// Builds a model (meshes and painted pages): the slow part, run in the
 /// background.
-FacetModel buildModelJob(ModelJob job) => FacetModel.build(
-  CharacterDesign.fromJson(job.$1).toSpec(),
-  FacetLook.values[job.$2],
-);
+/// (A character with a sword is built with its right hand a fist.)
+FacetModel buildModelJob(ModelJob job) {
+  final d = CharacterDesign.fromJson(job.$1);
+  return FacetModel.holding(
+    d.toSpec(),
+    FacetLook.values[job.$2],
+    right: d.rightHand != null,
+  );
+}
 
 /// A character's .glb (its model built and exported), run in the
 /// background.
@@ -306,6 +312,12 @@ class Studio extends InheritedWidget {
 
   static Studio of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Studio>()!;
+
+  /// What builds weapons (the character's, the Weapon Creator's): one
+  /// per model factory, on this thread when it is.
+  WeaponFactory get weapons =>
+      _weapons[factory] ??= WeaponFactory(inline: factory.inline);
+  static final _weapons = Expando<WeaponFactory>('weapons');
 
   @override
   bool updateShouldNotify(Studio old) =>

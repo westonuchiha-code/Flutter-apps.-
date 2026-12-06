@@ -14,6 +14,9 @@ Last updated 2026-12-06.
   clean up disk, check whether a build is ready).
 - **Main session**: listens to the owner, plans, briefs agents, relays
   results; no heavy work.
+Model and texture work: Opus first when it can do it well; check its
+pictures against what we already have, and hand small pieces to Fable
+when it doesn't look as good or gets out of hand.
 Art jobs: Sonnet builds the picture tool, Fable makes the art, Sonnet runs
 the tests and pushes. The owner approves a short plan before anything
 starts; new notes go onto this list.
@@ -113,9 +116,26 @@ the Start menu, for making games in this style (JRPG, action RPG, skating,
 visual novel, platformer, racing, sandbox). Each creator its own package,
 all saving to the Asset Locker.
 - Ride Creator (skateboards; scooters later; cars may get their own).
-- Weapon Creator (being built now).
+- Weapon Creator: done (Start menu; Gear page holds sword + shield).
+  Left: in the idle pose the shield hangs edge-on behind the raised left
+  arm; the long sword looks very thin on the Retroid turntable.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
+
+## Clear plastic and glass everywhere (owner, 2026-12-06)
+
+The owner loves the Ride Creator's transparent plastics. Use the same idea
+across the game:
+- Weapons: glass / clear-plastic swords and shields, or clear parts (a
+  glass blade, a clear guard, a see-through shield face).
+- Clothes: e.g. a clear plastic jacket you can see the clothes through, and
+  the plastic's tint changes the colour of what's under it (a trick of
+  light: multiply the tint over what's behind). Not armour (you couldn't
+  see under it), but most other pieces.
+- Accessories: clear or tinted lenses for glasses, and glass / clear
+  plastic jewellery.
+- Engine side: see-through surfaces are sorted triangles with no depth
+  buffer, so a clear layer has to be drawn after what's under it.
 
 ## Hair fixes after the gap fix (owner, 2026-12-06)
 

@@ -13,7 +13,10 @@ import 'mood_preview.dart';
 import 'mood_thumbs.dart';
 import 'moves_picker.dart';
 import 'render.dart';
+import 'weapons/weapon_controller.dart';
+import 'weapons/weapon_render.dart';
 import 'rows.dart';
+import 'tabs_gear.dart';
 import 'tabs_prints.dart';
 import 'tabs_wear.dart';
 
@@ -31,6 +34,9 @@ class TabCtx {
     this.onLoaded,
     this.onRename,
     this.onRandomAll,
+    this.weapons,
+    this.weaponThumbs,
+    this.onLockerWeapon,
   });
   final CreatorController controller;
   final FacetLook look;
@@ -50,6 +56,12 @@ class TabCtx {
 
   /// Shuffles the whole character.
   final VoidCallback? onRandomAll;
+
+  /// The weapons saved on this device (the Gear page), what pictures
+  /// them, and how to pick one from the Asset Locker.
+  final WeaponLibrary? weapons;
+  final WeaponThumbs? weaponThumbs;
+  final VoidCallback? onLockerWeapon;
 
   CharacterDesign get d => controller.design;
   void set(CharacterDesign next, {String? group}) =>
@@ -117,6 +129,7 @@ final List<Category> categories = [
   // (New categories go after these: tests and shots count from the left.)
   ...wearCategories,
   ...printCategories,
+  ...gearCategories,
   // (How the character is shown, not part of it: see moves_picker.dart.)
   Category('moves', 'Moves', Icons.directions_run, [
     SubTab('Moves', Framing.full, (ctx) => movesRows()),

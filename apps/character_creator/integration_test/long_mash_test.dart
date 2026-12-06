@@ -106,12 +106,15 @@ void main() {
     await wait(3000);
     final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
 
-    bool onRides() =>
-        find.byType(RideHome, skipOffstage: false).evaluate().isNotEmpty;
+    // (On a ride or a weapon: not the character.)
+    bool onRides() => home.subject != SubjectKind.character;
     void pad(PadButton b) {
       final ride = find.byType(RideHome, skipOffstage: false);
+      final weapon = find.byType(WeaponHome, skipOffstage: false);
       if (ride.evaluate().isNotEmpty) {
         tester.state<RideHomeState>(ride).handlePad(b);
+      } else if (weapon.evaluate().isNotEmpty) {
+        tester.state<WeaponHomeState>(weapon).handlePad(b);
       } else {
         home.handlePad(b);
       }
@@ -262,7 +265,13 @@ void main() {
         }
       },
       'rides': () async {
-        home.setSubject(onRides() ? SubjectKind.character : SubjectKind.rides);
+        home.setSubject(
+          onRides()
+              ? SubjectKind.character
+              : rnd.nextBool()
+              ? SubjectKind.rides
+              : SubjectKind.weapons,
+        );
         await wait(400 + rnd.nextInt(1200));
         for (var i = 0; i < 40; i++) {
           await press(any());

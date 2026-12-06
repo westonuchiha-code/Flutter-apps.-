@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
-import 'package:character_kit/facet.dart' show CharacterDesign;
+import 'package:character_kit/facet.dart'
+    show CharacterDesign, WeaponDesign, WeaponCarry;
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 import 'package:ride_kit/ride_kit.dart' show ItemDesign;
@@ -9,10 +10,11 @@ import 'package:ride_kit/ride_kit.dart' show ItemDesign;
 import 'library.dart';
 import 'pad_core.dart';
 import 'rides/ride_controller.dart';
+import 'weapons/weapon_controller.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// The storage name of a saved thing's picture ([kind]: c or r).
+/// The storage name of a saved thing's picture ([kind]: c, r or w).
 String savedThumbFile(String kind, String name) {
   final safe = name
       .toLowerCase()
@@ -152,11 +154,20 @@ class PickRide extends SavePick {
   final ItemDesign design;
 }
 
+class PickWeapon extends SavePick {
+  const PickWeapon(this.design);
+  final WeaponDesign design;
+}
+
 class PickLocker extends SavePick {
   const PickLocker();
 }
 
-/// The characters and rides saved on this device, with their pictures, a
+/// The saves screen's tabs, in order.
+enum SavesTab { characters, rides, weapons, locker }
+
+/// The characters, rides and weapons saved on this device, with their
+/// pictures, a
 /// tab each (and one that goes on to the Asset Locker): pick one to load
 /// it, or delete it. With a controller ([pad]: its kind) the bumpers flip
 /// the tabs, the d-pad moves, A loads, X deletes and B closes; nothing
@@ -166,7 +177,8 @@ Future<SavePick?> showSaves(
   BuildContext context, {
   required CharacterLibrary? characters,
   required RideLibrary? rides,
-  bool ridesFirst = false,
+  WeaponLibrary? weapons,
+  SavesTab first = SavesTab.characters,
   PadKind? pad,
 }) => showDialog<SavePick>(
   context: context,
@@ -175,7 +187,8 @@ Future<SavePick?> showSaves(
     child: SavesDialog(
       characters: characters,
       rides: rides,
-      ridesFirst: ridesFirst,
+      weapons: weapons,
+      first: first,
       pad: pad,
     ),
   ),
@@ -186,12 +199,14 @@ class SavesDialog extends StatefulWidget {
     super.key,
     required this.characters,
     required this.rides,
-    this.ridesFirst = false,
+    this.weapons,
+    this.first = SavesTab.characters,
     this.pad,
   });
   final CharacterLibrary? characters;
   final RideLibrary? rides;
-  final bool ridesFirst;
+  final WeaponLibrary? weapons;
+  final SavesTab first;
   final PadKind? pad;
 
   @override
@@ -199,8 +214,11 @@ class SavesDialog extends StatefulWidget {
 }
 
 class SavesDialogState extends State<SavesDialog> {
-  /// The tab on show: 0 characters, 1 rides, 2 the Asset Locker.
-  late int tab = widget.ridesFirst ? 1 : 0;
+  /// The tab on show: a [SavesTab]'s index.
+  late int tab = widget.first.index;
+
+  static final _locker = SavesTab.locker.index;
+  static final _tabs = SavesTab.values.length;
 
   // (The cursor goes on a tab's first thing when it opens.)
   final _first = FocusNode(debugLabel: 'first save');
@@ -211,8 +229,15 @@ class SavesDialogState extends State<SavesDialog> {
   @override
   void initState() {
     super.initState();
-    // (Nothing of the kind asked for, but some of the other: that tab.)
-    if (_names(tab).isEmpty && _names(1 - tab).isNotEmpty) tab = 1 - tab;
+    // (Nothing of the kind asked for, but some of another: that tab.)
+    if (tab != _locker && _names(tab).isEmpty) {
+      for (var t = 0; t < _locker; t++) {
+        if (_names(t).isNotEmpty) {
+          tab = t;
+          break;
+        }
+      }
+    }
     _focus();
   }
 
@@ -225,6 +250,7 @@ class SavesDialogState extends State<SavesDialog> {
   List<String> _names(int t) => switch (t) {
     0 => [for (final c in widget.characters?.items ?? const []) c.name],
     1 => [for (final r in widget.rides?.items ?? const []) r.name],
+    2 => [for (final w in widget.weapons?.items ?? const []) w.name],
     _ => const [],
   };
 
@@ -234,7 +260,7 @@ class SavesDialogState extends State<SavesDialog> {
 
   void goTab(int t) {
     setState(() {
-      tab = t % 3;
+      tab = t % _tabs;
       _at = null;
     });
     _focus();
@@ -276,13 +302,15 @@ class SavesDialogState extends State<SavesDialog> {
       _delete(name, () => widget.characters!.delete(name));
     } else if (tab == 1 && (widget.rides?.has(name) ?? false)) {
       _delete(name, () => widget.rides!.delete(name));
+    } else if (tab == 2 && (widget.weapons?.has(name) ?? false)) {
+      _delete(name, () => widget.weapons!.delete(name));
     }
   }
 
   bool _onPad(PadButton b) {
     switch (b) {
       case PadButton.l1:
-        goTab(tab + 2);
+        goTab(tab + _tabs - 1);
       case PadButton.r1:
         goTab(tab + 1);
       case PadButton.west:
@@ -296,16 +324,22 @@ class SavesDialogState extends State<SavesDialog> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     // (A delete shows at once, while its files are still going.)
-    listenable: Listenable.merge([widget.characters, widget.rides]),
+    listenable: Listenable.merge([
+      widget.characters,
+      widget.rides,
+      widget.weapons,
+    ]),
     builder: (context, _) => _build(context),
   );
 
   Widget _build(BuildContext context) {
     final big = !compactUi(context);
-    final chars = widget.characters, rides = widget.rides;
+    final chars = widget.characters,
+        rides = widget.rides,
+        weapons = widget.weapons;
     final pad = widget.pad;
     final Widget body;
-    if (tab == 2) {
+    if (tab == _locker) {
       body = Align(
         alignment: Alignment.topCenter,
         child: Column(
@@ -316,7 +350,8 @@ class SavesDialogState extends State<SavesDialog> {
               padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
               child: Text(
                 'Everything this app and the others have saved to the '
-                'Asset Locker: characters and rides are under Presets.',
+                'Asset Locker: characters, rides and weapons are under '
+                'Presets.',
                 style: Cc.label(big ? 19 : 14, color: Cc.dim),
               ),
             ),
@@ -333,10 +368,11 @@ class SavesDialogState extends State<SavesDialog> {
     } else if (_names(tab).isEmpty) {
       body = Padding(
         padding: const EdgeInsets.all(14),
-        child: Text(
-          tab == 0 ? 'No characters saved yet.' : 'No rides saved yet.',
-          style: Cc.label(big ? 20 : 15, color: Cc.dim),
-        ),
+        child: Text(switch (tab) {
+          0 => 'No characters saved yet.',
+          1 => 'No rides saved yet.',
+          _ => 'No weapons saved yet.',
+        }, style: Cc.label(big ? 20 : 15, color: Cc.dim)),
       );
     } else {
       body = SaveGrid(
@@ -355,6 +391,21 @@ class SavesDialogState extends State<SavesDialog> {
                 onDelete: pad != null
                     ? null
                     : () => _delete(c.name, () => chars.delete(c.name)),
+              )
+          else if (tab == 2)
+            for (final (i, w) in weapons!.items.indexed)
+              _SaveTile(
+                key: ValueKey('w ${w.name}'),
+                size: size,
+                name: w.name,
+                icon: weaponIcon(w),
+                focusNode: i == 0 ? _first : null,
+                picture: weapons.thumb(w.name),
+                onPick: () => Navigator.pop(context, PickWeapon(w)),
+                onFocus: () => _at = w.name,
+                onDelete: pad != null
+                    ? null
+                    : () => _delete(w.name, () => weapons.delete(w.name)),
               )
           else
             for (final (i, r) in rides!.items.indexed)
@@ -383,13 +434,15 @@ class SavesDialogState extends State<SavesDialog> {
         tabs: [
           'Characters ${_names(0).length}',
           'Rides ${_names(1).length}',
+          'Weapons ${_names(2).length}',
           'Asset Locker',
         ],
         tab: tab,
         onTab: goTab,
         prompts: [
-          (PadButton.south, tab == 2 ? 'Open' : 'Load'),
-          if (tab != 2 && _names(tab).isNotEmpty) (PadButton.west, 'Delete'),
+          (PadButton.south, tab == _locker ? 'Open' : 'Load'),
+          if (tab != _locker && _names(tab).isNotEmpty)
+            (PadButton.west, 'Delete'),
           (PadButton.east, 'Close'),
         ],
         child: body,
@@ -788,18 +841,27 @@ class _SaveTileState extends State<_SaveTile> {
   }
 }
 
-/// Whether [info] is a character or a ride the creator saved (or another
-/// app put in the Locker as one).
+/// The icon of a weapon (a sword or a shield).
+IconData weaponIcon(WeaponDesign w) =>
+    w.carry == WeaponCarry.leftForearm ? Icons.shield_outlined : Icons.colorize;
+
+/// Whether [info] is a character, a ride or a weapon the creator saved
+/// (or another app put in the Locker as one).
 bool isCreation(AssetInfo info) {
   if (info.type != AssetType.preset) return false;
   final kind = info.extra['kind'];
-  if (kind == CharacterDesign.kind || kind == ItemDesign.kind) return true;
+  if (kind == CharacterDesign.kind ||
+      kind == ItemDesign.kind ||
+      kind == WeaponDesign.kind) {
+    return true;
+  }
   return kind == null &&
       info.extension == 'json' &&
       info.tags.contains('character creator');
 }
 
-/// Picks a character or a ride from the Asset Locker (its Presets), newest
+/// Picks a character, a ride or a weapon ([kinds]: only those) from the
+/// Asset Locker (its Presets), newest
 /// first, with their pictures. Unlike the Locker's own browser (a search
 /// box first, long presses), a controller drives it: the d-pad moves, A
 /// opens, B closes; fingers tap.
@@ -807,21 +869,30 @@ Future<AssetInfo?> pickCreation(
   BuildContext context,
   AssetLocker locker, {
   PadKind? pad,
+  Set<String>? kinds,
 }) => showDialog<AssetInfo>(
   context: context,
   builder: (context) => Theme(
     data: Cc.theme(),
     child: PadScope(
       autofocus: false,
-      child: LockerPickDialog(locker: locker, pad: pad),
+      child: LockerPickDialog(locker: locker, pad: pad, kinds: kinds),
     ),
   ),
 );
 
 class LockerPickDialog extends StatefulWidget {
-  const LockerPickDialog({super.key, required this.locker, this.pad});
+  const LockerPickDialog({
+    super.key,
+    required this.locker,
+    this.pad,
+    this.kinds,
+  });
   final AssetLocker locker;
   final PadKind? pad;
+
+  /// Only these kinds (null: all the creator's).
+  final Set<String>? kinds;
 
   @override
   State<LockerPickDialog> createState() => _LockerPickDialogState();
@@ -858,8 +929,16 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
   Future<void> _read() async {
     try {
       final all = await widget.locker.list(type: AssetType.preset);
-      final mine = all.where(isCreation).toList()
-        ..sort((a, b) => b.created.compareTo(a.created));
+      final kinds = widget.kinds;
+      final mine =
+          all
+              .where(
+                (a) =>
+                    isCreation(a) &&
+                    (kinds == null || kinds.contains(a.extra['kind'])),
+              )
+              .toList()
+            ..sort((a, b) => b.created.compareTo(a.created));
       if (mounted) setState(() => _items = mine);
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -886,7 +965,9 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
       body = Padding(
         padding: const EdgeInsets.all(14),
         child: Text(
-          'No characters or rides in the Asset Locker yet.',
+          widget.kinds == null
+              ? 'No characters, rides or weapons in the Asset Locker yet.'
+              : 'Nothing of that kind in the Asset Locker yet.',
           style: Cc.label(big ? 20 : 15, color: Cc.dim),
         ),
       );
@@ -898,9 +979,11 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
               key: ValueKey('l ${a.id}'),
               size: size,
               name: a.name,
-              icon: a.extra['kind'] == ItemDesign.kind
-                  ? Icons.skateboarding
-                  : Icons.person,
+              icon: switch (a.extra['kind']) {
+                ItemDesign.kind => Icons.skateboarding,
+                WeaponDesign.kind => Icons.shield_outlined,
+                _ => Icons.person,
+              },
               focusNode: i == 0 ? _first : null,
               picture: a.hasThumbnail
                   ? widget.locker.thumbnail(a)

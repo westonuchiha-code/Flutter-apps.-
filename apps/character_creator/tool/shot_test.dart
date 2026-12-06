@@ -4,7 +4,9 @@
 // px at 2.75: ~451×393 dp) and a phone (390×844 dp). Names say the screen,
 // what drives it ('pad' Xbox symbols, 'ps' PlayStation ones, 'keys' a
 // keyboard, 'touch' fingers) and the page; 'ride' is ride mode (the
-// category and page are then the ride's). [_steps] are the buttons pressed
+// category and page are then the ride's; 'weapon' the Weapon Creator's,
+// 'gear' the character carrying a sword and a shield). [_steps] are the
+// buttons pressed
 // before each picture.
 //
 // 'page_tv_…' and 'page_retroid_…' are every page of the character and
@@ -33,6 +35,9 @@ import 'package:character_creator/src/saves.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
+import 'package:character_creator/src/weapons/weapon_controller.dart';
+import 'package:character_creator/src/weapons/weapon_tabs.dart';
+import 'package:character_creator/src/moves_picker.dart' show stagePlay;
 import 'package:character_kit/facet.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -159,6 +164,16 @@ final _steps = <String, List<String>>{
   'retroid_pad_eyes': [..._pad('down', 5), 'left'],
   'retroid_pad_ride_graphic': ['down'],
   'phone_touch_top_grid': ['south'],
+  'tv_pad_weapon_start': ['down'],
+  'tv_pad_weapon_colours': ['down', 'south', 'right'],
+  'retroid_pad_weapon_start': ['down'],
+  'retroid_pad_weapon_type': ['down', 'right'],
+  'retroid_pad_weapon_colours': ['down', 'south', 'right'],
+  'tv_pad_weapon_menu': ['menu'],
+  'tv_pad_gear': ['arm', 'down'],
+  'tv_pad_gear_moving': ['arm', 'move', 'down'],
+  'tv_pad_gear_grid': ['arm', 'down', 'south'],
+  'retroid_pad_gear': ['arm', 'down'],
 };
 
 void main() {
@@ -173,6 +188,7 @@ void main() {
       categories[cat(c)].subs.indexWhere((s) => s.label == label);
   final rideCats = rideCategories(skateboardType);
   int rcat(String id) => rideCats.indexWhere((c) => c.id == id);
+  int wcat(String id) => weaponCategories.indexWhere((c) => c.id == id);
   String slug(String s) =>
       s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
   final pages = [
@@ -288,6 +304,16 @@ void main() {
     ('retroid_pad_ride_shape', retroid, rcat('deck'), 0),
     ('retroid_pad_ride_stickers', retroid, rcat('extras'), 1),
     ('retroid_pad_ride_colours', retroid, rcat('colours'), 0),
+    ('tv_pad_weapon_start', tv, wcat('start'), 0),
+    ('tv_pad_weapon_colours', tv, wcat('colours'), 0),
+    ('tv_pad_weapon_menu', tv, wcat('type'), 0),
+    ('retroid_pad_weapon_start', retroid, wcat('start'), 0),
+    ('retroid_pad_weapon_type', retroid, wcat('type'), 0),
+    ('retroid_pad_weapon_colours', retroid, wcat('colours'), 0),
+    ('tv_pad_gear', tv, cat('gear'), 0),
+    ('tv_pad_gear_moving', tv, cat('gear'), 0),
+    ('tv_pad_gear_grid', tv, cat('gear'), 0),
+    ('retroid_pad_gear', retroid, cat('gear'), 0),
   ];
   // (Every TV picture can also be taken at 1920×1080: 'tv1080_…'.)
   final names = {for (final s in shots) s.$1};
@@ -323,6 +349,7 @@ void main() {
         return ShellServices.create(appConfig, root: dir);
       }))!;
       final ride = name.contains('ride');
+      final weapon = name.contains('weapon');
       final rideCtl = ride ? RideController() : null;
       if (name.endsWith('stickers')) rideCtl!.selectDecal(0);
       await tester.pumpWidget(
@@ -336,9 +363,19 @@ void main() {
                 library: CharacterLibrary(services.storage)..loaded = true,
                 startCategory: c,
                 startSub: p,
-                startSubject: ride ? SubjectKind.rides : SubjectKind.character,
+                startSubject: ride
+                    ? SubjectKind.rides
+                    : weapon
+                    ? SubjectKind.weapons
+                    : SubjectKind.character,
                 rideLibrary: RideLibrary(services.storage)..loaded = true,
                 rideController: rideCtl,
+                // (A saved one, so the Start page shows My weapons.)
+                weaponLibrary: WeaponLibrary(services.storage)
+                  ..loaded = true
+                  ..items.add(
+                    const WeaponDesign('longSword', 'sunforge', 'Dawnbreaker'),
+                  ),
               ),
             ),
           ),
@@ -346,6 +383,8 @@ void main() {
       );
       final CreatorInput input = ride
           ? tester.state<RideHomeState>(find.byType(RideHome))
+          : weapon
+          ? tester.state<WeaponHomeState>(find.byType(WeaponHome))
           : tester.state<CreatorHomeState>(find.byType(CreatorHome));
       Future<void> wait(int n) async {
         for (var i = 0; i < n; i++) {
@@ -376,6 +415,24 @@ void main() {
             input.handlePad(PadButton.start);
           case 'rename':
             (input as dynamic).rename();
+          case 'arm':
+            // A sword in the right hand, a shield on the left arm.
+            final ctl = (input as CreatorHomeState).ctl;
+            ctl.set(
+              ctl.design
+                  .withWeapon(
+                    WeaponCarry.rightHand,
+                    const WeaponDesign('longSword', 'sunforge', 'Dawnbreaker'),
+                  )
+                  .withWeapon(
+                    WeaponCarry.leftForearm,
+                    const WeaponDesign('kiteShield', 'royal'),
+                  ),
+            );
+            await wait(200);
+          case 'move':
+            // (The sword cut, caught mid-swing.)
+            stagePlay.tryMove('swordCut');
           case 'saves' || 'locker':
             // A few saves with their pictures, then the screen.
             final home = input as CreatorHomeState;
