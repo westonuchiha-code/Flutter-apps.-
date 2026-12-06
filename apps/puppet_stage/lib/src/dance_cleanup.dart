@@ -26,8 +26,11 @@
 // was and the loop stays as long.
 import 'dart:math' as math;
 
-typedef _E = (double, double, double);
-typedef _P = Map<String, (double, double, double)>;
+/// Euler angles (degrees), as the moves keep them.
+typedef Euler = (double, double, double);
+
+/// A pose: joint to [Euler] (and the hips' lift and slide).
+typedef PoseAngles = Map<String, (double, double, double)>;
 
 // ------------------------------------------------------------ rotations
 
@@ -37,7 +40,7 @@ typedef Vec = (double, double, double);
 
 const _d2r = math.pi / 180;
 
-Quat quatOfEuler(_E e) {
+Quat quatOfEuler(Euler e) {
   const k = math.pi / 360;
   final (cx, sx) = (math.cos(e.$1 * k), math.sin(e.$1 * k));
   final (cy, sy) = (math.cos(e.$2 * k), math.sin(e.$2 * k));
@@ -51,7 +54,7 @@ Quat quatOfEuler(_E e) {
   );
 }
 
-_E eulerOfQuat(Quat q) {
+Euler eulerOfQuat(Quat q) {
   final (w, x, y, z) = q;
   const d = 180 / math.pi;
   final m12 = 2 * (y * z - w * x);
@@ -226,8 +229,8 @@ class CleanCfg {
 
 /// The measured keys [poses] (evenly spaced round a loop; [plants]: which
 /// feet stand planted at each) cleaned up.
-List<_P> cleanMeasured(
-  List<_P> poses,
+List<PoseAngles> cleanMeasured(
+  List<PoseAngles> poses,
   List<(bool, bool)> plants, [
   CleanCfg cfg = const CleanCfg(),
 ]) {
@@ -268,6 +271,15 @@ List<_P> cleanMeasured(
     ]) {
       final l = q[j];
       if (l != null) q[j] = _dejitter(l);
+    }
+    // The seam: the upper body only (the hips and legs carry the planted
+    // feet).
+    for (final j in const [
+      'spine', 'chest', 'neck', 'head', //
+      'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR',
+    ]) {
+      final l = q[j];
+      if (l != null) q[j] = _seam(l);
     }
   }
   if (cfg.flips) {
@@ -348,7 +360,8 @@ void _untwist(List<Quat>? l, double limit, [List<double>? scale]) {
     }
   }
   final fix = [
-    for (var i = 0; i < n; i++) (want[i] - cur[i]) * (scale == null ? 1.0 : scale[i]),
+    for (var i = 0; i < n; i++)
+      (want[i] - cur[i]) * (scale == null ? 1.0 : scale[i]),
   ];
   for (var i = 0; i < n; i++) {
     if (fix[i].abs() < 1e-6) continue;
@@ -419,7 +432,10 @@ double _tanh(double x) {
 /// once round spread over the loop; null when none is sure.
 List<double>? _unwrapSure(List<double> a, List<bool> sure) {
   final n = a.length;
-  final idx = [for (var i = 0; i < n; i++) if (sure[i]) i];
+  final idx = [
+    for (var i = 0; i < n; i++)
+      if (sure[i]) i,
+  ];
   if (idx.isEmpty) return null;
   final m = idx.length;
   final v = <double>[a[idx[0]]];
@@ -561,6 +577,33 @@ List<Quat> _dejitter(List<Quat> l) {
   return cur;
 }
 
+/// [l] eased through the loop's seam: the measured loop was cut out of a
+/// longer take, so its last key does not always run on into its first.
+/// The keys either side of the cut are smoothed (most at the cut, fading
+/// out over [_seamKeys] keys).
+List<Quat> _seam(List<Quat> l) {
+  final n = l.length;
+  if (n < 4 * _seamKeys) return l;
+  var cur = l;
+  for (var pass = 0; pass < 4; pass++) {
+    cur = [
+      for (var i = 0; i < n; i++)
+        () {
+          final away = math.min(i, n - 1 - i);
+          if (away >= _seamKeys) return cur[i];
+          final b = cur[i];
+          final va = qLog(qMul(qConj(b), cur[(i + n - 1) % n]));
+          final vc = qLog(qMul(qConj(b), cur[(i + 1) % n]));
+          final k = 0.5 * (1 - away / _seamKeys);
+          return qMul(b, qExp(_sc(_add(va, vc), k * 0.5)));
+        }(),
+    ];
+  }
+  return cur;
+}
+
+const _seamKeys = 4;
+
 // ---------------------------------------------------------- lifted feet
 
 /// Juno's legs (metres; the measured steps were fitted to her): the hip
@@ -581,7 +624,11 @@ const _liftScale = 0.865 / 0.95;
 const _footDrop = 38.0;
 const _footFull = 0.11;
 
-void _pointFeet(Map<String, List<Quat>> q, List<_P> poses, List<(bool, bool)> plants) {
+void _pointFeet(
+  Map<String, List<Quat>> q,
+  List<PoseAngles> poses,
+  List<(bool, bool)> plants,
+) {
   final n = poses.length;
   for (final s in ['L', 'R']) {
     final k = s == 'L' ? 1.0 : -1.0;
@@ -629,9 +676,9 @@ void _pointFeet(Map<String, List<Quat>> q, List<_P> poses, List<(bool, bool)> pl
 
 /// Twice the keys round a loop of [poses]: the old ones, and between each
 /// two a key on a Catmull-Rom curve through the four around it.
-List<_P> doubleKeys(List<_P> poses) {
+List<PoseAngles> doubleKeys(List<PoseAngles> poses) {
   final n = poses.length;
-  final out = <_P>[];
+  final out = <PoseAngles>[];
   for (var i = 0; i < n; i++) {
     final a = poses[(i + n - 1) % n], b = poses[i];
     final c = poses[(i + 1) % n], d = poses[(i + 2) % n];
@@ -653,7 +700,7 @@ List<_P> doubleKeys(List<_P> poses) {
 double _mid(double a, double b, double c, double d) =>
     (-a + 9 * b + 9 * c - d) / 16;
 
-_E _midTurn(_E a, _E b, _E c, _E d) {
+Euler _midTurn(Euler a, Euler b, Euler c, Euler d) {
   final qb = quatOfEuler(b);
   final inv = qConj(qb);
   final va = qLog(qMul(inv, quatOfEuler(a)));
@@ -668,7 +715,7 @@ _E _midTurn(_E a, _E b, _E c, _E d) {
 /// [poses] with the turns of [room] added: per key, joints turned in their
 /// parent's frame (degrees, as an axis times an angle), written by
 /// tool/dance_spacing_test.dart as lines of "key joint x y z".
-List<_P> applySpacing(List<_P> poses, String room) {
+List<PoseAngles> applySpacing(List<PoseAngles> poses, String room) {
   final out = [for (final p in poses) Map.of(p)];
   for (final line in room.split(RegExp('[;\n]'))) {
     final f = line.trim().split(' ');

@@ -15,7 +15,9 @@ void main() {
   const all = bool.fromEnvironment('ALL');
   const figure = String.fromEnvironment('FIGURE', defaultValue: 'Juno');
   test('scan', () async {
-    final b = await buildFacet(facetBaseSet.firstWhere((s) => s.name == figure));
+    final b = await buildFacet(
+      facetBaseSet.firstWhere((s) => s.name == figure),
+    );
     final c = Character(
       'human',
       b.root,

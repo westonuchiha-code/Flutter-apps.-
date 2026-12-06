@@ -200,7 +200,9 @@ void main() {
         img.dispose();
         frames.add(d!.buffer.asUint8List());
       }
-      final samples = [for (var q = 0; q < 10; q++) frames[(q * n / 10).floor()]];
+      final samples = [
+        for (var q = 0; q < 10; q++) frames[(q * n / 10).floor()],
+      ];
       final pal = GifPalette(samples, w, h);
       final gif = writeGif(
         [for (final f in frames) pal.map(f, w, h)],

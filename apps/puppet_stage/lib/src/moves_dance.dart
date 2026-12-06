@@ -397,19 +397,22 @@ final danceMixes = <String, (String, ArmFigure)>{
   ),
   // Arms overhead for two beats, rolling fore arms for two, over the stomp
   // (each turned into the other over half a beat).
-  'mixSky': ('fieldStomp', (b) {
-    final p = b % 4;
-    double s(double x) {
-      final c = x.clamp(0.0, 1.0);
-      return c * c * (3 - 2 * c);
-    }
+  'mixSky': (
+    'fieldStomp',
+    (b) {
+      final p = b % 4;
+      double s(double x) {
+        final c = x.clamp(0.0, 1.0);
+        return c * c * (3 - 2 * c);
+      }
 
-    final roll = p < 0.25
-        ? 1 - s((p + 0.25) / 0.5)
-        : s((p - 1.75) / 0.5) - s((p - 3.75) / 0.5);
-    final sky = _part('ref7i')(b), r = _roll(b);
-    return {for (final j in sky.keys) j: _slerp(sky[j]!, r[j]!, roll)};
-  }),
+      final roll = p < 0.25
+          ? 1 - s((p + 0.25) / 0.5)
+          : s((p - 1.75) / 0.5) - s((p - 3.75) / 0.5);
+      final sky = _part('ref7i')(b), r = _roll(b);
+      return {for (final j in sky.keys) j: _slerp(sky[j]!, r[j]!, roll)};
+    },
+  ),
 };
 
 /// Our own dances: steps played one after another as one loop. Each step

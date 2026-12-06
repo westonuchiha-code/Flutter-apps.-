@@ -106,11 +106,11 @@ List<Fault> scanClip(
   }
   // Which way the elbows and knees point, and backward knees.
   Vector3 at(int i, String j) => worlds[i][j]!.getTranslation();
-  for (final (side, top, mid, end, isArm) in [
-    ('L', 'upperArmL', 'lowerArmL', 'handL', true),
-    ('R', 'upperArmR', 'lowerArmR', 'handR', true),
-    ('L', 'upperLegL', 'lowerLegL', 'footL', false),
-    ('R', 'upperLegR', 'lowerLegR', 'footR', false),
+  for (final (top, mid, end, isArm) in [
+    ('upperArmL', 'lowerArmL', 'handL', true),
+    ('upperArmR', 'lowerArmR', 'handR', true),
+    ('upperLegL', 'lowerLegL', 'footL', false),
+    ('upperLegR', 'lowerLegR', 'footR', false),
   ]) {
     (Vector3, double)? pole(int i) {
       final s = at(i, top), e = at(i, mid), w = at(i, end);
@@ -134,7 +134,8 @@ List<Fault> scanClip(
         // The shin in the thigh's own frame: a bending knee sends it back
         // (-z); forward means the knee bends the wrong way.
         final thigh = worlds[i][top]!;
-        final shin = Matrix4.inverted(thigh).transformed3(at(i, end)) -
+        final shin =
+            Matrix4.inverted(thigh).transformed3(at(i, end)) -
             Matrix4.inverted(thigh).transformed3(at(i, mid));
         final fwd = shin.normalized().z;
         if (all || fwd > kneeLimit) note('knee', mid, i, fwd);

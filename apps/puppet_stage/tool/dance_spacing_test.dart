@@ -118,10 +118,9 @@ Map<String, Vector3> solveKey(
           if (l < 0.02) continue;
           final angle = math.min(0.12, h.depth * share / l * 1.1);
           final parent = j.startsWith('upperArm') ? 'chest' : 'hips';
-          final local = w[parent]!
-              .getRotation()
-              .transposed()
-              .transformed(axis / l * angle);
+          final local = w[parent]!.getRotation().transposed().transformed(
+            axis / l * angle,
+          );
           push[j] = (push[j] ?? Vector3.zero()) + local;
         }
       }
@@ -168,8 +167,7 @@ void main() {
           (m.keys[i].$1 + d * step) % m.duration,
       ];
       final keys = [
-        for (var i = 0; i < n; i++)
-          solveKey(figs, clips, around(i), plants[i]),
+        for (var i = 0; i < n; i++) solveKey(figs, clips, around(i), plants[i]),
       ];
       // Each push eases in and out over the keys beside it; then every
       // key is solved again from the eased turns (a neighbour's push can
@@ -179,16 +177,11 @@ void main() {
       Map<String, Vector3> unplanted(int i, Map<String, Vector3> t) => t
         ..remove(plants[i].$1 ? 'upperLegL' : '')
         ..remove(plants[i].$2 ? 'upperLegR' : '');
-      var eased = [
-        for (final (i, t) in _ease(keys).indexed) unplanted(i, t),
-      ];
+      var eased = [for (final (i, t) in _ease(keys).indexed) unplanted(i, t)];
       for (var pass = 0; pass < 2; pass++) {
         eased = [
           for (var i = 0; i < n; i++)
-            unplanted(
-              i,
-              solveKey(figs, clips, around(i), plants[i], eased[i]),
-            ),
+            unplanted(i, solveKey(figs, clips, around(i), plants[i], eased[i])),
         ];
       }
       String linesOf(List<Map<String, Vector3>> turns) {

@@ -9,20 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:puppet_stage/src/cast.dart' show Character;
 import 'package:puppet_stage/src/moves.dart';
 
-/// Measured steps whose loop still closes with a jolt (the smoothing of
-/// the measured dances takes them off this list).
-const _toSmooth = {
-  'rogerRabbit',
-  'wop',
-  'cabbagePatch',
-  'oldSchoolShake',
-  'riverTwist',
-  'clubPoint',
-  'breakCross',
-  'gogoStep',
-  'mixWings',
-  'mixSlant',
-};
+/// Measured steps whose loop still closes with a jolt in the hips or a
+/// planted leg (the clean-up eases only the upper body through the seam:
+/// the hips and legs carry the planted feet).
+const _toSmooth = {'cabbagePatch', 'breakCross'};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
