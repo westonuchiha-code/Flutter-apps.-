@@ -45,8 +45,6 @@ void main() {
       final under = <String>[];
       for (final posed in keyedMoves) {
         if (posed.id == 'lie' || posed.id == 'robot') continue;
-        // (being re-posed next)
-        if (posed.id == 'dance') continue;
         if (only.isNotEmpty && !only.split(',').contains(posed.id)) continue;
         final m = moveById(posed.id)!;
         final clip = buildClip(m, c);
