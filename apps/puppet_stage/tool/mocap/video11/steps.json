@@ -1,0 +1,61 @@
+{
+ "video": "ref.mp4",
+ "bpm": 126,
+ "size": [
+  480,
+  360
+ ],
+ "bias": "bias.json",
+ "biasRange": [
+  22,
+  27
+ ],
+ "tracks": {
+  "a": {
+   "file": "raw_a.npz"
+  },
+  "b": {
+   "file": "raw_b.npz"
+  },
+  "c": {
+   "file": "raw_c.npz"
+  },
+  "d": {
+   "file": "raw_d.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "breakRock",
+   "label": "Break Rock",
+   "file": "ta",
+   "start": 22.1,
+   "end": 27.0,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "a"
+  },
+  {
+   "id": "breakPop",
+   "label": "Break Pop",
+   "file": "tc2",
+   "start": 125.3,
+   "end": 130.5,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "c"
+  },
+  {
+   "id": "breakCross",
+   "label": "Break Cross",
+   "file": "td",
+   "start": 181.55,
+   "end": 184.85,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "d"
+  }
+ ],
+ "jump": 0.09,
+ "jumpPad": 0
+}
