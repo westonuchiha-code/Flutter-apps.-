@@ -29,11 +29,17 @@ import 'tabs.dart';
 import 'text_entry.dart';
 import 'theme.dart';
 import 'ui_scale.dart';
+import 'weapons/weapon_controller.dart';
+import 'weapons/weapon_render.dart';
+import 'weapons/weapon_stage.dart';
+import 'weapons/weapon_tabs.dart';
 
 export 'chrome.dart' show Fit, fitOf;
 
 // Ride mode's screen (RideHome), which shares this file's private widgets.
 part 'rides/ride_home.dart';
+// The Weapon Creator's screen (WeaponHome), the same way.
+part 'weapons/weapon_home.dart';
 
 /// The Character Creator.
 class CreatorHome extends StatefulWidget {
@@ -47,17 +53,21 @@ class CreatorHome extends StatefulWidget {
     this.startSubject = SubjectKind.character,
     this.rideLibrary,
     this.rideController,
+    this.weaponLibrary,
+    this.weaponController,
   });
   final CreatorController? controller;
   final Sfx? sfx;
   final CharacterLibrary? library;
   final int startCategory, startSub;
 
-  /// What it opens on: the character, or ride mode (then [startCategory]
-  /// and [startSub] are the ride's).
+  /// What it opens on: the character, ride mode or the Weapon Creator
+  /// (then [startCategory] and [startSub] are theirs).
   final SubjectKind startSubject;
   final RideLibrary? rideLibrary;
   final RideController? rideController;
+  final WeaponLibrary? weaponLibrary;
+  final WeaponController? weaponController;
 
   @override
   State<CreatorHome> createState() => CreatorHomeState();
@@ -71,10 +81,12 @@ class CreatorHomeState extends State<CreatorHome>
   final cam = StageCam();
   final _stageKey = GlobalKey<CharacterStageState>();
   late final bool _startOnRide = widget.startSubject == SubjectKind.rides;
-  late int cat = _startOnRide ? 0 : widget.startCategory;
+  late final bool _startOnWeapon = widget.startSubject == SubjectKind.weapons;
+  late final bool _startOnCharacter = !_startOnRide && !_startOnWeapon;
+  late int cat = _startOnCharacter ? widget.startCategory : 0;
   late final List<int> _sub = [
     for (var i = 0; i < categories.length; i++)
-      !_startOnRide && i == widget.startCategory ? widget.startSub : 0,
+      _startOnCharacter && i == widget.startCategory ? widget.startSub : 0,
   ];
 
   // ---- ride mode (rides/ride_home.dart)
@@ -87,6 +99,14 @@ class CreatorHomeState extends State<CreatorHome>
     controller: widget.rideController,
     category: _startOnRide ? widget.startCategory : 0,
     page: _startOnRide ? widget.startSub : 0,
+  );
+
+  // ---- the Weapon Creator (weapons/weapon_home.dart)
+  late final weapons = WeaponSession(
+    library: widget.weaponLibrary,
+    controller: widget.weaponController,
+    category: _startOnWeapon ? widget.startCategory : 0,
+    page: _startOnWeapon ? widget.startSub : 0,
   );
 
   void setSubject(SubjectKind k) {
@@ -135,6 +155,15 @@ class CreatorHomeState extends State<CreatorHome>
       _library = widget.library ?? CharacterLibrary(Shell.of(context).storage);
       if (!_library!.loaded) _library!.load();
     }
+    // (The character's Gear page lists the saved weapons.)
+    if (weapons.library == null) {
+      weapons.library = WeaponLibrary(Shell.of(context).storage);
+      weapons.library!.load().then((_) => _redraw());
+    }
+    weapons.thumbs ??= WeaponThumbs(
+      Studio.of(context).weapons,
+      enabled: Studio.of(context).thumbs.enabled,
+    );
   }
 
   @override
@@ -173,7 +202,33 @@ class CreatorHomeState extends State<CreatorHome>
     onLoaded: (name) => savedAs = name,
     onRename: rename,
     onRandomAll: () => _randomise(Shuffle.all),
+    weapons: weapons.library,
+    weaponThumbs: weapons.thumbs,
+    onLockerWeapon: _weaponFromLocker,
   );
+
+  /// Picks a weapon from the Asset Locker for the character to carry.
+  Future<void> _weaponFromLocker() async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) return;
+    if (!mounted) return;
+    final info = await pickCreation(
+      context,
+      locker,
+      pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {WeaponDesign.kind},
+    );
+    if (info == null) return;
+    final bytes = await locker.read(info);
+    if (bytes == null || !mounted) return;
+    try {
+      final w = weaponFromBytes(bytes);
+      ctl.set(ctl.design.withWeapon(w.carry!, w));
+      sfx.play(Blip.select);
+    } on FormatException {
+      _snack('"${info.name}" is not a weapon');
+    }
+  }
 
   /// Points the cursor's memory at the page on show.
   void _syncNav() {
@@ -227,9 +282,9 @@ class CreatorHomeState extends State<CreatorHome>
   }
 
   /// Whether the page has a shuffle of its own (not the Moves pages:
-  /// a move is not part of the character).
+  /// a move is not part of the character; nor Gear, which is picked).
   @override
-  bool get canShuffle => category.id != 'moves';
+  bool get canShuffle => category.id != 'moves' && category.id != 'gear';
 
   void _randomise([Shuffle? what]) {
     if (what == null && !canShuffle) return;
@@ -431,10 +486,15 @@ class CreatorHomeState extends State<CreatorHome>
         setSubject(SubjectKind.rides);
         return;
       }
+      if (isWeaponBytes(bytes)) {
+        weapons.ctl.load(weaponFromBytes(bytes));
+        setSubject(SubjectKind.weapons);
+        return;
+      }
       ctl.load(characterFromBytes(bytes));
       sfx.play(Blip.select);
     } on FormatException catch (e) {
-      _snack('Not a character or a ride: ${e.message}');
+      _snack('Not a character, a ride or a weapon: ${e.message}');
     }
   }
 
@@ -445,6 +505,7 @@ class CreatorHomeState extends State<CreatorHome>
       context,
       characters: _library,
       rides: rides.library,
+      weapons: weapons.library,
       pad: inputMode == InputMode.pad ? padKind : null,
     );
     if (!mounted) return;
@@ -457,6 +518,10 @@ class CreatorHomeState extends State<CreatorHome>
         rides.ctl.load(design);
         rides.savedAs = design.name;
         setSubject(SubjectKind.rides);
+      case PickWeapon(:final design):
+        weapons.ctl.load(design);
+        weapons.savedAs = design.name;
+        setSubject(SubjectKind.weapons);
       case PickLocker():
         await loadFromLocker();
       case null:
@@ -544,7 +609,7 @@ class CreatorHomeState extends State<CreatorHome>
       input: this,
       pages: () => creatorMenuPages(
         context,
-        ride: false,
+        subject: SubjectKind.character,
         name: ctl.design.name,
         canUndo: ctl.canUndo,
         canRedo: ctl.canRedo,
@@ -578,8 +643,10 @@ class CreatorHomeState extends State<CreatorHome>
         await exportPng();
       case 'random':
         _randomise(Shuffle.all);
-      case 'subject':
+      case 'subject:rides':
         setSubject(SubjectKind.rides);
+      case 'subject:weapons':
+        setSubject(SubjectKind.weapons);
       case 'moves':
         goCategory(moves);
       case 'help':
@@ -595,16 +662,39 @@ class CreatorHomeState extends State<CreatorHome>
 
   @override
   Widget build(BuildContext context) {
+    void loadCharacter(CharacterDesign d) {
+      ctl.load(d);
+      savedAs = d.name;
+      setSubject(SubjectKind.character);
+    }
+
     if (subject == SubjectKind.rides) {
       return RideHome(
         session: rides,
         sfx: sfx,
-        onCharacter: () => setSubject(SubjectKind.character),
+        onSubject: setSubject,
         characters: _library,
-        onLoadCharacter: (d) {
-          ctl.load(d);
-          savedAs = d.name;
-          setSubject(SubjectKind.character);
+        weapons: weapons.library,
+        onLoadCharacter: loadCharacter,
+        onLoadWeapon: (d) {
+          weapons.ctl.load(d);
+          weapons.savedAs = d.name;
+          setSubject(SubjectKind.weapons);
+        },
+      );
+    }
+    if (subject == SubjectKind.weapons) {
+      return WeaponHome(
+        session: weapons,
+        sfx: sfx,
+        onSubject: setSubject,
+        characters: _library,
+        rides: rides.library,
+        onLoadCharacter: loadCharacter,
+        onLoadRide: (d) {
+          rides.ctl.load(d);
+          rides.savedAs = d.name;
+          setSubject(SubjectKind.rides);
         },
       );
     }
@@ -671,10 +761,10 @@ class CreatorHomeState extends State<CreatorHome>
   }
 }
 
-/// The Start menu's pages, for the character or a ride.
+/// The Start menu's pages, for the character, a ride or a weapon.
 List<MenuPage> creatorMenuPages(
   BuildContext context, {
-  required bool ride,
+  required SubjectKind subject,
   required String name,
   required bool canUndo,
   required bool canRedo,
@@ -687,8 +777,13 @@ List<MenuPage> creatorMenuPages(
 }) {
   final settings = Shell.of(context).settings;
   final sizes = textSizes.keys.toList();
+  final label = switch (subject) {
+    SubjectKind.character => 'Character',
+    SubjectKind.rides => 'Ride',
+    SubjectKind.weapons => 'Weapon',
+  };
   return [
-    MenuPage(ride ? 'Ride' : 'Character', [
+    MenuPage(label, [
       const MenuEntry('resume', Icons.play_arrow_rounded, 'Resume'),
       // (Undo on a controller: a shuffle or a wrong pick can be taken
       // back without a keyboard.)
@@ -696,28 +791,32 @@ List<MenuPage> creatorMenuPages(
       if (canRedo) const MenuEntry('redo', Icons.redo, 'Redo'),
       MenuEntry('name', Icons.edit_outlined, 'Name: $name'),
       const MenuEntry('random', Icons.casino_outlined, 'Randomise everything'),
-      if (ride)
-        const MenuEntry('subject', Icons.person, 'Make a character')
-      else
-        const MenuEntry('subject', Icons.skateboarding, 'Make a ride'),
+      // (The other creators of the suite.)
+      if (subject != SubjectKind.character)
+        const MenuEntry('subject:character', Icons.person, 'Character Creator'),
+      if (subject != SubjectKind.rides)
+        const MenuEntry('subject:rides', Icons.skateboarding, 'Ride Creator'),
+      if (subject != SubjectKind.weapons)
+        const MenuEntry(
+          'subject:weapons',
+          Icons.shield_outlined,
+          'Weapon Creator',
+        ),
     ]),
     MenuPage('Save', [
-      MenuEntry(
-        'save',
-        Icons.save_outlined,
-        ride ? 'Save ride' : 'Save character',
-      ),
+      MenuEntry('save', Icons.save_outlined, 'Save ${label.toLowerCase()}'),
       const MenuEntry('saves', Icons.collections_bookmark_outlined, 'My saves'),
       const MenuEntry(
         'load',
         Icons.folder_open_outlined,
         'Load from Asset Locker',
       ),
-      const MenuEntry(
-        'glb',
-        Icons.view_in_ar_outlined,
-        'Export 3D model (.glb)',
-      ),
+      if (subject != SubjectKind.weapons)
+        const MenuEntry(
+          'glb',
+          Icons.view_in_ar_outlined,
+          'Export 3D model (.glb)',
+        ),
       const MenuEntry('png', Icons.image_outlined, 'Export picture (.png)'),
     ]),
     MenuPage('View', [
@@ -755,7 +854,7 @@ List<MenuPage> creatorMenuPages(
           );
         },
       ),
-      if (!ride)
+      if (subject == SubjectKind.character)
         const MenuEntry('moves', Icons.directions_run, 'Moves and poses'),
     ]),
     const MenuPage('More', [

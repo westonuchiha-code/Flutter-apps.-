@@ -14,6 +14,9 @@ Last updated 2026-12-06.
   clean up disk, check whether a build is ready).
 - **Main session**: listens to the owner, plans, briefs agents, relays
   results; no heavy work.
+Model and texture work: Opus first when it can do it well; check its
+pictures against what we already have, and hand small pieces to Fable
+when it doesn't look as good or gets out of hand.
 Art jobs: Sonnet builds the picture tool, Fable makes the art, Sonnet runs
 the tests and pushes. The owner approves a short plan before anything
 starts; new notes go onto this list.
@@ -113,7 +116,9 @@ the Start menu, for making games in this style (JRPG, action RPG, skating,
 visual novel, platformer, racing, sandbox). Each creator its own package,
 all saving to the Asset Locker.
 - Ride Creator (skateboards; scooters later; cars may get their own).
-- Weapon Creator (being built now).
+- Weapon Creator: done (Start menu; Gear page holds sword + shield).
+  Left: in the idle pose the shield hangs edge-on behind the raised left
+  arm; the long sword looks very thin on the Retroid turntable.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
 

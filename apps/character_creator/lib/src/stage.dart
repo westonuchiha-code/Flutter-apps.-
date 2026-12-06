@@ -20,6 +20,7 @@ import 'moves_picker.dart' show PortraitPose, stagePlay;
 import 'render.dart';
 import 'settle.dart';
 import 'theme.dart';
+import 'weapons/weapon_render.dart';
 
 /// The preview's camera: it orbits the character and glides to the shot
 /// each part of the creator wants (eyes close up, feet from low down),
@@ -277,6 +278,9 @@ class CharacterStageState extends State<CharacterStage>
   final _scene = Scene(sky: 0x00000000, fogNear: 60, fogFar: 90);
   late final Node _podium;
   FacetCharacter? _char;
+
+  /// What [_char] carries (the design's weapons).
+  List<Weapon> _weapons = const [];
   Character? _rig;
   Animator? _anim;
   CharacterDesign? _built;
@@ -313,6 +317,9 @@ class CharacterStageState extends State<CharacterStage>
   /// The character on show (null until the first is built).
   FacetCharacter? get character => _char;
 
+  /// The weapons it carries.
+  List<Weapon> get weapons => _weapons;
+
   @override
   void initState() {
     super.initState();
@@ -323,12 +330,14 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   ModelFactory? _factory;
+  WeaponFactory? _weaponFactory;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final first = _factory == null;
     _factory = Studio.of(context).factory;
+    _weaponFactory = Studio.of(context).weapons;
     if (first) _rebuild();
   }
 
@@ -400,6 +409,9 @@ class CharacterStageState extends State<CharacterStage>
     widget.controller.removeListener(_changed);
     _ticker.dispose();
     _repaint.dispose();
+    for (final w in _weapons) {
+      w.dispose();
+    }
     _char?.dispose();
     super.dispose();
   }
@@ -425,6 +437,10 @@ class CharacterStageState extends State<CharacterStage>
       while (mounted && _stale && !_settle.pending) {
         final d = widget.controller.shown, look = widget.look;
         final model = await _factory!.build(d, look);
+        final carried = [
+          for (final w in [d.rightHand, d.leftArm])
+            if (w != null) await _weaponFactory!.build(w),
+        ];
         if (!mounted) return;
         // (Mashed: something newer was asked for while this was built.
         // Skip to it rather than upload textures nobody will see.)
@@ -433,11 +449,18 @@ class CharacterStageState extends State<CharacterStage>
           continue;
         }
         final c = await GraphicsSafety.gpuWork(() => instantiateFacet(model));
+        final ws = <Weapon>[
+          for (final m in carried)
+            await GraphicsSafety.gpuWork(() => instantiateWeapon(m)),
+        ];
         if (!mounted) {
+          for (final w in ws) {
+            w.dispose();
+          }
           c.dispose();
           return;
         }
-        _swap(c);
+        _swap(c, ws);
         _built = d;
         _builtLook = look;
         // At most one new character a frame (Gentle: a few a second), so
@@ -461,13 +484,22 @@ class CharacterStageState extends State<CharacterStage>
     }
   }
 
-  void _swap(FacetCharacter c) {
+  void _swap(FacetCharacter c, [List<Weapon> carried = const []]) {
     final old = _char;
+    final oldWeapons = _weapons;
     // (The new one goes on stage first: nothing that goes wrong letting
     // go of the old one can leave the stage empty.)
+    for (final w in carried) {
+      attachWeapon(c, w);
+    }
     _scene.root.add(c.root);
     _char = c;
+    _weapons = carried;
     _failed = false;
+    // (Their pages are let go late, through releaseImage.)
+    for (final w in oldWeapons) {
+      w.dispose();
+    }
     if (old != null) {
       _scene.root.children.remove(old.root);
       // (Its pictures may be in a frame the driver is still drawing:

@@ -77,7 +77,8 @@ then 4 and 5. Screenshots at each step.
   clicked.
 - **The Start menu** (`lib/src/menu.dart`) is four pages flipped with
   LB/RB: Character (Resume, Undo, Redo, Name, Randomise everything, Make a
-  ride), Save (Save, My saves, Asset Locker, the two exports), View (Look,
+  ride; now the Ride and Weapon Creators), Save (Save, My saves, Asset
+  Locker, the two exports), View (Look,
   Backdrop, Camera, Text size, Moves and poses), More (Controls, Settings,
   About). Look, Backdrop, Camera and Text size change on the spot with left
   and right; on a big screen the menu covers only the options, so the

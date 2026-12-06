@@ -33,21 +33,28 @@ class RideHome extends StatefulWidget {
     super.key,
     required this.session,
     required this.sfx,
-    required this.onCharacter,
+    required this.onSubject,
     required this.onLoadCharacter,
+    this.onLoadWeapon,
     this.characters,
+    this.weapons,
   });
   final RideSession session;
   final Sfx sfx;
 
-  /// Switches the creator back to the character.
-  final VoidCallback onCharacter;
+  /// Goes over to another creator (the character, the weapons).
+  final ValueChanged<SubjectKind> onSubject;
 
   /// A character was picked from the Asset Locker while in ride mode.
   final ValueChanged<CharacterDesign> onLoadCharacter;
 
-  /// The characters saved on this device (for the saves screen).
+  /// A weapon was picked from the saves or the Asset Locker.
+  final ValueChanged<WeaponDesign>? onLoadWeapon;
+
+  /// The characters and weapons saved on this device (for the saves
+  /// screen).
   final CharacterLibrary? characters;
+  final WeaponLibrary? weapons;
 
   @override
   State<RideHome> createState() => RideHomeState();
@@ -358,12 +365,14 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       if (isRideBytes(bytes)) {
         ctl.load(rideFromBytes(bytes));
         sfx.play(Blip.select);
+      } else if (isWeaponBytes(bytes)) {
+        widget.onLoadWeapon?.call(weaponFromBytes(bytes));
       } else {
         // (A character: the creator goes back to it.)
         widget.onLoadCharacter(characterFromBytes(bytes));
       }
     } on FormatException {
-      _snack('"${info.name}" is not a ride or a character');
+      _snack('"${info.name}" is not a ride, a weapon or a character');
     }
   }
 
@@ -372,7 +381,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       context,
       characters: widget.characters,
       rides: s.library,
-      ridesFirst: true,
+      weapons: widget.weapons,
+      first: SavesTab.rides,
       pad: inputMode == InputMode.pad ? padKind : null,
     );
     if (!mounted) return;
@@ -383,6 +393,8 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         sfx.play(Blip.select);
       case PickCharacter(:final design):
         widget.onLoadCharacter(design);
+      case PickWeapon(:final design):
+        widget.onLoadWeapon?.call(design);
       case PickLocker():
         await loadFromLocker();
       case null:
@@ -476,7 +488,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       input: this,
       pages: () => creatorMenuPages(
         context,
-        ride: true,
+        subject: SubjectKind.rides,
         name: ctl.design.name,
         canUndo: ctl.canUndo,
         canRedo: ctl.canRedo,
@@ -513,8 +525,10 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         await exportPng();
       case 'random':
         _randomise(all: true);
-      case 'subject':
-        widget.onCharacter();
+      case 'subject:character':
+        widget.onSubject(SubjectKind.character);
+      case 'subject:weapons':
+        widget.onSubject(SubjectKind.weapons);
       case 'help':
         setState(() => helpOpen = true);
       case 'settings':

@@ -374,7 +374,12 @@ CharacterDesign? _shuffleOnce(CharacterDesign d, Shuffle what, int seed) {
 CharacterDesign shuffle(CharacterDesign d, Shuffle what, int seed) {
   for (var i = 0; i < 40; i++) {
     final out = _shuffleOnce(d, what, seed + i * 7919);
-    if (out != null) return out;
+    // (What the character carries is not shuffled.)
+    if (out != null) {
+      return out
+          .withWeapon(WeaponCarry.rightHand, d.rightHand)
+          .withWeapon(WeaponCarry.leftForearm, d.leftArm);
+    }
   }
   return d.validate().isEmpty ? d : repair(d);
 }
