@@ -109,6 +109,12 @@ cheaper models.
 - Cornrows: the braids hanging off the back don't match the cornrows
   drawn on the head.
 
+## Clothes fixes (owner, 2026-12-06)
+
+- Shirt + jacket: odd clipping at the neck with certain combinations.
+  Find which pairs (a sheet of every top under every open jacket, neck
+  close-up) and fix the collar/neckline layering.
+
 ## Dance backlog (on hold, owner 2026-12-06)
 
 Left from the owner's notes; Fable only (Opus doesn't do moves well).
