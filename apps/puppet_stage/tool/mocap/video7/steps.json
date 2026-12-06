@@ -1,0 +1,66 @@
+{
+ "video": "ref.mp4",
+ "bpm": 115,
+ "size": [
+  960,
+  1080
+ ],
+ "bias": "bias.json",
+ "tracks": {
+  "full": {
+   "file": "raw_full.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "ref7b",
+   "label": "Reference 7 B",
+   "file": "ref7b",
+   "start": 62.5,
+   "end": 68,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "ref7c",
+   "label": "Reference 7 C",
+   "file": "ref7c",
+   "start": 85.3,
+   "end": 91,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "ref7d",
+   "label": "Reference 7 D",
+   "file": "ref7d",
+   "start": 40,
+   "end": 46.5,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "ref7e",
+   "label": "Reference 7 E",
+   "file": "ref7e",
+   "start": 48,
+   "end": 54,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  },
+  {
+   "id": "ref7i",
+   "label": "Reference 7 I",
+   "file": "ref7i",
+   "start": 26,
+   "end": 32,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "full"
+  }
+ ]
+}

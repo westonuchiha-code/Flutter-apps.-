@@ -17,6 +17,7 @@ import 'dart:math' as math;
 
 import 'moves.dart';
 import 'moves_dance_data.dart';
+import 'moves_more.dart';
 
 const danceBpm = 100.0;
 const danceBeat = 60 / danceBpm;
@@ -46,6 +47,7 @@ const danceOrder = [
   'breakRock', 'breakPop', 'breakCross',
   'gogoElbows', 'gogoSwing', 'gogoStep',
   'singSway', 'singReach',
+  'mixReach', 'mixWings', 'mixSlant', 'mixGroove', 'mixSky',
 ];
 
 /// The name a step is shown by: "Dance n", n being its place in [danceOrder].
@@ -224,6 +226,59 @@ Pose _keyed(
   return keys.first.$2;
 }
 
+const _armJoints = {'upperArmL', 'lowerArmL', 'upperArmR', 'lowerArmR'};
+
+/// The keys of a measured clip, as poses.
+final _clipPoses = <String, List<Pose>>{};
+List<Pose> _clip(String id) => _clipPoses[id] ??= [
+  for (final l in danceData[id]!.$3.split('\n'))
+    if (l.trim().isNotEmpty)
+      () {
+        final v = [
+          for (final s in l.trim().split(' ').take(3 + _joints.length * 3))
+            double.parse(s),
+        ];
+        return <String, (double, double, double)>{
+          for (final (j, name) in _joints.indexed)
+            name: (v[3 + j * 3], v[4 + j * 3], v[5 + j * 3]),
+        };
+      }(),
+];
+
+/// The [joints] of the measured clip [id] as a figure to lay over another
+/// step: read [rate] times as fast, starting [shift] beats in, and
+/// mirrored left to right with [mirror]; [spread] degrees lifts the upper
+/// arms away from the body.
+ArmFigure _part(
+  String id, {
+  Set<String> joints = _armJoints,
+  double shift = 0,
+  double rate = 1,
+  bool mirror = false,
+  double spread = 0,
+}) {
+  return (beat) {
+    final keys = _clip(id);
+    final length = danceData[id]!.$2;
+    final at = ((beat * rate + shift) % length) / length * keys.length;
+    final i = at.floor() % keys.length;
+    var pose = _mix(keys[i], keys[(i + 1) % keys.length], at - at.floor());
+    if (mirror) pose = mirrorPose(pose);
+    if (spread != 0) {
+      final (l, r) = (pose['upperArmL']!, pose['upperArmR']!);
+      pose = {
+        ...pose,
+        'upperArmL': (l.$1, l.$2, l.$3 + spread),
+        'upperArmR': (r.$1, r.$2, r.$3 - spread),
+      };
+    }
+    return {
+      for (final e in pose.entries)
+        if (joints.contains(e.key)) e.key: e.value,
+    };
+  };
+}
+
 /// Our own steps: the legs, hips and body of a measured step with an arm
 /// figure made by hand on top (a nod to an animated dance the owner likes:
 /// only the kind of move, in our own timing).
@@ -270,6 +325,31 @@ final danceMixes = <String, (String, ArmFigure)>{
       8,
     ),
   ),
+  // Our own combinations: one part of a reference clip (the `ref7` data is
+  // reference only, never a step by itself) over a measured step of ours,
+  // or the other way round, at our own timing.
+  // Hands thrown up over the alley bounce.
+  'mixReach': ('alleyBounce', _part('ref7b')),
+  // Wide arms, a beat late and mirrored, over the go-go step.
+  'mixWings': ('gogoStep', _part('ref7c', shift: 1, mirror: true)),
+  // Slanting arms, held a little wider, over the pepper seed.
+  'mixSlant': ('pepperSeed', _part('ref7e', spread: 16)),
+  // A wide-legged groove under our own arms: hands by the ears, then an
+  // arm up at a slant each way.
+  'mixGroove': (
+    'ref7d',
+    (b) => _keyed(
+      [
+        (0, {..._earL, ..._earR}),
+        (2, {..._slantR, ..._sideL}),
+        (3, {..._slantL, ..._sideR}),
+      ],
+      b,
+      4,
+    ),
+  ),
+  // Arms overhead for two beats, rolling fore arms for two, over the stomp.
+  'mixSky': ('fieldStomp', (b) => b % 4 < 2 ? _part('ref7i')(b) : _roll(b)),
 };
 
 /// Our own dances: steps played one after another as one loop. Each step

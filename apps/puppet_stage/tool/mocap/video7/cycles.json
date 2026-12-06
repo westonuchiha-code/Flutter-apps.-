@@ -1,0 +1,87 @@
+{
+ "ref7b": {
+  "file": "ref7b",
+  "dancer": "full",
+  "start": 63.263200000000005,
+  "period": 2.0869565217391304,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 63,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   642,
+   150,
+   1249,
+   757
+  ]
+ },
+ "ref7c": {
+  "file": "ref7c",
+  "dancer": "full",
+  "start": 87.37061666666666,
+  "period": 2.0243478260869567,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 61,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   712,
+   203,
+   1227,
+   718
+  ]
+ },
+ "ref7d": {
+  "file": "ref7d",
+  "dancer": "full",
+  "start": 40.82411666666667,
+  "period": 1.9617391304347827,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 59,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   808,
+   287,
+   1236,
+   715
+  ]
+ },
+ "ref7e": {
+  "file": "ref7e",
+  "dancer": "full",
+  "start": 49.516133333333336,
+  "period": 2.1495652173913045,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 64,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   704,
+   196,
+   1227,
+   719
+  ]
+ },
+ "ref7i": {
+  "file": "ref7i",
+  "dancer": "full",
+  "start": 29.47945,
+  "period": 1.9617391304347827,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 59,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   626,
+   108,
+   1278,
+   760
+  ]
+ }
+}
