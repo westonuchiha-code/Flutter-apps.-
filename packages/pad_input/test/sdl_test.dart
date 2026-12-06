@@ -13,6 +13,7 @@ class FakeSdl implements SdlGamepadApi {
   final Set<int> opened = {};
   final Map<int, Set<int>> held = {};
   final Map<int, Map<int, int>> axes = {};
+  final Map<int, (int, int)> ids = {}; // id -> (vendor, product)
 
   @override
   bool init(Map<String, String> hints) {
@@ -38,6 +39,12 @@ class FakeSdl implements SdlGamepadApi {
 
   @override
   int type(int id) => plugged[id] ?? 0;
+
+  @override
+  int vendor(int id) => ids[id]?.$1 ?? 0;
+
+  @override
+  int product(int id) => ids[id]?.$2 ?? 0;
 
   @override
   bool button(int id, int button) => held[id]?.contains(button) ?? false;
@@ -299,6 +306,150 @@ void main() {
         expect(got, [PadButton.north, PadButton.north]);
         input.stop();
       });
+    });
+
+    // The owner's PC: the Wii U Pro over Bluetooth (read raw by SDL's Wii
+    // driver) and WiitarThing's virtual Xbox 360 pad made from it (ViGEm).
+    group('raw Wii pad and its Xbox copy', () {
+      const wiiUPro = (0x057E, 0x0330), xbox360 = (0x045E, 0x028E);
+      late FakeSdl sdl;
+      late SdlPadSource source;
+      final logs = <String>[];
+      setUp(() {
+        logs.clear();
+        sdl = FakeSdl()
+          ..plugged[5] = 7
+          ..ids[5] = wiiUPro
+          ..changed = true;
+        source = SdlPadSource(load: () => sdl, log: logs.add)..open();
+      });
+
+      Set<PadButton> tap(Map<int, Set<int>> held) {
+        sdl.held
+          ..clear()
+          ..addAll(held);
+        final p = <PadButton>{};
+        source.read(false, p);
+        return p;
+      }
+
+      void plugXbox() {
+        sdl
+          ..plugged[3] = 2
+          ..ids[3] = xbox360
+          ..changed = true;
+      }
+
+      test('both there: only the Xbox one is read', () {
+        plugXbox();
+        source.read(false, {});
+        expect(source.count(), (sony: 0, others: 1));
+        // The raw pad alone (no echo backstop involved): ignored.
+        expect(
+          tap({
+            5: {3},
+          }),
+          isEmpty,
+        );
+        expect(tap({}), isEmpty);
+        for (var i = 0; i < 3; i++) {
+          expect(
+            tap({
+              5: {3},
+              3: {2},
+            }),
+            {PadButton.west},
+          );
+          expect(tap({}), isEmpty);
+        }
+        sdl.axes[5] = {sdlAxisRightX: 32767};
+        source.read(false, {});
+        expect(source.axes(), isNull, reason: 'its sticks are ignored too');
+        expect(logs.where((l) => l.contains('Xbox pad')), hasLength(1));
+      });
+
+      test('only the raw Wii U Pro: it is read', () {
+        source.read(false, {});
+        expect(source.count(), (sony: 0, others: 1));
+        expect(
+          tap({
+            5: {3},
+          }),
+          {PadButton.north},
+        );
+        // A Wiimote alone, too.
+        sdl
+          ..ids[5] = (0x057E, 0x0306)
+          ..changed = true;
+        expect(tap({}), isEmpty);
+        expect(
+          tap({
+            5: {0},
+          }),
+          {PadButton.south},
+        );
+      });
+
+      test('unplugging the Xbox copy brings the raw pad back', () {
+        plugXbox();
+        source.read(false, {});
+        expect(
+          tap({
+            5: {0},
+          }),
+          isEmpty,
+        );
+        expect(tap({}), isEmpty);
+        sdl
+          ..plugged.remove(3)
+          ..changed = true;
+        source.read(false, {});
+        expect(
+          tap({
+            5: {0},
+          }),
+          {PadButton.south},
+        );
+        expect(logs.where((l) => l.contains('reading it')), hasLength(1));
+        // And plugged in again: hidden again.
+        expect(tap({}), isEmpty);
+        plugXbox();
+        source.read(false, {});
+        expect(
+          tap({
+            5: {0},
+          }),
+          isEmpty,
+        );
+      });
+
+      test('a non-Nintendo pad beside an Xbox pad is not hidden', () {
+        sdl
+          ..ids[5] = (0x2DC8, 0x6101)
+          ..plugged[5] = 1;
+        plugXbox();
+        source.read(false, {});
+        expect(source.count(), (sony: 0, others: 2));
+      });
+    });
+
+    test('sdlShadowedPads', () {
+      ({int type, int vendor, int product}) pad(int t, int v, int p) =>
+          (type: t, vendor: v, product: p);
+      expect(
+        sdlShadowedPads({
+          1: pad(2, 0x045E, 0x028E),
+          2: pad(7, 0x057E, 0x0330),
+          3: pad(1, 0x057E, 0x0337),
+          4: pad(7, 0x057E, 0x2009), // a Switch Pro: its own pad
+        }),
+        {2, 3},
+      );
+      expect(sdlShadowedPads({2: pad(7, 0x057E, 0x0330)}), isEmpty);
+      expect(
+        sdlShadowedPads({1: pad(3, 0x045E, 0x0B13), 2: pad(5, 0x054C, 0x09CC)}),
+        isEmpty,
+      );
     });
 
     test('does not open when SDL3 is missing or fails to start', () {

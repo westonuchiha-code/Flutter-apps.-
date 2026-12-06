@@ -46,6 +46,12 @@ class _TwoReadingsOfOnePad implements SdlGamepadApi {
   void close(int id) {}
   @override
   int type(int id) => plugged[id] ?? 0;
+  // No vendor/product ids: the echo backstop alone keeps one press one
+  // button (the raw-Wii rule needs SDL's ids; see pad_input's sdl_test).
+  @override
+  int vendor(int id) => 0;
+  @override
+  int product(int id) => 0;
   @override
   bool button(int id, int button) => held[id]?.contains(button) ?? false;
   @override
