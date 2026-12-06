@@ -116,7 +116,9 @@ the Start menu, for making games in this style (JRPG, action RPG, skating,
 visual novel, platformer, racing, sandbox). Each creator its own package,
 all saving to the Asset Locker.
 - Ride Creator (skateboards; scooters later; cars may get their own).
-- Weapon Creator (being built now).
+- Weapon Creator: done (Start menu; Gear page holds sword + shield).
+  Left: in the idle pose the shield hangs edge-on behind the raised left
+  arm; the long sword looks very thin on the Retroid turntable.
 - Later ideas: a monster/creature creator with its own skeletons and
   animations, special item creators for a game (e.g. a yo-yo creator).
 
