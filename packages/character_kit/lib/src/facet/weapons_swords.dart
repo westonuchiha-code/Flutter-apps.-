@@ -525,15 +525,16 @@ _Paint? _kampilan(_Builder b) {
   );
   // The spike off the back near the end.
   _bladeLine(b, [
-    (0.026, z0 + 0.62, 0.011, 0.011),
-    (0.06, z0 + 0.67, 0.008, 0.008),
-    (0.085, z0 + 0.72, 0.0, 0.0),
-  ], th: 0.007);
+    (0.022, z0 + 0.57, 0.024, 0.024),
+    (0.07, z0 + 0.64, 0.015, 0.015),
+    (0.125, z0 + 0.745, 0.0, 0.0),
+  ], th: 0.009);
   return null;
 }
 
 /// A long straight backsword with a basket hilt: guard plate, a broad
-/// knuckle bow, a disc pommel with a spike, langets up the blade.
+/// knuckle bow with a bar each side and a hoop round them (the basket),
+/// a disc pommel with a spike, langets up the blade.
 _Paint? _basketBlade(_Builder b) {
   const back = 0.085;
   _grip(b, back, r: 0.018, bands: 2, bandSlot: _gem);
@@ -555,17 +556,17 @@ _Paint? _basketBlade(_Builder b) {
   // The bow: wide and flat, round the fingers.
   final bow = [
     _yz(-0.07, _guardZ),
-    _yz(-0.082, 0.02),
-    _yz(-0.08, -0.04),
-    _yz(-0.055, -back - 0.0),
+    _yz(-0.098, 0.02),
+    _yz(-0.096, -0.04),
+    _yz(-0.062, -back - 0.0),
     _yz(-0.015, -back - 0.01),
   ];
   for (var k = 0; k + 1 < bow.length; k++) {
     final a = bow[k], c = bow[k + 1];
     b.prism(
-      [(-0.022, 0), (0.022, 0), (0.022, 1), (-0.022, 1)],
-      -0.005,
-      0.005,
+      [(-0.03, 0), (0.03, 0), (0.03, 1), (-0.03, 1)],
+      -0.009,
+      0.009,
       (x, t, d) {
         final p = a + (c - a) * t;
         // (The plate's thickness lies across the bow.)
@@ -575,6 +576,26 @@ _Paint? _basketBlade(_Builder b) {
       },
       _metal,
       tone: 0.25 + 0.1 * k,
+    );
+  }
+  // The basket's side bars, inside the bow, and the hoop that ties them.
+  for (final s in [1.0, -1.0]) {
+    b.bar(
+      [
+        _yz(-0.03, _guardZ, s * 0.028),
+        _yz(-0.066, 0.016, s * 0.046),
+        _yz(-0.066, -0.042, s * 0.046),
+        _yz(-0.03, -back, s * 0.02),
+      ],
+      0.01,
+      _metal,
+      tone: 0.5,
+    );
+    b.bar(
+      [_yz(-0.02, -0.012, s * 0.05), _yz(-0.096, -0.012, s * 0.03)],
+      0.009,
+      _metal,
+      tone: 0.35,
     );
   }
   // Disc pommel and spike.
@@ -682,11 +703,11 @@ _Paint? _crescentSabre(_Builder b) {
     b,
     [
       for (final (t, up, down) in const [
-        (0.0, 0.017, 0.021),
-        (0.35, 0.017, 0.022),
-        (0.62, 0.017, 0.023),
-        (0.75, 0.03, 0.025),
-        (0.9, 0.022, 0.02),
+        (0.0, 0.015, 0.019),
+        (0.35, 0.015, 0.02),
+        (0.64, 0.016, 0.022),
+        (0.73, 0.056, 0.027),
+        (0.89, 0.04, 0.025),
       ])
         (cy(t), z0 + len * t, up, down),
       (cy(1.02), z0 + len * 1.02, 0.0, 0.0),
@@ -733,61 +754,52 @@ _Paint? _glassPaddle(_Builder b) {
     (y, z, x) => Vector3(x, y, z),
     _main,
     tone: 0.45,
-    paint: (p) => ((p.z - zm) / zh * (p.x > 0 ? -1 : 1), p.y / 0.062),
+    paint: (p) => ((p.z - zm) / zh, p.y / 0.062),
   );
-  // The glass blades along both edges.
-  for (var k = 0; k < 8; k++) {
-    final z = z0 + 0.105 + k * 0.058;
+  // The glass blades along both edges: five big teeth a side.
+  for (var k = 0; k < 5; k++) {
+    final z = z0 + 0.12 + k * 0.098;
     for (final s in [1.0, -1.0]) {
       final w0 = hw - 0.004 + (z - z0) * 0.016;
       b.prism(
         [
-          (s * w0, z - 0.02),
-          (s * (w0 + 0.028), z - 0.016),
-          (s * (w0 + 0.03), z + 0.016),
-          (s * w0, z + 0.02),
+          (s * w0, z - 0.04),
+          (s * (w0 + 0.036), z - 0.03),
+          (s * (w0 + 0.05), z + 0.012),
+          (s * w0, z + 0.04),
         ],
-        -0.005,
-        0.005,
+        -0.006,
+        0.006,
         (y, zz, x) => Vector3(x, y, zz),
-        k.isEven ? _gem : _black,
-        tone: 0.3,
+        _gem,
+        tone: k.isEven ? 0.25 : 0.45,
       );
     }
   }
   return _carvings;
 }
 
-/// The paddle's carved flats: three panels (a sun, stacked diamonds and
-/// a zigzag) along its length (x).
+/// The paddle's carved flats: a sun near its end and one broad zigzag
+/// down the rest of its length (x).
 int _carvings(double x, double y, WeaponColors c) {
   final wood = _rgb(c.main), cut = _darker(c.main, 0.45);
   final inset = _rgb(c.second), stone = _rgb(c.gem);
-  // Panels: -1..-0.4, -0.3..0.3, 0.4..1 along the paddle.
-  for (final (cx, kind) in const [(-0.68, 0), (0.0, 1), (0.68, 2)]) {
-    final dx = (x - cx).abs(), dy = y.abs();
-    if (dx > 0.3 || dy > 0.72) continue;
-    if (dx > 0.25 || dy > 0.62) return cut;
-    final px = (x - cx) / 0.25, py = y / 0.62;
-    switch (kind) {
-      case 0:
-        final r = math.sqrt(px * px + py * py);
-        if (r < 0.34) return stone;
-        if (r < 0.46) return cut;
-        final a = math.atan2(py, px);
-        if (r < 0.9 && (a * 4 / math.pi).floor().isEven) return inset;
-        return wood;
-      case 1:
-        for (final oy in const [-0.5, 0.0, 0.5]) {
-          final d = px.abs() + (py - oy).abs() * 2;
-          if (d < 0.5) return d < 0.3 ? stone : inset;
-        }
-        return wood;
-      default:
-        final zig = (py * 2.5).abs() % 1.0;
-        if ((px - (zig - 0.5) * 1.2).abs() < 0.22) return inset;
-        return wood;
-    }
+  // In metres, so the sun stays round on the long slab.
+  final u = x * 0.3, v = y * 0.062;
+  final du = u - 0.2;
+  final r = math.sqrt(du * du + v * v);
+  if (r < 0.021) return stone;
+  if (r < 0.03) return cut;
+  if (r < 0.05) {
+    final a = math.atan2(v, du);
+    return (a * 4 / math.pi).floor().isEven ? inset : wood;
+  }
+  if (u > -0.27 && u < 0.13) {
+    final p = ((u + 0.27) / 0.16) % 1.0;
+    final wave = (p < 0.5 ? p * 4 - 1 : 3 - p * 4) * 0.026;
+    final d = (v - wave).abs();
+    if (d < 0.012) return inset;
+    if (d < 0.018) return cut;
   }
   return wood;
 }

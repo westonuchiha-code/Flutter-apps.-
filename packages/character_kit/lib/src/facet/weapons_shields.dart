@@ -360,8 +360,8 @@ double _dome(double a, double u, double cu, double r, double h) {
   return h * math.max(0.0, 1 - d);
 }
 
-/// A flat round shield of tiny tiles: a wooden rim set with studs, a
-/// square of stepped bars and a ring round a tiled middle.
+/// A flat round shield of big tiles: a wooden rim set with studs, a
+/// stone in the middle, a ring round it and arms out to the rim.
 _Paint? _mosaicRound(_Builder b) {
   const cy = -0.03, r = 0.22;
   _plate(
@@ -378,26 +378,22 @@ _Paint? _mosaicRound(_Builder b) {
 }
 
 int _mosaic(double x, double y, WeaponColors c) {
-  const cells = 15;
+  // Nine big tiles across: a stone in the middle, a ring of eight round
+  // it, arms out to the rim and the diagonals picked out.
+  const cells = 9;
   final i = ((x + 1) * cells / 2).floor(), j = ((y + 1) * cells / 2).floor();
   final fx = (x + 1) * cells / 2 - i, fy = (y + 1) * cells / 2 - j;
-  final grout = fx < 0.14 || fy < 0.14;
-  final rr = math.sqrt(x * x + y * y);
-  final ax = x.abs(), ay = y.abs();
+  final grout = fx < 0.15 || fy < 0.15;
+  final di = (i - 4).abs(), dj = (j - 4).abs();
   final int base;
-  if (rr < 0.22) {
+  if (di == 0 && dj == 0) {
     base = c.gem;
-  } else if (rr < 0.34) {
+  } else if (di <= 1 && dj <= 1) {
     base = c.second;
-  } else if (rr < 0.4) {
+  } else if (di == 0 || dj == 0) {
+    base = c.gem;
+  } else if (di == dj) {
     base = c.metal;
-  } else if ((ax > 0.5 && ax < 0.64 && ay < 0.64) ||
-      (ay > 0.5 && ay < 0.64 && ax < 0.64)) {
-    base = c.second;
-  } else if ((ax < 0.08 || ay < 0.08) && rr < 0.5) {
-    base = c.gem;
-  } else if (ax > 0.64 && ay > 0.64 && (ax - ay).abs() < 0.12) {
-    base = c.second;
   } else {
     base = c.main;
   }
@@ -866,23 +862,35 @@ int _lozenge(double x, double y, WeaponColors c) {
 /// top, a badge of bands set high.
 _Paint? _pavise(_Builder b) {
   const hw = 0.21, top = 0.34, bot = -0.5;
+  // Three round lobes, the middle one taller, deep notches between.
+  const base = top - 0.07, r = 0.07;
   _plate(
     b,
-    outline: const [
-      (-hw, top - 0.04),
-      (-0.13, top),
-      (-0.06, top - 0.03),
-      (0.0, top + 0.04),
-      (0.06, top - 0.03),
-      (0.13, top),
-      (hw, top - 0.04),
+    outline: [
+      for (final (c, lift) in const [
+        (-0.14, 0.0),
+        (0.0, 0.035),
+        (0.14, 0.0),
+      ]) ...[
+        if (c > -0.1) (c - 0.07, base - 0.014),
+        for (var k = 0; k < 5; k++)
+          (
+            c + r * math.cos(math.pi * (0.92 - 0.21 * k)),
+            base + (r + lift) * math.sin(math.pi * (0.92 - 0.21 * k)),
+          ),
+      ],
+      (hw, base - 0.04),
+      (hw, -0.08),
       (hw, bot + 0.03),
       (hw - 0.03, bot),
+      (0.0, bot),
       (-hw + 0.03, bot),
       (-hw, bot + 0.03),
+      (-hw, -0.08),
+      (-hw, base - 0.04),
     ],
+    resample: false,
     centre: (0.0, (top + bot) / 2),
-    n: 34,
     rim: 0.93,
     studs: 12,
     rings: const [0.75, 0.5, 0.25],
