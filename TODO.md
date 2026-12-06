@@ -1,8 +1,22 @@
 # To-do list (the owner's, kept up to date)
 
-Last updated 2026-12-04. Work is paused until **Saturday 2026-12-05 after
-4 pm Mountain**; nothing gets built before the owner says go. A reminder fires
-in the Character Creator session on Saturday at 5 pm.
+Last updated 2026-12-06.
+
+## The team (owner, 2026-12-06): spend tokens where they count
+
+- **Fable**: art and art direction only (looks, how moves feel, new
+  models), plus very hard bugs in small pieces. Short exact briefs; stops
+  when done. Fable is scarce: use it sparingly.
+- **Opus**: most coding (features, UI, tools, mocap cleanup, merges).
+- **Sonnet**: running tests and fixing simple failures, picture sheets,
+  GIFs and screenshots, small edits with exact instructions.
+- **Haiku**: the simplest jobs (run a command and report, resize pictures,
+  clean up disk, check whether a build is ready).
+- **Main session**: listens to the owner, plans, briefs agents, relays
+  results; no heavy work.
+Art jobs: Sonnet builds the picture tool, Fable makes the art, Sonnet runs
+the tests and pushes. The owner approves a short plan before anything
+starts; new notes go onto this list.
 
 **Owner's rule: Fable does all the art** (Opus isn't good at it); details for each in
 `apps/character_creator/FABLE_LIST.md`. Items marked
