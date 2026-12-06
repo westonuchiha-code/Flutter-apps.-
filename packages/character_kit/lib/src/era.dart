@@ -64,7 +64,7 @@ class EraStyle {
   /// Head texture (face and hairline), pixels square.
   final int faceSize;
 
-  /// Separate fingers instead of a mitten and thumb.
+  /// Separate fingers instead of a mitten.
   final bool fingers;
 
   /// The renderer's settings for this era.

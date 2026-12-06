@@ -58,7 +58,7 @@ void buildProps(
 
     switch (prop) {
       case HeldProp.mic || HeldProp.micCable:
-        // Head to the front (the thumb side), tipped up a little.
+        // Head to the front, tipped up a little.
         final axis = Vector3(0, 0.3, 1);
         if (era.detail == 0) {
           tube(axis, const [(-0.085, 0.015), (0.07, 0.019)], 0xFF1C1C22);
