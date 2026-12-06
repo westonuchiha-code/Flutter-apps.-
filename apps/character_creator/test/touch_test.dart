@@ -20,6 +20,7 @@ import 'package:character_creator/src/stage.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:character_creator/src/tabs.dart';
 import 'package:character_creator/src/widgets.dart';
+import 'package:character_kit/facet.dart' show WeaponKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:character_creator/src/weapons/weapon_tabs.dart';
@@ -148,7 +149,7 @@ void main() {
                 (ci, pi, '${c.label} › ${c.pages[pi].label}'),
           ],
           SubjectKind.weapons => [
-            for (final (ci, c) in weaponCategories.indexed)
+            for (final (ci, c) in weaponCategoriesFor(WeaponKind.sword).indexed)
               for (var pi = 0; pi < c.pages.length; pi++)
                 (ci, pi, '${c.label} › ${c.pages[pi].label}'),
           ],

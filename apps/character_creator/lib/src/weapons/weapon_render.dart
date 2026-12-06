@@ -113,7 +113,7 @@ class WeaponThumbs {
   final _renderer = Renderer();
 
   static String keyOf(WeaponDesign d, FacetLook look) =>
-      '${look.name}|${d.type}|${d.colourway}';
+      '${look.name}|${jsonEncode(d.copyWith(name: '').toJson())}';
 
   ui.Image? peek(String key) {
     final i = _done.remove(key);

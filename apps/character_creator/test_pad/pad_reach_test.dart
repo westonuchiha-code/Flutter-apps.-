@@ -400,34 +400,42 @@ void main() {
       }
     }
 
-    for (final (ci, c) in weaponCategories.indexed) {
-      for (final (pi, p) in c.pages.indexed) {
-        testWidgets('$screen: the pad drives weapon ${c.label} › '
-            '${p.label}', (tester) async {
-          // (A saved weapon, so the Start page has its My weapons row.)
-          await _pump(
-            tester,
-            cat: ci,
-            sub: pi,
-            size: size,
-            subject: SubjectKind.weapons,
-            weapons: const [WeaponDesign('kiteShield', 'moss', 'Old guard')],
-          );
-          final w = tester.state<WeaponHomeState>(find.byType(WeaponHome));
-          final d = _Driver(
-            tester,
-            w,
-            () => jsonEncode(w.ctl.design.toJson()),
-            '$screen weapon ${c.label} › ${p.label}',
-          );
-          w.handlePad(PadButton.down);
-          await tester.pump();
-          await d.reach();
-          await d.everyRow();
-          await d.backOut();
-          expect(w.category.id, c.id, reason: 'the page never left');
-          expect(tester.takeException(), isNull);
-        });
+    for (final (kind, shown) in const [
+      (WeaponKind.sword, WeaponDesign('glassPaddle', '', 'Club')),
+      (WeaponKind.shield, WeaponDesign('gunShield', '', 'Bang')),
+    ]) {
+      for (final (ci, c) in weaponCategoriesFor(kind).indexed) {
+        for (final (pi, p) in c.pages.indexed) {
+          testWidgets('$screen: the pad drives ${kind.name} ${c.label} › '
+              '${p.label}', (tester) async {
+            // (A saved weapon, so the Start page has its My weapons row.)
+            await _pump(
+              tester,
+              cat: ci,
+              sub: pi,
+              size: size,
+              subject: SubjectKind.weapons,
+              weapons: const [WeaponDesign('kiteShield', 'moss', 'Old guard')],
+            );
+            final w = tester.state<WeaponHomeState>(find.byType(WeaponHome));
+            w.ctl.load(shown);
+            w.goCategory(ci, pageIndex: pi);
+            await tester.pump();
+            final d = _Driver(
+              tester,
+              w,
+              () => jsonEncode(w.ctl.design.toJson()),
+              '$screen ${kind.name} ${c.label} › ${p.label}',
+            );
+            w.handlePad(PadButton.down);
+            await tester.pump();
+            await d.reach();
+            await d.everyRow();
+            await d.backOut();
+            expect(w.category.id, c.id, reason: 'the page never left');
+            expect(tester.takeException(), isNull);
+          });
+        }
       }
     }
 

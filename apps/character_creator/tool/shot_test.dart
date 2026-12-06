@@ -188,7 +188,8 @@ void main() {
       categories[cat(c)].subs.indexWhere((s) => s.label == label);
   final rideCats = rideCategories(skateboardType);
   int rcat(String id) => rideCats.indexWhere((c) => c.id == id);
-  int wcat(String id) => weaponCategories.indexWhere((c) => c.id == id);
+  int wcat(String id) =>
+      weaponCategoriesFor(WeaponKind.sword).indexWhere((c) => c.id == id);
   String slug(String s) =>
       s.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_');
   final pages = [
@@ -306,9 +307,9 @@ void main() {
     ('retroid_pad_ride_colours', retroid, rcat('colours'), 0),
     ('tv_pad_weapon_start', tv, wcat('start'), 0),
     ('tv_pad_weapon_colours', tv, wcat('colours'), 0),
-    ('tv_pad_weapon_menu', tv, wcat('type'), 0),
+    ('tv_pad_weapon_menu', tv, wcat('parts'), 0),
     ('retroid_pad_weapon_start', retroid, wcat('start'), 0),
-    ('retroid_pad_weapon_type', retroid, wcat('type'), 0),
+    ('retroid_pad_weapon_type', retroid, wcat('parts'), 0),
     ('retroid_pad_weapon_colours', retroid, wcat('colours'), 0),
     ('tv_pad_gear', tv, cat('gear'), 0),
     ('tv_pad_gear_moving', tv, cat('gear'), 0),

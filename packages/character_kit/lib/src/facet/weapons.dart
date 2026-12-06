@@ -6,10 +6,17 @@
 /// shield's field, a paddle's carving) laid over it, its light baked into
 /// the facets like the figures'.
 ///
-/// The registry: [weaponTypes] holds every design (a [WeaponKind], an id
-/// and its colourways); a [WeaponDesign] names one by id and colourway.
+/// Every weapon is made of parts (weapons_parts.dart): a sword of a
+/// blade, a guard, a grip and a pommel; a shield of a shape, a face, a
+/// rim, a boss and extras. Any part fits with any other of its kind, and
+/// each has options (a blade's length, a paddle's teeth, a material).
+///
+/// The registry: [weaponTypes] holds every design (a [WeaponKind], an id,
+/// its colourways and the parts it is made of); a [WeaponDesign] names
+/// one by id and colourway, and the parts and options changed from it.
 /// The first four ids (shortSword, longSword, roundShield, kiteShield)
-/// are those of the first saves and stay valid.
+/// are those of the first saves and stay valid; a save without parts is
+/// the design as it was made.
 library;
 
 import 'dart:math' as math;
@@ -25,6 +32,7 @@ import 'spec.dart';
 
 part 'weapons_colours.dart';
 part 'weapons_mesh.dart';
+part 'weapons_parts.dart';
 part 'weapons_shields.dart';
 part 'weapons_swords.dart';
 
@@ -98,12 +106,24 @@ List<WeaponType> weaponTypesOf(WeaponKind kind) => [
     if (t.kind == kind) t,
 ];
 
-/// A weapon as saved: its type and colourway ids, and the name it was
-/// saved under (empty: one of the built-ins). Kind [kind] in the Asset
+/// A weapon as saved: its type (the design it started from, whose
+/// colourways it wears) and colourway ids, the name it was saved under
+/// (empty: one of the built-ins), and the parts and options changed from
+/// that design's ([parts]: slot name to part id, the extras a list of
+/// ids joined by commas; [options]: "slot.option" to its value). A file
+/// without parts is the design as it was made. Kind [kind] in the Asset
 /// Locker; a character carries its weapons in its own file.
 class WeaponDesign {
-  const WeaponDesign(this.type, [this.colourway = '', this.name = '']);
+  const WeaponDesign(
+    this.type, [
+    this.colourway = '',
+    this.name = '',
+    this.parts = const {},
+    this.options = const {},
+  ]);
   final String type, colourway, name;
+  final Map<String, String> parts;
+  final Map<String, double> options;
 
   static const kind = 'weapon';
 
@@ -112,26 +132,156 @@ class WeaponDesign {
   /// Where it is carried (null: an unknown type).
   WeaponCarry? get carry => weaponTypeOf?.carry;
 
+  /// Whether a part or an option differs from its type's.
+  bool get custom => parts.isNotEmpty || options.isNotEmpty;
+
   /// Its name, or its type's and colourway's for a built-in.
   String get label {
     if (name.isNotEmpty) return name;
     final t = weaponTypeOf;
     if (t == null) return type;
-    return '${t.colourway(colourway).label} ${t.label.toLowerCase()}';
+    final base = '${t.colourway(colourway).label} ${t.label.toLowerCase()}';
+    return custom ? '$base (remade)' : base;
   }
 
-  WeaponDesign copyWith({String? type, String? colourway, String? name}) =>
-      WeaponDesign(
-        type ?? this.type,
-        colourway ?? this.colourway,
-        name ?? this.name,
-      );
+  /// The part at [slot] (its type's unless chosen; extras: [extrasOf]).
+  WeaponPart? partAt(WeaponSlot slot) =>
+      weaponPart(slot, parts[slot.name] ?? _preset(type)?.parts[slot.name]);
+
+  /// The extras on a shield, in the registry's order.
+  List<WeaponPart> get extras {
+    final ids =
+        (parts[WeaponSlot.extras.name] ??
+                _preset(type)?.parts[WeaponSlot.extras.name] ??
+                '')
+            .split(',');
+    return [
+      for (final p in weaponPartsOf(WeaponSlot.extras))
+        if (ids.contains(p.id)) p,
+    ];
+  }
+
+  /// The value of [option] of the part at [slot], as it is built.
+  double option(WeaponSlot slot, WeaponOption option) {
+    final key = '${slot.name}.${option.id}';
+    final v = options[key] ?? _presetOption(slot, option);
+    return option.clamp(v ?? option.value);
+  }
+
+  /// The type's own value for [option], if the part at [slot] is still
+  /// the type's.
+  double? _presetOption(WeaponSlot slot, WeaponOption option) {
+    final pre = _preset(type);
+    if (pre == null) return null;
+    final key = '${slot.name}.${option.id}';
+    if (slot == WeaponSlot.extras) {
+      // (An extra the type has keeps the type's values.)
+      final ids = (pre.parts[slot.name] ?? '').split(',');
+      final owns = weaponPartsOf(slot)
+          .any((p) => ids.contains(p.id) && p.options.contains(option));
+      return owns ? pre.options[key] : null;
+    }
+    final mine = parts[slot.name];
+    if (mine != null && mine != pre.parts[slot.name]) return null;
+    return pre.options[key];
+  }
+
+  /// With [part] at its slot (an extra: switched on or off). The slot's
+  /// options go back to the part's own.
+  WeaponDesign withPart(WeaponPart part) {
+    final slot = part.slot;
+    final String id;
+    if (slot == WeaponSlot.extras) {
+      final on = {for (final e in extras) e.id};
+      if (!on.remove(part.id)) on.add(part.id);
+      id = [
+        for (final p in weaponPartsOf(slot))
+          if (on.contains(p.id)) p.id,
+      ].join(',');
+    } else {
+      id = part.id;
+    }
+    return copyWith(
+      parts: {...parts, slot.name: id},
+      options: {
+        for (final e in options.entries)
+          if (slot == WeaponSlot.extras || !e.key.startsWith('${slot.name}.'))
+            e.key: e.value,
+      },
+    ).normalized;
+  }
+
+  /// With [option] of the part at [slot] set to [value] (clamped).
+  WeaponDesign withOption(WeaponSlot slot, WeaponOption option, double value) =>
+      copyWith(options: {...options, '${slot.name}.${option.id}': value})
+          .normalized;
+
+  /// The design in its plain form: parts and options that are the
+  /// type's dropped, unknown ones too, values clamped.
+  WeaponDesign get normalized {
+    final t = weaponTypeOf;
+    final pre = _preset(type);
+    if (t == null || pre == null) return this;
+    final p = <String, String>{};
+    for (final slot in weaponSlotsOf(t.kind)) {
+      final id = parts[slot.name];
+      if (id == null) continue;
+      if (slot == WeaponSlot.extras) {
+        final ids = id.split(',');
+        final clean = [
+          for (final e in weaponPartsOf(slot))
+            if (ids.contains(e.id)) e.id,
+        ].join(',');
+        if (clean != (pre.parts[slot.name] ?? '')) p[slot.name] = clean;
+      } else if (weaponPart(slot, id) != null && id != pre.parts[slot.name]) {
+        p[slot.name] = id;
+      }
+    }
+    final base = WeaponDesign(type, colourway, name, p);
+    final o = <String, double>{};
+    for (final slot in weaponSlotsOf(t.kind)) {
+      final owners = slot == WeaponSlot.extras
+          ? base.extras
+          : [?base.partAt(slot)];
+      for (final part in owners) {
+        for (final opt in part.options) {
+          final key = '${slot.name}.${opt.id}';
+          final v = options[key];
+          if (v == null || !v.isFinite) continue;
+          final c = (opt.clamp(v) * 1e4).round() / 1e4;
+          final was = opt.clamp(base._presetOption(slot, opt) ?? opt.value);
+          if ((c - was).abs() > 1e-6) o[key] = c;
+        }
+      }
+    }
+    return WeaponDesign(type, colourway, name, p, o);
+  }
+
+  WeaponDesign copyWith({
+    String? type,
+    String? colourway,
+    String? name,
+    Map<String, String>? parts,
+    Map<String, double>? options,
+  }) => WeaponDesign(
+    type ?? this.type,
+    colourway ?? this.colourway,
+    name ?? this.name,
+    parts ?? this.parts,
+    options ?? this.options,
+  );
+
+  /// The design it started from, as it was made (its colourway and name
+  /// kept).
+  WeaponDesign get plain => WeaponDesign(type, colourway, name);
 
   Map<String, Object?> toJson() => {
     'kind': kind,
     'type': type,
     'colourway': colourway,
     if (name.isNotEmpty) 'name': name,
+    if (parts.isNotEmpty) 'parts': {...parts},
+    if (options.isNotEmpty) 'options': {...options},
   };
 
   /// Reads [toJson]'s map (null: not a weapon this kit knows).
@@ -141,7 +291,24 @@ class WeaponDesign {
     final t = j['type'];
     if (t is! String || weaponType(t) == null) return null;
     final c = j['colourway'], n = j['name'];
-    return WeaponDesign(t, c is String ? c : '', n is String ? n : '');
+    final p = j['parts'], o = j['options'];
+    return WeaponDesign(
+      t,
+      c is String ? c : '',
+      n is String ? n : '',
+      {
+        if (p is Map)
+          for (final e in p.entries)
+            if (e.key is String && e.value is String)
+              e.key as String: e.value as String,
+      },
+      {
+        if (o is Map)
+          for (final e in o.entries)
+            if (e.key is String && e.value is num)
+              e.key as String: (e.value as num).toDouble(),
+      },
+    ).normalized;
   }
 
   @override
@@ -149,25 +316,54 @@ class WeaponDesign {
       other is WeaponDesign &&
       other.type == type &&
       other.colourway == colourway &&
-      other.name == name;
+      other.name == name &&
+      _sameMap(other.parts, parts) &&
+      _sameMap(other.options, options);
 
   @override
-  int get hashCode => Object.hash(type, colourway, name);
+  int get hashCode => Object.hash(
+    type,
+    colourway,
+    name,
+    Object.hashAllUnordered([
+      for (final e in parts.entries) Object.hash(e.key, e.value),
+    ]),
+    Object.hashAllUnordered([
+      for (final e in options.entries) Object.hash(e.key, e.value),
+    ]),
+  );
+}
+
+bool _sameMap<K, V>(Map<K, V> a, Map<K, V> b) {
+  if (a.length != b.length) return false;
+  for (final e in a.entries) {
+    if (!b.containsKey(e.key) || b[e.key] != e.value) return false;
+  }
+  return true;
 }
 
 /// A built weapon: plain data (make it off the UI thread), drawn through
 /// [instantiateWeapon]. Sizes are for a figure with Juno's hands;
 /// [attachWeapon] scales it to the figure that carries it.
 class WeaponModel {
-  WeaponModel._(this.type, this.colors, this.mesh, this.page);
+  WeaponModel._(
+    this.type,
+    this.colors,
+    this.mesh,
+    this.page, {
+    required this.settles,
+  });
   final WeaponType type;
   final WeaponColors colors;
   final Mesh mesh;
 
+  /// A tall shield: it hangs point down and turns less out to the side.
+  final bool settles;
+
   /// The page ([pageW] x [pageH], ARGB): the colours in columns on the
   /// left, the painted face on the right.
   final Uint32List page;
-  static const pageW = 96, pageH = 64;
+  static const pageW = 128, pageH = 64;
 
   int get triangleCount => mesh.indices.length ~/ 3;
 }
@@ -177,44 +373,18 @@ WeaponModel? buildWeaponModel(WeaponDesign d) {
   final type = weaponType(d.type);
   if (type == null) return null;
   final colors = type.colourway(d.colourway);
-  final make = _makers[type.id];
-  if (make == null) return null;
   final b = _Builder();
-  final paint = make(b);
-  return WeaponModel._(type, colors, b.build(), _page(colors, paint));
+  final (paint, settles, paintColors) = type.kind == WeaponKind.sword
+      ? _buildSword(b, d.normalized, colors)
+      : _buildShield(b, d.normalized, colors);
+  return WeaponModel._(
+    type,
+    colors,
+    b.build(),
+    _page(paintColors, paint),
+    settles: settles,
+  );
 }
-
-/// What builds each design: it adds the mesh to the builder and gives
-/// back the painter of its face (null: none).
-const _makers = <String, _Paint? Function(_Builder)>{
-  'shortSword': _shortSword,
-  'longSword': _longSword,
-  'twinFang': _twinFang,
-  'knuckleCleaver': _knuckleCleaver,
-  'katana': _katana,
-  'kopis': _kopis,
-  'kampilan': _kampilan,
-  'basketBlade': _basketBlade,
-  'hookBlade': _hookBlade,
-  'crescentSabre': _crescentSabre,
-  'glassPaddle': _glassPaddle,
-  'sevenBranch': _sevenBranch,
-  'roundShield': _roundShield,
-  'kiteShield': _kiteShield,
-  'mosaicRound': _mosaicRound,
-  'bossedRound': _bossedRound,
-  'gunShield': _gunShield,
-  'crossHeater': _crossHeater,
-  'spokeBuckler': _spokeBuckler,
-  'towerShield': _towerShield,
-  'chevronDome': _chevronDome,
-  'hideOval': _hideOval,
-  'coilDome': _coilDome,
-  'wingTarge': _wingTarge,
-  'tourneyShield': _tourneyShield,
-  'pavise': _pavise,
-  'beastFace': _beastFace,
-};
 
 /// A weapon in a scene: [node] goes on a figure with [attachWeapon] (or
 /// anywhere, to show it alone).
@@ -251,7 +421,7 @@ class Weapon {
     Vector3 axis(Vector3 v) => r.transform(body?.transform(v) ?? v);
     final front = axis(Vector3(0, 0, 1)), left = axis(Vector3(1, 0, 0));
     // (A tall one looks out less to the side: it would lean.)
-    final want = front * 0.8 + left * (model.type.settles ? 0.3 : 0.6);
+    final want = front * 0.8 + left * (model.settles ? 0.3 : 0.6);
     // (Round the fore arm, y: the face's normal is (cos a, 0, -sin a).)
     if (want.x * want.x + want.z * want.z > 0.05) {
       _roll = math.atan2(-want.z, want.x);

@@ -340,7 +340,10 @@ apps/        # one folder per Flutter application
              #                      to the Asset Locker (kind 'character'), .glb/PNG export; moves
              #                      copied from Puppet Stage (lib/src/moves); tool/shot_test.dart
              #                      ride mode (lib/src/rides, ride_kit): skateboards, Locker kind 'ride'
-             #                      Weapon Creator (lib/src/weapons, character_kit weapons*.dart: 12 swords, 15 shields, colourways),
+             #                      Weapon Creator (lib/src/weapons, character_kit weapons*.dart: mix-and-match parts with options,
+             #                      blade/guard/grip/pommel and shape/face/rim/boss/extras (weapons_parts.dart);
+             #                      the 12 swords + 15 shields are presets of parts, colourways; sheets:
+             #                      tool/weapon_sheet_test.dart MODE=parts),
              #                      Locker kind 'weapon'; the character carries them (Gear page, saved in its design)
 packages/    # shared Dart/Flutter packages
              #   app_shell     - shared app foundation (theme, settings, crash-safe
