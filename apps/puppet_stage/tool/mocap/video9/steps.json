@@ -1,0 +1,51 @@
+{
+ "video": "ref.mp4",
+ "bpm": 132.5,
+ "size": [
+  490,
+  360
+ ],
+ "bias": "bias.json",
+ "jump": 0.06,
+ "jumpPad": 0,
+ "tracks": {
+  "lead": {
+   "file": "raw_lead.npz"
+  },
+  "wide": {
+   "file": "raw_wide.npz"
+  }
+ },
+ "steps": [
+  {
+   "id": "gogoElbows",
+   "label": "Go-Go Elbows",
+   "file": "s2",
+   "start": 41.5,
+   "end": 44.0,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "lead"
+  },
+  {
+   "id": "gogoSwing",
+   "label": "Go-Go Swing",
+   "file": "s3",
+   "start": 44.15,
+   "end": 46.5,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "lead"
+  },
+  {
+   "id": "gogoStep",
+   "label": "Go-Go Step",
+   "file": "s5",
+   "start": 18,
+   "end": 24,
+   "beats": 4,
+   "cycles": 1,
+   "dancer": "wide"
+  }
+ ]
+}

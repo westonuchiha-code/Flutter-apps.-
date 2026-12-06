@@ -1,0 +1,189 @@
+{
+ "s1": {
+  "file": "s1",
+  "dancer": "lead",
+  "start": 36.31961666666667,
+  "period": 1.9018867924528302,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 57,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   165,
+   41,
+   492,
+   368
+  ]
+ },
+ "s2": {
+  "file": "s2",
+  "dancer": "lead",
+  "start": 41.97526666666667,
+  "period": 1.829433962264151,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 55,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   180,
+   53,
+   503,
+   375
+  ]
+ },
+ "s3": {
+  "file": "s3",
+  "dancer": "lead",
+  "start": 44.527816666666666,
+  "period": 1.7569811320754718,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 53,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   168,
+   46,
+   493,
+   371
+  ]
+ },
+ "s4": {
+  "file": "s4",
+  "dancer": "wide",
+  "start": 13.596916666666667,
+  "period": 1.7388679245283019,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   237,
+   106,
+   417,
+   286
+  ]
+ },
+ "s5": {
+  "file": "s5",
+  "dancer": "wide",
+  "start": 18.16815,
+  "period": 1.7207547169811321,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   235,
+   103,
+   434,
+   302
+  ]
+ },
+ "s6": {
+  "file": "s6",
+  "dancer": "wide",
+  "start": 27.310616666666668,
+  "period": 1.702641509433962,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 51,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   199,
+   88,
+   396,
+   284
+  ]
+ },
+ "s7": {
+  "file": "s7",
+  "dancer": "wide",
+  "start": 13.66365,
+  "period": 3.5139622641509436,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 105,
+  "beats": 8,
+  "video": "ref.mp4",
+  "box": [
+   233,
+   105,
+   425,
+   297
+  ]
+ },
+ "gogoElbows": {
+  "file": "s2",
+  "dancer": "lead",
+  "start": 41.97526666666667,
+  "period": 1.829433962264151,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 55,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   180,
+   53,
+   503,
+   375
+  ]
+ },
+ "gogoSwing": {
+  "file": "s3",
+  "dancer": "lead",
+  "start": 44.527816666666666,
+  "period": 1.7569811320754718,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 53,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   168,
+   46,
+   493,
+   371
+  ]
+ },
+ "gogoTwist": {
+  "file": "s4",
+  "dancer": "wide",
+  "start": 13.596916666666667,
+  "period": 1.7388679245283019,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   237,
+   106,
+   417,
+   286
+  ]
+ },
+ "gogoStep": {
+  "file": "s5",
+  "dancer": "wide",
+  "start": 18.16815,
+  "period": 1.7207547169811321,
+  "count": 1,
+  "fps": 29.97002997002997,
+  "frames": 52,
+  "beats": 4,
+  "video": "ref.mp4",
+  "box": [
+   235,
+   103,
+   434,
+   302
+  ]
+ }
+}
