@@ -38,8 +38,7 @@ in the Character Creator session on Saturday at 5 pm.
 6. **Body sliders**: the body type becomes a starting shape, with sliders for
    every part (torso, arms, hands, legs, feet, head, neck, hips). Slider
    plumbing is not art; the body shapes are [FABLE].
-7. [FABLE] **Colours**: up to 16 colours per piece of clothing (authentic
-   PS1), with more and better swatches.
+7. ~~Colours: up to 16 per piece~~ dropped (owner, 2026-12-06: not needed).
 8. [FABLE] **Leg shading with shorts**: shading taken from each skin tone,
    softer, no hard band under the shorts. Sheet of every skin tone.
 9. [FABLE] (owner, 2026-12-05) **Option builder run**: finish the input-driven test that builds many
@@ -93,6 +92,34 @@ in the Character Creator session on Saturday at 5 pm.
      _rXJjhA1bvM: loopable sections) and the Haruhi Suzumiya dance (YouTube
      A9yyX1bb3lw: mix its moves with ours). Details in FABLE_LIST.md.
 
+## Fable this week (owner's order, 2026-12-06)
+
+Fable's limit is nearly gone for months: one item at a time, tests and GIFs
+done by cheaper models.
+1. Eyelashes (9a).
+2. Leg shading with shorts (8).
+3. Body sliders (6).
+4. Weapons: a short sword, a long sword, a round shield and a longer
+   traditional shield.
+
+## Dance backlog (on hold, owner 2026-12-06)
+
+Left from the owner's notes; Fable only (Opus doesn't do moves well).
+- Dance 25: retake from about 124-128 s of video3 (side-on, one shot);
+  drop it if that isn't better.
+- Dances 69/70: the hip sway the owner sent that video for is missing.
+- Dance 44: no shoulder or upper-arm movement; check 45 and 46 too.
+- Dances 57/58 (the fast hopping): cartoony versions beside the originals.
+- Dance 64: slower spin, with a hop as they turn.
+- Dance 68: smoother, more cartoony.
+- Dance 59: exaggerates and the right arm flips; tone it down, or drop it.
+- Flips the scan still finds: 44 (elbow), 59, 64, 68.
+- Loop seams: cabbagePatch and breakCross still jolt in the hips.
+- New moves from the tracked videos (catalogs in
+  apps/puppet_stage/tool/mocap/NOTES_punches.md, NOTES_parkour.md,
+  NOTES_sword.md): real punches, defence, hit reactions, the heavy
+  knockdown (video14 1.0-4.5 s), wall run, vaults, sword moves.
+
 ## Other apps
 
 13. **Waveform Painter and Ambience Machine** close on their own (while
@@ -123,8 +150,8 @@ in the Character Creator session on Saturday at 5 pm.
     them like a Dreamcast-era JRPG weapon to match the Character Creator:
     a proper weapon with a grip, guard and bold shapes and colours. They borrow the sword and spear moves (cuts, thrusts,
     blocks) and get some unique ones of their own (scoop, twirl, fork jab).
-17. [FABLE] Art: gloves, elf ears, tunic, armour, vest, more bodies,
-    scooters and bikes.
+17. Not now (owner, 2026-12-06): gloves, tunic, armour, vest (more clothes
+    aren't needed yet), scooters and bikes. No elf ears.
 18. itch.io: remove the parody tees before the Character Creator goes up;
     fix Waveform Painter's crash before it goes up.
 19. Triage the owner's photo-model repo for Dreamcast-style conversion.
