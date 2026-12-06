@@ -206,8 +206,7 @@ class _CreatorMenuState extends State<CreatorMenu> {
       _on(b);
       return KeyEventResult.handled;
     }
-    if (e.logicalKey == LogicalKeyboardKey.keyM ||
-        e.logicalKey == LogicalKeyboardKey.backspace) {
+    if (e.logicalKey == LogicalKeyboardKey.keyM) {
       Navigator.of(context).maybePop();
       return KeyEventResult.handled;
     }

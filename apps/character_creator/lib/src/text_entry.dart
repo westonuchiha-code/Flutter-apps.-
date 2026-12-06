@@ -152,6 +152,39 @@ class PadKeyboardState extends State<PadKeyboard> {
     });
   }
 
+  /// A key of a real keyboard: it types here too. Backspace rubs out and
+  /// does nothing else (it never closes the keyboard), Enter is done,
+  /// Escape cancels. The arrows and a controller's own keys go on to the
+  /// cursor.
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final k = e.logicalKey;
+    if (isGameButtonKey(k)) return KeyEventResult.ignored;
+    final down = e is KeyDownEvent || e is KeyRepeatEvent;
+    if (k == LogicalKeyboardKey.backspace || k == LogicalKeyboardKey.delete) {
+      if (down) rubOut();
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.escape) {
+      if (e is KeyDownEvent) Navigator.pop(context);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter) {
+      if (e is KeyDownEvent) done();
+      return KeyEventResult.handled;
+    }
+    final c = e.character;
+    if (c == null || c.length != 1 || c.codeUnitAt(0) < 0x20) {
+      return KeyEventResult.ignored;
+    }
+    if (down && text.length < widget.maxLength && _may(c)) {
+      setState(() {
+        text += widget.upper ? c.toUpperCase() : c;
+        if (!widget.upper) _caps = c == ' ';
+      });
+    }
+    return KeyEventResult.handled;
+  }
+
   void rubOut() {
     if (text.isEmpty) return;
     setState(() {
@@ -204,7 +237,12 @@ class PadKeyboardState extends State<PadKeyboard> {
     return PadScope(
       onButton: _onPad,
       autofocus: false,
-      child: _dialog(key, hint),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onKey,
+        child: _dialog(key, hint),
+      ),
     );
   }
 
@@ -240,15 +278,32 @@ class PadKeyboardState extends State<PadKeyboard> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        '$text▁',
-                        key: const Key('padText'),
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: Cc.head(key > 50 ? 30 : 20),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              text,
+                              key: const Key('padText'),
+                              maxLines: 1,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                              style: Cc.head(key > 50 ? 30 : 20),
+                            ),
+                          ),
+                          // The caret (drawn: the font has no block for it).
+                          Container(
+                            width: key > 50 ? 16 : 11,
+                            height: 3,
+                            margin: EdgeInsets.only(
+                              left: 2,
+                              top: key > 50 ? 22 : 15,
+                            ),
+                            color: Cc.amber,
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       '${text.length}/${widget.maxLength}',
                       style: Cc.small(key > 50 ? 16 : 12, color: Cc.dim),

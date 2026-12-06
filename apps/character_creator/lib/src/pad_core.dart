@@ -322,7 +322,7 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
   void onPadRelease(PadButton b) => _zoomHeld.remove(b);
 
   /// The keyboard's stand-ins for the controller: arrows, Enter or
-  /// Space, Escape or Backspace, Q/E for pages, Z/C (and Page Up/Down)
+  /// Space, Escape, Q/E for pages, Z/C (and Page Up/Down)
   /// for categories, H for the help (H opens it). Null: not one of them.
   PadButton? keyButton(LogicalKeyboardKey k) => switch (k) {
     LogicalKeyboardKey.arrowUp => PadButton.up,
@@ -332,7 +332,8 @@ mixin CreatorInput<T extends StatefulWidget> on State<T> {
     LogicalKeyboardKey.enter ||
     LogicalKeyboardKey.numpadEnter ||
     LogicalKeyboardKey.space => PadButton.south,
-    LogicalKeyboardKey.escape || LogicalKeyboardKey.backspace => PadButton.east,
+    // (Not Backspace: that key only ever rubs out a letter.)
+    LogicalKeyboardKey.escape => PadButton.east,
     LogicalKeyboardKey.keyQ || LogicalKeyboardKey.bracketLeft => PadButton.l1,
     LogicalKeyboardKey.keyE || LogicalKeyboardKey.bracketRight => PadButton.r1,
     LogicalKeyboardKey.keyZ || LogicalKeyboardKey.pageUp => PadButton.l2,
