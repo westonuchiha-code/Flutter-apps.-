@@ -132,6 +132,8 @@ across the game:
   the plastic's tint changes the colour of what's under it (a trick of
   light: multiply the tint over what's behind). Not armour (you couldn't
   see under it), but most other pieces.
+- Accessories: clear or tinted lenses for glasses, and glass / clear
+  plastic jewellery.
 - Engine side: see-through surfaces are sorted triangles with no depth
   buffer, so a clear layer has to be drawn after what's under it.
 
