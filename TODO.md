@@ -74,8 +74,9 @@ in the Character Creator session on Saturday at 5 pm.
 
 ## Animations
 
-11. [FABLE] Improve the early, basic Puppet Stage moves (ideally from motion
-    capture of reference videos; our own tools only).
+11. [FABLE] (started 2026-12-06) Redo all the early, basic Puppet Stage moves (ideally from motion
+    capture of reference videos; our own tools only). Owner: "they're all
+    very robotic and I want them to be more fluid like a real human".
 12. ✅ part (2026-12-05) Dance 2's glitchy legs (the old Roger Rabbit step):
     the one-frame tracker slip (both legs jerking) is smoothed out. What's
     left is the step's motion itself: the feet pass close over each other
