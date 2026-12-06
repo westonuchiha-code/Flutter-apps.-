@@ -92,16 +92,6 @@ in the Character Creator session on Saturday at 5 pm.
      _rXJjhA1bvM: loopable sections) and the Haruhi Suzumiya dance (YouTube
      A9yyX1bb3lw: mix its moves with ours). Details in FABLE_LIST.md.
 
-## Fable today (owner's order, 2026-12-06)
-
-Use Fable sparingly. One item at a time; tests, GIFs and pushes done by
-cheaper models.
-1. Eyelashes (9a).
-2. Leg shading with shorts (8).
-3. Body sliders (6).
-4. Weapons: a short sword, a long sword, a round shield and a longer
-   traditional shield.
-
 ## Hair fixes after the gap fix (owner, 2026-12-06)
 
 - [FABLE] Afro: the pattern reads like a turtle shell; find a better way
