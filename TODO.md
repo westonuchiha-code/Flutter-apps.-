@@ -92,6 +92,17 @@ in the Character Creator session on Saturday at 5 pm.
      _rXJjhA1bvM: loopable sections) and the Haruhi Suzumiya dance (YouTube
      A9yyX1bb3lw: mix its moves with ours). Details in FABLE_LIST.md.
 
+## Creator suite (owner, 2026-12-06)
+
+The Character Creator is the main app of a suite of creators, switched from
+the Start menu, for making games in this style (JRPG, action RPG, skating,
+visual novel, platformer, racing, sandbox). Each creator its own package,
+all saving to the Asset Locker.
+- Ride Creator (skateboards; scooters later; cars may get their own).
+- Weapon Creator (being built now).
+- Later ideas: a monster/creature creator with its own skeletons and
+  animations, special item creators for a game (e.g. a yo-yo creator).
+
 ## Hair fixes after the gap fix (owner, 2026-12-06)
 
 - [FABLE] Afro: the pattern reads like a turtle shell; find a better way
