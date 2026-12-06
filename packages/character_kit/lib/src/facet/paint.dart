@@ -1256,6 +1256,32 @@ void _hand(Painter p, FacetSpec s) {
   p.rect(0, h * 0.5, w * 0.8, h * 0.56, c.skinShade, opacity: 0.5);
   p.rect(w * 0.84, 0, w, h, c.skinShade, opacity: 0.5);
   p.rect(w * 0.92, 0, w, h, c.skinShade);
+  _palm(p, s);
+}
+
+/// The palm: lighter and softer than the back of the hand (no knuckles,
+/// no nails), a soft heel, one crease across, the fingers barely parted.
+void _palm(Painter p, FacetSpec s) {
+  final c = s.palette;
+  p.region(Tex.palm);
+  final w = p.w, h = p.h;
+  // (Palms are paler than the back on every skin, and a little warmer.)
+  final palm = mixColor(c.skin, 0xFFF6D2BE, 0.26);
+  final soft = mixColor(palm, _white, 0.16);
+  final crease = mixColor(palm, c.skinShade, 0.5);
+  p.fill(palm);
+  // The heel of the hand, catching the light; the cuff's shadow on it.
+  p.rect(w * 0.12, h * 0.12, w * 0.88, h * 0.36, soft);
+  _cast(p, 0, 1.6, c.skinShade, max: 0.7);
+  // The crease across, and the fingers' first fold.
+  p.rect(w * 0.15, h * 0.44, w * 0.75, h * 0.5, crease, opacity: 0.7);
+  p.rect(w * 0.12, h * 0.62, w * 0.88, h * 0.67, crease, opacity: 0.4);
+  for (final x in [w * 0.34, w * 0.5, w * 0.66]) {
+    p.rect(x - 0.3, h * 0.67, x + 0.3, h, crease, opacity: 0.6);
+  }
+  // Round at the edges, front and back.
+  p.rect(0, 0, w * 0.1, h, c.skinShade, opacity: 0.35);
+  p.rect(w * 0.9, 0, w, h, c.skinShade, opacity: 0.35);
 }
 
 void _neck(Painter p, FacetSpec s) {

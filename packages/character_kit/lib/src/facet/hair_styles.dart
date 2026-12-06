@@ -137,12 +137,15 @@ extension _Cut on _Hair {
   /// the world), [radii] metres thick at each: three-sided, turning
   /// [twist] radians about itself from point to point, its end closed.
   /// [lock]: which of the hair picture's eight ropes it takes; it hangs
-  /// as [hangs] says at each point's height.
+  /// as [hangs] says at each point's height. [vTo]: how far down the
+  /// hanging half of the picture it reaches (a short braid that must
+  /// keep the plaits the size they are on the scalp takes less of it).
   void rope(
     List<Vector3> path,
     List<double> radii,
     int lock, {
     double twist = 0.5,
+    double vTo = 0.92,
   }) {
     final rings = <List<int>>[];
     for (var i = 0; i < path.length; i++) {
@@ -168,8 +171,8 @@ extension _Cut on _Hair {
     // (Round the rope: lit side, shaded side, and the side to the head.)
     const us = [0.0, 0.05, 0.115, 0.0];
     for (var i = 0; i + 1 < rings.length; i++) {
-      final v0 = 0.48 + 0.44 * i / (rings.length - 1),
-          v1 = 0.48 + 0.44 * (i + 1) / (rings.length - 1);
+      final v0 = 0.48 + (vTo - 0.48) * i / (rings.length - 1),
+          v1 = 0.48 + (vTo - 0.48) * (i + 1) / (rings.length - 1);
       final inside = (path[i] + path[i + 1]) * 0.5;
       for (var k = 0; k < 3; k++) {
         final k1 = (k + 1) % 3;
@@ -1452,8 +1455,9 @@ extension _Braided on _Hair {
   /// Hair braided flat to the scalp in rows from the forehead back to
   /// the nape (cornrows): strips over the whole skull side by side,
   /// down to the hairline ([edgeY] per step), each taking one rope of
-  /// the hair picture's cap (its top 0.44).
-  void rows(List<double> edgeY, double pad, {double topY = 1.06}) {
+  /// the hair picture's cap (its top 0.44). Gives where each row ends
+  /// at the hairline, for braids that hang on from them.
+  List<_RowEnd> rows(List<double> edgeY, double pad, {double topY = 1.06}) {
     double edge(double a) {
       final k = (a % _n + _n) % _n, i = k.floor();
       return edgeY[i % _n] + (edgeY[(i + 1) % _n] - edgeY[i % _n]) * (k - i);
@@ -1529,8 +1533,26 @@ extension _Braided on _Hair {
     // (Under the bulge of the back of the skull the nape's edge cannot
     // come all the way down: closed beneath.)
     seal([for (final col in grid) col.last], v: 0.4, closed: false);
+    final ends = <_RowEnd>[];
     for (var c = 0; c + 1 < grid.length; c++) {
-      final u0 = 0.02 + 0.12 * ((c + 7) % 8), u1 = u0 + 0.12;
+      final lock = (c + 7) % 8;
+      final u0 = 0.02 + 0.12 * lock, u1 = u0 + 0.12;
+      // (The row's middle line: how long it is over the head, and where
+      // it meets the hairline.)
+      Vector3 mid(int r) => (pts[c][r] + pts[c + 1][r]) * 0.5;
+      var length = 0.0;
+      for (var r = 0; r + 1 < steps; r++) {
+        length += (mid(r + 1) - mid(r)).length;
+      }
+      final end = mid(steps - 1);
+      ends.add((
+        at: end,
+        before: mid(steps - 2),
+        width: (pts[c + 1][steps - 1] - pts[c][steps - 1]).length,
+        angle: math.atan2(end.x, -end.z) * _n / (2 * math.pi),
+        lock: lock,
+        length: length,
+      ));
       for (var r = 0; r + 1 < steps; r++) {
         final v0 = 0.02 + 0.42 * r / (steps - 1),
             v1 = 0.02 + 0.42 * (r + 1) / (steps - 1);
@@ -1541,8 +1563,22 @@ extension _Braided on _Hair {
         );
       }
     }
+    return ends;
   }
 }
+
+/// Where a cornrow ends at the hairline ([at], with [before] the point
+/// a step up the row), how wide it is there, its angle round the head
+/// (0 at the back, as `_Hair.around`), which of the picture's ropes it
+/// takes and how long it runs over the head (metres).
+typedef _RowEnd = ({
+  Vector3 at,
+  Vector3 before,
+  double width,
+  double angle,
+  int lock,
+  double length,
+});
 
 // (The hairline all round, for hair that lies on the scalp.)
 const _scalpEdge = [
@@ -1561,23 +1597,47 @@ const _scalpEdge = [
 ];
 
 /// Cornrows: braided to the scalp in straight rows from the forehead
-/// back, their ends hanging in short braids at the nape.
+/// back, their ends hanging in short braids at the nape: each row round
+/// the back goes on as a braid as wide as it, from where it meets the
+/// hairline, with the same plait at the same size.
 void buildCornrowsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   final h = _Hair(b, s);
   final hh = s.head.height;
-  h.rows(_scalpEdge, 0.022 * hh);
-  h.locs(
-    -1.7,
-    1.7,
-    7,
-    [0.44, 0.1],
-    [0.03 * hh, 0.05 * hh],
-    0.045 * hh,
-    zig: 0.05,
-    wild: 0.35,
-    taper: 0.8,
-    twist: 0,
-  );
+  final rnd = math.Random(41);
+  for (final row in h.rows(_scalpEdge, 0.022 * hh)) {
+    // (The rows over the ears end there, braided in.)
+    if (row.angle.abs() > 2.3) continue;
+    final y0 = (row.at.y - s.chinY) / hh;
+    // (The outer ones, behind the ears, a little shorter.)
+    final end = 0.06 + 0.06 * row.angle.abs() + (rnd.nextDouble() - 0.5) * 0.06;
+    // (As wide as the plait on the row, its partings showing between.)
+    final r = row.width * 0.34;
+    // From a little up the row (over its end), out over the hairline and
+    // down, gathering a little toward the middle of the back.
+    final root = row.before + (row.at - row.before) * 0.55;
+    // (Three points: within the hair's triangle budget.)
+    const n = 2;
+    final path = [
+      root,
+      for (var k = 0; k < n; k++)
+        h.drape(
+          row.angle * (1 - 0.12 * k / (n - 1)),
+          y0 - (y0 - end) * k / (n - 1),
+          (0.03 + 0.012 * k / (n - 1)) * hh,
+        ),
+    ];
+    var length = 0.0;
+    for (var k = 0; k + 1 < path.length; k++) {
+      length += (path[k + 1] - path[k]).length;
+    }
+    h.rope(
+      path,
+      [r * 0.9, r, r * 0.75],
+      row.lock,
+      twist: 0,
+      vTo: math.min(0.97, 0.48 + 0.42 * length / row.length),
+    );
+  }
 }
 
 /// Zigzag cornrows: the rows' partings cut in zigzags, braided to the
