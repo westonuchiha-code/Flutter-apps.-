@@ -176,6 +176,22 @@ List<TorsoRing> underShell(List<TorsoRing> inner, List<TorsoRing> shell) {
   return out..add(top);
 }
 
+/// The height of the last hem fold of [torso] (two rings closer together
+/// than 0.012), or null if it has none.
+double? foldedHemY(List<TorsoRing> torso) {
+  double? hem;
+  for (var i = 1; i < torso.length; i++) {
+    if ((torso[i].y - torso[i - 1].y).abs() < 0.012) hem = torso[i].y;
+  }
+  return hem;
+}
+
+/// The height of the top's own hem on [s]: under an open jacket the one
+/// it had before its rings were moved ([FacetSpec.topHemY]), otherwise
+/// its last hem fold, or [fallback] if it has none.
+double topHemOf(FacetSpec s, double fallback) =>
+    s.topHemY ?? foldedHemY(s.torso) ?? fallback;
+
 /// The outline of [torso] at height [y] (the widest, where a hem doubles
 /// back), or null above and below it.
 TorsoRing? torsoOutlineAt(List<TorsoRing> torso, double y) =>

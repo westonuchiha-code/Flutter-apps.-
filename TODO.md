@@ -52,23 +52,11 @@ in the Character Creator session on Saturday at 5 pm.
     tried in tests (d-pad, grids, colours, shuffle, Undo button, Start menu)
     undoes the first change, so it's in the PC's controller input; look
     there next.
-9c. **Shirts change under a jacket**: a mid-cut shirt gets longer when a
-    jacket goes on. Found (2026-12-05): `underShell` in
-    packages/character_kit/lib/src/facet/layer.dart rebuilds the top under
-    an open jacket only at the jacket's ring heights (Juno + cropped tee +
-    track jacket: rings 0.872, 0.908, then 1.109), so the tee's hem fold
-    (1.033 -> 1.028) is dropped and the tee runs down to the jacket's
-    hem. A fix must keep the fold while keeping what wardrobe_test's
-    "layers: a jacket over a top" tests guard (top rings at the shell's
-    levels; the covered part built front-only and drawn first). A first
-    try that kept all the top's rings broke those three tests and was
-    undone. Also ruled out: the general torso painter's hem search
-    (paint.dart, rings < 0.012 apart): passing it the tee's own hem height
-    changed no pixels, so the tee is painted by its wardrobe part's own
-    painter (look there, and at torsoRows/_hemRows in body.dart). Test
-    picture: Juno + top_crop_tee alone vs under jacket_crop_bomber,
-    jacket_track_stripe, jacket_windbreaker_colourblock (cast_harness
-    renderViews, front view). Not art: code.
+9c. ✅ (2026-12-06) **Shirts change under a jacket**: a cropped top got
+    longer under an open jacket. The crop tops' painter found its hem from
+    the torso rings, which are moved to the jacket's heights under it; the
+    spec now carries the top's own hem (`FacetSpec.topHemY`). Test:
+    packages/character_kit/test/crop_under_jacket_test.dart.
 9d. ✅ part (2026-12-05: the 3D preview is capped at 60 fps on Android,
     half the drawing on 90/120 Hz phones; Windows unchanged) **Android battery**: look for easy savings (background work, frame
     rate when idle) without losing quality. Android only: nothing that
