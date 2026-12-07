@@ -17,7 +17,10 @@ abstract final class Tex {
   static const leg = TexRect(32, 48, 32, 56);
   static const shoe = TexRect(64, 40, 40, 20);
   static const hand = TexRect(104, 40, 16, 16);
-  static const neck = TexRect(104, 56, 16, 8);
+
+  /// The inside of the hand (the palm, and a fist's curled fingers).
+  static const palm = TexRect(112, 56, 8, 8);
+  static const neck = TexRect(104, 56, 8, 8);
   static const extra = TexRect(64, 64, 64, 40);
 
   /// An outer layer's shell (a jacket worn open over a top): one half of
@@ -544,10 +547,12 @@ void buildHand(FacetBuilder b, FacetSpec s, double side, {bool fist = false}) {
       ),
     );
   }
-  // Seen from the back of the hand: across is front to back.
-  (double, double) tx(int i) {
+  // Seen from the back of the hand: across is front to back. The side
+  // to the body (each ring's last edge) is the palm, with its own
+  // picture.
+  (double, double) tx(int i, {bool palm = false}) {
     final p = b.pos(i);
-    return Tex.hand.at(
+    return (palm ? Tex.palm : Tex.hand).at(
       ((p.z + hw * 1.3) / (hw * 2.6)).clamp(0.0, 1.0).toDouble(),
       ((wrist.y - p.y) / len).clamp(0.0, 1.0).toDouble(),
     );
@@ -562,7 +567,7 @@ void buildHand(FacetBuilder b, FacetSpec s, double side, {bool fist = false}) {
         rings[j + 1][(k + 1) % 4],
         rings[j + 1][k],
       ];
-      b.polyFacing(q, [for (final i in q) tx(i)], centre);
+      b.polyFacing(q, [for (final i in q) tx(i, palm: k == 3)], centre);
     }
   }
   b.polyFacing(rings.last, [for (final i in rings.last) tx(i)], centre);
