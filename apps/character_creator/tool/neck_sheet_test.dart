@@ -28,6 +28,9 @@
 //   TWO_TONE=0            the top in the jacket's colours (by default the
 //                         top's picture is repainted in amber and cream,
 //                         so the two garments can be told apart)
+//   FRAME=torso           the whole torso, neck to hips, instead of the
+//                         neck (to see a crop top's hem and the midriff)
+//   VIEWS=front,3/4       only these views (front, 3/4, side)
 //
 // The measure, in cm, per pair and character (the score is their sum):
 //   out   the most the top's rings stand outside the jacket's rings
@@ -65,15 +68,21 @@ const _cell = int.fromEnvironment('CELL', defaultValue: 120);
 const _worstCount = int.fromEnvironment('WORST', defaultValue: 8);
 const _clip = String.fromEnvironment('CLIP', defaultValue: '0.3');
 const _twoTone = String.fromEnvironment('TWO_TONE', defaultValue: '1');
+const _frame = String.fromEnvironment('FRAME', defaultValue: 'neck');
+const _viewNames = String.fromEnvironment('VIEWS');
 
 const _gap = 2, _groupGap = 8, _head = 34, _side = 200;
 const _bg = 0xFF3A3F47;
 
 // (Name, turn round the character, pitch.)
-const _views = [
+const _allViews = [
   ('front', 0.0, -0.12),
   ('3/4', 0.75, -0.12),
   ('side', math.pi / 2, -0.12),
+];
+final _views = [
+  for (final v in _allViews)
+    if (_viewNames.isEmpty || _viewNames.split(',').contains(v.$1)) v,
 ];
 
 /// Both measures of one pair on one character, in cm.
@@ -132,8 +141,12 @@ _Score _measure(String who, FacetSpec s) {
 /// The neck and collars of [s] from [yaw] / [pitch].
 Camera _neckCamera(FacetSpec s, double yaw, double pitch, {double fov = 26}) {
   final hh = s.head.height;
-  final target = Vector3(0, s.neckY + hh * 0.05, 0);
-  final span = hh * 1.7;
+  // (FRAME=torso: from the chin down to the hips.)
+  final torso = _frame == 'torso';
+  final target = torso
+      ? Vector3(0, (s.neckY + s.hipsY) / 2, 0)
+      : Vector3(0, s.neckY + hh * 0.05, 0);
+  final span = torso ? (s.neckY - s.hipsY) * 1.35 : hh * 1.7;
   final dist = span / 2 / math.tan(fov / 2 * math.pi / 180);
   final cam = Camera(yaw: yaw, pitch: pitch, fov: fov);
   cam.position = target - cam.forward * dist;
