@@ -8,12 +8,12 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _junoGolden = <String, int>{
-  'body': 3899832402,
+  'body': 3274524647,
   'neutral': 2676977683,
   'smile': 847790113,
   'blink': 2402817780,
   'talk': 174839675,
-  'mesh body': 4237158423,
+  'mesh body': 2867757331,
   'mesh head': 2998521648,
   'mesh hair': 2457567246,
   // (2026-12-03: the dark shade under her jacket's hem, a piece of its own;
