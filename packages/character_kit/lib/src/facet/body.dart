@@ -310,6 +310,18 @@ void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
   final dead = s.topPart == null && s.outerPart == null
       ? const <int>{}
       : hemFolds(torso, s).toSet();
+  // A shell that ends at the top's own hem splits the torso in that hem's
+  // fold: the bare waist under it would stay with the body while the hem
+  // went to the piece drawn before it, and the waist's skin, tucked up
+  // behind the hem, would be drawn over the hem's edge. The band of waist
+  // that meets the hem goes with the hem, so the two sort as they do with
+  // no jacket on.
+  final waistBand =
+      under != null &&
+      split > 0 &&
+      split < torso.length &&
+      dead.contains(split);
+  if (waistBand) split--;
   final rings = <List<int>>[], innerRings = <List<int>>[];
   for (final (i, r) in torso.indexed) {
     final pts = ringPoints(
@@ -363,7 +375,9 @@ void buildTorso(FacetBuilder b, FacetSpec s, [FacetBuilder? under]) {
       Tex.torso,
       vs.sublist(split),
       capEnd: true,
-      skip: (band, side) => side < 2 || side > 4 || dead.contains(split + band),
+      skip: (band, side) =>
+          dead.contains(split + band) ||
+          ((side < 2 || side > 4) && !(waistBand && band == 0)),
     );
   }
   // Neck: from inside the collar up into the head.
