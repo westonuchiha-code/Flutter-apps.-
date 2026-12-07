@@ -14,9 +14,11 @@ Last updated 2026-12-06.
   clean up disk, check whether a build is ready).
 - **Main session**: listens to the owner, plans, briefs agents, relays
   results; no heavy work.
-Detailed model, clothes, hair and texture work goes to Fable (owner,
-2026-12-07: it does it better; Opus redoing it wastes rounds). Opus only
-for the plumbing around it (data, UI, tests).
+Art and 3D model work that needs any precision goes to Fable (owner,
+2026-12-07; the cornrows took three Opus rounds, then Fable fixed them in
+one). Opus can do basic hairstyles, or a first rough pass when that saves
+tokens, but at most once: if it isn't right, Fable takes it. Opus otherwise
+does the plumbing around art (data, UI, tests).
 Art jobs: Sonnet builds the picture tool, Fable makes the art, Sonnet runs
 the tests and pushes. The owner approves a short plan before anything
 starts; new notes go onto this list.
