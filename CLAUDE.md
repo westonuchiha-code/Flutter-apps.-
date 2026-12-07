@@ -71,6 +71,10 @@ the app has that platform's folder (`android/`, `windows/`, `linux/`).
   the Locker as `AssetType.model` (.glb preferred). The engine's material
   class is `Surface` (Flutter has its own `Material`). See-through
   textures need `fogged: false` (the fog pass covers whole triangles).
+  Clear plastic / glass: `Surface.clear` (`Clear.plastic`, `Clear.glass`)
+  tints what is behind it (multiply), plus a cover and glints, drawn in
+  its sorted place; fog fades it itself. character_kit's `clearTints`
+  offer it for weapon parts, glasses' lenses and jewellery.
   Pixels for `decodeImageFromPixels`/`imageFromArgb` are premultiplied.
   Animation: `AnimationClip`/`Animator` (crossfades), skinned glTF via
   `loadGltfModel` (`.animations`); layer -2 for base ground under -1 paths.

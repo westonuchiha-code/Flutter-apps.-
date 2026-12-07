@@ -10,6 +10,7 @@ class Surface {
     this.lit = true,
     this.doubleSided = false,
     this.fogged = true,
+    this.clear,
     this.name = '',
   });
 
@@ -23,7 +24,55 @@ class Surface {
 
   /// Fades into the fog with distance (off for the sun, moon and sky).
   bool fogged;
+
+  /// See-through (clear plastic, glass): what is behind shows through,
+  /// coloured by this surface's colour (and texture), with a little shine
+  /// so its shape reads. Null: solid. See [Clear].
+  Clear? clear;
   String name;
+}
+
+/// How a see-through [Surface] looks. It is drawn in its place in the
+/// sorted order (after what is behind it), in up to three passes over
+/// what is already drawn:
+///
+/// 1. a filter: what shows through is multiplied by the surface's colour
+///    (its [Surface.color] times its texture's), [tint] of the way, like
+///    a coloured film; the texture's alpha leaves texels out;
+/// 2. a cover of its own lit colour, [cover] of the way (milky plastic),
+///    more of it at glancing angles ([edge]: the rims read);
+/// 3. a white glint where the sun would reflect toward the camera
+///    ([shine]), and a little along the rims.
+///
+/// Fog fades the whole of it out (no fog pass covers it). Nothing new is
+/// made a frame: the passes are vertex colours and blend modes.
+class Clear {
+  const Clear({
+    this.tint = 0.85,
+    this.cover = 0.1,
+    this.edge = 0.4,
+    this.shine = 0.6,
+  });
+
+  /// Coloured clear plastic: a slightly milky body, soft glints.
+  static const plastic = Clear(tint: 0.85, cover: 0.14, edge: 0.35, shine: 0.5);
+
+  /// Glass: clearer, brighter rims and glints.
+  static const glass = Clear(tint: 0.8, cover: 0.04, edge: 0.55, shine: 0.9);
+
+  /// How strongly the colour filters what shows through (0: not at all,
+  /// 1: multiplied by it in full).
+  final double tint;
+
+  /// How much of its own lit colour lies over what shows through.
+  final double cover;
+
+  /// How much more it covers (and lightens) where it turns away from the
+  /// view.
+  final double edge;
+
+  /// The sun's glint on it.
+  final double shine;
 }
 
 /// Triangles: positions, normals and texture coordinates per vertex.

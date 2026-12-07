@@ -156,6 +156,113 @@ void main() {
     );
   });
 
+  test('clear surfaces tint what shows through them', () async {
+    const white = 0xFFFFFFFF;
+    Node wall(int color) => Node(
+      mesh: boxMesh(4, 4, 0.1),
+      material: Surface(color: color),
+      position: Vector3(0, 0, -8),
+    );
+    Node pane(Clear c, {double z = -4}) => Node(
+      mesh: boxMesh(1, 1, 0.05),
+      material: Surface(color: red, clear: c),
+      position: Vector3(0, 0, z),
+    );
+    const film = Clear(tint: 1, cover: 0, edge: 0, shine: 0);
+    final cam = Camera(position: Vector3.zero());
+    // A red film over white shows red; over blue, nothing gets through.
+    expect(
+      px(await shot(flatScene([wall(white), pane(film)]), cam), 32, 24),
+      red,
+    );
+    expect(
+      px(await shot(flatScene([pane(film), wall(blue)]), cam), 32, 24),
+      sky,
+    );
+    // Half a tint: white through it is pink; beside it, white.
+    final half = await shot(
+      flatScene([
+        wall(white),
+        pane(const Clear(tint: 0.5, cover: 0, edge: 0, shine: 0)),
+      ]),
+      cam,
+    );
+    final c = px(half, 32, 24);
+    expect((c >> 16) & 255, greaterThan(250));
+    expect(c & 255, inInclusiveRange(120, 136));
+    expect(px(half, 32 + 8, 24), white);
+    // Behind a solid wall it is hidden.
+    expect(
+      px(await shot(flatScene([pane(film, z: -10), wall(blue)]), cam), 32, 24),
+      blue,
+    );
+    // Its own colour as a cover and the glints add to the filter.
+    final plastic = await shot(
+      flatScene([wall(blue), pane(Clear.plastic)]),
+      cam,
+    );
+    final p = px(plastic, 32, 24);
+    expect((p >> 16) & 255, greaterThan(20));
+    expect(p, isNot(blue));
+    // The fog fades it out with what is behind it.
+    final fogged = Scene(
+      sky: sky,
+      ambient: 0xFFFFFFFF,
+      sunColor: 0xFF000000,
+      fogColor: white,
+      fogNear: 0.5,
+      fogFar: 1,
+    )..root.add(pane(film));
+    expect(
+      px(
+        await shot(
+          fogged,
+          cam,
+          o: const RenderOptions(lowRes: 0, wobble: false),
+        ),
+        32,
+        24,
+      ),
+      sky,
+    );
+  });
+
+  test(
+    'clear surfaces draw in the PS1 look and keep their own batches',
+    () async {
+      final r = Renderer();
+      final scene = flatScene([
+        Node(
+          mesh: boxMesh(4, 4, 0.1),
+          material: Surface(color: 0xFFFFFFFF),
+          position: Vector3(0, 0, -8),
+        ),
+        Node(
+          mesh: boxMesh(1, 1, 0.05),
+          material: Surface(
+            color: red,
+            clear: const Clear(tint: 1, cover: 0, edge: 0, shine: 0),
+          ),
+          position: Vector3(0, 0, -4),
+        ),
+      ]);
+      final rec = ui.PictureRecorder();
+      r.paint(
+        ui.Canvas(rec),
+        const ui.Size(64, 48),
+        scene,
+        Camera(position: Vector3.zero()),
+        const RenderOptions(lowRes: 24),
+      );
+      final img = await rec.endRecording().toImage(64, 48);
+      final data = (await img.toByteData())!.buffer.asUint8List();
+      final o = (24 * 64 + 32) * 4;
+      expect([data[o], data[o + 1], data[o + 2]], [255, 0, 0]);
+      expect(r.stats.batches, 2);
+      expect(r.stats.images, 0);
+    },
+  );
+
   test('triangles crossing the near plane are clipped, not dropped', () async {
     // A long floor running under and behind the camera.
     final floor = Node(

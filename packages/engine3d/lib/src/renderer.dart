@@ -100,6 +100,10 @@ class _Tri {
   final uv = Float32List(6);
   final rgb = Float32List(9);
   final fog = Float32List(3);
+
+  /// See-through surfaces only: how much each corner turns away from the
+  /// view (0 facing it, 1 edge on) and the sun's glint on it.
+  final edge = Float32List(3), glint = Float32List(3);
   double depth = 0;
   int layer = 0;
   Surface? material;
@@ -112,8 +116,9 @@ class _Tri {
 
 /// Triangles drawn with one texture, in order, and their screen bounds.
 class _Run {
-  _Run(this.texture);
+  _Run(this.texture, this.clear);
   final ui.Image? texture;
+  final bool clear;
   final tris = <_Tri>[];
   double x0 = double.infinity,
       y0 = double.infinity,
@@ -141,6 +146,7 @@ class _Run {
 /// One clipped vertex in camera space with everything it carries.
 class _V {
   double x = 0, y = 0, z = 0, u = 0, v = 0, r = 0, g = 0, b = 0, fog = 0;
+  double edge = 0, glint = 0;
   void lerp(_V a, _V c, double t) {
     x = a.x + (c.x - a.x) * t;
     y = a.y + (c.y - a.y) * t;
@@ -151,6 +157,8 @@ class _V {
     g = a.g + (c.g - a.g) * t;
     b = a.b + (c.b - a.b) * t;
     fog = a.fog + (c.fog - a.fog) * t;
+    edge = a.edge + (c.edge - a.edge) * t;
+    glint = a.glint + (c.glint - a.glint) * t;
   }
 
   void copy(_V a) => lerp(a, a, 0);
@@ -343,6 +351,57 @@ class Renderer {
           node.parts ??
           [(0, mesh.triangleCount, node.material ?? _defaultMaterial)];
       final anyLit = o.lighting && parts.any((e) => e.$3.lit);
+      // See-through parts: how each corner faces the camera and the sun.
+      final anyClear = parts.any((e) => e.$3.clear != null);
+      final edge = anyClear ? Float32List(n) : null,
+          glint = anyClear ? Float32List(n) : null;
+      if (anyClear) {
+        final Float64List q = mv;
+        final vs = view.storage;
+        // Toward the sun, in camera space.
+        var lx = -(vs[0] * sun.x + vs[4] * sun.y + vs[8] * sun.z),
+            ly = -(vs[1] * sun.x + vs[5] * sun.y + vs[9] * sun.z),
+            lz = -(vs[2] * sun.x + vs[6] * sun.y + vs[10] * sun.z);
+        final ll = math.sqrt(lx * lx + ly * ly + lz * lz) + 1e-9;
+        lx /= ll;
+        ly /= ll;
+        lz /= ll;
+        for (var i = 0; i < n; i++) {
+          final x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+          final px = q[0] * x + q[4] * y + q[8] * z + q[12];
+          final py = q[1] * x + q[5] * y + q[9] * z + q[13];
+          final pz = q[2] * x + q[6] * y + q[10] * z + q[14];
+          final nx0 = nm[i * 3], ny0 = nm[i * 3 + 1], nz0 = nm[i * 3 + 2];
+          var nx = q[0] * nx0 + q[4] * ny0 + q[8] * nz0;
+          var ny = q[1] * nx0 + q[5] * ny0 + q[9] * nz0;
+          var nz = q[2] * nx0 + q[6] * ny0 + q[10] * nz0;
+          final nl = math.sqrt(nx * nx + ny * ny + nz * nz);
+          final pl = math.sqrt(px * px + py * py + pz * pz);
+          if (nl < 1e-9 || pl < 1e-9) continue;
+          // Toward the camera from the corner.
+          final ex = -px / pl, ey = -py / pl, ez = -pz / pl;
+          var c = (nx * ex + ny * ey + nz * ez) / nl;
+          if (c < 0) {
+            // (Its back, seen through it or double-sided.)
+            c = -c;
+            nx = -nx;
+            ny = -ny;
+            nz = -nz;
+          }
+          final t = 1 - c;
+          edge![i] = t * t;
+          var hx = lx + ex, hy = ly + ey, hz = lz + ez;
+          final hl = math.sqrt(hx * hx + hy * hy + hz * hz);
+          if (hl < 1e-9) continue;
+          hx /= hl;
+          hy /= hl;
+          hz /= hl;
+          final h = math.max(0.0, (nx * hx + ny * hy + nz * hz) / nl);
+          // (A broad highlight: low-poly corners are far apart.)
+          final h2 = h * h, h4 = h2 * h2, h8 = h4 * h4;
+          glint![i] = h8 * h4;
+        }
+      }
       for (var i = 0; i < n; i++) {
         final x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
         vx[i] = mv[0] * x + mv[4] * y + mv[8] * z + mv[12];
@@ -412,7 +471,9 @@ class Renderer {
               ..r = (lit ? lr[i] : 1) * (vc == null ? 1 : _ch(vc[i], 16))
               ..g = (lit ? lg[i] : 1) * (vc == null ? 1 : _ch(vc[i], 8))
               ..b = (lit ? lb[i] : 1) * (vc == null ? 1 : _ch(vc[i], 0))
-              ..fog = material.fogged ? fog[i] : 0;
+              ..fog = material.fogged ? fog[i] : 0
+              ..edge = edge == null ? 0 : edge[i]
+              ..glint = glint == null ? 0 : glint[i];
           }
           // Clip against the near plane (Sutherland–Hodgman, 3 → up to 4).
           var m = 0;
@@ -485,6 +546,8 @@ class Renderer {
       t.rgb[k * 3 + 1] = v.g;
       t.rgb[k * 3 + 2] = v.b;
       t.fog[k] = v.fog;
+      t.edge[k] = v.edge;
+      t.glint[k] = v.glint;
       k++;
     }
     final area =
@@ -514,18 +577,19 @@ class Renderer {
     final runs = <_Run>[];
     for (final t in tris) {
       final tex = t.material!.texture;
+      final clear = t.material!.clear != null;
       _Run? into;
       // (Looks back a few runs at most: enough for a character's few
       // textures, and cheap.)
       for (var k = runs.length - 1; k >= 0 && k >= runs.length - 8; k--) {
         final r = runs[k];
-        if (identical(r.texture, tex)) {
+        if (identical(r.texture, tex) && r.clear == clear) {
           into = r;
           break;
         }
         if (r.overlaps(t)) break;
       }
-      (into ?? (runs..add(_Run(tex))).last).add(t);
+      (into ?? (runs..add(_Run(tex, clear))).last).add(t);
     }
     return [for (final r in runs) ...r.tris];
   }
@@ -546,17 +610,26 @@ class Renderer {
       if (tex != null) used.add(tex);
     }
     stats.textures = used.length;
-    final tris = mergeBatches && used.isNotEmpty ? _merge(sorted) : sorted;
+    final anyClear = sorted.any((t) => t.material!.clear != null);
+    final tris = mergeBatches && (used.isNotEmpty || anyClear)
+        ? _merge(sorted)
+        : sorted;
     var i = 0;
     while (i < tris.length) {
       final tex = tris[i].material!.texture;
+      final clear = tris[i].material!.clear != null;
       var j = i;
       while (j < tris.length &&
           identical(tris[j].material!.texture, tex) &&
+          (tris[j].material!.clear != null) == clear &&
           j - i < 4096) {
         j++;
       }
-      _drawBatch(canvas, tris, i, j, tex, scene, o);
+      if (clear) {
+        _drawClear(canvas, tris, i, j, tex, o);
+      } else {
+        _drawBatch(canvas, tris, i, j, tex, scene, o);
+      }
       i = j;
     }
   }
@@ -615,6 +688,28 @@ class Renderer {
       );
       return;
     }
+    final shader = _shader(tex, o);
+    canvas.drawVertices(
+      ui.Vertices.raw(
+        ui.VertexMode.triangles,
+        pos,
+        textureCoordinates: uv,
+        colors: col,
+      ),
+      ui.BlendMode.modulate,
+      ui.Paint()..shader = shader,
+    );
+    if (anyFog) {
+      stats.drawCalls++;
+      canvas.drawVertices(
+        ui.Vertices.raw(ui.VertexMode.triangles, pos, colors: fogCol),
+        ui.BlendMode.dst,
+        ui.Paint(),
+      );
+    }
+  }
+
+  ui.ImageShader _shader(ui.Image tex, RenderOptions o) {
     final key = (tex, o.smoothTextures);
     var shader = _shaders.remove(key);
     shader ??= ui.ImageShader(
@@ -633,22 +728,87 @@ class Renderer {
         _shaders.remove(_shaders.keys.first),
       );
     }
-    canvas.drawVertices(
-      ui.Vertices.raw(
-        ui.VertexMode.triangles,
-        pos,
-        textureCoordinates: uv,
-        colors: col,
-      ),
-      ui.BlendMode.modulate,
-      ui.Paint()..shader = shader,
-    );
-    if (anyFog) {
+    return shader;
+  }
+
+  /// See-through triangles (see [Clear]): a filter multiplied into what
+  /// is drawn, a cover of their own colour, then their glints added.
+  void _drawClear(
+    ui.Canvas canvas,
+    List<_Tri> tris,
+    int from,
+    int to,
+    ui.Image? tex,
+    RenderOptions o,
+  ) {
+    final n = to - from;
+    final pos = Float32List(n * 6), uv = Float32List(n * 6);
+    final filter = Int32List(n * 3),
+        cover = Int32List(n * 3),
+        glint = Int32List(n * 3);
+    var anyCover = false, anyGlint = false;
+    int argb(double a, double r, double g, double b) =>
+        ((a.clamp(0.0, 1.0) * 255).round() << 24) |
+        ((r.clamp(0.0, 1.0) * 255).round() << 16) |
+        ((g.clamp(0.0, 1.0) * 255).round() << 8) |
+        (b.clamp(0.0, 1.0) * 255).round();
+    for (var t = 0; t < n; t++) {
+      final tri = tris[from + t];
+      final m = tri.material!, c = m.clear!;
+      final mr = _ch(m.color, 16), mg = _ch(m.color, 8), mb = _ch(m.color, 0);
+      pos.setRange(t * 6, t * 6 + 6, tri.xy);
+      uv.setRange(t * 6, t * 6 + 6, tri.uv);
+      for (var k = 0; k < 3; k++) {
+        final keep = 1 - tri.fog[k], e = tri.edge[k];
+        final i = t * 3 + k;
+        filter[i] = argb(c.tint * keep, mr, mg, mb);
+        // Its own colour, lit, lighter toward the rims.
+        final w = e * 0.5;
+        final r = mr * tri.rgb[k * 3], g = mg * tri.rgb[k * 3 + 1];
+        final b = mb * tri.rgb[k * 3 + 2];
+        final ca = (c.cover + c.edge * e) * keep;
+        if (ca > 0.004) anyCover = true;
+        cover[i] = argb(ca, r + (1 - r) * w, g + (1 - g) * w, b + (1 - b) * w);
+        final ga = c.shine * (tri.glint[k] + e * 0.2) * keep;
+        if (ga > 0.004) anyGlint = true;
+        glint[i] = argb(ga, 1, 1, 1);
+      }
+    }
+    stats.drawn += n;
+    stats.batches++;
+    final shader = tex == null ? null : _shader(tex, o);
+    void pass(Int32List colors, ui.BlendMode mode) {
+      stats.drawCalls++;
+      if (shader == null) {
+        canvas.drawVertices(
+          ui.Vertices.raw(ui.VertexMode.triangles, pos, colors: colors),
+          ui.BlendMode.dst,
+          ui.Paint()..blendMode = mode,
+        );
+      } else {
+        canvas.drawVertices(
+          ui.Vertices.raw(
+            ui.VertexMode.triangles,
+            pos,
+            textureCoordinates: uv,
+            colors: colors,
+          ),
+          ui.BlendMode.modulate,
+          ui.Paint()
+            ..shader = shader
+            ..blendMode = mode,
+        );
+      }
+    }
+
+    pass(filter, ui.BlendMode.multiply);
+    if (anyCover) pass(cover, ui.BlendMode.srcOver);
+    if (anyGlint) {
       stats.drawCalls++;
       canvas.drawVertices(
-        ui.Vertices.raw(ui.VertexMode.triangles, pos, colors: fogCol),
+        ui.Vertices.raw(ui.VertexMode.triangles, pos, colors: glint),
         ui.BlendMode.dst,
-        ui.Paint(),
+        ui.Paint()..blendMode = ui.BlendMode.plus,
       );
     }
   }
