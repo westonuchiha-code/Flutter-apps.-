@@ -1605,7 +1605,7 @@ extension _Braided on _Hair {
       ends.add((
         at: end,
         before: mid(steps - 2),
-        width: (pts[c + 1][steps - 1] - pts[c][steps - 1]).length,
+        across: pts[c + 1][steps - 1] - pts[c][steps - 1],
         angle: math.atan2(end.x, -end.z) * _n / (2 * math.pi),
         lock: lock,
         length: length,
@@ -1625,13 +1625,14 @@ extension _Braided on _Hair {
 }
 
 /// Where a cornrow ends at the hairline ([at], with [before] the point
-/// a step up the row), how wide it is there, its angle round the head
+/// a step up the row), its width there ([across]: from its edge where
+/// the picture's rope begins to the other), its angle round the head
 /// (0 at the back, as `_Hair.around`), which of the picture's ropes it
 /// takes and how long it runs over the head (metres).
 typedef _RowEnd = ({
   Vector3 at,
   Vector3 before,
-  double width,
+  Vector3 across,
   double angle,
   int lock,
   double length,
@@ -1655,44 +1656,80 @@ const _scalpEdge = [
 
 /// Cornrows: braided to the scalp in straight rows from the forehead
 /// back, their ends hanging in short braids at the nape: each row round
-/// the back goes on as a braid as wide as it, from where it meets the
-/// hairline, with the same plait at the same size.
+/// the back goes on off the head as its own braid, the row's plait
+/// carried on down it (the same strip of the picture at the same size,
+/// as wide as the plait is on the scalp, the partings' width between
+/// one braid and the next), hanging straight.
 void buildCornrowsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
   final h = _Hair(b, s);
   final hh = s.head.height;
   final rnd = math.Random(41);
+  // (The plait's share of a row: the rest is the partings beside it.)
+  const plait = 0.76;
   for (final row in h.rows(_scalpEdge, 0.022 * hh)) {
     // (The rows over the ears end there, braided in.)
     if (row.angle.abs() > 2.3) continue;
-    final y0 = (row.at.y - s.chinY) / hh;
     // (The outer ones, behind the ears, a little shorter.)
-    final end = 0.06 + 0.06 * row.angle.abs() + (rnd.nextDouble() - 0.5) * 0.06;
-    // (As wide as the plait on the row, its partings showing between.)
-    final r = row.width * 0.34;
-    // From a little up the row (over its end), out over the hairline and
-    // down, gathering a little toward the middle of the back.
-    final root = row.before + (row.at - row.before) * 0.55;
-    // (Three points: within the hair's triangle budget.)
-    const n = 2;
-    final path = [
-      root,
-      for (var k = 0; k < n; k++)
-        h.drape(
-          row.angle * (1 - 0.12 * k / (n - 1)),
-          y0 - (y0 - end) * k / (n - 1),
-          (0.03 + 0.012 * k / (n - 1)) * hh,
-        ),
+    final endY =
+        s.chinY +
+        (0.02 + 0.05 * row.angle.abs() + (rnd.nextDouble() - 0.5) * 0.1) * hh;
+    final out = Vector3(row.at.x, 0, row.at.z - s.headZ)..normalize();
+    final half = row.across * (plait / 2);
+    final rise = row.across.length * plait * 0.42;
+    // Three corners across: the plait's edges and a ridge down its
+    // middle, where its strands cross.
+    List<int> ring(Vector3 p, double wide, double ridge) => [
+      b.vert(p - half * wide, _w),
+      b.vert(p + out * (rise * ridge), _w),
+      b.vert(p + half * wide, _w),
     ];
-    var length = 0.0;
-    for (var k = 0; k + 1 < path.length; k++) {
-      length += (path[k + 1] - path[k]).length;
+    // From a little up the row, over the hairline, straight down and a
+    // little out from the neck, narrowing to a blunt end: the gaps
+    // between them open downward.
+    final root = row.before + (row.at - row.before) * 0.5;
+    final lip = row.at + out * (0.012 * hh);
+    final low = Vector3(lip.x, endY + 0.07 * hh, lip.z) + out * (0.03 * hh);
+    final tipAt = Vector3(low.x, endY, low.z) + out * (rise * 0.3);
+    final rings = [ring(root, 1, 0.25), ring(lip, 1, 1), ring(low, 0.7, 0.8)];
+    final tip = b.vert(tipAt, _w);
+    // The picture: the row's own rope, on down from where the row ends
+    // (0.44), as many plaits to the metre as on the scalp.
+    final u0 = 0.02 + 0.12 * (row.lock + (1 - plait) / 2),
+        u1 = u0 + 0.12 * plait,
+        uc = (u0 + u1) / 2;
+    final rate = 0.42 / row.length;
+    double v(Vector3 p) =>
+        math.min(0.44 + (row.at.y - p.y) * rate, 0.97).clamp(0.3, 0.97);
+    final vs = [v(root), 0.44, v(low), v(tipAt)];
+    final us = [u0, uc, u1];
+    for (var i = 0; i < 2; i++) {
+      final inside = (b.pos(rings[i][0]) + b.pos(rings[i + 1][2])) * 0.5;
+      for (var k = 0; k < 2; k++) {
+        b.polyFacing(
+          [rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]],
+          [
+            h.tx(us[k], vs[i]),
+            h.tx(us[k + 1], vs[i]),
+            h.tx(us[k + 1], vs[i + 1]),
+            h.tx(us[k], vs[i + 1]),
+          ],
+          inside - out * (0.02 * hh),
+        );
+      }
     }
-    h.rope(
-      path,
-      [r * 0.9, r, r * 0.75],
-      row.lock,
-      twist: 0,
-      vTo: math.min(0.97, 0.48 + 0.42 * length / row.length),
+    for (var k = 0; k < 2; k++) {
+      b.polyFacing(
+        [rings[2][k], rings[2][k + 1], tip],
+        [h.tx(us[k], vs[2]), h.tx(us[k + 1], vs[2]), h.tx(uc, vs[3])],
+        low - out * (0.02 * hh),
+      );
+    }
+    // (Its side to the neck: the deep shade between the ropes.)
+    final gap = h.tx(0.02 + 0.12 * row.lock + 0.002, 0.7);
+    b.polyFacing(
+      [rings[1][0], rings[1][2], rings[2][2], tip, rings[2][0]],
+      [gap, gap, gap, gap, gap],
+      lip + out * hh,
     );
   }
 }
