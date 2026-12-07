@@ -381,6 +381,7 @@ class FacetSpec {
     this.accessories = const {},
     this.sockPart,
     this.finishes = const {},
+    this.clear = const {},
     this.necklaces = const [],
     this.art = const {},
     this.scopes = const {},
@@ -453,6 +454,7 @@ class FacetSpec {
       accessories: accessories,
       sockPart: sockPart,
       finishes: finishes,
+      clear: clear,
       necklaces: necklaces,
       art: art,
       scopes: scopes,
@@ -521,6 +523,11 @@ class FacetSpec {
   /// painted: 'photo' or 'redraw' by the slot's name ('top', 'outer',
   /// 'bottom', 'shoes', 'head', 'neck'). See `wardrobe/fabric.dart`.
   final Map<String, String> finishes;
+
+  /// What is see-through, by the accessory slot's name: the lenses of
+  /// glasses ('face'), or the whole of what is worn at 'ears', 'neck',
+  /// 'wrists' or 'hands'; each a `ClearTint` id (clear plastic, glass).
+  final Map<String, String> clear;
 
   /// Its own necklaces (worn by the part `neck_necklaces`), layered in
   /// this order.

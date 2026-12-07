@@ -132,8 +132,41 @@ List<PageRow> slotPage(
   return [
     optRow(ctx, title, opts, framing: framing, help: note),
     if (note != null) NoteRow(note),
+    if (worn is AccessoryPart && _takesClear(ctx, worn))
+      clearRow(ctx, slot.name, framing: framing),
     ...wearColours(ctx, worn),
   ];
+}
+
+bool _takesClear(TabCtx ctx, AccessoryPart part) {
+  if (!CharacterDesign.clearSlots.contains(part.slot.name)) return false;
+  // (Glasses only if they have lenses to make see-through.)
+  return part.slot != PartSlot.face || takesClear(part, ctx.d.toSpec());
+}
+
+/// Clear plastic or glass for what is worn at [slot]: glasses' lenses,
+/// or the whole of a piece of jewellery.
+PageRow clearRow(TabCtx ctx, String slot, {Framing framing = Framing.full}) {
+  final now = ctx.d.clearAt(slot);
+  return optRow(
+    ctx,
+    slot == PartSlot.face.name ? 'Lenses' : 'Made of',
+    [
+      Opt(
+        slot == PartSlot.face.name ? 'As made' : 'Its own',
+        ctx.d.withClear(slot, null),
+        now == null,
+      ),
+      for (final t in clearTints)
+        Opt(t.label, ctx.d.withClear(slot, t), now == t, swatch: t.color),
+    ],
+    framing: framing,
+    pictures: false,
+    id: 'clear:$slot',
+    help: slot == PartSlot.face.name
+        ? 'See-through lenses: clear plastic or glass, in a tint.'
+        : 'Clear plastic or glass, in a tint: what is behind shows through.',
+  );
 }
 
 // ------------------------------------------------------------ pages
@@ -370,5 +403,7 @@ List<PageRow> _ownChains(TabCtx ctx) {
         ], to: (at - 1).clamp(0, Necklace.most)),
       ),
     ],
+    if (list.isNotEmpty)
+      clearRow(ctx, PartSlot.neck.name, framing: Framing.neck),
   ];
 }

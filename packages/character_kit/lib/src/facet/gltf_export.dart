@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import 'character.dart';
+import 'clear.dart';
 import 'emotion.dart';
 import 'mesh.dart';
 import 'spec.dart';
@@ -204,6 +205,30 @@ FacetGlbInfo exportFacetGlbInfo(
       : b.view(_png(gearPage, model.gearSize, model.gearSize));
   if (gearImage != null) materials.add(material('gear', 2, twoSided: true));
   final materialIndex = {'body': 0, 'face': 1, 'hair': 2, 'gear': 3};
+  // See-through parts ('clear:<slot>'): their tint, blended.
+  for (final key in model.parts.keys) {
+    if (!key.startsWith('clear:')) continue;
+    final t = clearTint(model.spec.clear[key.substring(6)]);
+    if (t == null) continue;
+    double ch(int s) => ((t.color >> s) & 255) / 255;
+    materialIndex[key] = materials.length;
+    materials.add({
+      'name': key.replaceFirst(':', '_'),
+      'pbrMetallicRoughness': {
+        'baseColorFactor': [
+          ch(16),
+          ch(8),
+          ch(0),
+          t.kind == ClearKind.glass ? 0.3 : 0.45,
+        ],
+        'metallicFactor': 0,
+        'roughnessFactor': t.kind == ClearKind.glass ? 0.05 : 0.2,
+      },
+      'doubleSided': true,
+      'alphaMode': 'BLEND',
+      'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+    });
+  }
 
   // ---- meshes: one skinned mesh node per part (own name, shared skin).
   final meshes = <Map<String, Object?>>[];
@@ -312,7 +337,8 @@ FacetGlbInfo exportFacetGlbInfo(
       ),
     };
     meshes.add({
-      'name': 'mesh_${entry.key == 'head' ? 'face' : entry.key}',
+      'name':
+          'mesh_${entry.key == 'head' ? 'face' : entry.key.replaceFirst(':', '_')}',
       'primitives': [
         {
           'attributes': attrs,
@@ -322,7 +348,9 @@ FacetGlbInfo exportFacetGlbInfo(
             m.indices.length,
             'SCALAR',
           ),
-          'material': materialIndex[facetMaterialOf[entry.key]!],
+          'material':
+              materialIndex[entry.key] ??
+              materialIndex[facetMaterialOf[entry.key]!],
           'mode': 4,
         },
       ],

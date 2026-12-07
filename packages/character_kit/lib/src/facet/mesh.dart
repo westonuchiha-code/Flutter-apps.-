@@ -81,6 +81,12 @@ class _Poly {
 class FacetBuilder {
   FacetBuilder(this.pageSize);
 
+  /// Where a part puts its see-through pieces (glasses' lenses) while it
+  /// is built, when they are to be see-through (`FacetSpec.clear`): a
+  /// builder of their own, drawn with a clear surface. Null: into this
+  /// one.
+  FacetBuilder? clearInto;
+
   /// Size of the texture page the texel coordinates are in.
   final double pageSize;
   final _pos = <Vector3>[];

@@ -104,6 +104,8 @@ export 'src/facet/wardrobe/prints.dart'
     show ChestPrint, chestPrint, chestPrints;
 export 'src/facet/wardrobe/fabric.dart'
     show FabricFinish, MetalLook, fabricMaterials, finishOf, metalLike;
+export 'src/facet/accessories.dart' show takesClear;
+export 'src/facet/clear.dart';
 export 'src/facet/jewel.dart';
 export 'src/facet/lashes.dart'
     show lashStyle, lashStyleId, lashStyles, lashColors, EyeLids, eyeLidsOf;

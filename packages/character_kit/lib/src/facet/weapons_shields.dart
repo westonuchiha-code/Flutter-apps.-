@@ -333,7 +333,12 @@ List<WeaponOption> _plateOptions([double thick = 0.02]) => [
   _shapeWidth,
   _shapeCurve,
   _thick(thick),
+  _bodyMaterial,
 ];
+
+/// What a shield's body is made of: as made (its painted face), or all
+/// of one material (clear plastic and glass among them).
+const _bodyMaterial = WeaponOption.material('material', 'Material');
 
 const _swapColours = WeaponOption.choice('swap', 'Swap colours', ['No', 'Yes']);
 
@@ -377,14 +382,14 @@ final _shapes = <WeaponPart>[
     'Round (first)',
     WeaponSlot.shape,
     _ShapeDef(_roundShape),
-    options: [_shapeSize, _shapeWidth, _classicCurve],
+    options: [_shapeSize, _shapeWidth, _classicCurve, _bodyMaterial],
   ),
   const WeaponPart(
     'kite',
     'Kite (first)',
     WeaponSlot.shape,
     _ShapeDef(_kiteShape, settles: true),
-    options: [_shapeSize, _shapeWidth, _classicCurve],
+    options: [_shapeSize, _shapeWidth, _classicCurve, _bodyMaterial],
   ),
   WeaponPart(
     'disc',

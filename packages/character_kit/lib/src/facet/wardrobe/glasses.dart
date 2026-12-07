@@ -127,9 +127,31 @@ class _Fit {
 
   Vector3 get _behind => Vector3(0, s.chinY + cy * hh, 0);
 
-  /// An open frame: [shape]'s outline, [thick] wide, nothing inside it.
+  /// Where see-through lenses go (null: the glasses as made).
+  FacetBuilder? get _clear =>
+      s.clear[PartSlot.face.name] == null ? null : b.clearInto ?? b;
+
+  /// A see-through lens filling [shape] (scaled by [kx], [ky]) on each
+  /// side. Its colour is its surface's: the texels are not read.
+  void _clearLens(_Shape shape, double kx, double ky) {
+    final into = _clear!;
+    for (final side in [1.0, -1.0]) {
+      into.polyFacing(
+        [
+          for (final (x, y) in shape)
+            into.vert(_lp(side, x * kx * halfW, y * ky * halfH), _wt),
+        ],
+        [for (final _ in shape) _uv(_lensT, 0, 0)],
+        _behind,
+      );
+    }
+  }
+
+  /// An open frame: [shape]'s outline, [thick] wide, nothing inside it
+  /// (see-through lenses, if [FacetSpec.clear] asks for them).
   void frame(_Shape shape, double thick, {TexRect tex = _lensT}) {
     final kx = 1 - thick / halfW, ky = 1 - thick / halfH;
+    if (_clear != null) _clearLens(shape, kx, ky);
     for (final side in [1.0, -1.0]) {
       final outer = <int>[], inner = <int>[];
       for (final (x, y) in shape) {
@@ -156,7 +178,12 @@ class _Fit {
 
   /// A lens that is all one painted piece ([other]: the picture of the
   /// one on the figure's right, if it differs).
+  /// With see-through lenses it is a frame round one.
   void lens(_Shape shape, {TexRect tex = _lensT, TexRect? other}) {
+    if (_clear != null) {
+      frame(shape, math.min(halfW, halfH) * 0.16, tex: tex);
+      return;
+    }
     for (final side in [1.0, -1.0]) {
       final t = side > 0 ? tex : other ?? tex;
       b.polyFacing(

@@ -9,9 +9,10 @@ typedef _Paint = int Function(double x, double y, WeaponColors c);
 /// Where a point lies on the painted face (each -1 to 1).
 typedef _Project = (double, double) Function(Vector3 p);
 
-// Page slots (columns of four texels, lighter at the top): the
+// Page slots (columns of two texels, lighter at the top): the
 // colourway's, then the materials any part can be made of
-// ([weaponMaterials]).
+// ([weaponMaterials]), then the see-through ones ([clearTints]) from
+// [_clearBase].
 const _main = 0, _second = 1, _metal = 2, _wrap = 3, _gem = 4, _dark = 5;
 const _black = 7;
 
@@ -31,6 +32,18 @@ const _materialColors = <int>[
 /// square to their right.
 const _colsW = 64, _face = 64;
 
+/// Texels across a slot's column.
+const _slotW = 2;
+
+/// The first see-through slot: [clearTints] in order.
+const _clearBase = 16;
+
+/// The see-through material drawn in page slot [slot], if it is one.
+ClearTint? _clearOf(int slot) =>
+    slot >= _clearBase && slot < _clearBase + clearTints.length
+    ? clearTints[slot - _clearBase]
+    : null;
+
 /// The colour of page slot [slot] in colourway [c].
 int _slotColor(WeaponColors c, int slot) => switch (slot) {
   _main => c.main,
@@ -41,20 +54,24 @@ int _slotColor(WeaponColors c, int slot) => switch (slot) {
   _dark => mixColor(c.wrap, 0xFF101014, 0.55),
   6 => 0xFFFFFFFF,
   _black => 0xFF101014,
+  _ when _clearOf(slot) != null => _clearOf(slot)!.color,
   _ => _materialColors[(slot - 8).clamp(0, _materialColors.length - 1)],
 };
 
 Uint32List _page(WeaponColors c, _Paint? paint) {
   const w = WeaponModel.pageW, h = WeaponModel.pageH;
-  final slots = [for (var k = 0; k < _colsW ~/ 4; k++) _slotColor(c, k)];
+  final slots = [for (var k = 0; k < _colsW ~/ _slotW; k++) _slotColor(c, k)];
   final out = Uint32List(w * h);
   for (var y = 0; y < h; y++) {
     final t = y / (h - 1);
     for (var x = 0; x < _colsW; x++) {
-      final base = slots[x ~/ 4];
+      final k = x ~/ _slotW, base = slots[k];
+      // (A see-through tint shades less: its dark rows would be a much
+      // darker filter.)
+      final f = _clearOf(k) == null ? 0.7 : 0.25;
       out[y * w + x] = t < 0.5
-          ? mixColor(base, 0xFFFFFFFF, (0.5 - t) * 0.7)
-          : mixColor(base, 0xFF14101E, (t - 0.5) * 0.7);
+          ? mixColor(base, 0xFFFFFFFF, (0.5 - t) * f)
+          : mixColor(base, 0xFF14101E, (t - 0.5) * f);
     }
     for (var x = 0; x < _face; x++) {
       final fx = (x + 0.5) / (_face / 2) - 1, fy = 1 - (y + 0.5) / (h / 2);
@@ -72,8 +89,16 @@ class _Builder {
   final _p = <double>[], _n = <double>[], _uv = <double>[];
   final _c = <int>[], _i = <int>[];
 
+  /// The see-through faces' indices, by kind (drawn after the solid ones
+  /// with their own surface).
+  final _ci = {for (final k in ClearKind.values) k: <int>[]};
+
   /// Slots swapped while a part is built (its material).
   Map<int, int> remap = const {};
+
+  /// While a part is built: its painted faces drawn plain in this slot
+  /// instead (a shield's body made of one material).
+  int? plain;
 
   /// Moves every point while a part is built (its size, a blade's length
   /// and curve). The painted face follows the points as they were.
@@ -108,6 +133,10 @@ class _Builder {
     double tone = 0.5,
     _Project? paint,
   }) {
+    if (paint != null && plain != null) {
+      paint = null;
+      slot = plain!;
+    }
     slot = remap[slot] ?? slot;
     final wp = warp;
     final o = <Vector3>[], p = <Vector3>[];
@@ -139,7 +168,7 @@ class _Builder {
     }
     final first = _p.length ~/ 3;
     final shade = ((0.78 + 0.22 * n.dot(_light)).clamp(0.6, 1.0) * 255).round();
-    final u = (slot * 4 + 2) / WeaponModel.pageW;
+    final u = (slot * _slotW + _slotW / 2) / WeaponModel.pageW;
     final v =
         (0.5 + tone.clamp(0.0, 1.0) * (WeaponModel.pageH - 1)) /
         WeaponModel.pageH;
@@ -158,8 +187,9 @@ class _Builder {
       }
       _c.add(0xFF000000 | (shade << 16) | (shade << 8) | shade);
     }
+    final into = paint == null ? _ci[_clearOf(slot)?.kind] ?? _i : _i;
     for (var k = 1; k + 1 < p.length; k++) {
-      _i.addAll([first, first + k, first + k + 1]);
+      into.addAll([first, first + k, first + k + 1]);
     }
   }
 
@@ -293,13 +323,30 @@ class _Builder {
     }
   }
 
+  /// The mesh: the solid triangles, then the see-through ones by kind.
   Mesh build() => Mesh(
     positions: Float32List.fromList(_p),
     normals: Float32List.fromList(_n),
     uvs: Float32List.fromList(_uv),
-    indices: Uint32List.fromList(_i),
+    indices: Uint32List.fromList([
+      ..._i,
+      for (final k in ClearKind.values) ..._ci[k]!,
+    ]),
     colors: Uint32List.fromList(_c),
   );
+
+  /// [build]'s triangles of each kind of see-through material (start,
+  /// count), after the solid ones.
+  List<(int, int, ClearKind)> get clearRanges {
+    final out = <(int, int, ClearKind)>[];
+    var at = _i.length ~/ 3;
+    for (final k in ClearKind.values) {
+      final n = _ci[k]!.length ~/ 3;
+      if (n > 0) out.add((at, n, k));
+      at += n;
+    }
+    return out;
+  }
 }
 
 // ---- painting helpers (in the painted face's -1..1 square)

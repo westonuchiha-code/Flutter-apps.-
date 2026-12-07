@@ -257,7 +257,7 @@ List<PageRow> _partRows(WeaponCtx ctx, WeaponSlot slot) {
                   return Choice(
                     labels[i],
                     selected: v.round() == i,
-                    swatch: o.material ? weaponMaterialColor(colours, i) : null,
+                    swatch: o.material ? o.swatch(colours, i) : null,
                     pick: () => ctx.set(next),
                     preview: () => ctx.controller.startPreview(next),
                     picture: o.material

@@ -1397,9 +1397,7 @@ _Paint? _paddleBody(
   final shape = o.i('toothShape'), size = o['toothSize'];
   final mat = o.i('toothMaterial');
   final alternate = mat == _toothAlternate;
-  final slot = mat > 0 && mat < weaponMaterials.length
-      ? weaponMaterials[mat].slot!
-      : _gem;
+  final slot = o.material('toothMaterial') ?? _gem;
   final (poly, th) = switch (shape) {
     1 => (
       const [(0.0, -0.02), (0.028, -0.016), (0.03, 0.016), (0.0, 0.02)],

@@ -712,6 +712,16 @@ abstract final class FacetParts {
     for (final a in accessoriesOf(s)) ...?a.movers?.call(s),
   ];
 
+  /// [moversOf] with the accessory slot each comes from (null: the
+  /// hair's).
+  static List<(FacetMover, String?)> moverSlotsOf(FacetSpec s) => [
+    for (final m in hairOf(s).movers?.call(s) ?? const <FacetMover>[])
+      (m, null),
+    for (final a in accessoriesOf(s))
+      for (final m in a.movers?.call(s) ?? const <FacetMover>[])
+        (m, a.slot.name),
+  ];
+
   /// Everything [s] wears in its accessory slots.
   static List<AccessoryPart> accessoriesOf(FacetSpec s) => [
     for (final slot in PartSlot.accessories) ?accessoryOf(s, slot),

@@ -27,6 +27,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'body.dart' show fistGrip;
 import 'character.dart';
+import 'clear.dart';
 import 'painter.dart' show mixColor;
 import 'spec.dart';
 
@@ -352,6 +353,7 @@ class WeaponModel {
     this.mesh,
     this.page, {
     required this.settles,
+    this.clear = const [],
   });
   final WeaponType type;
   final WeaponColors colors;
@@ -359,6 +361,11 @@ class WeaponModel {
 
   /// A tall shield: it hangs point down and turns less out to the side.
   final bool settles;
+
+  /// Its see-through triangles (clear plastic, glass): ranges of
+  /// [mesh]'s triangles (start, count) and their kind, after the solid
+  /// ones.
+  final List<(int, int, ClearKind)> clear;
 
   /// The page ([pageW] x [pageH], ARGB): the colours in columns on the
   /// left, the painted face on the right.
@@ -383,6 +390,7 @@ WeaponModel? buildWeaponModel(WeaponDesign d) {
     b.build(),
     _page(paintColors, paint),
     settles: settles,
+    clear: b.clearRanges,
   );
 }
 
@@ -449,15 +457,35 @@ Future<Weapon> instantiateWeapon(WeaponModel model) async {
     WeaponModel.pageW,
     WeaponModel.pageH,
   );
+  final solid = Surface(texture: page, lit: false, name: 'weapon');
+  final clear = model.clear;
   return Weapon._(
     model,
     Node(
-      name: 'weapon ${model.type.id}',
-      mesh: model.mesh,
-      material: Surface(texture: page, lit: false, name: 'weapon'),
-      // (A shield lies on the arm: it must not sink into it in the sort.)
-      depthBias: model.type.carry == WeaponCarry.leftForearm ? 0.03 : 0,
-    ),
+        name: 'weapon ${model.type.id}',
+        mesh: model.mesh,
+        material: solid,
+        // (A shield lies on the arm: it must not sink into it in the sort.)
+        depthBias: model.type.carry == WeaponCarry.leftForearm ? 0.03 : 0,
+      )
+      ..parts = clear.isEmpty
+          ? null
+          : [
+              (0, clear.first.$1, solid),
+              for (final (start, count, kind) in clear)
+                (
+                  start,
+                  count,
+                  // (Its far side shows through its near one.)
+                  Surface(
+                    texture: page,
+                    lit: false,
+                    doubleSided: true,
+                    clear: kind.look,
+                    name: 'weapon ${kind.name}',
+                  ),
+                ),
+            ],
     page,
   );
 }

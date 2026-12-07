@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:engine3d/engine3d.dart';
 
 import 'body.dart';
+import 'clear.dart';
 import 'layer.dart';
 import 'mesh.dart';
 import 'parts.dart';
@@ -29,6 +30,7 @@ void buildHairAndAccessories(
   FacetSpec s, {
   bool accessories = true,
   FacetBuilder? gear,
+  Map<String, FacetBuilder>? clear,
 }) {
   final worn = FacetParts.accessoryOf(s, PartSlot.head);
   final line = worn?.hatLine;
@@ -56,12 +58,75 @@ void buildHairAndAccessories(
   }
   if (!accessories) return;
   for (final a in FacetParts.accessoriesOf(s)) {
-    a.build?.call(
-      a.gear ? gear ?? acc : (a.slot == PartSlot.head ? hat : acc),
-      s,
-    );
+    final into = a.gear ? gear ?? acc : (a.slot == PartSlot.head ? hat : acc);
+    final slot = a.slot.name;
+    if (clear == null || clearTint(s.clear[slot]) == null) {
+      a.build?.call(into, s);
+      continue;
+    }
+    // See-through: glasses' lenses, or the whole of what is worn there,
+    // into a builder of the slot's own ([clear], made as needed).
+    final own = clear.putIfAbsent(slot, () => FacetBuilder(into.pageSize));
+    if (a.slot == PartSlot.face) {
+      into.clearInto = own;
+      try {
+        a.build?.call(into, s);
+      } finally {
+        into.clearInto = null;
+      }
+    } else {
+      a.build?.call(own, s);
+    }
   }
 }
+
+/// Whether [a] has anything to make see-through on [s] (glasses with
+/// lenses; any jewellery).
+bool takesClear(AccessoryPart a, FacetSpec s) {
+  if (a.slot != PartSlot.face) return a.build != null;
+  final b = FacetBuilder(Tex.gearPage.toDouble());
+  final own = FacetBuilder(b.pageSize);
+  b.clearInto = own;
+  a.build?.call(b, _withClear(s, PartSlot.face.name, clearTints.first.id));
+  return own.triangleCount > 0;
+}
+
+FacetSpec _withClear(FacetSpec s, String slot, String id) => FacetSpec(
+  name: s.name,
+  height: s.height,
+  head: s.head,
+  palette: s.palette,
+  hair: s.hair,
+  top: s.top,
+  legs: s.legs,
+  shoes: s.shoes,
+  neckY: s.neckY,
+  neckR: s.neckR,
+  shoulderY: s.shoulderY,
+  shoulderX: s.shoulderX,
+  chestY: s.chestY,
+  spineY: s.spineY,
+  hipsY: s.hipsY,
+  legTopY: s.legTopY,
+  legX: s.legX,
+  kneeY: s.kneeY,
+  ankleY: s.ankleY,
+  upperArm: s.upperArm,
+  foreArm: s.foreArm,
+  handLen: s.handLen,
+  handW: s.handW,
+  torso: s.torso,
+  arm: s.arm,
+  leg: s.leg,
+  footLen: s.footLen,
+  footW: s.footW,
+  soleH: s.soleH,
+  shoeH: s.shoeH,
+  headZ: s.headZ,
+  stance: s.stance,
+  accessories: s.accessories,
+  clear: {...s.clear, slot: id},
+);
 
 /// Presses the hair in [hair] down under a hat at [line]: every point
 /// above the hat's edge comes down to just under it, and in under the

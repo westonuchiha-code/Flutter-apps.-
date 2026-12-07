@@ -6,6 +6,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'ankle.dart';
 import 'body.dart';
+import 'clear.dart';
 import 'emotion.dart';
 import 'face.dart';
 import 'accessories.dart';
@@ -77,6 +78,7 @@ class FacetModel {
     this.faces,
     this.movers, [
     this.gearPage,
+    this.moverSlots = const [],
   ]);
 
   final FacetSpec spec;
@@ -90,8 +92,15 @@ class FacetModel {
   /// trouser legs that lie on the shoes, drawn over them), 'shade' (the dark underside of a
   /// hem that stands off the body: [buildHemShade]), 'acc' (accessories
   /// other than hats),
-  /// and 'skull' (the head's sides and back) if they have their own paint.
+  /// and 'skull' (the head's sides and back) if they have their own paint;
+  /// `clear:<slot>` for what is see-through at an accessory slot
+  /// ([FacetSpec.clear]: glasses' lenses, jewellery), drawn in its
+  /// [ClearTint] (its texels are not read).
   final Map<String, FacetMesh> parts;
+
+  /// The accessory slot each of [movers] comes from (null: the hair's);
+  /// a see-through slot's are drawn see-through.
+  final List<String?> moverSlots;
 
   /// Body texture page, ARGB, [pageSize] square.
   final Uint32List bodyPage;
@@ -180,7 +189,9 @@ class FacetModel {
     final hat = FacetBuilder(Tex.page.toDouble());
     final acc = FacetBuilder(Tex.page.toDouble());
     final gear = FacetBuilder(Tex.gearPage.toDouble());
-    buildHairAndAccessories(hair, hat, acc, spec, gear: gear);
+    final clear = <String, FacetBuilder>{};
+    buildHairAndAccessories(hair, hat, acc, spec, gear: gear, clear: clear);
+    final moving = FacetParts.moverSlotsOf(spec);
     return FacetModel._(
       spec,
       look,
@@ -197,6 +208,8 @@ class FacetModel {
         if (hem.triangleCount > 0) 'hem': hem.build(),
         if (outer.triangleCount > 0) 'outer': outer.build(),
         if (shade.triangleCount > 0) 'shade': shade.build(),
+        for (final e in clear.entries)
+          if (e.value.triangleCount > 0) 'clear:${e.key}': e.value.build(),
       },
       paintBody(spec, look.textureScale),
       {
@@ -204,7 +217,7 @@ class FacetModel {
           f: paintFace(spec, f, look.textureScale),
       },
       [
-        for (final m in FacetParts.moversOf(spec))
+        for (final (m, _) in moving)
           () {
             final b = FacetBuilder(
               (m.gear ? Tex.gearPage : Tex.page).toDouble(),
@@ -214,6 +227,7 @@ class FacetModel {
           }(),
       ],
       paintGear(spec, look.textureScale),
+      [for (final (_, slot) in moving) slot],
     );
   }
 }
@@ -553,8 +567,33 @@ Future<FacetCharacter> instantiateFacet(
     // loses to the body, the top under a jacket and the jacket.)
     'shade': -0.08,
   };
+  // See-through slots: one surface each, in their tint (untextured).
+  final clearSurfaces = <String, Surface>{};
+  Surface? clearSurface(String? slot) {
+    final t = clearTint(model.spec.clear[slot]);
+    if (slot == null || t == null) return null;
+    return clearSurfaces[slot] ??= Surface(
+      color: t.color,
+      lit: lit,
+      // (Its far side shows through its near one.)
+      doubleSided: true,
+      clear: t.kind.look,
+      name: 'clear $slot',
+    );
+  }
+
+  // What is worn at [slot] is on the gear page (its bias is the gear's).
+  bool onGear(String slot) =>
+      FacetParts.accessoryOf(
+        model.spec,
+        PartSlot.values.firstWhere((p) => p.name == slot),
+      )?.gear ??
+      true;
   for (final entry in model.parts.entries) {
     final fm = entry.value;
+    final clearSlot = entry.key.startsWith('clear:')
+        ? entry.key.substring(6)
+        : null;
     // Each node owns its mesh (skinning rewrites the positions).
     final mesh = Mesh(
       positions: Float32List.fromList(fm.mesh.positions),
@@ -568,8 +607,15 @@ Future<FacetCharacter> instantiateFacet(
       Node(
           name: 'skin:${entry.key}',
           mesh: mesh,
-          material: surfaces[entry.key],
-          depthBias: bias[entry.key]! * k,
+          material: clearSurface(clearSlot) ?? surfaces[entry.key],
+          // (Lenses lie in their frames, a hair over them.)
+          depthBias:
+              (clearSlot == null
+                  ? bias[entry.key]!
+                  : clearSlot == PartSlot.face.name
+                  ? bias['gear']! + 0.002
+                  : bias[onGear(clearSlot) ? 'gear' : 'acc']!) *
+              k,
         )
         ..skin = Skin(
           joints: ordered,
@@ -582,7 +628,7 @@ Future<FacetCharacter> instantiateFacet(
   }
   // Moving parts: rigid pieces on their joints, turning about a pivot.
   final moving = <_Moving>[];
-  for (final (m, fm) in model.movers) {
+  for (final (mi, (m, fm)) in model.movers.indexed) {
     final p = Float32List.fromList(fm.mesh.positions);
     for (var i = 0; i < p.length; i += 3) {
       p[i] -= m.pivot.x;
@@ -599,7 +645,11 @@ Future<FacetCharacter> instantiateFacet(
         indices: fm.mesh.indices,
         colors: lit ? null : fm.mesh.colors,
       ),
-      material: surfaces[m.gear ? 'gear' : 'acc'],
+      material:
+          clearSurface(
+            mi < model.moverSlots.length ? model.moverSlots[mi] : null,
+          ) ??
+          surfaces[m.gear ? 'gear' : 'acc'],
       // (Earrings hang under the hair; a hat's parts stand over it.)
       depthBias: (m.gear ? 0.025 : 0.05) * k,
       position: m.pivot - at[facetJoints[m.joint]]!,

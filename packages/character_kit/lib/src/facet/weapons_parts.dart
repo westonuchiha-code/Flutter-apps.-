@@ -116,9 +116,38 @@ class WeaponOption {
 
   bool get isChoice => unit == WeaponUnit.choice;
 
-  /// The choices' names (a choice or material option).
-  List<String> get labels =>
-      material ? [for (final m in weaponMaterials) m.label, ...extra] : choices;
+  /// The choices' names (a choice or material option). A material
+  /// option's are [weaponMaterials], its [extra] choices, then the
+  /// see-through ones ([clearTints]), so saved choices keep their place.
+  List<String> get labels => material
+      ? [
+          for (final m in weaponMaterials) m.label,
+          ...extra,
+          for (final t in clearTints) t.label,
+        ]
+      : choices;
+
+  /// The page slot choice [index] of a material option is drawn in (null:
+  /// as made, or one of its [extra] choices).
+  int? slotOf(int index) {
+    if (!material) return null;
+    if (index > 0 && index < weaponMaterials.length) {
+      return weaponMaterials[index].slot;
+    }
+    final k = index - weaponMaterials.length - extra.length;
+    return k >= 0 && k < clearTints.length ? _clearBase + k : null;
+  }
+
+  /// The choice of a material option that is see-through [tint].
+  int clearIndex(ClearTint tint) =>
+      weaponMaterials.length + extra.length + clearTints.indexOf(tint);
+
+  /// The colour to show for choice [index] of a material option in
+  /// colourway [c] (null: as made, or an extra choice).
+  int? swatch(WeaponColors c, int index) {
+    final slot = slotOf(index);
+    return slot == null ? null : _slotColor(c, slot);
+  }
 
   /// [v] within range (a choice: a whole index).
   double clamp(double v) {
@@ -398,10 +427,7 @@ class _Opts {
 
   /// The page slot of material option [id] (null: as made, or an extra
   /// choice: [i] tells which).
-  int? material([String id = 'material']) {
-    final k = i(id);
-    return k > 0 && k < weaponMaterials.length ? weaponMaterials[k].slot : null;
-  }
+  int? material([String id = 'material']) => part.option(id)?.slotOf(i(id));
 }
 
 /// [own] drawn as [to] (none: as it is).
@@ -581,7 +607,18 @@ class _ShieldOn {
     bossOpts: bo,
   );
   final so = _Opts(d, WeaponSlot.shape, shape);
-  final on = sd.build(b, ctx, so);
+  // (A body of one material: its colours and painted face in that.)
+  final body = so.material();
+  late final _ShieldOn on;
+  b.plain = body;
+  try {
+    b.with_(
+      () => on = sd.build(b, ctx, so),
+      remap: body == null ? null : {_main: body, _second: body, _dark: body},
+    );
+  } finally {
+    b.plain = null;
+  }
   var bossTop = 0.0;
   if (!on.bossBuilt) {
     // The boss grows and shrinks with the shield (against its size as

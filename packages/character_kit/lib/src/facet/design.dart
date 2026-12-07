@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
 
+import 'clear.dart';
 import 'jewel.dart';
 import 'necklace.dart';
 import 'wardrobe/necklaces.dart';
@@ -468,6 +469,7 @@ class CharacterDesign {
     this.outer,
     this.outerOpen = true,
     this.finishes = const {},
+    this.clear = const {},
     this.necklaces = const [],
     this.art = const {},
     this.rightHand,
@@ -532,6 +534,25 @@ class CharacterDesign {
   /// takes its part's own ([FacetPart.defaultFinish]).
   final Map<String, FabricFinish> finishes;
 
+  /// What is see-through, by accessory slot ([clearSlots]): glasses'
+  /// lenses, or the jewellery worn there, made of a [ClearTint] (its id).
+  final Map<String, String> clear;
+
+  /// The slots that take a see-through material.
+  static const clearSlots = ['face', 'ears', 'neck', 'wrists', 'hands'];
+
+  /// The see-through material at [slot], if it has one.
+  ClearTint? clearAt(String slot) => clearTint(clear[slot]);
+
+  /// This design with [slot] made of [tint] (null: as made).
+  CharacterDesign withClear(String slot, ClearTint? tint) => copyWith(
+    clear: {
+      for (final e in clear.entries)
+        if (e.key != slot) e.key: e.value,
+      if (tint != null) slot: tint.id,
+    },
+  );
+
   /// Its own necklaces, layered in this order (up to [Necklace.most]).
   /// They take the neck slot (as the part `neck_necklaces`).
   final List<Necklace> necklaces;
@@ -583,6 +604,7 @@ class CharacterDesign {
     outer: outer,
     outerOpen: outerOpen,
     finishes: finishes,
+    clear: clear,
     necklaces: necklaces,
     art: art,
     rightHand: rightHand,
@@ -630,6 +652,7 @@ class CharacterDesign {
     backName: backName,
     number: number,
     finishes: finishes,
+    clear: clear,
     necklaces: necklaces,
     art: art,
     rightHand: rightHand,
@@ -659,6 +682,7 @@ class CharacterDesign {
     String? outer,
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
+    Map<String, String>? clear,
     List<Necklace>? necklaces,
     Map<String, PaintedArt>? art,
   }) => CharacterDesign(
@@ -686,6 +710,7 @@ class CharacterDesign {
     outer: outer ?? this.outer,
     outerOpen: outerOpen ?? this.outerOpen,
     finishes: finishes ?? this.finishes,
+    clear: clear ?? this.clear,
     rightHand: rightHand,
     leftArm: leftArm,
   );
@@ -758,6 +783,7 @@ class CharacterDesign {
     if (outer != null) 'outerOpen': outerOpen,
     if (finishes.isNotEmpty)
       'finishes': {for (final e in finishes.entries) e.key: e.value.name},
+    if (clear.isNotEmpty) 'clear': {...clear},
     if (necklaces.isNotEmpty)
       'necklaces': [for (final n in necklaces) n.toJson()],
     if (art.isNotEmpty)
@@ -828,6 +854,12 @@ class CharacterDesign {
           for (final e in m.entries)
             if (e.key is String && FabricFinish.named(e.value) != null)
               e.key as String: FabricFinish.named(e.value)!,
+      },
+      clear: {
+        if (j['clear'] case final Map m)
+          for (final e in m.entries)
+            if (clearSlots.contains(e.key) && clearTint(e.value) != null)
+              e.key as String: e.value as String,
       },
       necklaces: [
         if (j['necklaces'] case final List l)
@@ -923,6 +955,11 @@ class CharacterDesign {
     final atNeck = accessories[PartSlot.neck];
     if (necklaces.isNotEmpty && atNeck != null && atNeck != necklacesPartId) {
       out.add('Its own necklaces and "$atNeck" are both for the neck');
+    }
+    for (final e in clear.entries) {
+      if (!clearSlots.contains(e.key) || clearTint(e.value) == null) {
+        out.add('No see-through "${e.value}" for "${e.key}"');
+      }
     }
     for (final slot in finishes.keys) {
       if (!FabricFinish.slots.contains(slot)) {
@@ -1320,6 +1357,7 @@ class CharacterDesign {
         for (final slot in FabricFinish.slots)
           if (finishIn(slot) != FabricFinish.painted) slot: finishIn(slot).name,
       },
+      clear: clear,
       outerPart: shell.isEmpty ? null : outer,
       topHemY: shell.isEmpty ? null : topHemY,
       topRings: shell.isEmpty ? const [] : ownTop,
@@ -1625,6 +1663,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     accessories: s.accessories,
     sockPart: s.sockPart,
     finishes: s.finishes,
+    clear: s.clear,
     // (Everything the spec carries goes through: the slots' own colours
     // and the necklaces were once left behind here, so a character
     // with its proportions changed lost them.)
